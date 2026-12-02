@@ -45,7 +45,7 @@
   <div id="customer-navbar"></div>
 
   <!-- Page Banner -->
-  <section class="bg-matte-black text-white py-12 border-b border-white/10">
+  <section class="bg-matte-black text-white pt-28 pb-12 border-b border-white/10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <nav class="text-xs text-white/60 mb-3 flex items-center gap-1.5">
         <a href="home.html" class="hover:text-muted-gold">Trang chủ</a>
@@ -197,7 +197,7 @@
         const pageItems = filtered.slice(start, start + state.pageSize);
 
         grid.innerHTML = pageItems.map((b) => `
-          <article class="group bg-white rounded-2xl border border-outline-variant/80 overflow-hidden flex flex-col hover:border-muted-gold hover:shadow-lg transition duration-200">
+          <article class="group bh-glow-card overflow-hidden flex flex-col">
             <div class="relative aspect-[3/4] overflow-hidden bg-surface-container">
               <img src="${b.image}" alt="${b.fullName}" class="w-full h-full object-cover object-top group-hover:scale-105 transition duration-300">
               <span class="absolute top-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-matte-black/85 text-muted-gold text-xs font-bold tabular-nums">

@@ -1,0 +1,317 @@
+/* ==========================================================================
+   4M1W BARBERSHOP — CLASSIC GENTLEMAN PREMIUM DESIGN SYSTEM
+   Inspired by Greenova's fluid editorial motion, crafted in 4M1W palette:
+   Matte Black (#1C1C1E) · Warm Off-White (#FFF8F2) · Muted Gold (#C9A227) · Deep Red (#7A1F1F)
+   ========================================================================== */
+
+:root {
+  --bh-black: #1C1C1E;
+  --bh-black-soft: #262629;
+  --bh-gold: #C9A227;
+  --bh-gold-hover: #B48E1B;
+  --bh-gold-soft: #FFEFCE;
+  --bh-red: #7A1F1F;
+  --bh-red-soft: #FFEDEB;
+  --bh-surface: #FFF8F2;
+  --bh-surface-low: #FBF2E7;
+  --bh-surface-mid: #F3E9DC;
+  --bh-ink: #1F1B15;
+  --bh-muted: #5A554E;
+  --bh-line: rgba(31, 27, 21, 0.11);
+  --bh-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bh-surface);
+  color: var(--bh-ink);
+  font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Scroll Progress Bar ---------- */
+.bh-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3.5px;
+  width: 0%;
+  background: linear-gradient(90deg, var(--bh-gold), #E6C453, var(--bh-red));
+  z-index: 120;
+  transition: width 80ms linear;
+}
+
+/* ---------- Floating Pill Navbar (Greenova signature) ---------- */
+.bh-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 90;
+  display: flex;
+  justify-content: center;
+  padding: 16px 20px 0;
+  pointer-events: none;
+}
+
+.bh-nav-inner {
+  pointer-events: auto;
+  width: min(100%, 1260px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 14px 10px 20px;
+  border-radius: 999px;
+  background: rgba(28, 28, 30, 0.78);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 12px 32px rgba(28, 28, 30, 0.22);
+  transition: transform 0.35s var(--bh-ease), background-color 0.35s var(--bh-ease), box-shadow 0.35s var(--bh-ease), border-color 0.35s var(--bh-ease);
+}
+
+.bh-nav.is-stuck .bh-nav-inner {
+  transform: translateY(-6px);
+  background: rgba(28, 28, 30, 0.94);
+  border-color: rgba(201, 162, 39, 0.32);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.3);
+}
+
+/* ---------- Signature Pill Buttons with Shine Sweep ---------- */
+.bh-btn {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 28px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: transform 0.25s var(--bh-ease), box-shadow 0.25s var(--bh-ease), background-color 0.25s var(--bh-ease), color 0.25s var(--bh-ease);
+  white-space: nowrap;
+}
+
+.bh-btn-gold {
+  background: var(--bh-gold);
+  color: var(--bh-black);
+  box-shadow: 0 10px 26px rgba(201, 162, 39, 0.32);
+}
+.bh-btn-gold:hover {
+  background: #D8B233;
+  transform: translateY(-2px);
+  box-shadow: 0 16px 34px rgba(201, 162, 39, 0.42);
+}
+.bh-btn-gold:active { transform: scale(0.97); }
+.bh-btn-gold::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 -65%;
+  width: 42%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.48), transparent);
+  transform: skewX(-20deg);
+  animation: bh-shine 3.8s ease-in-out infinite;
+}
+
+@keyframes bh-shine {
+  0%, 58% { left: -65%; }
+  100% { left: 135%; }
+}
+
+.bh-btn-dark {
+  background: var(--bh-black);
+  color: var(--bh-gold-soft);
+  box-shadow: 0 10px 24px rgba(28, 28, 30, 0.22);
+}
+.bh-btn-dark:hover {
+  background: #2C2C30;
+  transform: translateY(-2px);
+}
+
+.bh-btn-outline {
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--bh-black);
+  border: 1.5px solid var(--bh-line);
+}
+.bh-btn-outline:hover {
+  background: #fff;
+  border-color: var(--bh-black);
+  transform: translateY(-2px);
+}
+
+/* ---------- Eyebrow Pill with Pulse Dot ---------- */
+.bh-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: var(--bh-gold-soft);
+  color: #4A3500;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.bh-eyebrow-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--bh-gold);
+  animation: bh-pulse 2.2s ease-in-out infinite;
+}
+@keyframes bh-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(201, 162, 39, 0.65); }
+  50% { box-shadow: 0 0 0 9px rgba(201, 162, 39, 0); }
+}
+
+/* ---------- Cinematic Hero Crossfade (Ken Burns) ---------- */
+.bh-hero-frame {
+  position: relative;
+  border-radius: 34px;
+  overflow: hidden;
+  aspect-ratio: 4 / 4.4;
+  background: var(--bh-black);
+  box-shadow: 0 32px 70px rgba(28, 28, 30, 0.24);
+}
+.bh-hero-slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  animation: bh-crossfade 15s infinite;
+}
+.bh-hero-slide:nth-child(1) { animation-delay: 0s; opacity: 1; }
+.bh-hero-slide:nth-child(2) { animation-delay: 5s; }
+.bh-hero-slide:nth-child(3) { animation-delay: 10s; }
+.bh-hero-slide img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: bh-kenburns 15s ease-in-out infinite;
+}
+@keyframes bh-crossfade {
+  0% { opacity: 0; }
+  6% { opacity: 1; }
+  33% { opacity: 1; }
+  40% { opacity: 0; }
+  100% { opacity: 0; }
+}
+@keyframes bh-kenburns {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+/* ---------- Tilted Editorial Marquee Band ---------- */
+.bh-marquee {
+  overflow: hidden;
+  padding: 22px 0;
+  background: var(--bh-black);
+  color: #FFF8F2;
+  transform: rotate(-1.1deg);
+  margin: 24px -24px;
+  border-top: 1px solid rgba(201, 162, 39, 0.3);
+  border-bottom: 1px solid rgba(201, 162, 39, 0.3);
+}
+.bh-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: bh-marquee-scroll 34s linear infinite;
+}
+.bh-marquee:hover .bh-marquee-track {
+  animation-play-state: paused;
+}
+.bh-marquee-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 24px;
+  padding-right: 24px;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(20px, 2.4vw, 28px);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+@keyframes bh-marquee-scroll {
+  to { transform: translateX(-50%); }
+}
+
+/* ---------- Premium 3D Glow Card (Greenova TiltCard style) ---------- */
+.bh-glow-card {
+  --mx: 50%;
+  --my: 50%;
+  position: relative;
+  overflow: hidden;
+  border-radius: 26px;
+  background: #ffffff;
+  border: 1px solid rgba(31, 27, 21, 0.09);
+  box-shadow: 0 8px 28px rgba(31, 27, 21, 0.05);
+  transition: transform 0.35s var(--bh-ease), box-shadow 0.35s var(--bh-ease), border-color 0.35s var(--bh-ease);
+}
+.bh-glow-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(380px circle at var(--mx) var(--my), rgba(201, 162, 39, 0.16), transparent 60%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+  z-index: 1;
+}
+.bh-glow-card:hover {
+  transform: translateY(-6px);
+  border-color: rgba(201, 162, 39, 0.55);
+  box-shadow: 0 22px 48px rgba(28, 28, 30, 0.11);
+}
+.bh-glow-card:hover::before {
+  opacity: 1;
+}
+
+/* ---------- Scroll Reveal ---------- */
+.bh-reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.7s var(--bh-ease), transform 0.7s var(--bh-ease);
+}
+.bh-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ---------- Scroll Mouse Indicator ---------- */
+.bh-mouse {
+  width: 24px;
+  height: 38px;
+  border: 2px solid rgba(31, 27, 21, 0.35);
+  border-radius: 14px;
+  position: relative;
+}
+.bh-mouse::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 7px;
+  width: 4px;
+  height: 7px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--bh-gold);
+  animation: bh-wheel 1.8s ease-in-out infinite;
+}
+@keyframes bh-wheel {
+  0% { opacity: 0; transform: translateY(0); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(12px); }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
