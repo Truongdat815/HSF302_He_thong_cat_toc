@@ -1,0 +1,10 @@
+{
+  "outputDirectory": "HSF302_he_thong_cat_toc/src/main/resources",
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/templates/customer/home.html",
+      "permanent": false
+    }
+  ]
+}

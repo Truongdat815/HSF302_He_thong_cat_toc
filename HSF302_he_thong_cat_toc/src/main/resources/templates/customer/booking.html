@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đặt lịch cắt tóc — 4M1W Barbershop</title>
+  <link rel="icon" type="image/svg+xml" href="../../static/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'matte-black': '#1C1C1E',
+            'muted-gold': '#C9A227',
+            'muted-gold-soft': '#FFEFCE',
+            'deep-red': '#7A1F1F',
+            'deep-red-soft': '#FFEDEB',
+            'surface': '#FFF8F2',
+            'surface-low': '#FBF2E7',
+            'surface-container': '#F5EDE1',
+            'on-surface': '#1F1B15',
+            'on-surface-variant': '#46464A',
+            'outline-variant': '#D6D0C8',
+          },
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            sans: ['Montserrat', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .material-symbols-outlined { vertical-align: middle; }
+    .star-filled { font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 20; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-sans antialiased">
+
+  <div id="customer-navbar"></div>
+
+  <!-- Header Banner -->
+  <section class="bg-matte-black text-white py-10 border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <nav class="text-xs text-white/60 mb-2 flex items-center gap-1.5">
+        <a href="home.html" class="hover:text-muted-gold">Trang chủ</a>
+        <span>/</span>
+        <span class="text-muted-gold font-semibold">Đặt lịch hẹn</span>
+      </nav>
+      <h1 class="font-serif text-3xl sm:text-4xl font-bold">Đặt lịch trực tuyến</h1>
+      <p class="text-sm text-white/70 mt-1.5">Chọn dịch vụ, chọn thợ và khung giờ trống — hệ thống tự động kiểm tra trùng lịch theo thời lượng thực tế.</p>
+    </div>
+  </section>
+
+  <!-- Main 2-Column Booking Workspace -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+      <!-- Left 8 Cols: 4 Interactive Steps -->
+      <div class="lg:col-span-8 space-y-8">
+
+        <!-- STEP 1: SERVICES -->
+        <section class="bg-white rounded-2xl border border-outline-variant/80 p-5 sm:p-6 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-outline-variant/50">
+            <div class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-lg bg-matte-black text-muted-gold font-bold text-sm flex items-center justify-center">1</span>
+              <div>
+                <h2 class="font-bold text-lg">Chọn dịch vụ</h2>
+                <p class="text-xs text-on-surface-variant">Có thể chọn nhiều dịch vụ cùng lúc</p>
+              </div>
+            </div>
+            <div id="bk-cat-tabs" class="flex flex-wrap gap-1.5"></div>
+          </div>
+          <div id="bk-services-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </section>
+
+        <!-- STEP 2: BARBER -->
+        <section class="bg-white rounded-2xl border border-outline-variant/80 p-5 sm:p-6 shadow-sm space-y-4">
+          <div class="flex items-center gap-3 pb-3 border-b border-outline-variant/50">
+            <span class="w-8 h-8 rounded-lg bg-matte-black text-muted-gold font-bold text-sm flex items-center justify-center">2</span>
+            <div>
+              <h2 class="font-bold text-lg">Chọn thợ cắt tóc</h2>
+              <p class="text-xs text-on-surface-variant">Chọn Barber yêu thích để xem khung giờ làm việc tương ứng</p>
+            </div>
+          </div>
+          <div id="bk-barbers-list" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
+        </section>
+
+        <!-- STEP 3: DATE & TIME SLOTS (CONFLICT CHECK) -->
+        <section class="bg-white rounded-2xl border border-outline-variant/80 p-5 sm:p-6 shadow-sm space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-outline-variant/50">
+            <div class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-lg bg-matte-black text-muted-gold font-bold text-sm flex items-center justify-center">3</span>
+              <div>
+                <h2 class="font-bold text-lg">Chọn ngày &amp; khung giờ trống</h2>
+                <p class="text-xs text-on-surface-variant">Tự động đối chiếu lịch làm việc và lịch đã đặt của thợ</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 text-[11px] font-semibold">
+              <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-white border border-outline-variant inline-block"></span> Trống</span>
+              <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-muted-gold inline-block"></span> Đang chọn</span>
+              <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-deep-red-soft border border-deep-red/30 inline-block"></span> Đã kín / Trùng</span>
+            </div>
+          </div>
+
+          <!-- 7-Day Date Strip -->
+          <div id="bk-date-strip" class="grid grid-cols-4 sm:grid-cols-7 gap-2"></div>
+
+          <!-- Day Off / Conflict Alert -->
+          <div id="bk-slot-alert" class="hidden rounded-xl p-4 bg-deep-red-soft border border-deep-red/30 text-deep-red text-sm flex items-start gap-2.5">
+            <span class="material-symbols-outlined text-[20px] shrink-0">event_busy</span>
+            <div id="bk-slot-alert-text"></div>
+          </div>
+
+          <!-- Time Slots Grid -->
+          <div id="bk-slots-grid" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2.5"></div>
+        </section>
+
+        <!-- STEP 4: CUSTOMER INFO & NOTE -->
+        <section class="bg-white rounded-2xl border border-outline-variant/80 p-5 sm:p-6 shadow-sm space-y-4">
+          <div class="flex items-center gap-3 pb-3 border-b border-outline-variant/50">
+            <span class="w-8 h-8 rounded-lg bg-matte-black text-muted-gold font-bold text-sm flex items-center justify-center">4</span>
+            <div>
+              <h2 class="font-bold text-lg">Thông tin liên hệ &amp; Ghi chú</h2>
+              <p class="text-xs text-on-surface-variant">Dùng để xác nhận lịch hẹn và lưu lịch sử cắt tóc</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label class="block space-y-1.5">
+              <span class="text-xs font-bold text-on-surface">Họ và tên khách hàng *</span>
+              <input id="bk-name" name="customerName" type="text" placeholder="Nguyễn Hoàng Nam" class="w-full rounded-xl border-outline-variant bg-surface-low text-sm focus:border-matte-black focus:ring-muted-gold">
+            </label>
+            <label class="block space-y-1.5">
+              <span class="text-xs font-bold text-on-surface">Số điện thoại *</span>
+              <input id="bk-phone" name="customerPhone" type="tel" placeholder="0901234567" class="w-full rounded-xl border-outline-variant bg-surface-low text-sm tabular-nums focus:border-matte-black focus:ring-muted-gold">
+            </label>
+          </div>
+          <label class="block space-y-1.5">
+            <span class="text-xs font-bold text-on-surface">Ghi chú cho thợ (không bắt buộc)</span>
+            <textarea id="bk-note" name="note" rows="2" placeholder="Ví dụ: Cắt gọn 2 bên, giữ phần mái dài để vuốt Side Part..." class="w-full rounded-xl border-outline-variant bg-surface-low text-sm focus:border-matte-black focus:ring-muted-gold"></textarea>
+          </label>
+        </section>
+
+      </div>
+
+      <!-- Right 4 Cols: Sticky Order Summary -->
+      <aside class="lg:col-span-4 lg:sticky lg:top-24">
+        <div class="bg-matte-black text-white rounded-2xl border border-muted-gold/40 shadow-xl overflow-hidden">
+          <div class="p-5 border-b border-white/10 flex items-center justify-between">
+            <div>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-muted-gold">Tóm tắt lịch hẹn</p>
+              <h3 class="font-serif text-xl font-bold mt-0.5">4M1W Barbershop</h3>
+            </div>
+            <span class="material-symbols-outlined text-muted-gold text-2xl">receipt_long</span>
+          </div>
+
+          <div class="p-5 space-y-4 text-sm">
+            <!-- Selected Services -->
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wider text-white/55 mb-2">Dịch vụ đã chọn</p>
+              <div id="sum-services" class="space-y-2 text-white/90"></div>
+            </div>
+
+            <!-- Selected Barber -->
+            <div class="pt-3 border-t border-white/10 flex items-center justify-between gap-2">
+              <span class="text-xs text-white/60">Thợ cắt tóc</span>
+              <span id="sum-barber" class="font-semibold text-right text-muted-gold-soft">Chưa chọn</span>
+            </div>
+
+            <!-- Date & Time -->
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs text-white/60">Ngày &amp; giờ hẹn</span>
+              <span id="sum-datetime" class="font-semibold text-right tabular-nums">Chưa chọn</span>
+            </div>
+
+            <!-- Duration -->
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs text-white/60">Tổng thời lượng</span>
+              <span id="sum-duration" class="font-semibold tabular-nums">0 phút</span>
+            </div>
+
+            <!-- Total Price -->
+            <div class="pt-4 border-t border-white/15 flex items-baseline justify-between">
+              <span class="text-sm font-semibold text-white/80">Tạm tính</span>
+              <span id="sum-price" class="font-serif text-2xl font-bold text-muted-gold tabular-nums">0đ</span>
+            </div>
+
+            <button type="button" id="confirm-booking-btn" class="w-full py-3.5 rounded-xl bg-muted-gold text-matte-black font-bold text-sm hover:brightness-105 transition shadow-lg inline-flex items-center justify-center gap-2">
+              <span class="material-symbols-outlined text-[20px]">check_circle</span>
+              Xác nhận đặt lịch
+            </button>
+            <p class="text-[11px] text-white/55 text-center">Thanh toán trực tiếp tại tiệm sau khi hoàn thành dịch vụ.</p>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </main>
+
+  <!-- Booking Success Modal -->
+  <div id="success-modal" class="hidden fixed inset-0 z-50 bg-matte-black/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 sm:p-7 text-center space-y-4 border border-outline-variant shadow-2xl">
+      <div class="w-14 h-14 rounded-2xl bg-muted-gold-soft text-matte-black flex items-center justify-center mx-auto">
+        <span class="material-symbols-outlined text-3xl text-muted-gold">task_alt</span>
+      </div>
+      <div>
+        <span class="text-xs font-bold uppercase tracking-wider text-deep-red">Đặt lịch thành công</span>
+        <h3 class="font-serif text-2xl font-bold mt-1">Hẹn gặp lại quý ông!</h3>
+      </div>
+      <div id="success-modal-info" class="rounded-xl bg-surface-low border border-outline-variant/70 p-4 text-left text-sm space-y-1.5"></div>
+      <div class="grid grid-cols-2 gap-2.5 pt-2">
+        <a href="home.html" class="py-2.5 rounded-xl border border-outline-variant font-bold text-sm text-on-surface hover:border-matte-black transition">Về trang chủ</a>
+        <a href="my-appointments.html" class="py-2.5 rounded-xl bg-matte-black text-muted-gold font-bold text-sm hover:bg-matte-black/90 transition">Xem lịch của tôi</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="customer-footer"></div>
+
+  <script src="../../static/js/demo-mock.js"></script>
+  <script src="../../static/js/mock-db.js"></script>
+  <script src="../../static/js/customer-layout.js"></script>
+  <script>
+    (function () {
+      window.mountCustomerLayout('booking');
+      let db = window.BarberDB.loadDB();
+      const params = new URLSearchParams(window.location.search);
+
+      const activeServices = db.services.filter((s) => s.isActive);
+      const activeBarbers = db.barbers.filter((b) => b.status === 'ACTIVE');
+      const categories = ['Tất cả', ...new Set(activeServices.map((s) => s.category))];
+      const ALL_SLOTS = [];
+      for (let m = 9 * 60; m <= 19 * 60 + 30; m += 30) ALL_SLOTS.push(window.BarberDB.minutesToTime(m));
+
+      // Initial state from query params
+      const initServiceIds = new Set();
+      if (params.get('serviceIds')) {
+        params.get('serviceIds').split(',').forEach((id) => { if (Number(id)) initServiceIds.add(Number(id)); });
+      } else if (params.get('serviceId')) {
+        initServiceIds.add(Number(params.get('serviceId')));
+      } else if (activeServices[0]) {
+        initServiceIds.add(activeServices[0].id);
+      }
+
+      const state = {
+        cat: 'Tất cả',
+        serviceIds: initServiceIds,
+        barberId: Number(params.get('barberId')) || activeBarbers[0].id,
+        date: params.get('date') || window.BarberDB.formatDateISO(0),
+        startTime: ''
+      };
+
+      // Prefill user info if logged in
+      const sessionUser = window.BarberMockAuth ? window.BarberMockAuth.getSession() : null;
+      if (sessionUser) {
+        document.getElementById('bk-name').value = sessionUser.fullName;
+        document.getElementById('bk-phone').value = sessionUser.phone;
+      }
+
+      function renderCatTabs() {
+        const wrap = document.getElementById('bk-cat-tabs');
+        wrap.innerHTML = categories.map((c) => `
+          <button type="button" data-cat="${c}" class="px-2.5 py-1 rounded-lg text-xs font-bold transition ${c === state.cat ? 'bg-matte-black text-muted-gold' : 'bg-surface-container text-on-surface-variant hover:text-on-surface'}">${c}</button>
+        `).join('');
+        wrap.querySelectorAll('button').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.cat = btn.getAttribute('data-cat');
+            renderCatTabs();
+            renderServices();
+          });
+        });
+      }
+
+      function renderServices() {
+        const list = activeServices.filter((s) => state.cat === 'Tất cả' || s.category === state.cat);
+        const wrap = document.getElementById('bk-services-list');
+        wrap.innerHTML = list.map((s) => {
+          const checked = state.serviceIds.has(s.id);
+          return `
+            <button type="button" data-sid="${s.id}" class="text-left p-3.5 rounded-xl border transition flex items-start justify-between gap-3 ${checked ? 'border-muted-gold bg-muted-gold-soft/35 ring-1 ring-muted-gold' : 'border-outline-variant/80 bg-surface-low/40 hover:border-matte-black'}">
+              <div class="min-w-0">
+                <p class="font-bold text-sm text-on-surface leading-snug">${s.name}</p>
+                <p class="text-xs text-on-surface-variant mt-1 tabular-nums">${s.durationMinutes} phút • <span class="font-bold text-deep-red">${window.BarberDB.formatVnd(s.price)}</span></p>
+              </div>
+              <span class="w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${checked ? 'bg-matte-black text-muted-gold' : 'border border-outline-variant bg-white text-transparent'}">
+                <span class="material-symbols-outlined text-[15px]">check</span>
+              </span>
+            </button>
+          `;
+        }).join('');
+
+        wrap.querySelectorAll('button[data-sid]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = Number(btn.getAttribute('data-sid'));
+            if (state.serviceIds.has(id)) state.serviceIds.delete(id);
+            else state.serviceIds.add(id);
+            state.startTime = '';
+            renderServices();
+            renderSlots();
+            renderSummary();
+          });
+        });
+      }
+
+      function renderBarbers() {
+        const wrap = document.getElementById('bk-barbers-list');
+        wrap.innerHTML = activeBarbers.map((b) => {
+          const picked = b.id === state.barberId;
+          return `
+            <button type="button" data-bid="${b.id}" class="text-left p-3 rounded-xl border transition flex items-center gap-3 ${picked ? 'border-muted-gold bg-muted-gold-soft/35 ring-1 ring-muted-gold' : 'border-outline-variant/80 bg-surface-low/40 hover:border-matte-black'}">
+              <img src="${b.image}" alt="${b.fullName}" class="w-12 h-12 rounded-xl object-cover object-top shrink-0">
+              <div class="min-w-0">
+                <p class="font-bold text-sm text-on-surface truncate">${b.fullName}</p>
+                <p class="text-[11px] text-on-surface-variant">${b.level}</p>
+                <p class="text-[11px] font-bold text-matte-black mt-0.5 tabular-nums"><span class="material-symbols-outlined star-filled text-[13px] text-muted-gold">star</span> ${b.rating.toFixed(1)} • ${b.experienceYears} năm</p>
+              </div>
+            </button>
+          `;
+        }).join('');
+        wrap.querySelectorAll('button[data-bid]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.barberId = Number(btn.getAttribute('data-bid'));
+            state.startTime = '';
+            renderBarbers();
+            renderDateStrip();
+            renderSlots();
+            renderSummary();
+          });
+        });
+      }
+
+      function renderDateStrip() {
+        const dayNames = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+        const wrap = document.getElementById('bk-date-strip');
+        let html = '';
+        for (let i = 0; i < 7; i++) {
+          const iso = window.BarberDB.formatDateISO(i);
+          const d = new Date(iso + 'T00:00:00');
+          const label = i === 0 ? 'Hôm nay' : dayNames[d.getDay()];
+          const work = window.BarberDB.isBarberWorking(db, state.barberId, iso);
+          const active = iso === state.date;
+          html += `
+            <button type="button" data-date="${iso}" class="p-2.5 rounded-xl border text-center transition ${active ? 'bg-matte-black text-muted-gold border-matte-black' : work.available ? 'bg-surface-low border-outline-variant/80 hover:border-matte-black' : 'bg-deep-red-soft/60 border-deep-red/30 text-deep-red'}">
+              <div class="text-[11px] font-semibold ${active ? 'text-white/75' : ''}">${label}</div>
+              <div class="text-sm font-bold tabular-nums mt-0.5">${iso.slice(8)}/${iso.slice(5, 7)}</div>
+              ${!work.available ? '<div class="text-[10px] font-bold mt-0.5">Nghỉ</div>' : ''}
+            </button>
+          `;
+        }
+        wrap.innerHTML = html;
+        wrap.querySelectorAll('button[data-date]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.date = btn.getAttribute('data-date');
+            state.startTime = '';
+            renderDateStrip();
+            renderSlots();
+            renderSummary();
+          });
+        });
+      }
+
+      function renderSlots() {
+        db = window.BarberDB.loadDB();
+        const totals = window.BarberDB.getAppointmentTotals(db, Array.from(state.serviceIds));
+        const duration = totals.totalDuration || 30;
+        const work = window.BarberDB.isBarberWorking(db, state.barberId, state.date);
+        const alertBox = document.getElementById('bk-slot-alert');
+        const alertText = document.getElementById('bk-slot-alert-text');
+        const grid = document.getElementById('bk-slots-grid');
+
+        if (!work.available) {
+          const b = activeBarbers.find((x) => x.id === state.barberId);
+          alertBox.classList.remove('hidden');
+          alertText.innerHTML = `<p class="font-bold">${b ? b.fullName : 'Thợ'} nghỉ phép vào ngày ${state.date}.</p><p class="text-xs mt-0.5">Vui lòng chọn ngày khác hoặc chuyển sang thợ khác đang trực.</p>`;
+          grid.innerHTML = '';
+          return;
+        }
+
+        alertBox.classList.add('hidden');
+        grid.innerHTML = ALL_SLOTS.map((slot) => {
+          const check = window.BarberDB.checkSlotConflict(db, state.barberId, state.date, slot, duration);
+          const selected = state.startTime === slot;
+          if (check.conflict) {
+            return `<button type="button" disabled title="${check.reason}" class="py-2.5 px-2 rounded-xl border border-deep-red/25 bg-deep-red-soft/70 text-deep-red/75 text-xs font-bold tabular-nums line-through cursor-not-allowed">${slot}</button>`;
+          }
+          return `<button type="button" data-slot="${slot}" class="py-2.5 px-2 rounded-xl border text-xs font-bold tabular-nums transition ${selected ? 'bg-muted-gold text-matte-black border-muted-gold shadow-sm' : 'bg-white text-on-surface border-outline-variant hover:border-matte-black'}">${slot}</button>`;
+        }).join('');
+
+        grid.querySelectorAll('button[data-slot]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.startTime = btn.getAttribute('data-slot');
+            renderSlots();
+            renderSummary();
+          });
+        });
+      }
+
+      function renderSummary() {
+        const totals = window.BarberDB.getAppointmentTotals(db, Array.from(state.serviceIds));
+        const barber = activeBarbers.find((b) => b.id === state.barberId);
+        const sumServices = document.getElementById('sum-services');
+        sumServices.innerHTML = totals.services.length
+          ? totals.services.map((s) => `<div class="flex items-center justify-between gap-2 text-xs"><span class="truncate">• ${s.name}</span><span class="tabular-nums text-muted-gold-soft shrink-0">${window.BarberDB.formatVnd(s.price)}</span></div>`).join('')
+          : '<p class="text-xs text-white/50 italic">Chưa chọn dịch vụ nào</p>';
+
+        document.getElementById('sum-barber').textContent = barber ? barber.fullName : 'Chưa chọn';
+        if (state.startTime && totals.totalDuration > 0) {
+          const endTime = window.BarberDB.minutesToTime(window.BarberDB.timeToMinutes(state.startTime) + totals.totalDuration);
+          document.getElementById('sum-datetime').textContent = `${state.date} • ${state.startTime}–${endTime}`;
+        } else {
+          document.getElementById('sum-datetime').textContent = `${state.date} • Chưa chọn giờ`;
+        }
+        document.getElementById('sum-duration').textContent = `${totals.totalDuration} phút`;
+        document.getElementById('sum-price').textContent = window.BarberDB.formatVnd(totals.totalPrice);
+      }
+
+      document.getElementById('confirm-booking-btn').addEventListener('click', () => {
+        const name = document.getElementById('bk-name').value.trim();
+        const phone = document.getElementById('bk-phone').value.replace(/\s+/g, '');
+        const note = document.getElementById('bk-note').value.trim();
+
+        if (state.serviceIds.size === 0) return window.BarberDB.showToast('Vui lòng chọn ít nhất 1 dịch vụ.', 'error');
+        if (!state.startTime) return window.BarberDB.showToast('Vui lòng chọn một khung giờ trống.', 'error');
+        if (name.length < 2) return window.BarberDB.showToast('Vui lòng nhập họ và tên khách hàng.', 'error');
+        if (!/^0\d{9}$/.test(phone)) return window.BarberDB.showToast('Số điện thoại phải gồm 10 chữ số bắt đầu bằng 0.', 'error');
+
+        const res = window.BarberDB.createAppointment({
+          customerName: name,
+          customerPhone: phone,
+          barberId: state.barberId,
+          serviceIds: Array.from(state.serviceIds),
+          appointmentDate: state.date,
+          startTime: state.startTime,
+          note
+        });
+
+        if (!res.ok) {
+          window.BarberDB.showToast(res.message, 'error');
+          renderSlots();
+          return;
+        }
+
+        const barber = activeBarbers.find((b) => b.id === state.barberId);
+        const totals = window.BarberDB.getAppointmentTotals(db, Array.from(state.serviceIds));
+        document.getElementById('success-modal-info').innerHTML = `
+          <div class="flex justify-between"><span class="text-on-surface-variant">Mã lịch hẹn:</span><span class="font-bold text-deep-red tabular-nums">${res.appointment.id}</span></div>
+          <div class="flex justify-between"><span class="text-on-surface-variant">Khách hàng:</span><span class="font-semibold">${res.appointment.customerName}</span></div>
+          <div class="flex justify-between"><span class="text-on-surface-variant">Thợ cắt tóc:</span><span class="font-semibold">${barber.fullName}</span></div>
+          <div class="flex justify-between"><span class="text-on-surface-variant">Thời gian:</span><span class="font-semibold tabular-nums">${res.appointment.appointmentDate} lúc ${res.appointment.startTime}</span></div>
+          <div class="flex justify-between pt-2 border-t border-outline-variant/60"><span class="font-semibold">Tổng cộng:</span><span class="font-bold text-deep-red tabular-nums">${window.BarberDB.formatVnd(totals.totalPrice)} (${totals.totalDuration}p)</span></div>
+        `;
+        document.getElementById('success-modal').classList.remove('hidden');
+        window.BarberDB.showToast('Đặt lịch thành công! Mã: ' + res.appointment.id, 'success');
+      });
+
+      renderCatTabs();
+      renderServices();
+      renderBarbers();
+      renderDateStrip();
+      renderSlots();
+      renderSummary();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,429 @@
+<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quản lý Thợ cắt tóc — 4M1W Barbershop Admin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'matte-black': '#1C1C1E',
+        'on-matte-black': '#FFFFFF',
+        'muted-gold': '#C9A227',
+        'on-muted-gold': '#1C1C1E',
+        'muted-gold-soft': '#FFEFCE',
+        'on-muted-gold-soft': '#3D2E00',
+        'deep-red': '#7A1F1F',
+        'on-deep-red': '#FFFFFF',
+        'deep-red-soft': '#FFEDEB',
+        'on-deep-red-soft': '#630D11',
+        'primary': '#1C1C1E',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#303032',
+        'on-primary-container': '#E4E2E4',
+        'secondary': '#755B00',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#FFEFCE',
+        'on-secondary-container': '#3D2E00',
+        'accent': '#C9A227',
+        'on-accent': '#1C1C1E',
+        'surface': '#FFF8F2',
+        'surface-dim': '#E1D9CE',
+        'surface-bright': '#FFF8F2',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#FBF2E7',
+        'surface-container': '#F5EDE1',
+        'surface-container-high': '#F0E7DC',
+        'surface-container-highest': '#EAE1D6',
+        'on-surface': '#1F1B15',
+        'on-surface-variant': '#46464A',
+        'outline': '#77767B',
+        'outline-variant': '#C7C6CA',
+        'inverse-surface': '#1C1C1E',
+        'inverse-on-surface': '#F8EFE4',
+        'success': '#2E6B40',
+        'on-success': '#FFFFFF',
+        'warning': '#9A6700',
+        'on-warning': '#FFFFFF',
+        'error': '#A23C39',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '48px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Montserrat"', 'sans-serif'],
+        'body': ['"Montserrat"', 'sans-serif'],
+        'label': ['"Montserrat"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&amp;family=Playfair+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col lg:flex-row" data-stitch-vh="min-h-screen===min-h-screen">
+
+    <!-- Admin Dark Left Sidebar -->
+    <aside class="hidden lg:flex lg:w-64 lg:shrink-0 bg-primary text-on-primary min-h-screen flex-col justify-between p-gutter-xl border-r border-primary-container" data-stitch-vh="min-h-screen===min-h-screen">
+      <div class="flex flex-col gap-gutter-xl">
+        <a href="../customer/home.html" class="flex flex-col items-start gap-gutter-xs">
+          <img src="../../static/img/logo-4m1w.svg" alt="4M1W Barbershop" class="h-12 w-auto rounded-sm object-contain">
+          <span class="font-label text-label-sm text-accent" data-design-text-token="label-sm">Quản trị hệ thống</span>
+        </a>
+
+        <nav aria-label="Điều hướng quản trị" class="flex flex-col gap-gutter-xs">
+          <a href="../admin/dashboard.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="label-lg">Dashboard</span>
+          </a>
+          <a href="#" aria-current="page" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT bg-primary-container text-accent font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">badge</span>
+            <span data-design-text-token="label-lg">Thợ</span>
+          </a>
+          <a href="../admin/services.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">content_cut</span>
+            <span data-design-text-token="label-lg">Dịch vụ</span>
+          </a>
+          <a href="../admin/appointments.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">calendar_month</span>
+            <span data-design-text-token="label-lg">Lịch hẹn</span>
+          </a>
+          <a href="../admin/schedules.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">schedule</span>
+            <span data-design-text-token="label-lg">Lịch làm việc</span>
+          </a>
+          <a href="../admin/customers.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">group</span>
+            <span data-design-text-token="label-lg">Khách hàng</span>
+          </a>
+          <a href="../admin/reports.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">bar_chart</span>
+            <span data-design-text-token="label-lg">Báo cáo</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="pt-gutter-lg border-t border-primary-container flex items-center gap-gutter-sm">
+        <span class="w-10 h-10 rounded-full bg-accent text-on-accent flex items-center justify-center font-label text-label-lg shrink-0">AD</span>
+        <div class="flex flex-col min-w-0">
+          <span class="font-label text-label-sm text-on-primary truncate" data-design-text-token="label-sm">Trần Văn Hùng</span>
+          <span class="font-label text-label-sm text-on-primary-container" data-design-text-token="label-sm">Quản lý chi nhánh Q.1</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Mobile Top Bar -->
+    <header class="lg:hidden sticky top-0 z-40 bg-primary text-on-primary px-page-margin h-14 flex items-center justify-between border-b border-primary-container">
+      <span class="font-headline text-title-lg text-on-primary" data-design-text-token="title-lg">Quản lý Thợ</span>
+      <div class="flex items-center gap-gutter-sm">
+        <a href="../admin/dashboard.html" class="font-label text-label-sm text-on-primary-container" data-design-text-token="label-sm">Dashboard</a>
+        <a href="../admin/services.html" class="font-label text-label-sm text-on-primary-container" data-design-text-token="label-sm">Dịch vụ</a>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 min-w-0 p-page-margin md:p-gutter-xl lg:p-section">
+      <div class="max-w-6xl mx-auto flex flex-col gap-gutter-xl">
+
+        <!-- Header + Toolbar -->
+        <header class="flex flex-col gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 class="font-display text-display-lg-mobile md:text-headline-lg text-on-surface" data-design-text-token="headline-lg">Quản lý Thợ cắt tóc</h1>
+            <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Danh sách nhân sự, trạng thái nhận lịch và phân công dịch vụ thực hiện.</p>
+          </div>
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-gutter-md">
+            <div class="relative">
+              <span class="material-symbols-outlined text-title-md text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true">search</span>
+              <input id="barber-search" type="search" placeholder="Tìm tên hoặc SĐT..." class="pl-10 pr-4 py-2.5 rounded-DEFAULT border-outline-variant bg-surface-container-lowest font-body text-body-md w-full sm:w-72 focus:border-primary focus:ring-accent">
+            </div>
+            <button id="open-add-barber" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-5 py-2.5 rounded-DEFAULT bg-accent text-on-accent font-label text-label-lg hover:bg-secondary hover:text-on-secondary transition-colors duration-state-change ease-state-change shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+              <span data-design-text-token="label-lg">Thêm thợ</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Barbers Data Table -->
+        <section class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[820px] text-left border-collapse">
+              <thead>
+                <tr class="bg-surface-container-low border-b border-outline-variant font-label text-label-sm text-on-surface-variant">
+                  <th class="py-gutter-md px-gutter-md" data-design-text-token="label-sm">Thợ cắt tóc</th>
+                  <th class="py-gutter-md px-gutter-md" data-design-text-token="label-sm">Số điện thoại</th>
+                  <th class="py-gutter-md px-gutter-md" data-design-text-token="label-sm">Dịch vụ đảm nhận</th>
+                  <th class="py-gutter-md px-gutter-md" data-design-text-token="label-sm">Trạng thái</th>
+                  <th class="py-gutter-md px-gutter-md text-right" data-design-text-token="label-sm">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="barbers-tbody" class="divide-y divide-surface-container font-body text-body-md">
+                <tr class="barber-row">
+                  <td class="py-gutter-md px-gutter-md">
+                    <div class="flex items-center gap-gutter-sm">
+                      <img src="../../static/img/barber-tuan.jpg" alt="Nguyễn Minh Tuấn" class="w-10 h-10 rounded-full object-cover shrink-0">
+                      <div class="min-w-0">
+                        <div class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Nguyễn Minh Tuấn</div>
+                        <div class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Master • 8 năm</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-gutter-md px-gutter-md tabular-nums text-on-surface" data-design-text-token="body-md">0903 111 222</td>
+                  <td class="py-gutter-md px-gutter-md text-on-surface-variant" data-design-text-token="body-md">Cắt tóc, Cạo râu, Combo VIP</td>
+                  <td class="py-gutter-md px-gutter-md">
+                    <label class="inline-flex items-center gap-gutter-xs cursor-pointer">
+                      <input type="checkbox" checked class="rounded-sm border-outline-variant text-success focus:ring-accent">
+                      <span class="font-label text-label-sm text-success shrink-0" data-design-text-token="label-sm">Đang làm</span>
+                    </label>
+                  </td>
+                  <td class="py-gutter-md px-gutter-md text-right">
+                    <div class="inline-flex items-center gap-gutter-xs">
+                      <button type="button" class="edit-barber-btn px-3 py-1.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface hover:border-primary" data-design-text-token="label-sm">Sửa</button>
+                      <button type="button" class="px-3 py-1.5 rounded-DEFAULT border border-deep-red text-deep-red font-label text-label-sm hover:bg-deep-red-soft" data-design-text-token="label-sm">Xóa</button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="barber-row">
+                  <td class="py-gutter-md px-gutter-md">
+                    <div class="flex items-center gap-gutter-sm">
+                      <img src="../../static/img/barber-hoang.jpg" alt="Trần Đức Hoàng" class="w-10 h-10 rounded-full object-cover shrink-0">
+                      <div class="min-w-0">
+                        <div class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Trần Đức Hoàng</div>
+                        <div class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Senior • 6 năm</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-gutter-md px-gutter-md tabular-nums text-on-surface" data-design-text-token="body-md">0904 333 444</td>
+                  <td class="py-gutter-md px-gutter-md text-on-surface-variant" data-design-text-token="body-md">Cắt tóc, Cạo râu, Combo</td>
+                  <td class="py-gutter-md px-gutter-md">
+                    <label class="inline-flex items-center gap-gutter-xs cursor-pointer">
+                      <input type="checkbox" checked class="rounded-sm border-outline-variant text-success focus:ring-accent">
+                      <span class="font-label text-label-sm text-success shrink-0" data-design-text-token="label-sm">Đang làm</span>
+                    </label>
+                  </td>
+                  <td class="py-gutter-md px-gutter-md text-right">
+                    <div class="inline-flex items-center gap-gutter-xs">
+                      <button type="button" class="edit-barber-btn px-3 py-1.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface hover:border-primary" data-design-text-token="label-sm">Sửa</button>
+                      <button type="button" class="px-3 py-1.5 rounded-DEFAULT border border-deep-red text-deep-red font-label text-label-sm hover:bg-deep-red-soft" data-design-text-token="label-sm">Xóa</button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="barber-row">
+                  <td class="py-gutter-md px-gutter-md">
+                    <div class="flex items-center gap-gutter-sm">
+                      <img src="../../static/img/barber-minh.jpg" alt="Lê Quang Minh" class="w-10 h-10 rounded-full object-cover shrink-0">
+                      <div class="min-w-0">
+                        <div class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Lê Quang Minh</div>
+                        <div class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Stylist • 5 năm</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-gutter-md px-gutter-md tabular-nums text-on-surface" data-design-text-token="body-md">0907 555 666</td>
+                  <td class="py-gutter-md px-gutter-md text-on-surface-variant" data-design-text-token="body-md">Cắt tóc, Uốn &amp; Nhuộm</td>
+                  <td class="py-gutter-md px-gutter-md">
+                    <label class="inline-flex items-center gap-gutter-xs cursor-pointer">
+                      <input type="checkbox" checked class="rounded-sm border-outline-variant text-success focus:ring-accent">
+                      <span class="font-label text-label-sm text-success shrink-0" data-design-text-token="label-sm">Đang làm</span>
+                    </label>
+                  </td>
+                  <td class="py-gutter-md px-gutter-md text-right">
+                    <div class="inline-flex items-center gap-gutter-xs">
+                      <button type="button" class="edit-barber-btn px-3 py-1.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface hover:border-primary" data-design-text-token="label-sm">Sửa</button>
+                      <button type="button" class="px-3 py-1.5 rounded-DEFAULT border border-deep-red text-deep-red font-label text-label-sm hover:bg-deep-red-soft" data-design-text-token="label-sm">Xóa</button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="barber-row">
+                  <td class="py-gutter-md px-gutter-md">
+                    <div class="flex items-center gap-gutter-sm">
+                      <img src="../../static/img/barber-khang.jpg" alt="Phạm Gia Khang" class="w-10 h-10 rounded-full object-cover shrink-0">
+                      <div class="min-w-0">
+                        <div class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Phạm Gia Khang</div>
+                        <div class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Stylist • 4 năm</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-gutter-md px-gutter-md tabular-nums text-on-surface" data-design-text-token="body-md">0909 777 888</td>
+                  <td class="py-gutter-md px-gutter-md text-on-surface-variant" data-design-text-token="body-md">Cắt tóc, Nhuộm màu</td>
+                  <td class="py-gutter-md px-gutter-md">
+                    <label class="inline-flex items-center gap-gutter-xs cursor-pointer">
+                      <input type="checkbox" class="rounded-sm border-outline-variant text-success focus:ring-accent">
+                      <span class="font-label text-label-sm text-on-surface-variant shrink-0" data-design-text-token="label-sm">Tạm nghỉ</span>
+                    </label>
+                  </td>
+                  <td class="py-gutter-md px-gutter-md text-right">
+                    <div class="inline-flex items-center gap-gutter-xs">
+                      <button type="button" class="edit-barber-btn px-3 py-1.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface hover:border-primary" data-design-text-token="label-sm">Sửa</button>
+                      <button type="button" class="px-3 py-1.5 rounded-DEFAULT border border-deep-red text-deep-red font-label text-label-sm hover:bg-deep-red-soft" data-design-text-token="label-sm">Xóa</button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- Add/Edit Barber Modal -->
+    <div id="barber-modal" role="dialog" aria-modal="true" aria-labelledby="barber-modal-title" class="hidden fixed inset-0 z-50 flex items-center justify-center p-page-margin bg-primary/70">
+      <div class="w-full max-w-lg bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col gap-gutter-lg">
+        <div class="flex items-center justify-between pb-gutter-sm border-b border-surface-container">
+          <h2 id="barber-modal-title" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Thêm / Sửa Thợ cắt tóc</h2>
+          <button id="close-barber-modal" type="button" aria-label="Đóng hộp thoại" class="text-on-surface-variant hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <form class="flex flex-col gap-gutter-md">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Họ và tên *</span>
+              <input type="text" value="Nguyễn Minh Tuấn" class="w-full rounded-DEFAULT border-outline-variant bg-surface font-body text-body-md">
+            </label>
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Số điện thoại *</span>
+              <input type="tel" value="0903 111 222" class="w-full rounded-DEFAULT border-outline-variant bg-surface font-body text-body-md tabular-nums">
+            </label>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Dịch vụ có thể thực hiện</span>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-xs bg-surface-container-low p-gutter-md rounded-DEFAULT border border-outline-variant">
+              <label class="inline-flex items-center gap-gutter-xs cursor-pointer">
+                <input type="checkbox" checked class="rounded-sm border-outline-variant text-primary focus:ring-accent">
+                <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Cắt tóc Classic Fade</span>
+              </label>
+              <label class="inline-flex items-center gap-gutter-xs cursor-pointer">
+                <input type="checkbox" checked class="rounded-sm border-outline-variant text-primary focus:ring-accent">
+                <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Cạo râu &amp; Khăn nóng</span>
+              </label>
+              <label class="inline-flex items-center gap-gutter-xs cursor-pointer">
+                <input type="checkbox" class="rounded-sm border-outline-variant text-primary focus:ring-accent">
+                <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Uốn &amp; Nhuộm</span>
+              </label>
+              <label class="inline-flex items-center gap-gutter-xs cursor-pointer">
+                <input type="checkbox" checked class="rounded-sm border-outline-variant text-primary focus:ring-accent">
+                <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Gentleman Combo</span>
+              </label>
+              <label class="inline-flex items-center gap-gutter-xs cursor-pointer">
+                <input type="checkbox" checked class="rounded-sm border-outline-variant text-primary focus:ring-accent">
+                <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Executive VIP Combo</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-surface-container">
+            <button id="cancel-barber-modal" type="button" class="px-4 py-2.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-lg text-on-surface">
+              <span data-design-text-token="label-lg">Hủy</span>
+            </button>
+            <button id="save-barber-modal" type="button" class="px-5 py-2.5 rounded-DEFAULT bg-accent text-on-accent font-label text-label-lg hover:bg-secondary hover:text-on-secondary">
+              <span data-design-text-token="label-lg">Lưu thông tin</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      const modal = document.getElementById('barber-modal');
+      const openBtn = document.getElementById('open-add-barber');
+      const closeBtns = [
+        document.getElementById('close-barber-modal'),
+        document.getElementById('cancel-barber-modal'),
+        document.getElementById('save-barber-modal')
+      ];
+      if (openBtn && modal) {
+        openBtn.addEventListener('click', () => modal.classList.remove('hidden'));
+      }
+      document.querySelectorAll('.edit-barber-btn').forEach((b) => {
+        b.addEventListener('click', () => modal.classList.remove('hidden'));
+      });
+      closeBtns.forEach((b) => {
+        if (b) b.addEventListener('click', () => modal.classList.add('hidden'));
+      });
+
+      const search = document.getElementById('barber-search');
+      if (search) {
+        search.addEventListener('input', () => {
+          const q = search.value.toLowerCase();
+          document.querySelectorAll('.barber-row').forEach((row) => {
+            row.classList.toggle('hidden', !row.textContent.toLowerCase().includes(q));
+          });
+        });
+      }
+    })();
+  </script>
+
+
+  <script src="../../static/js/demo-mock.js"></script>
+</body></html>

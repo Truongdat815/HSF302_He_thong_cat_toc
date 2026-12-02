@@ -1,0 +1,402 @@
+<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard — 4M1W Barbershop</title>
+  <link rel="icon" type="image/svg+xml" href="../../static/favicon.svg">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'matte-black': '#1C1C1E',
+        'on-matte-black': '#FFFFFF',
+        'muted-gold': '#C9A227',
+        'on-muted-gold': '#1C1C1E',
+        'muted-gold-soft': '#FFEFCE',
+        'on-muted-gold-soft': '#3D2E00',
+        'deep-red': '#7A1F1F',
+        'on-deep-red': '#FFFFFF',
+        'deep-red-soft': '#FFEDEB',
+        'on-deep-red-soft': '#630D11',
+        'primary': '#1C1C1E',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#303032',
+        'on-primary-container': '#E4E2E4',
+        'secondary': '#755B00',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#FFEFCE',
+        'on-secondary-container': '#3D2E00',
+        'accent': '#C9A227',
+        'on-accent': '#1C1C1E',
+        'surface': '#FFF8F2',
+        'surface-dim': '#E1D9CE',
+        'surface-bright': '#FFF8F2',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#FBF2E7',
+        'surface-container': '#F5EDE1',
+        'surface-container-high': '#F0E7DC',
+        'surface-container-highest': '#EAE1D6',
+        'on-surface': '#1F1B15',
+        'on-surface-variant': '#46464A',
+        'outline': '#77767B',
+        'outline-variant': '#C7C6CA',
+        'inverse-surface': '#1C1C1E',
+        'inverse-on-surface': '#F8EFE4',
+        'success': '#2E6B40',
+        'on-success': '#FFFFFF',
+        'warning': '#9A6700',
+        'on-warning': '#FFFFFF',
+        'error': '#A23C39',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '48px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Montserrat"', 'sans-serif'],
+        'body': ['"Montserrat"', 'sans-serif'],
+        'label': ['"Montserrat"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&amp;family=Playfair+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col lg:flex-row" data-stitch-vh="min-h-screen===min-h-screen">
+
+    <!-- Admin Dark Left Sidebar -->
+    <aside class="hidden lg:flex lg:w-64 lg:shrink-0 bg-primary text-on-primary min-h-screen flex-col justify-between p-gutter-xl border-r border-primary-container" data-stitch-vh="min-h-screen===min-h-screen">
+      <div class="flex flex-col gap-gutter-xl">
+        <a href="../customer/home.html" class="flex flex-col items-start gap-gutter-xs">
+          <img src="../../static/img/logo-4m1w.svg" alt="4M1W Barbershop" class="w-40 h-auto object-contain">
+          <span class="font-label text-label-sm text-accent" data-design-text-token="label-sm">Quản trị hệ thống</span>
+        </a>
+
+        <nav aria-label="Điều hướng quản trị" class="flex flex-col gap-gutter-xs">
+          <a href="#" aria-current="page" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT bg-primary-container text-accent font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="label-lg">Dashboard</span>
+          </a>
+          <a href="../admin/barbers.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">badge</span>
+            <span data-design-text-token="label-lg">Thợ</span>
+          </a>
+          <a href="../admin/services.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">content_cut</span>
+            <span data-design-text-token="label-lg">Dịch vụ</span>
+          </a>
+          <a href="../admin/appointments.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">calendar_month</span>
+            <span data-design-text-token="label-lg">Lịch hẹn</span>
+          </a>
+          <a href="../admin/schedules.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">schedule</span>
+            <span data-design-text-token="label-lg">Lịch làm việc</span>
+          </a>
+          <a href="../admin/customers.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">group</span>
+            <span data-design-text-token="label-lg">Khách hàng</span>
+          </a>
+          <a href="../admin/reports.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">bar_chart</span>
+            <span data-design-text-token="label-lg">Báo cáo</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="pt-gutter-lg border-t border-primary-container flex items-center gap-gutter-sm">
+        <img src="../../static/img/logo-4m1w.svg" alt="4M1W Barbershop" class="w-10 h-10 object-contain shrink-0">
+        <div class="flex flex-col min-w-0">
+          <span class="font-label text-label-sm text-on-primary truncate" data-design-text-token="label-sm">Trần Văn Hùng</span>
+          <span class="font-label text-label-sm text-on-primary-container" data-design-text-token="label-sm">Quản lý chi nhánh Q.1</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Mobile Top Bar -->
+    <header class="lg:hidden sticky top-0 z-40 bg-primary text-on-primary px-page-margin h-14 flex items-center justify-between border-b border-primary-container">
+      <span class="font-headline text-title-lg text-on-primary" data-design-text-token="title-lg">4M1W Barbershop Admin</span>
+      <div class="flex items-center gap-gutter-sm">
+        <a href="../admin/barbers.html" class="font-label text-label-sm text-on-primary-container" data-design-text-token="label-sm">Thợ</a>
+        <a href="../admin/services.html" class="font-label text-label-sm text-on-primary-container" data-design-text-token="label-sm">Dịch vụ</a>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-page-margin md:p-gutter-xl lg:p-section">
+      <div class="max-w-6xl mx-auto flex flex-col gap-gutter-xl">
+
+        <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 class="font-display text-display-lg-mobile md:text-headline-lg text-on-surface" data-design-text-token="headline-lg">Tổng quan vận hành</h1>
+            <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Số liệu cập nhật theo thời gian thực tại chi nhánh Quận 1.</p>
+          </div>
+          <span class="self-start sm:self-auto px-3.5 py-2 rounded-DEFAULT bg-surface-container-low border border-outline-variant font-label text-label-sm text-on-surface tabular-nums" data-design-text-token="label-sm">Tháng 12/2026</span>
+        </header>
+
+        <!-- 4 KPI Cards -->
+        <section aria-label="Chỉ số chính" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-lg items-stretch">
+          <article class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col justify-between gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Lịch hẹn hôm nay</span>
+              <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">event_note</span>
+            </div>
+            <span class="font-display text-display-lg-mobile text-on-surface tabular-nums" data-design-text-token="display-lg-mobile">38</span>
+            <span class="font-label text-label-sm text-success tabular-nums" data-design-text-token="label-sm">+12% so với hôm qua</span>
+          </article>
+
+          <article class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col justify-between gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Doanh thu tháng</span>
+              <span class="material-symbols-outlined text-title-lg text-secondary" aria-hidden="true">payments</span>
+            </div>
+            <span class="font-display text-display-lg-mobile text-on-surface tabular-nums" data-design-text-token="display-lg-mobile">142.8M</span>
+            <span class="font-label text-label-sm text-success tabular-nums" data-design-text-token="label-sm">+18,4% so với tháng trước</span>
+          </article>
+
+          <article class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col justify-between gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Khách mới</span>
+              <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">person_add</span>
+            </div>
+            <span class="font-display text-display-lg-mobile text-on-surface tabular-nums" data-design-text-token="display-lg-mobile">94</span>
+            <span class="font-label text-label-sm text-on-surface-variant tabular-nums" data-design-text-token="label-sm">Chiếm 28% tổng lượt đặt</span>
+          </article>
+
+          <article class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col justify-between gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Tỷ lệ hủy</span>
+              <span class="material-symbols-outlined text-title-lg text-deep-red" aria-hidden="true">event_busy</span>
+            </div>
+            <span class="font-display text-display-lg-mobile text-on-surface tabular-nums" data-design-text-token="display-lg-mobile">4,2%</span>
+            <span class="font-label text-label-sm text-success tabular-nums" data-design-text-token="label-sm">Giảm 1,1% nhờ nhắc lịch</span>
+          </article>
+        </section>
+
+        <!-- Charts Row: Line Chart (Bookings by Day) + Bar Chart (Top Barbers) -->
+        <div id="bao-cao" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-stretch">
+
+          <!-- Line Chart: Bookings by Day -->
+          <section class="lg:col-span-7 bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col justify-between gap-gutter-lg">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div>
+                <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Lượt đặt lịch theo ngày</h2>
+                <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">7 ngày gần nhất (25/11 – 01/12)</p>
+              </div>
+              <span class="font-label text-label-lg text-on-surface tabular-nums" data-design-text-token="label-lg">Tổng: 248 lượt</span>
+            </div>
+
+            <div class="w-full">
+              <svg viewBox="0 0 560 200" class="w-full h-48 overflow-visible" role="img" aria-label="Biểu đồ đường số lượt đặt lịch theo ngày trong tuần">
+                <!-- Grid lines -->
+                <line x1="36" y1="20" x2="540" y2="20" stroke="#EAE1D6" stroke-width="1"></line>
+                <line x1="36" y1="65" x2="540" y2="65" stroke="#EAE1D6" stroke-width="1"></line>
+                <line x1="36" y1="110" x2="540" y2="110" stroke="#EAE1D6" stroke-width="1"></line>
+                <line x1="36" y1="155" x2="540" y2="155" stroke="#C7C6CA" stroke-width="1"></line>
+                <!-- Y-axis labels -->
+                <text x="26" y="24" text-anchor="end" fill="#46464A" font-size="11" font-family="Montserrat">50</text>
+                <text x="26" y="69" text-anchor="end" fill="#46464A" font-size="11" font-family="Montserrat">35</text>
+                <text x="26" y="114" text-anchor="end" fill="#46464A" font-size="11" font-family="Montserrat">20</text>
+                <text x="26" y="159" text-anchor="end" fill="#46464A" font-size="11" font-family="Montserrat">0</text>
+                <!-- Line path -->
+                <polyline fill="none" stroke="#C9A227" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="65,98 140,86 215,92 290,68 365,52 440,28 515,44"></polyline>
+                <!-- Data points -->
+                <circle cx="65" cy="98" r="4.5" fill="#1C1C1E" stroke="#C9A227" stroke-width="2"></circle>
+                <circle cx="140" cy="86" r="4.5" fill="#1C1C1E" stroke="#C9A227" stroke-width="2"></circle>
+                <circle cx="215" cy="92" r="4.5" fill="#1C1C1E" stroke="#C9A227" stroke-width="2"></circle>
+                <circle cx="290" cy="68" r="4.5" fill="#1C1C1E" stroke="#C9A227" stroke-width="2"></circle>
+                <circle cx="365" cy="52" r="4.5" fill="#1C1C1E" stroke="#C9A227" stroke-width="2"></circle>
+                <circle cx="440" cy="28" r="4.5" fill="#1C1C1E" stroke="#C9A227" stroke-width="2"></circle>
+                <circle cx="515" cy="44" r="4.5" fill="#1C1C1E" stroke="#C9A227" stroke-width="2"></circle>
+                <!-- X-axis labels -->
+                <text x="65" y="180" text-anchor="middle" fill="#46464A" font-size="11" font-family="Montserrat">T2 (26)</text>
+                <text x="140" y="180" text-anchor="middle" fill="#46464A" font-size="11" font-family="Montserrat">T3 (30)</text>
+                <text x="215" y="180" text-anchor="middle" fill="#46464A" font-size="11" font-family="Montserrat">T4 (28)</text>
+                <text x="290" y="180" text-anchor="middle" fill="#46464A" font-size="11" font-family="Montserrat">T5 (35)</text>
+                <text x="365" y="180" text-anchor="middle" fill="#46464A" font-size="11" font-family="Montserrat">T6 (41)</text>
+                <text x="440" y="180" text-anchor="middle" fill="#1C1C1E" font-weight="600" font-size="11" font-family="Montserrat">T7 (48)</text>
+                <text x="515" y="180" text-anchor="middle" fill="#46464A" font-size="11" font-family="Montserrat">CN (40)</text>
+              </svg>
+            </div>
+          </section>
+
+          <!-- Bar Chart: Top Barbers -->
+          <section class="lg:col-span-5 bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col justify-between gap-gutter-lg">
+            <div>
+              <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Thợ nổi bật trong tháng</h2>
+              <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Xếp hạng theo số lượt khách hoàn thành</p>
+            </div>
+
+            <div class="flex flex-col gap-gutter-md">
+              <div class="flex flex-col gap-1">
+                <div class="flex justify-between font-label text-label-sm">
+                  <span class="text-on-surface" data-design-text-token="label-sm">Nguyễn Minh Tuấn</span>
+                  <span class="text-on-surface-variant tabular-nums" data-design-text-token="label-sm">118 lượt</span>
+                </div>
+                <div class="w-full h-3 rounded-full bg-surface-container overflow-hidden">
+                  <div class="h-full bg-primary rounded-full w-[92%]"></div>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <div class="flex justify-between font-label text-label-sm">
+                  <span class="text-on-surface" data-design-text-token="label-sm">Trần Đức Hoàng</span>
+                  <span class="text-on-surface-variant tabular-nums" data-design-text-token="label-sm">96 lượt</span>
+                </div>
+                <div class="w-full h-3 rounded-full bg-surface-container overflow-hidden">
+                  <div class="h-full bg-accent rounded-full w-[76%]"></div>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <div class="flex justify-between font-label text-label-sm">
+                  <span class="text-on-surface" data-design-text-token="label-sm">Lê Quang Minh</span>
+                  <span class="text-on-surface-variant tabular-nums" data-design-text-token="label-sm">82 lượt</span>
+                </div>
+                <div class="w-full h-3 rounded-full bg-surface-container overflow-hidden">
+                  <div class="h-full bg-secondary rounded-full w-[65%]"></div>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <div class="flex justify-between font-label text-label-sm">
+                  <span class="text-on-surface" data-design-text-token="label-sm">Phạm Gia Khang</span>
+                  <span class="text-on-surface-variant tabular-nums" data-design-text-token="label-sm">68 lượt</span>
+                </div>
+                <div class="w-full h-3 rounded-full bg-surface-container overflow-hidden">
+                  <div class="h-full bg-primary-container rounded-full w-[54%]"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+
+        <!-- Latest Appointments Table -->
+        <section id="lich-hen" class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT overflow-hidden">
+          <div class="p-gutter-xl border-b border-surface-container flex items-center justify-between gap-gutter-md">
+            <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Lịch hẹn mới nhất</h2>
+            <a href="../admin/appointments.html" class="font-label text-label-sm text-secondary hover:underline" data-design-text-token="label-sm">Xem tất cả lịch</a>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-surface-container-low border-b border-outline-variant font-label text-label-sm text-on-surface-variant">
+                  <th class="py-gutter-md px-gutter-lg" data-design-text-token="label-sm">Khách hàng</th>
+                  <th class="py-gutter-md px-gutter-lg" data-design-text-token="label-sm">Dịch vụ</th>
+                  <th class="py-gutter-md px-gutter-lg" data-design-text-token="label-sm">Thợ cắt tóc</th>
+                  <th class="py-gutter-md px-gutter-lg" data-design-text-token="label-sm">Thời gian</th>
+                  <th class="py-gutter-md px-gutter-lg text-right" data-design-text-token="label-sm">Tổng tiền</th>
+                  <th class="py-gutter-md px-gutter-lg" data-design-text-token="label-sm">Trạng thái</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-surface-container font-body text-body-md">
+                <tr>
+                  <td class="py-gutter-md px-gutter-lg font-title text-title-md text-on-surface" data-design-text-token="title-md">Anh Hoàng Nam</td>
+                  <td class="py-gutter-md px-gutter-lg text-on-surface-variant" data-design-text-token="body-md">Gentleman Combo</td>
+                  <td class="py-gutter-md px-gutter-lg text-on-surface" data-design-text-token="body-md">Nguyễn Minh Tuấn</td>
+                  <td class="py-gutter-md px-gutter-lg text-on-surface-variant tabular-nums" data-design-text-token="body-md">14:30 • 03/12</td>
+                  <td class="py-gutter-md px-gutter-lg text-right font-label text-label-lg tabular-nums" data-design-text-token="label-lg">280.000đ</td>
+                  <td class="py-gutter-md px-gutter-lg"><span class="px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-label-sm" data-design-text-token="label-sm">Đã xác nhận</span></td>
+                </tr>
+                <tr>
+                  <td class="py-gutter-md px-gutter-lg font-title text-title-md text-on-surface" data-design-text-token="title-md">Anh Duy Khôi</td>
+                  <td class="py-gutter-md px-gutter-lg text-on-surface-variant" data-design-text-token="body-md">Cắt thiết kế Pompadour</td>
+                  <td class="py-gutter-md px-gutter-lg text-on-surface" data-design-text-token="body-md">Trần Đức Hoàng</td>
+                  <td class="py-gutter-md px-gutter-lg text-on-surface-variant tabular-nums" data-design-text-token="body-md">16:00 • 03/12</td>
+                  <td class="py-gutter-md px-gutter-lg text-right font-label text-label-lg tabular-nums" data-design-text-token="label-lg">150.000đ</td>
+                  <td class="py-gutter-md px-gutter-lg"><span class="px-2.5 py-1 rounded-full bg-muted-gold-soft text-on-muted-gold-soft font-label text-label-sm" data-design-text-token="label-sm">Chờ</span></td>
+                </tr>
+                <tr>
+                  <td class="py-gutter-md px-gutter-lg font-title text-title-md text-on-surface" data-design-text-token="title-md">Anh Quốc Bảo</td>
+                  <td class="py-gutter-md px-gutter-lg text-on-surface-variant" data-design-text-token="body-md">Cắt tóc Classic Fade</td>
+                  <td class="py-gutter-md px-gutter-lg text-on-surface" data-design-text-token="body-md">Nguyễn Minh Tuấn</td>
+                  <td class="py-gutter-md px-gutter-lg text-on-surface-variant tabular-nums" data-design-text-token="body-md">09:00 • 01/12</td>
+                  <td class="py-gutter-md px-gutter-lg text-right font-label text-label-lg tabular-nums" data-design-text-token="label-lg">120.000đ</td>
+                  <td class="py-gutter-md px-gutter-lg"><span class="px-2.5 py-1 rounded-full bg-success text-on-success font-label text-label-sm" data-design-text-token="label-sm">Hoàn thành</span></td>
+                </tr>
+                <tr>
+                  <td class="py-gutter-md px-gutter-lg font-title text-title-md text-on-surface" data-design-text-token="title-md">Anh Minh Lộc</td>
+                  <td class="py-gutter-md px-gutter-lg text-on-surface-variant" data-design-text-token="body-md">Uốn &amp; Nhuộm</td>
+                  <td class="py-gutter-md px-gutter-lg text-on-surface" data-design-text-token="body-md">Lê Quang Minh</td>
+                  <td class="py-gutter-md px-gutter-lg text-on-surface-variant tabular-nums" data-design-text-token="body-md">10:00 • 04/12</td>
+                  <td class="py-gutter-md px-gutter-lg text-right font-label text-label-lg tabular-nums" data-design-text-token="label-lg">350.000đ</td>
+                  <td class="py-gutter-md px-gutter-lg"><span class="px-2.5 py-1 rounded-full bg-deep-red-soft text-on-deep-red-soft font-label text-label-sm" data-design-text-token="label-sm">Hủy</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+  </div>
+
+
+  <script src="../../static/js/demo-mock.js"></script>
+</body></html>

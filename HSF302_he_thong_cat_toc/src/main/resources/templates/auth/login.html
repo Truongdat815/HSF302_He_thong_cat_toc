@@ -1,0 +1,384 @@
+<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đăng nhập &amp; Đăng ký — 4M1W Barbershop</title>
+  <link rel="icon" type="image/svg+xml" href="../../static/favicon.svg">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'matte-black': '#1C1C1E',
+        'on-matte-black': '#FFFFFF',
+        'muted-gold': '#C9A227',
+        'on-muted-gold': '#1C1C1E',
+        'muted-gold-soft': '#FFEFCE',
+        'on-muted-gold-soft': '#3D2E00',
+        'deep-red': '#7A1F1F',
+        'on-deep-red': '#FFFFFF',
+        'deep-red-soft': '#FFEDEB',
+        'on-deep-red-soft': '#630D11',
+        'primary': '#1C1C1E',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#303032',
+        'on-primary-container': '#E4E2E4',
+        'secondary': '#755B00',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#FFEFCE',
+        'on-secondary-container': '#3D2E00',
+        'accent': '#C9A227',
+        'on-accent': '#1C1C1E',
+        'surface': '#FFF8F2',
+        'surface-dim': '#E1D9CE',
+        'surface-bright': '#FFF8F2',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#FBF2E7',
+        'surface-container': '#F5EDE1',
+        'surface-container-high': '#F0E7DC',
+        'surface-container-highest': '#EAE1D6',
+        'on-surface': '#1F1B15',
+        'on-surface-variant': '#46464A',
+        'outline': '#77767B',
+        'outline-variant': '#C7C6CA',
+        'inverse-surface': '#1C1C1E',
+        'inverse-on-surface': '#F8EFE4',
+        'success': '#2E6B40',
+        'on-success': '#FFFFFF',
+        'warning': '#9A6700',
+        'on-warning': '#FFFFFF',
+        'error': '#A23C39',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '48px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Montserrat"', 'sans-serif'],
+        'body': ['"Montserrat"', 'sans-serif'],
+        'label': ['"Montserrat"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&amp;family=Playfair+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen grid grid-cols-1 lg:grid-cols-12" data-stitch-vh="min-h-screen===min-h-screen">
+
+    <!-- Left Column: Full-bleed Barbershop Photography -->
+    <div class="relative lg:col-span-6 min-h-[260px] lg:min-h-screen bg-primary text-on-primary flex flex-col justify-between p-gutter-xl md:p-section overflow-hidden" data-stitch-vh="lg:min-h-screen===lg:min-h-screen">
+      <img src="../../static/img/hero-barbershop.jpg" alt="Không gian tiệm cắt tóc cổ điển 4M1W Barbershop" class="absolute inset-0 w-full h-full object-cover">
+      <div class="absolute inset-0 bg-primary/70" aria-hidden="true"></div>
+
+      <!-- Top Brand Mark -->
+      <div class="relative z-10 flex items-center justify-between">
+        <a href="../customer/home.html" class="inline-flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm">
+          <img src="../../static/img/logo-4m1w.svg" alt="4M1W Barbershop" class="w-40 h-auto object-contain">
+        </a>
+        <a href="../customer/home.html" class="font-label text-label-sm text-on-primary-container hover:text-accent" data-design-text-token="label-sm">Về trang chủ</a>
+      </div>
+
+      <!-- Bottom Editorial Copy -->
+      <div class="relative z-10 hidden lg:flex flex-col gap-gutter-sm max-w-md">
+        <h2 class="font-display text-headline-lg text-on-primary text-balance" data-design-text-token="headline-lg">Trải nghiệm cắt tóc chuẩn quý ông, không chờ đợi.</h2>
+        <p class="font-body text-body-md text-on-primary-container text-pretty" data-design-text-token="body-md">
+          Đăng nhập để quản lý lịch hẹn, lưu thợ cắt tóc yêu thích và nhận ưu đãi thành viên thân thiết tại 4M1W Barbershop.
+        </p>
+      </div>
+    </div>
+
+    <!-- Right Column: Auth Form -->
+    <main class="lg:col-span-6 flex items-center justify-center p-6 md:p-10 lg:min-h-screen">
+      <div class="w-full max-w-md flex flex-col gap-6">
+
+        <!-- Auth Mode Switcher -->
+        <div class="flex flex-col gap-gutter-md">
+          <div class="inline-flex rounded-DEFAULT bg-surface-container p-1 self-start" role="tablist" aria-label="Chế độ tài khoản">
+            <button type="button" role="tab" aria-selected="true" data-auth-tab="login" class="auth-tab px-5 py-2 rounded-sm bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-lg">Đăng nhập</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" data-auth-tab="register" class="auth-tab px-5 py-2 rounded-sm text-on-surface-variant font-label text-label-lg hover:text-on-surface transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-lg">Đăng ký</span>
+            </button>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 id="auth-heading" class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface" data-design-text-token="headline-lg">Chào mừng trở lại</h1>
+            <p id="auth-subheading" class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Đăng nhập bằng số điện thoại đã đăng ký tại 4M1W Barbershop.</p>
+          </div>
+        </div>
+
+        <!-- Global Auth Alert -->
+        <div id="auth-alert" class="hidden rounded-DEFAULT border px-4 py-3 text-body-md font-medium"></div>
+
+        <!-- Login Form -->
+        <form id="form-login" novalidate class="auth-panel flex flex-col gap-gutter-lg">
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Số điện thoại *</span>
+            <input id="login-phone" name="phoneNumber" type="tel" value="0901234567" placeholder="Ví dụ: 0901234567" class="w-full rounded-DEFAULT border border-outline-variant bg-surface-container-lowest text-on-surface font-body text-body-md tabular-nums focus:border-primary focus:ring-accent">
+            <span id="login-phone-error" class="hidden inline-flex items-center gap-1 font-label text-label-sm text-error" data-design-text-token="label-sm">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">error</span>
+              Số điện thoại chưa đúng định dạng (cần đủ 10 chữ số, bắt đầu bằng 0).
+            </span>
+          </label>
+
+          <label class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Mật khẩu *</span>
+              <a href="#" class="font-label text-label-sm text-secondary hover:underline" data-design-text-token="label-sm">Quên mật khẩu?</a>
+            </div>
+            <input id="login-password" name="password" type="password" value="123456" placeholder="Nhập mật khẩu" class="w-full rounded-DEFAULT border border-outline-variant bg-surface-container-lowest text-on-surface font-body text-body-md focus:border-primary focus:ring-accent">
+            <span id="login-pass-error" class="hidden inline-flex items-center gap-1 font-label text-label-sm text-error" data-design-text-token="label-sm">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">error</span>
+              Mật khẩu phải có ít nhất 6 ký tự.
+            </span>
+          </label>
+
+          <button type="submit" class="w-full py-3 rounded-DEFAULT bg-accent text-on-accent font-label text-label-lg hover:bg-secondary hover:text-on-secondary transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg">Đăng nhập</span>
+          </button>
+
+          <!-- Quick Mock Role Login -->
+          <div class="rounded-DEFAULT bg-surface-container-low border border-outline-variant/70 p-3.5 flex flex-col gap-2.5">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-sm text-on-surface">Tài khoản Demo 1-click (mật khẩu: 123456)</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" data-demo-login="0901234567" class="px-2.5 py-2 rounded-sm bg-surface-container-lowest border border-outline-variant hover:border-accent text-left transition">
+                <div class="font-label text-label-sm text-on-surface">Customer</div>
+                <div class="text-[11px] text-on-surface-variant tabular-nums">0901234567</div>
+              </button>
+              <button type="button" data-demo-login="0902345678" class="px-2.5 py-2 rounded-sm bg-surface-container-lowest border border-outline-variant hover:border-accent text-left transition">
+                <div class="font-label text-label-sm text-on-surface">Barber</div>
+                <div class="text-[11px] text-on-surface-variant tabular-nums">0902345678</div>
+              </button>
+              <button type="button" data-demo-login="0909999999" class="px-2.5 py-2 rounded-sm bg-surface-container-lowest border border-outline-variant hover:border-accent text-left transition">
+                <div class="font-label text-label-sm text-on-surface">Admin</div>
+                <div class="text-[11px] text-on-surface-variant tabular-nums">0909999999</div>
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Register Form -->
+        <form id="form-register" novalidate class="auth-panel hidden flex flex-col gap-4">
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Họ và tên *</span>
+            <input id="reg-name" name="fullName" type="text" placeholder="Nguyễn Hoàng Nam" class="w-full rounded-DEFAULT border border-outline-variant bg-surface-container-lowest text-on-surface font-body text-body-md focus:border-primary focus:ring-accent">
+            <span id="reg-name-error" class="hidden inline-flex items-center gap-1 font-label text-label-sm text-error" data-design-text-token="label-sm">Vui lòng nhập họ và tên (tối thiểu 2 ký tự).</span>
+          </label>
+
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Số điện thoại *</span>
+            <input id="reg-phone" name="phoneNumber" type="tel" placeholder="0901234567" class="w-full rounded-DEFAULT border border-outline-variant bg-surface-container-lowest text-on-surface font-body text-body-md tabular-nums focus:border-primary focus:ring-accent">
+            <span id="reg-phone-error" class="hidden inline-flex items-center gap-1 font-label text-label-sm text-error" data-design-text-token="label-sm">Số điện thoại phải gồm 10 chữ số (bắt đầu bằng 0).</span>
+          </label>
+
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Email</span>
+            <input id="reg-email" name="email" type="email" placeholder="nam.nguyen@gmail.com" class="w-full rounded-DEFAULT border border-outline-variant bg-surface-container-lowest text-on-surface font-body text-body-md focus:border-primary focus:ring-accent">
+          </label>
+
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Mật khẩu *</span>
+            <input id="reg-password" name="password" type="password" placeholder="Tối thiểu 6 ký tự" class="w-full rounded-DEFAULT border border-outline-variant bg-surface-container-lowest text-on-surface font-body text-body-md focus:border-primary focus:ring-accent">
+            <span id="reg-pass-error" class="hidden inline-flex items-center gap-1 font-label text-label-sm text-error" data-design-text-token="label-sm">Mật khẩu phải có ít nhất 6 ký tự.</span>
+          </label>
+
+          <button type="submit" class="w-full py-3 rounded-DEFAULT bg-accent text-on-accent font-label text-label-lg hover:bg-secondary hover:text-on-secondary transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg">Tạo tài khoản</span>
+          </button>
+        </form>
+
+        <p class="font-body text-body-md text-on-surface-variant text-center" data-design-text-token="body-md">
+          Bạn vẫn có thể <a href="../customer/services.html" class="font-label text-label-lg text-primary hover:underline">xem dịch vụ &amp; giờ trống</a> mà không cần đăng nhập.
+        </p>
+
+      </div>
+    </main>
+
+  </div>
+
+  <script src="../../static/js/demo-mock.js"></script>
+  <script>
+    (function () {
+      const tabs = document.querySelectorAll('.auth-tab');
+      const loginForm = document.getElementById('form-login');
+      const regForm = document.getElementById('form-register');
+      const heading = document.getElementById('auth-heading');
+      const subheading = document.getElementById('auth-subheading');
+      const alertBox = document.getElementById('auth-alert');
+
+      function showAlert(msg, isError) {
+        alertBox.textContent = msg;
+        alertBox.className = 'rounded-DEFAULT border px-4 py-3 text-body-md font-medium ' + (
+          isError
+            ? 'bg-deep-red-soft border-error/40 text-deep-red'
+            : 'bg-muted-gold-soft border-accent text-on-surface'
+        );
+      }
+      function hideAlert() {
+        alertBox.className = 'hidden rounded-DEFAULT border px-4 py-3 text-body-md font-medium';
+      }
+
+      function switchTab(mode) {
+        const isLogin = mode === 'login';
+        hideAlert();
+        tabs.forEach((t) => {
+          const active = t.getAttribute('data-auth-tab') === mode;
+          t.setAttribute('aria-selected', String(active));
+          t.classList.toggle('bg-primary', active);
+          t.classList.toggle('text-on-primary', active);
+          t.classList.toggle('text-on-surface-variant', !active);
+        });
+        loginForm.classList.toggle('hidden', !isLogin);
+        regForm.classList.toggle('hidden', isLogin);
+        heading.textContent = isLogin ? 'Chào mừng trở lại' : 'Tạo tài khoản 4M1W Barbershop';
+        subheading.textContent = isLogin
+          ? 'Đăng nhập bằng số điện thoại đã đăng ký tại 4M1W Barbershop.'
+          : 'Đăng ký nhanh trong 15 giây để lưu lịch hẹn và nhận ưu đãi.';
+      }
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => switchTab(tab.getAttribute('data-auth-tab')));
+      });
+
+      const lPhone = document.getElementById('login-phone');
+      const lPhoneErr = document.getElementById('login-phone-error');
+      const lPass = document.getElementById('login-password');
+      const lPassErr = document.getElementById('login-pass-error');
+
+      function validateLogin() {
+        const phoneOk = /^0\d{9}$/.test(lPhone.value.replace(/\s+/g, ''));
+        lPhoneErr.classList.toggle('hidden', phoneOk);
+        lPhone.classList.toggle('border-error', !phoneOk);
+        lPhone.classList.toggle('border-outline-variant', phoneOk);
+
+        const passOk = lPass.value.length >= 6;
+        lPassErr.classList.toggle('hidden', passOk);
+        lPass.classList.toggle('border-error', !passOk);
+        lPass.classList.toggle('border-outline-variant', passOk);
+        return phoneOk && passOk;
+      }
+
+      loginForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        hideAlert();
+        if (!validateLogin()) return;
+        const user = window.BarberMockAuth.login(lPhone.value, lPass.value);
+        if (!user) {
+          showAlert('Sai số điện thoại hoặc mật khẩu! Thử tài khoản demo bên dưới nhé.', true);
+          return;
+        }
+        showAlert('Đăng nhập thành công với vai trò ' + user.roleLabel + '! Đang chuyển trang...', false);
+        setTimeout(() => { window.location.href = user.homeUrl; }, 450);
+      });
+
+      document.querySelectorAll('[data-demo-login]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const phone = btn.getAttribute('data-demo-login');
+          lPhone.value = phone;
+          lPass.value = '123456';
+          const user = window.BarberMockAuth.login(phone, '123456');
+          if (user) {
+            showAlert('Đăng nhập nhanh thành công: ' + user.fullName + ' (' + user.roleLabel + ')', false);
+            setTimeout(() => { window.location.href = user.homeUrl; }, 350);
+          }
+        });
+      });
+
+      regForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        hideAlert();
+        const name = document.getElementById('reg-name').value.trim();
+        const phone = document.getElementById('reg-phone').value.replace(/\s+/g, '');
+        const email = document.getElementById('reg-email').value.trim();
+        const password = document.getElementById('reg-password').value;
+
+        const nameOk = name.length >= 2;
+        const phoneOk = /^0\d{9}$/.test(phone);
+        const passOk = password.length >= 6;
+        document.getElementById('reg-name-error').classList.toggle('hidden', nameOk);
+        document.getElementById('reg-phone-error').classList.toggle('hidden', phoneOk);
+        document.getElementById('reg-pass-error').classList.toggle('hidden', passOk);
+        if (!nameOk || !phoneOk || !passOk) return;
+
+        const res = window.BarberMockAuth.register({ fullName: name, phone, email, password });
+        if (!res.ok) {
+          showAlert(res.message, true);
+          return;
+        }
+        showAlert('Tạo tài khoản thành công cho ' + res.user.fullName + '! Đang chuyển trang...', false);
+        setTimeout(() => { window.location.href = res.user.homeUrl; }, 450);
+      });
+
+      if (window.location.pathname.endsWith('register.html') || window.location.hash === '#register') {
+        switchTab('register');
+      }
+    })();
+  </script>
+
+
+</body></html>

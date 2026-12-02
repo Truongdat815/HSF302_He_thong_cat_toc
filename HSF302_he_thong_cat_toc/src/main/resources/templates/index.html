@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>4M1W Barbershop — UI/UX Demo Hub</title>
+  <link rel="icon" type="image/svg+xml" href="../static/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'matte-black': '#1C1C1E',
+            'muted-gold': '#C9A227',
+            'muted-gold-soft': '#FFEFCE',
+            'deep-red': '#7A1F1F',
+            'deep-red-soft': '#FFEDEB',
+            'surface': '#FFF8F2',
+            'surface-low': '#FBF2E7',
+            'surface-container': '#F5EDE1',
+            'on-surface': '#1F1B15',
+            'on-surface-variant': '#46464A',
+            'outline-variant': '#C7C6CA',
+          },
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            sans: ['Montserrat', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-surface text-on-surface font-sans min-h-screen antialiased">
+
+  <!-- Top Header -->
+  <header class="bg-matte-black text-white border-b border-white/10 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span class="w-9 h-9 rounded-lg border border-muted-gold/60 flex items-center justify-center font-serif font-bold text-muted-gold text-sm tracking-tight">4M1W</span>
+        <div>
+          <p class="font-serif text-lg font-bold leading-tight">4M1W Barbershop</p>
+          <p class="text-[11px] text-white/65 tracking-wide">HSF302 • UI/UX Interactive Demo Hub (32 màn hình)</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="customer/home.html" class="px-4 py-2 rounded-xl bg-muted-gold text-matte-black font-semibold text-sm hover:brightness-105 transition">
+          Mở Trang chủ
+        </a>
+        <a href="customer/booking.html" class="hidden sm:inline-flex px-4 py-2 rounded-xl border border-white/20 text-white text-sm font-medium hover:bg-white/10 transition">
+          Đặt lịch ngay
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-12">
+
+    <!-- Quick Role Launch -->
+    <section class="bg-matte-black text-white rounded-2xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+      <div class="space-y-2 max-w-2xl">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-deep-red text-white text-xs font-semibold">
+          <span class="material-symbols-outlined text-[15px]">content_cut</span>
+          Group 6 • Barbershop Appointment Booking System
+        </span>
+        <h1 class="font-serif text-3xl sm:text-4xl font-bold tracking-tight">Bản Demo Giao Diện 3 Vai Trò</h1>
+        <p class="text-sm text-white/75 leading-relaxed">
+          Toàn bộ 32 màn hình HTML + Tailwind CSS đã được tổ chức trong <code class="text-muted-gold">src/main/resources/templates/</code>, nối sẵn link điều hướng và gắn sẵn namespace Thymeleaf để ráp backend Spring Boot.
+        </p>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 shrink-0">
+        <a href="customer/home.html" class="px-4 py-3 rounded-xl bg-muted-gold text-matte-black font-semibold text-sm flex items-center justify-center gap-2 hover:brightness-105 transition">
+          <span class="material-symbols-outlined text-[18px]">person</span>
+          Customer
+        </a>
+        <a href="barber/dashboard.html" class="px-4 py-3 rounded-xl bg-white/10 border border-white/15 text-white font-semibold text-sm flex items-center justify-center gap-2 hover:bg-white/15 transition">
+          <span class="material-symbols-outlined text-[18px]">content_cut</span>
+          Barber
+        </a>
+        <a href="admin/dashboard.html" class="px-4 py-3 rounded-xl bg-white/10 border border-white/15 text-white font-semibold text-sm flex items-center justify-center gap-2 hover:bg-white/15 transition">
+          <span class="material-symbols-outlined text-[18px]">admin_panel_settings</span>
+          Admin
+        </a>
+      </div>
+    </section>
+
+    <!-- 1. Customer & Auth -->
+    <section class="space-y-4">
+      <div class="flex items-end justify-between border-b border-outline-variant/60 pb-3">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-deep-red">Role 1</p>
+          <h2 class="font-serif text-2xl font-bold">Customer &amp; Authentication (13 màn hình)</h2>
+        </div>
+        <span class="text-xs text-on-surface-variant font-medium">templates/customer/* &amp; templates/auth/*</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <a href="customer/home.html" class="group bg-white border border-outline-variant/70 rounded-xl p-4 hover:border-muted-gold transition flex items-start justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-semibold text-muted-gold uppercase">C01</span>
+            <h3 class="font-semibold text-base group-hover:text-deep-red transition">Homepage</h3>
+            <p class="text-xs text-on-surface-variant mt-1">Trang chủ tiệm, dịch vụ &amp; thợ nổi bật</p>
+          </div>
+          <span class="material-symbols-outlined text-on-surface-variant group-hover:translate-x-0.5 transition">arrow_forward</span>
+        </a>
+        <a href="customer/services.html" class="group bg-white border border-outline-variant/70 rounded-xl p-4 hover:border-muted-gold transition flex items-start justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-semibold text-muted-gold uppercase">C02</span>
+            <h3 class="font-semibold text-base group-hover:text-deep-red transition">Danh sách Dịch vụ</h3>
+            <p class="text-xs text-on-surface-variant mt-1">Bảng giá, thời lượng &amp; combo cắt tóc</p>
+          </div>
+          <span class="material-symbols-outlined text-on-surface-variant group-hover:translate-x-0.5 transition">arrow_forward</span>
+        </a>
+        <a href="customer/barbers.html" class="group bg-white border border-outline-variant/70 rounded-xl p-4 hover:border-muted-gold transition flex items-start justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-semibold text-muted-gold uppercase">C03</span>
+            <h3 class="font-semibold text-base group-hover:text-deep-red transition">Đội ngũ Thợ cắt tóc</h3>
+            <p class="text-xs text-on-surface-variant mt-1">Danh sách Barber, rating &amp; kinh nghiệm</p>
+          </div>
+          <span class="material-symbols-outlined text-on-surface-variant group-hover:translate-x-0.5 transition">arrow_forward</span>
+        </a>
+        <a href="customer/barber-profile.html" class="group bg-white border border-outline-variant/70 rounded-xl p-4 hover:border-muted-gold transition flex items-start justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-semibold text-muted-gold uppercase">C04</span>
+            <h3 class="font-semibold text-base group-hover:text-deep-red transition">Hồ sơ Thợ chi tiết</h3>
+            <p class="text-xs text-on-surface-variant mt-1">Bio, đánh giá &amp; nút đặt trực tiếp</p>
+          </div>
+          <span class="material-symbols-outlined text-on-surface-variant group-hover:translate-x-0.5 transition">arrow_forward</span>
+        </a>
+        <a href="customer/booking.html" class="group bg-muted-gold-soft/40 border border-muted-gold rounded-xl p-4 hover:bg-muted-gold-soft/70 transition flex items-start justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-semibold text-deep-red uppercase">C05 • Core Flow</span>
+            <h3 class="font-semibold text-base">Đặt lịch — Bước 1: Chọn dịch vụ</h3>
+            <p class="text-xs text-on-surface-variant mt-1">Chọn nhiều dịch vụ, tự tính tổng tiền &amp; phút</p>
+          </div>
+          <span class="material-symbols-outlined text-matte-black group-hover:translate-x-0.5 transition">arrow_forward</span>
+        </a>
+        <a href="customer/booking-step2-barber.html" class="group bg-white border border-outline-variant/70 rounded-xl p-4 hover:border-muted-gold transition flex items-start justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-semibold text-muted-gold uppercase">C06</span>
+            <h3 class="font-semibold text-base group-hover:text-deep-red transition">Đặt lịch — Bước 2: Chọn thợ</h3>
+            <p class="text-xs text-on-surface-variant mt-1">Chọn Barber yêu thích hoặc bất kỳ</p>
+          </div>
+          <span class="material-symbols-outlined text-on-surface-variant group-hover:translate-x-0.5 transition">arrow_forward</span>
+        </a>
+        <a href="customer/booking-step3-time.html" class="group bg-white border border-outline-variant/70 rounded-xl p-4 hover:border-muted-gold transition flex items-start justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-semibold text-muted-gold uppercase">C07</span>
+            <h3 class="font-semibold text-base group-hover:text-deep-red transition">Đặt lịch — Bước 3: Chọn ngày &amp; giờ</h3>
+            <p class="text-xs text-on-surface-variant mt-1">Hiển thị slot trống / đã kín tránh trùng lịch</p>
+          </div>
+          <span class="material-symbols-outlined text-on-surface-variant group-hover:translate-x-0.5 transition">arrow_forward</span>
+        </a>
+        <a href="customer/booking-step4-confirm.html" class="group bg-white border border-outline-variant/70 rounded-xl p-4 hover:border-muted-gold transition flex items-start justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-semibold text-muted-gold uppercase">C08</span>
+            <h3 class="font-semibold text-base group-hover:text-deep-red transition">Đặt lịch — Bước 4: Xác nhận</h3>
+            <p class="text-xs text-on-surface-variant mt-1">Tóm tắt lịch hẹn &amp; ghi chú cho thợ</p>
+          </div>
+          <span class="material-symbols-outlined text-on-surface-variant group-hover:translate-x-0.5 transition">arrow_forward</span>
+        </a>
+        <a href="customer/booking-success.html" class="group bg-white border border-outline-variant/70 rounded-xl p-4 hover:border-muted-gold transition flex items-start justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-semibold text-muted-gold uppercase">C09</span>
+            <h3 class="font-semibold text-base group-hover:text-deep-red transition">Đặt lịch thành công</h3>
+            <p class="text-xs text-on-surface-variant mt-1">Mã đặt lịch &amp; thông tin chi tiết</p>
+          </div>
+          <span class="material-symbols-outlined text-on-surface-variant group-hover:translate-x-0.5 transition">arrow_forward</span>
+        </a>
+        <a href="customer/my-appointments.html" class="group bg-white border border-outline-variant/70 rounded-xl p-4 hover:border-muted-gold transition flex items-start justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-semibold text-muted-gold uppercase">C10</span>
+            <h3 class="font-semibold text-base group-hover:text-deep-red transition">Lịch hẹn của tôi</h3>
+            <p class="text-xs text-on-surface-variant mt-1">Xem lịch sắp tới, lịch sử &amp; hủy lịch</p>
+          </div>
+          <span class="material-symbols-outlined text-on-surface-variant group-hover:translate-x-0.5 transition">arrow_forward</span>
+        </a>
+        <a href="customer/profile.html" class="group bg-white border border-outline-variant/70 rounded-xl p-4 hover:border-muted-gold transition flex items-start justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-semibold text-muted-gold uppercase">C13</span>
+            <h3 class="font-semibold text-base group-hover:text-deep-red transition">Hồ sơ Khách hàng</h3>
+            <p class="text-xs text-on-surface-variant mt-1">Thông tin cá nhân &amp; ghi chú kiểu tóc</p>
+          </div>
+          <span class="material-symbols-outlined text-on-surface-variant group-hover:translate-x-0.5 transition">arrow_forward</span>
+        </a>
+        <a href="auth/login.html" class="group bg-white border border-outline-variant/70 rounded-xl p-4 hover:border-muted-gold transition flex items-start justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-semibold text-muted-gold uppercase">C11 • Auth</span>
+            <h3 class="font-semibold text-base group-hover:text-deep-red transition">Đăng nhập (Login)</h3>
+            <p class="text-xs text-on-surface-variant mt-1">Đăng nhập tài khoản theo Role</p>
+          </div>
+          <span class="material-symbols-outlined text-on-surface-variant group-hover:translate-x-0.5 transition">arrow_forward</span>
+        </a>
+        <a href="auth/register.html" class="group bg-white border border-outline-variant/70 rounded-xl p-4 hover:border-muted-gold transition flex items-start justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-semibold text-muted-gold uppercase">C12 • Auth</span>
+            <h3 class="font-semibold text-base group-hover:text-deep-red transition">Đăng ký (Register)</h3>
+            <p class="text-xs text-on-surface-variant mt-1">Tạo tài khoản Khách hàng mới</p>
+          </div>
+          <span class="material-symbols-outlined text-on-surface-variant group-hover:translate-x-0.5 transition">arrow_forward</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- 2. Barber -->
+    <section class="space-y-4">
+      <div class="flex items-end justify-between border-b border-outline-variant/60 pb-3">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-deep-red">Role 2</p>
+          <h2 class="font-serif text-2xl font-bold">Barber Portal (5 màn hình)</h2>
+        </div>
+        <span class="text-xs text-on-surface-variant font-medium">templates/barber/*</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <a href="barber/dashboard.html" class="group bg-white border border-outline-variant/70 rounded-xl p-4 hover:border-muted-gold transition flex items-start justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-semibold text-muted-gold uppercase">B01</span>
+            <h3 class="font-semibold text-base group-hover:text-deep-red transition">Barber Dashboard</h3>
+            <p class="text-xs text-on-surface-variant mt-1">Tổng quan lịch hôm nay &amp; khách tiếp theo</p>
+          </div>
+          <span class="material-symbols-outlined text-on-surface-variant group-hover:translate-x-0.5 transition">arrow_forward</span>
+        </a>
+        <a href="barber/calendar.html" class="group bg-white border border-outline-variant/70 rounded-xl p-4 hover:border-muted-gold transition flex items-start justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-semibold text-muted-gold uppercase">B02</span>
+            <h3 class="font-semibold text-base group-hover:text-deep-red transition">Lịch hẹn (Calendar)</h3>
+            <p class="text-xs text-on-surface-variant mt-1">Xem lịch hẹn theo ngày / tuần</p>
+          </div>
+          <span class="material-symbols-outlined text-on-surface-variant group-hover:translate-x-0.5 transition">arrow_forward</span>
+        </a>
+        <a href="barber/appointment-detail.html" class="group bg-white border border-outline-variant/70 rounded-xl p-4 hover:border-muted-gold transition flex items-start justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-semibold text-muted-gold uppercase">B03</span>
+            <h3 class="font-semibold text-base group-hover:text-deep-red transition">Chi tiết Lịch hẹn</h3>
+            <p class="text-xs text-on-surface-variant mt-1">Cập nhật trạng thái Confirmed / Completed</p>
+          </div>
+          <span class="material-symbols-outlined text-on-surface-variant group-hover:translate-x-0.5 transition">arrow_forward</span>
+        </a>
+        <a href="barber/schedule.html" class="group bg-white border border-outline-variant/70 rounded-xl p-4 hover:border-muted-gold transition flex items-start justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-semibold text-muted-gold uppercase">B04</span>
+            <h3 class="font-semibold text-base group-hover:text-deep-red transition">Lịch làm việc (Working Schedule)</h3>
+            <p class="text-xs text-on-surface-variant mt-1">Quản lý ca làm &amp; trạng thái rảnh/bận</p>
+          </div>
+          <span class="material-symbols-outlined text-on-surface-variant group-hover:translate-x-0.5 transition">arrow_forward</span>
+        </a>
+        <a href="barber/profile.html" class="group bg-white border border-outline-variant/70 rounded-xl p-4 hover:border-muted-gold transition flex items-start justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-semibold text-muted-gold uppercase">B05</span>
+            <h3 class="font-semibold text-base group-hover:text-deep-red transition">Hồ sơ Thợ</h3>
+            <p class="text-xs text-on-surface-variant mt-1">Cập nhật bio, kinh nghiệm &amp; trạng thái</p>
+          </div>
+          <span class="material-symbols-outlined text-on-surface-variant group-hover:translate-x-0.5 transition">arrow_forward</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- 3. Admin -->
+    <section class="space-y-4">
+      <div class="flex items-end justify-between border-b border-outline-variant/60 pb-3">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-deep-red">Role 3</p>
+          <h2 class="font-serif text-2xl font-bold">Admin Management (7 màn hình)</h2>
+        </div>
+        <span class="text-xs text-on-surface-variant font-medium">templates/admin/*</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <a href="admin/dashboard.html" class="group bg-white border border-outline-variant/70 rounded-xl p-4 hover:border-muted-gold transition flex items-start justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-semibold text-muted-gold uppercase">A01</span>
+            <h3 class="font-semibold text-base group-hover:text-deep-red transition">Admin Dashboard</h3>
+            <p class="text-xs text-on-surface-variant mt-1">Tổng quan doanh thu, lịch hẹn &amp; hoạt động</p>
+          </div>
+          <span class="material-symbols-outlined text-on-surface-variant group-hover:translate-x-0.5 transition">arrow_forward</span>
+        </a>
+        <a href="admin/barbers.html" class="group bg-white border border-outline-variant/70 rounded-xl p-4 hover:border-muted-gold transition flex items-start justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-semibold text-muted-gold uppercase">A02</span>
+            <h3 class="font-semibold text-base group-hover:text-deep-red transition">Quản lý Thợ (Barbers)</h3>
+            <p class="text-xs text-on-surface-variant mt-1">CRUD thợ cắt tóc &amp; trạng thái làm việc</p>
+          </div>
+          <span class="material-symbols-outlined text-on-surface-variant group-hover:translate-x-0.5 transition">arrow_forward</span>
+        </a>
+        <a href="admin/services.html" class="group bg-white border border-outline-variant/70 rounded-xl p-4 hover:border-muted-gold transition flex items-start justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-semibold text-muted-gold uppercase">A03</span>
+            <h3 class="font-semibold text-base group-hover:text-deep-red transition">Quản lý Dịch vụ (Services)</h3>
+            <p class="text-xs text-on-surface-variant mt-1">CRUD dịch vụ, giá tiền, thời lượng</p>
+          </div>
+          <span class="material-symbols-outlined text-on-surface-variant group-hover:translate-x-0.5 transition">arrow_forward</span>
+        </a>
+        <a href="admin/appointments.html" class="group bg-white border border-outline-variant/70 rounded-xl p-4 hover:border-muted-gold transition flex items-start justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-semibold text-muted-gold uppercase">A04</span>
+            <h3 class="font-semibold text-base group-hover:text-deep-red transition">Quản lý Lịch hẹn</h3>
+            <p class="text-xs text-on-surface-variant mt-1">Lọc theo ngày, thợ, trạng thái &amp; xử lý</p>
+          </div>
+          <span class="material-symbols-outlined text-on-surface-variant group-hover:translate-x-0.5 transition">arrow_forward</span>
+        </a>
+        <a href="admin/schedules.html" class="group bg-white border border-outline-variant/70 rounded-xl p-4 hover:border-muted-gold transition flex items-start justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-semibold text-muted-gold uppercase">A05</span>
+            <h3 class="font-semibold text-base group-hover:text-deep-red transition">Quản lý Lịch làm việc</h3>
+            <p class="text-xs text-on-surface-variant mt-1">Phân ca toàn tiệm cho các Barber</p>
+          </div>
+          <span class="material-symbols-outlined text-on-surface-variant group-hover:translate-x-0.5 transition">arrow_forward</span>
+        </a>
+        <a href="admin/customers.html" class="group bg-white border border-outline-variant/70 rounded-xl p-4 hover:border-muted-gold transition flex items-start justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-semibold text-muted-gold uppercase">A06</span>
+            <h3 class="font-semibold text-base group-hover:text-deep-red transition">Quản lý Khách hàng</h3>
+            <p class="text-xs text-on-surface-variant mt-1">Danh sách khách hàng &amp; lịch sử đặt</p>
+          </div>
+          <span class="material-symbols-outlined text-on-surface-variant group-hover:translate-x-0.5 transition">arrow_forward</span>
+        </a>
+        <a href="admin/reports.html" class="group bg-white border border-outline-variant/70 rounded-xl p-4 hover:border-muted-gold transition flex items-start justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-semibold text-muted-gold uppercase">A07</span>
+            <h3 class="font-semibold text-base group-hover:text-deep-red transition">Báo cáo &amp; Thống kê</h3>
+            <p class="text-xs text-on-surface-variant mt-1">Hiệu suất thợ &amp; dịch vụ phổ biến</p>
+          </div>
+          <span class="material-symbols-outlined text-on-surface-variant group-hover:translate-x-0.5 transition">arrow_forward</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- 4. Edge Cases / States -->
+    <section class="space-y-4">
+      <div class="flex items-end justify-between border-b border-outline-variant/60 pb-3">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-deep-red">UX States</p>
+          <h2 class="font-serif text-2xl font-bold">Trạng thái đặc biệt &amp; Kiểm tra trùng lịch (7 màn hình)</h2>
+        </div>
+        <span class="text-xs text-on-surface-variant font-medium">templates/states/*</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <a href="states/slots-booked.html" class="bg-surface-low border border-outline-variant/70 rounded-xl p-3.5 hover:border-deep-red transition">
+          <span class="text-[11px] font-semibold text-deep-red">S01</span>
+          <p class="font-semibold text-sm mt-0.5">Hết khung giờ trống</p>
+        </a>
+        <a href="states/barber-day-off.html" class="bg-surface-low border border-outline-variant/70 rounded-xl p-3.5 hover:border-deep-red transition">
+          <span class="text-[11px] font-semibold text-deep-red">S02</span>
+          <p class="font-semibold text-sm mt-0.5">Thợ nghỉ phép trong ngày</p>
+        </a>
+        <a href="states/booking-error.html" class="bg-surface-low border border-outline-variant/70 rounded-xl p-3.5 hover:border-deep-red transition">
+          <span class="text-[11px] font-semibold text-deep-red">S03</span>
+          <p class="font-semibold text-sm mt-0.5">Lỗi trùng lịch đặt</p>
+        </a>
+        <a href="states/cancel-dialog.html" class="bg-surface-low border border-outline-variant/70 rounded-xl p-3.5 hover:border-deep-red transition">
+          <span class="text-[11px] font-semibold text-deep-red">S04</span>
+          <p class="font-semibold text-sm mt-0.5">Modal xác nhận hủy lịch</p>
+        </a>
+        <a href="states/empty-state.html" class="bg-surface-low border border-outline-variant/70 rounded-xl p-3.5 hover:border-deep-red transition">
+          <span class="text-[11px] font-semibold text-deep-red">S05</span>
+          <p class="font-semibold text-sm mt-0.5">Chưa có lịch hẹn nào</p>
+        </a>
+        <a href="states/reschedule-conflict.html" class="bg-surface-low border border-outline-variant/70 rounded-xl p-3.5 hover:border-deep-red transition">
+          <span class="text-[11px] font-semibold text-deep-red">S06</span>
+          <p class="font-semibold text-sm mt-0.5">Xung đột khi đổi lịch</p>
+        </a>
+        <a href="states/tables-empty-loading.html" class="bg-surface-low border border-outline-variant/70 rounded-xl p-3.5 hover:border-deep-red transition">
+          <span class="text-[11px] font-semibold text-deep-red">S07</span>
+          <p class="font-semibold text-sm mt-0.5">Bảng trống &amp; Skeleton</p>
+        </a>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-outline-variant/50 py-6 mt-10 text-center text-xs text-on-surface-variant">
+    4M1W Barbershop • HSF302 Group 6 • Classic Gentleman Design System
+  </footer>
+
+</body>
+</html>

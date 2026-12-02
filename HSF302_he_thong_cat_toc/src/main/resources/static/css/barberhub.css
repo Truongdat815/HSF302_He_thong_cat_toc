@@ -1,0 +1,26 @@
+/* 4M1W Barbershop — Shared Base Styles (Classic Gentleman Design System) */
+:root {
+  --matte-black: #1C1C1E;
+  --muted-gold: #C9A227;
+  --muted-gold-soft: #FFEFCE;
+  --deep-red: #7A1F1F;
+  --surface: #FFF8F2;
+  --surface-low: #FBF2E7;
+  --surface-container: #F5EDE1;
+  --on-surface: #1F1B15;
+  --outline-variant: #C7C6CA;
+}
+
+body {
+  background-color: var(--surface);
+  color: var(--on-surface);
+  font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.font-serif-display {
+  font-family: 'Playfair Display', Georgia, serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

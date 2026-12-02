@@ -1,0 +1,12 @@
+# Build & IDE
+**/target/
+**/.idea/
+*.iml
+*.log
+.DS_Store
+Thumbs.db
+
+# Raw design exports
+*.zip
+stitch_group6_barbershop_appointment_booking_system/
+stitch_raw/

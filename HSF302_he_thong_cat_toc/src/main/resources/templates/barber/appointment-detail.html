@@ -1,0 +1,454 @@
+<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lịch hẹn &amp; Chi tiết — 4M1W Barbershop</title>
+  <link rel="icon" type="image/svg+xml" href="../../static/favicon.svg">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'matte-black': '#1C1C1E',
+        'on-matte-black': '#FFFFFF',
+        'muted-gold': '#C9A227',
+        'on-muted-gold': '#1C1C1E',
+        'muted-gold-soft': '#FFEFCE',
+        'on-muted-gold-soft': '#3D2E00',
+        'deep-red': '#7A1F1F',
+        'on-deep-red': '#FFFFFF',
+        'deep-red-soft': '#FFEDEB',
+        'on-deep-red-soft': '#630D11',
+        'primary': '#1C1C1E',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#303032',
+        'on-primary-container': '#E4E2E4',
+        'secondary': '#755B00',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#FFEFCE',
+        'on-secondary-container': '#3D2E00',
+        'accent': '#C9A227',
+        'on-accent': '#1C1C1E',
+        'surface': '#FFF8F2',
+        'surface-dim': '#E1D9CE',
+        'surface-bright': '#FFF8F2',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#FBF2E7',
+        'surface-container': '#F5EDE1',
+        'surface-container-high': '#F0E7DC',
+        'surface-container-highest': '#EAE1D6',
+        'on-surface': '#1F1B15',
+        'on-surface-variant': '#46464A',
+        'outline': '#77767B',
+        'outline-variant': '#C7C6CA',
+        'inverse-surface': '#1C1C1E',
+        'inverse-on-surface': '#F8EFE4',
+        'success': '#2E6B40',
+        'on-success': '#FFFFFF',
+        'warning': '#9A6700',
+        'on-warning': '#FFFFFF',
+        'error': '#A23C39',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '48px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Montserrat"', 'sans-serif'],
+        'body': ['"Montserrat"', 'sans-serif'],
+        'label': ['"Montserrat"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&amp;family=Playfair+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .bg-striped-block {
+      background-image: repeating-linear-gradient(135deg, #EAE1D6, #EAE1D6 6px, #F5EDE1 6px, #F5EDE1 12px);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col lg:flex-row" data-stitch-vh="min-h-screen===min-h-screen">
+
+    <!-- Staff Left Sidebar (Desktop) -->
+    <aside class="hidden lg:flex lg:w-64 lg:shrink-0 bg-primary text-on-primary min-h-screen flex-col justify-between p-gutter-xl border-r border-primary-container" data-stitch-vh="min-h-screen===min-h-screen">
+      <div class="flex flex-col gap-gutter-xl">
+        <a href="../customer/home.html" class="flex flex-col items-start gap-gutter-xs">
+          <img src="../../static/img/logo-4m1w.svg" alt="4M1W Barbershop" class="w-40 h-auto object-contain">
+          <span class="font-label text-label-sm text-accent" data-design-text-token="label-sm">Cổng Thợ cắt tóc</span>
+        </a>
+
+        <nav aria-label="Điều hướng nhân viên" class="flex flex-col gap-gutter-xs">
+          <a href="../barber/dashboard.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="label-lg">Tổng quan</span>
+          </a>
+          <a href="#" aria-current="page" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT bg-primary-container text-accent font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">calendar_month</span>
+            <span data-design-text-token="label-lg">Lịch hẹn</span>
+          </a>
+          <a href="../barber/schedule.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">schedule</span>
+            <span data-design-text-token="label-lg">Lịch làm việc</span>
+          </a>
+          <a href="../barber/profile.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">person</span>
+            <span data-design-text-token="label-lg">Hồ sơ</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="pt-gutter-lg border-t border-primary-container flex items-center gap-gutter-sm">
+        <img src="../../static/img/barber-tuan.jpg" alt="Nguyễn Minh Tuấn" class="w-10 h-10 rounded-full object-cover shrink-0">
+        <div class="flex flex-col min-w-0">
+          <span class="font-label text-label-sm text-on-primary truncate" data-design-text-token="label-sm">Nguyễn Minh Tuấn</span>
+          <span class="font-label text-label-sm text-on-primary-container" data-design-text-token="label-sm">Master Barber</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 pb-24 lg:pb-section p-page-margin md:p-gutter-xl">
+      <div class="max-w-7xl mx-auto flex flex-col gap-gutter-lg">
+
+        <!-- Header + Status Legend -->
+        <header class="flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 class="font-display text-display-lg-mobile md:text-headline-lg text-on-surface" data-design-text-token="headline-lg">Lịch hẹn tuần (01/12 – 07/12)</h1>
+            <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Nhấp vào từng lịch hẹn để xem chi tiết và cập nhật trạng thái.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-muted-gold-soft text-on-muted-gold-soft font-label text-label-sm" data-design-text-token="label-sm">Chờ</span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-label-sm" data-design-text-token="label-sm">Đã xác nhận</span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-success text-on-success font-label text-label-sm" data-design-text-token="label-sm">Hoàn thành</span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-deep-red-soft text-on-deep-red-soft font-label text-label-sm" data-design-text-token="label-sm">Hủy</span>
+          </div>
+        </header>
+
+        <!-- Calendar Grid + Appointment Detail Panel -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-gutter-xl items-start">
+
+          <!-- Weekly Calendar Grid (Mon-Sun, 8:00-20:00) -->
+          <div class="xl:col-span-8 bg-surface-container-lowest border border-outline-variant rounded-DEFAULT overflow-x-auto">
+            <div class="min-w-[680px]">
+              <!-- Day Headers -->
+              <div class="grid grid-cols-8 border-b border-outline-variant bg-surface-container-low">
+                <div class="p-gutter-sm font-label text-label-sm text-on-surface-variant text-center" data-design-text-token="label-sm">Giờ</div>
+                <div class="p-gutter-sm font-label text-label-sm text-on-surface text-center border-l border-outline-variant" data-design-text-token="label-sm">T2 01/12</div>
+                <div class="p-gutter-sm font-label text-label-sm text-on-surface-variant text-center border-l border-outline-variant" data-design-text-token="label-sm">T3 (Nghỉ)</div>
+                <div class="p-gutter-sm font-label text-label-sm text-primary text-center border-l border-outline-variant bg-muted-gold-soft" data-design-text-token="label-sm">T4 03/12</div>
+                <div class="p-gutter-sm font-label text-label-sm text-on-surface text-center border-l border-outline-variant" data-design-text-token="label-sm">T5 04/12</div>
+                <div class="p-gutter-sm font-label text-label-sm text-on-surface text-center border-l border-outline-variant" data-design-text-token="label-sm">T6 05/12</div>
+                <div class="p-gutter-sm font-label text-label-sm text-on-surface text-center border-l border-outline-variant" data-design-text-token="label-sm">T7 06/12</div>
+                <div class="p-gutter-sm font-label text-label-sm text-on-surface text-center border-l border-outline-variant" data-design-text-token="label-sm">CN 07/12</div>
+              </div>
+
+              <!-- Hour Rows (8:00 - 20:00 condensed key slots) -->
+              <div class="divide-y divide-surface-container">
+                <!-- 08:00 -->
+                <div class="grid grid-cols-8 min-h-14">
+                  <div class="p-gutter-xs font-label text-label-sm text-outline text-center tabular-nums" data-design-text-token="label-sm">08:00</div>
+                  <div class="p-1 border-l border-surface-container"></div>
+                  <div class="p-1 border-l border-surface-container bg-striped-block"></div>
+                  <div class="p-1 border-l border-surface-container">
+                    <button type="button" data-appt="1" class="appt-block w-full text-left p-1.5 rounded-sm bg-success text-on-success font-label text-label-sm">
+                      <span class="block truncate" data-design-text-token="label-sm">A. Bảo</span>
+                    </button>
+                  </div>
+                  <div class="p-1 border-l border-surface-container"></div>
+                  <div class="p-1 border-l border-surface-container"></div>
+                  <div class="p-1 border-l border-surface-container">
+                    <button type="button" data-appt="2" class="appt-block w-full text-left p-1.5 rounded-sm bg-primary text-on-primary font-label text-label-sm">
+                      <span class="block truncate" data-design-text-token="label-sm">A. Khoa</span>
+                    </button>
+                  </div>
+                  <div class="p-1 border-l border-surface-container"></div>
+                </div>
+
+                <!-- 10:00 -->
+                <div class="grid grid-cols-8 min-h-14">
+                  <div class="p-gutter-xs font-label text-label-sm text-outline text-center tabular-nums" data-design-text-token="label-sm">10:00</div>
+                  <div class="p-1 border-l border-surface-container">
+                    <button type="button" data-appt="3" class="appt-block w-full text-left p-1.5 rounded-sm bg-success text-on-success font-label text-label-sm">
+                      <span class="block truncate" data-design-text-token="label-sm">A. Đức</span>
+                    </button>
+                  </div>
+                  <div class="p-1 border-l border-surface-container bg-striped-block"></div>
+                  <div class="p-1 border-l border-surface-container"></div>
+                  <div class="p-1 border-l border-surface-container">
+                    <button type="button" data-appt="4" class="appt-block w-full text-left p-1.5 rounded-sm bg-deep-red-soft text-on-deep-red-soft font-label text-label-sm line-through">
+                      <span class="block truncate" data-design-text-token="label-sm">A. Lộc</span>
+                    </button>
+                  </div>
+                  <div class="p-1 border-l border-surface-container"></div>
+                  <div class="p-1 border-l border-surface-container">
+                    <button type="button" data-appt="5" class="appt-block w-full text-left p-1.5 rounded-sm bg-muted-gold-soft text-on-muted-gold-soft font-label text-label-sm">
+                      <span class="block truncate" data-design-text-token="label-sm">A. Phúc</span>
+                    </button>
+                  </div>
+                  <div class="p-1 border-l border-surface-container"></div>
+                </div>
+
+                <!-- 12:00 (Break Time) -->
+                <div class="grid grid-cols-8 min-h-14">
+                  <div class="p-gutter-xs font-label text-label-sm text-outline text-center tabular-nums" data-design-text-token="label-sm">12:00</div>
+                  <div class="p-1 border-l border-surface-container bg-striped-block font-label text-label-sm text-on-surface-variant flex items-center justify-center" data-design-text-token="label-sm">Nghỉ</div>
+                  <div class="p-1 border-l border-surface-container bg-striped-block"></div>
+                  <div class="p-1 border-l border-surface-container bg-striped-block font-label text-label-sm text-on-surface-variant flex items-center justify-center" data-design-text-token="label-sm">Nghỉ</div>
+                  <div class="p-1 border-l border-surface-container bg-striped-block font-label text-label-sm text-on-surface-variant flex items-center justify-center" data-design-text-token="label-sm">Nghỉ</div>
+                  <div class="p-1 border-l border-surface-container bg-striped-block font-label text-label-sm text-on-surface-variant flex items-center justify-center" data-design-text-token="label-sm">Nghỉ</div>
+                  <div class="p-1 border-l border-surface-container bg-striped-block font-label text-label-sm text-on-surface-variant flex items-center justify-center" data-design-text-token="label-sm">Nghỉ</div>
+                  <div class="p-1 border-l border-surface-container bg-striped-block font-label text-label-sm text-on-surface-variant flex items-center justify-center" data-design-text-token="label-sm">Nghỉ</div>
+                </div>
+
+                <!-- 14:30 -->
+                <div class="grid grid-cols-8 min-h-14">
+                  <div class="p-gutter-xs font-label text-label-sm text-outline text-center tabular-nums" data-design-text-token="label-sm">14:30</div>
+                  <div class="p-1 border-l border-surface-container"></div>
+                  <div class="p-1 border-l border-surface-container bg-striped-block"></div>
+                  <div class="p-1 border-l border-surface-container">
+                    <button type="button" data-appt="0" class="appt-block w-full text-left p-1.5 rounded-sm bg-primary text-on-primary ring-2 ring-accent font-label text-label-sm">
+                      <span class="block truncate" data-design-text-token="label-sm">A. Nam</span>
+                    </button>
+                  </div>
+                  <div class="p-1 border-l border-surface-container"></div>
+                  <div class="p-1 border-l border-surface-container">
+                    <button type="button" data-appt="6" class="appt-block w-full text-left p-1.5 rounded-sm bg-muted-gold-soft text-on-muted-gold-soft font-label text-label-sm">
+                      <span class="block truncate" data-design-text-token="label-sm">A. Khôi</span>
+                    </button>
+                  </div>
+                  <div class="p-1 border-l border-surface-container"></div>
+                  <div class="p-1 border-l border-surface-container">
+                    <button type="button" data-appt="7" class="appt-block w-full text-left p-1.5 rounded-sm bg-primary text-on-primary font-label text-label-sm">
+                      <span class="block truncate" data-design-text-token="label-sm">A. Thịnh</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- 17:00 -->
+                <div class="grid grid-cols-8 min-h-14">
+                  <div class="p-gutter-xs font-label text-label-sm text-outline text-center tabular-nums" data-design-text-token="label-sm">17:00</div>
+                  <div class="p-1 border-l border-surface-container">
+                    <button type="button" data-appt="8" class="appt-block w-full text-left p-1.5 rounded-sm bg-primary text-on-primary font-label text-label-sm">
+                      <span class="block truncate" data-design-text-token="label-sm">A. Huy</span>
+                    </button>
+                  </div>
+                  <div class="p-1 border-l border-surface-container bg-striped-block"></div>
+                  <div class="p-1 border-l border-surface-container"></div>
+                  <div class="p-1 border-l border-surface-container">
+                    <button type="button" data-appt="9" class="appt-block w-full text-left p-1.5 rounded-sm bg-muted-gold-soft text-on-muted-gold-soft font-label text-label-sm">
+                      <span class="block truncate" data-design-text-token="label-sm">A. Trí</span>
+                    </button>
+                  </div>
+                  <div class="p-1 border-l border-surface-container"></div>
+                  <div class="p-1 border-l border-surface-container bg-striped-block font-label text-label-sm text-on-surface-variant flex items-center justify-center" data-design-text-token="label-sm">Khóa</div>
+                  <div class="p-1 border-l border-surface-container"></div>
+                </div>
+
+                <!-- 19:00 -->
+                <div class="grid grid-cols-8 min-h-14">
+                  <div class="p-gutter-xs font-label text-label-sm text-outline text-center tabular-nums" data-design-text-token="label-sm">19:00</div>
+                  <div class="p-1 border-l border-surface-container"></div>
+                  <div class="p-1 border-l border-surface-container bg-striped-block"></div>
+                  <div class="p-1 border-l border-surface-container">
+                    <button type="button" data-appt="10" class="appt-block w-full text-left p-1.5 rounded-sm bg-primary text-on-primary font-label text-label-sm">
+                      <span class="block truncate" data-design-text-token="label-sm">A. Vũ</span>
+                    </button>
+                  </div>
+                  <div class="p-1 border-l border-surface-container"></div>
+                  <div class="p-1 border-l border-surface-container"></div>
+                  <div class="p-1 border-l border-surface-container"></div>
+                  <div class="p-1 border-l border-surface-container"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Appointment Detail Panel -->
+          <aside class="xl:col-span-4 bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col gap-gutter-lg">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-md border-b border-surface-container">
+              <h2 class="font-headline text-title-lg text-on-surface" data-design-text-token="title-lg">Chi tiết lịch hẹn</h2>
+              <span id="detail-status-badge" class="px-3 py-1 rounded-full bg-primary text-on-primary font-label text-label-sm shrink-0" data-design-text-token="label-sm">Đã xác nhận</span>
+            </div>
+
+            <div class="flex flex-col gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Khách hàng</span>
+                <span id="detail-customer" class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Anh Hoàng Nam</span>
+                <span id="detail-phone" class="font-body text-body-md text-on-surface-variant tabular-nums" data-design-text-token="body-md">0908 456 789</span>
+              </div>
+
+              <div class="flex flex-col gap-gutter-xs pt-gutter-sm border-t border-surface-container">
+                <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Dịch vụ</span>
+                <span id="detail-service" class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Gentleman Combo (280.000đ)</span>
+              </div>
+
+              <div class="flex flex-col gap-gutter-xs pt-gutter-sm border-t border-surface-container">
+                <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Thời gian</span>
+                <span id="detail-time" class="font-title text-title-md text-on-surface tabular-nums" data-design-text-token="title-md">14:30 – 15:30 • Thứ 4, 03/12</span>
+              </div>
+
+              <div class="flex flex-col gap-gutter-xs pt-gutter-sm border-t border-surface-container">
+                <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Ghi chú của khách</span>
+                <p id="detail-note" class="font-body text-body-md text-on-surface bg-surface-container-low p-gutter-md rounded-DEFAULT" data-design-text-token="body-md">
+                  &#34;Cắt sát hai bên mid fade, giữ mái vuốt pompadour.&#34;
+                </p>
+              </div>
+            </div>
+
+            <!-- Action Buttons: Xác nhận / Từ chối / Hoàn thành -->
+            <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-surface-container">
+              <button type="button" data-new-status="Hoàn thành" class="status-action-btn w-full py-2.5 px-4 rounded-DEFAULT bg-accent text-on-accent font-label text-label-lg hover:bg-secondary hover:text-on-secondary transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-lg">Hoàn thành</span>
+              </button>
+              <div class="grid grid-cols-2 gap-gutter-sm">
+                <button type="button" data-new-status="Đã xác nhận" class="status-action-btn py-2.5 px-3 rounded-DEFAULT bg-primary text-on-primary font-label text-label-sm hover:bg-primary-container">
+                  <span data-design-text-token="label-sm">Xác nhận</span>
+                </button>
+                <button type="button" data-new-status="Hủy" class="status-action-btn py-2.5 px-3 rounded-DEFAULT border border-deep-red text-deep-red bg-surface-container-lowest font-label text-label-sm hover:bg-deep-red-soft">
+                  <span data-design-text-token="label-sm">Từ chối</span>
+                </button>
+              </div>
+            </div>
+          </aside>
+
+        </div>
+      </div>
+    </main>
+
+    <!-- Mobile Bottom Tab Bar -->
+    <nav aria-label="Điều hướng di động" class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-primary text-on-primary border-t border-primary-container grid grid-cols-4">
+      <a href="../barber/dashboard.html" class="flex flex-col items-center justify-center py-2.5 gap-0.5 text-on-primary-container">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">dashboard</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Tổng quan</span>
+      </a>
+      <a href="#" aria-current="page" class="flex flex-col items-center justify-center py-2.5 gap-0.5 text-accent">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">calendar_month</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Lịch hẹn</span>
+      </a>
+      <a href="../barber/schedule.html" class="flex flex-col items-center justify-center py-2.5 gap-0.5 text-on-primary-container">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">schedule</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Lịch làm</span>
+      </a>
+      <a href="../barber/profile.html" class="flex flex-col items-center justify-center py-2.5 gap-0.5 text-on-primary-container">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">person</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Hồ sơ</span>
+      </a>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      const appts = {
+        '0': { customer: 'Anh Hoàng Nam', phone: '0908 456 789', service: 'Gentleman Combo (280.000đ)', time: '14:30 – 15:30 • Thứ 4, 03/12', note: '"Cắt sát hai bên mid fade, giữ mái vuốt pompadour."', status: 'Đã xác nhận' },
+        '1': { customer: 'Anh Quốc Bảo', phone: '0938 661 203', service: 'Cắt tóc Classic Fade (120.000đ)', time: '08:00 – 08:35 • Thứ 4, 03/12', note: '"Tỉa gọn phần gáy, giữ độ dài mái."', status: 'Hoàn thành' },
+        '2': { customer: 'Anh Đăng Khoa', phone: '0903 221 887', service: 'Cắt thiết kế Pompadour (150.000đ)', time: '08:00 – 08:45 • Thứ 7, 06/12', note: '"Chải ngôi 7/3 cổ điển."', status: 'Đã xác nhận' },
+        '3': { customer: 'Anh Minh Đức', phone: '0918 554 092', service: 'Cạo râu & Khăn nóng (90.000đ)', time: '10:00 – 10:25 • Thứ 2, 01/12', note: '"Da hơi nhạy cảm, dùng khăn ấm vừa."', status: 'Hoàn thành' },
+        '4': { customer: 'Anh Minh Lộc', phone: '0909 778 112', service: 'Uốn & Nhuộm (350.000đ)', time: '10:00 – 11:15 • Thứ 5, 04/12', note: '"Khách báo bận đột xuất, đã hủy trước 4 giờ."', status: 'Hủy' },
+        '5': { customer: 'Anh Hữu Phước', phone: '0907 312 645', service: 'Gentleman Combo (280.000đ)', time: '10:00 – 11:00 • Thứ 7, 06/12', note: '"Chờ xác nhận khung giờ sáng thứ 7."', status: 'Chờ' },
+        '6': { customer: 'Anh Duy Khôi', phone: '0912 334 556', service: 'Textured Crop (130.000đ)', time: '14:30 – 15:10 • Thứ 6, 05/12', note: '"Tỉa layer nhẹ phần đỉnh."', status: 'Chờ' },
+        '7': { customer: 'Anh Gia Thịnh', phone: '0977 119 440', service: 'Executive VIP Combo (420.000đ)', time: '14:30 – 16:00 • CN, 07/12', note: '"Tập trung massage cổ vai gáy."', status: 'Đã xác nhận' },
+        '8': { customer: 'Anh Quốc Huy', phone: '0933 842 109', service: 'Cắt tóc Classic Fade (120.000đ)', time: '17:00 – 17:35 • Thứ 2, 01/12', note: '"Skin fade thấp, cạo viền sắc."', status: 'Đã xác nhận' },
+        '9': { customer: 'Anh Minh Trí', phone: '0988 410 732', service: 'Tạo form & Tỉa râu (110.000đ)', time: '17:00 – 17:30 • Thứ 5, 04/12', note: '"Giữ râu quai nón gọn gàng."', status: 'Chờ' },
+        '10': { customer: 'Anh Tuấn Vũ', phone: '0905 991 274', service: 'Gentleman Combo (280.000đ)', time: '19:00 – 20:00 • Thứ 4, 03/12', note: '"Khách quen ca tối."', status: 'Đã xác nhận' }
+      };
+
+      const badge = document.getElementById('detail-status-badge');
+      const customerEl = document.getElementById('detail-customer');
+      const phoneEl = document.getElementById('detail-phone');
+      const serviceEl = document.getElementById('detail-service');
+      const timeEl = document.getElementById('detail-time');
+      const noteEl = document.getElementById('detail-note');
+
+      function applyBadge(st) {
+        badge.textContent = st;
+        badge.className = 'px-3 py-1 rounded-full font-label text-label-sm shrink-0 ' +
+          (st === 'Hoàn thành' ? 'bg-success text-on-success' :
+           st === 'Hủy' ? 'bg-deep-red text-on-deep-red' :
+           st === 'Chờ' ? 'bg-muted-gold-soft text-on-muted-gold-soft' : 'bg-primary text-on-primary');
+      }
+
+      document.querySelectorAll('.appt-block').forEach((block) => {
+        block.addEventListener('click', () => {
+          document.querySelectorAll('.appt-block').forEach((b) => b.classList.remove('ring-2', 'ring-accent'));
+          block.classList.add('ring-2', 'ring-accent');
+          const data = appts[block.getAttribute('data-appt')] || appts['0'];
+          customerEl.textContent = data.customer;
+          phoneEl.textContent = data.phone;
+          serviceEl.textContent = data.service;
+          timeEl.textContent = data.time;
+          noteEl.textContent = data.note;
+          applyBadge(data.status);
+        });
+      });
+
+      document.querySelectorAll('.status-action-btn').forEach((btn) => {
+        btn.addEventListener('click', () => applyBadge(btn.getAttribute('data-new-status')));
+      });
+    })();
+  </script>
+
+
+  <script src="../../static/js/demo-mock.js"></script>
+</body></html>

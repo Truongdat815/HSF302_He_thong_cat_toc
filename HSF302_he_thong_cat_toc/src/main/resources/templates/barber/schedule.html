@@ -1,0 +1,313 @@
+<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lịch làm việc — 4M1W Barbershop</title>
+  <link rel="icon" type="image/svg+xml" href="../../static/favicon.svg">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'matte-black': '#1C1C1E',
+        'on-matte-black': '#FFFFFF',
+        'muted-gold': '#C9A227',
+        'on-muted-gold': '#1C1C1E',
+        'muted-gold-soft': '#FFEFCE',
+        'on-muted-gold-soft': '#3D2E00',
+        'deep-red': '#7A1F1F',
+        'on-deep-red': '#FFFFFF',
+        'deep-red-soft': '#FFEDEB',
+        'on-deep-red-soft': '#630D11',
+        'primary': '#1C1C1E',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#303032',
+        'on-primary-container': '#E4E2E4',
+        'secondary': '#755B00',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#FFEFCE',
+        'on-secondary-container': '#3D2E00',
+        'accent': '#C9A227',
+        'on-accent': '#1C1C1E',
+        'surface': '#FFF8F2',
+        'surface-dim': '#E1D9CE',
+        'surface-bright': '#FFF8F2',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#FBF2E7',
+        'surface-container': '#F5EDE1',
+        'surface-container-high': '#F0E7DC',
+        'surface-container-highest': '#EAE1D6',
+        'on-surface': '#1F1B15',
+        'on-surface-variant': '#46464A',
+        'outline': '#77767B',
+        'outline-variant': '#C7C6CA',
+        'inverse-surface': '#1C1C1E',
+        'inverse-on-surface': '#F8EFE4',
+        'success': '#2E6B40',
+        'on-success': '#FFFFFF',
+        'warning': '#9A6700',
+        'on-warning': '#FFFFFF',
+        'error': '#A23C39',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '48px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Montserrat"', 'sans-serif'],
+        'body': ['"Montserrat"', 'sans-serif'],
+        'label': ['"Montserrat"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&amp;family=Playfair+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col lg:flex-row" data-stitch-vh="min-h-screen===min-h-screen">
+
+    <!-- Staff Left Sidebar (Desktop) -->
+    <aside class="hidden lg:flex lg:w-64 lg:shrink-0 bg-primary text-on-primary min-h-screen flex-col justify-between p-gutter-xl border-r border-primary-container" data-stitch-vh="min-h-screen===min-h-screen">
+      <div class="flex flex-col gap-gutter-xl">
+        <a href="../customer/home.html" class="flex flex-col items-start gap-gutter-xs">
+          <img src="../../static/img/logo-4m1w.svg" alt="4M1W Barbershop" class="w-40 h-auto object-contain">
+          <span class="font-label text-label-sm text-accent" data-design-text-token="label-sm">Cổng Thợ cắt tóc</span>
+        </a>
+
+        <nav aria-label="Điều hướng nhân viên" class="flex flex-col gap-gutter-xs">
+          <a href="../barber/dashboard.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="label-lg">Tổng quan</span>
+          </a>
+          <a href="../barber/calendar.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">calendar_month</span>
+            <span data-design-text-token="label-lg">Lịch hẹn</span>
+          </a>
+          <a href="#" aria-current="page" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT bg-primary-container text-accent font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">schedule</span>
+            <span data-design-text-token="label-lg">Lịch làm việc</span>
+          </a>
+          <a href="../barber/profile.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">person</span>
+            <span data-design-text-token="label-lg">Hồ sơ</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="pt-gutter-lg border-t border-primary-container flex items-center gap-gutter-sm">
+        <img src="../../static/img/barber-tuan.jpg" alt="Nguyễn Minh Tuấn" class="w-10 h-10 rounded-full object-cover shrink-0">
+        <div class="flex flex-col min-w-0">
+          <span class="font-label text-label-sm text-on-primary truncate" data-design-text-token="label-sm">Nguyễn Minh Tuấn</span>
+          <span class="font-label text-label-sm text-on-primary-container" data-design-text-token="label-sm">Master Barber</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 pb-24 lg:pb-section p-page-margin md:p-gutter-xl lg:p-section">
+      <div class="max-w-5xl mx-auto flex flex-col gap-gutter-xl">
+
+        <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 class="font-display text-display-lg-mobile md:text-headline-lg text-on-surface" data-design-text-token="headline-lg">Thiết lập lịch làm việc</h1>
+            <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Cấu hình giờ mở ca, giờ nghỉ trưa cố định và gửi yêu cầu xin nghỉ ngày.</p>
+          </div>
+          <button type="button" class="self-start sm:self-auto px-5 py-2.5 rounded-DEFAULT bg-accent text-on-accent font-label text-label-lg hover:bg-secondary hover:text-on-secondary transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg">Lưu thay đổi</span>
+          </button>
+        </header>
+
+        <!-- Weekly Working Hours Table -->
+        <section class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT overflow-hidden">
+          <div class="p-gutter-xl border-b border-surface-container flex items-center justify-between">
+            <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Giờ làm việc hàng tuần</h2>
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Tự động đồng bộ sang trang đặt lịch</span>
+          </div>
+
+          <div class="divide-y divide-surface-container">
+            <!-- Mon -->
+            <div class="p-gutter-lg grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-center">
+              <div class="md:col-span-3 flex items-center justify-between md:justify-start gap-gutter-md">
+                <span class="font-title text-title-md text-on-surface w-24" data-design-text-token="title-md">Thứ 2</span>
+                <label class="inline-flex items-center gap-gutter-xs cursor-pointer">
+                  <input type="checkbox" checked class="rounded-sm border-outline-variant text-primary focus:ring-accent">
+                  <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Làm việc</span>
+                </label>
+              </div>
+              <div class="md:col-span-5 flex items-center gap-gutter-sm">
+                <input type="time" value="09:00" class="rounded-DEFAULT border-outline-variant bg-surface font-body text-body-md tabular-nums">
+                <span class="text-on-surface-variant">–</span>
+                <input type="time" value="20:00" class="rounded-DEFAULT border-outline-variant bg-surface font-body text-body-md tabular-nums">
+              </div>
+              <div class="md:col-span-4 flex items-center justify-between md:justify-end gap-gutter-sm">
+                <span class="px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant font-label text-label-sm text-on-surface-variant tabular-nums" data-design-text-token="label-sm">Nghỉ trưa: 12:00 - 13:00</span>
+              </div>
+            </div>
+
+            <!-- Tue (Day Off) -->
+            <div class="p-gutter-lg grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-center bg-surface-container-low">
+              <div class="md:col-span-3 flex items-center justify-between md:justify-start gap-gutter-md">
+                <span class="font-title text-title-md text-on-surface-variant w-24" data-design-text-token="title-md">Thứ 3</span>
+                <label class="inline-flex items-center gap-gutter-xs cursor-pointer">
+                  <input type="checkbox" class="rounded-sm border-outline-variant text-primary focus:ring-accent">
+                  <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Ngày nghỉ</span>
+                </label>
+              </div>
+              <div class="md:col-span-9 font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">
+                Khách hàng sẽ thấy trạng thái &#34;Thợ nghỉ ngày này&#34; khi đặt lịch.
+              </div>
+            </div>
+
+            <!-- Wed - Fri -->
+            <div class="p-gutter-lg grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-center">
+              <div class="md:col-span-3 flex items-center justify-between md:justify-start gap-gutter-md">
+                <span class="font-title text-title-md text-on-surface w-24" data-design-text-token="title-md">Thứ 4 – 6</span>
+                <label class="inline-flex items-center gap-gutter-xs cursor-pointer">
+                  <input type="checkbox" checked class="rounded-sm border-outline-variant text-primary focus:ring-accent">
+                  <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Làm việc</span>
+                </label>
+              </div>
+              <div class="md:col-span-5 flex items-center gap-gutter-sm">
+                <input type="time" value="08:00" class="rounded-DEFAULT border-outline-variant bg-surface font-body text-body-md tabular-nums">
+                <span class="text-on-surface-variant">–</span>
+                <input type="time" value="20:00" class="rounded-DEFAULT border-outline-variant bg-surface font-body text-body-md tabular-nums">
+              </div>
+              <div class="md:col-span-4 flex items-center justify-between md:justify-end gap-gutter-sm">
+                <span class="px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant font-label text-label-sm text-on-surface-variant tabular-nums" data-design-text-token="label-sm">Nghỉ trưa: 12:00 - 13:00</span>
+              </div>
+            </div>
+
+            <!-- Sat - Sun -->
+            <div class="p-gutter-lg grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-center">
+              <div class="md:col-span-3 flex items-center justify-between md:justify-start gap-gutter-md">
+                <span class="font-title text-title-md text-on-surface w-24" data-design-text-token="title-md">Thứ 7 – CN</span>
+                <label class="inline-flex items-center gap-gutter-xs cursor-pointer">
+                  <input type="checkbox" checked class="rounded-sm border-outline-variant text-primary focus:ring-accent">
+                  <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Làm việc</span>
+                </label>
+              </div>
+              <div class="md:col-span-5 flex items-center gap-gutter-sm">
+                <input type="time" value="08:00" class="rounded-DEFAULT border-outline-variant bg-surface font-body text-body-md tabular-nums">
+                <span class="text-on-surface-variant">–</span>
+                <input type="time" value="20:00" class="rounded-DEFAULT border-outline-variant bg-surface font-body text-body-md tabular-nums">
+              </div>
+              <div class="md:col-span-4 flex items-center justify-between md:justify-end gap-gutter-sm">
+                <span class="px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant font-label text-label-sm text-on-surface-variant tabular-nums" data-design-text-token="label-sm">Nghỉ trưa: 12:30 - 13:30</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- "Xin nghỉ ngày" Request Form -->
+        <section class="bg-surface-container-low border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Xin nghỉ ngày đột xuất</h2>
+            <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Gửi yêu cầu nghỉ phép để Admin điều phối lại các lịch hẹn trùng giờ (nếu có).</p>
+          </div>
+
+          <form class="grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-end">
+            <label class="md:col-span-4 flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Chọn ngày nghỉ</span>
+              <input type="date" value="2026-12-15" class="w-full rounded-DEFAULT border-outline-variant bg-surface-container-lowest font-body text-body-md tabular-nums">
+            </label>
+            <label class="md:col-span-5 flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Lý do xin nghỉ</span>
+              <input type="text" placeholder="Ví dụ: Việc gia đình, khám sức khỏe..." class="w-full rounded-DEFAULT border-outline-variant bg-surface-container-lowest font-body text-body-md">
+            </label>
+            <div class="md:col-span-3">
+              <button type="button" class="w-full py-2.5 px-4 rounded-DEFAULT bg-primary text-on-primary font-label text-label-lg hover:bg-primary-container transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-lg">Xin nghỉ ngày</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- Mobile Bottom Tab Bar -->
+    <nav aria-label="Điều hướng di động" class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-primary text-on-primary border-t border-primary-container grid grid-cols-4">
+      <a href="../barber/dashboard.html" class="flex flex-col items-center justify-center py-2.5 gap-0.5 text-on-primary-container">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">dashboard</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Tổng quan</span>
+      </a>
+      <a href="../barber/calendar.html" class="flex flex-col items-center justify-center py-2.5 gap-0.5 text-on-primary-container">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">calendar_month</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Lịch hẹn</span>
+      </a>
+      <a href="#" aria-current="page" class="flex flex-col items-center justify-center py-2.5 gap-0.5 text-accent">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">schedule</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Lịch làm</span>
+      </a>
+      <a href="../barber/profile.html" class="flex flex-col items-center justify-center py-2.5 gap-0.5 text-on-primary-container">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">person</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Hồ sơ</span>
+      </a>
+    </nav>
+
+  </div>
+
+
+  <script src="../../static/js/demo-mock.js"></script>
+</body></html>

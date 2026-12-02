@@ -1,0 +1,395 @@
+<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nguyễn Minh Tuấn — Hồ sơ Thợ cắt tóc — 4M1W Barbershop</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'matte-black': '#1C1C1E',
+        'on-matte-black': '#FFFFFF',
+        'muted-gold': '#C9A227',
+        'on-muted-gold': '#1C1C1E',
+        'muted-gold-soft': '#FFEFCE',
+        'on-muted-gold-soft': '#3D2E00',
+        'deep-red': '#7A1F1F',
+        'on-deep-red': '#FFFFFF',
+        'deep-red-soft': '#FFEDEB',
+        'on-deep-red-soft': '#630D11',
+        'primary': '#1C1C1E',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#303032',
+        'on-primary-container': '#E4E2E4',
+        'secondary': '#755B00',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#FFEFCE',
+        'on-secondary-container': '#3D2E00',
+        'accent': '#C9A227',
+        'on-accent': '#1C1C1E',
+        'surface': '#FFF8F2',
+        'surface-dim': '#E1D9CE',
+        'surface-bright': '#FFF8F2',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#FBF2E7',
+        'surface-container': '#F5EDE1',
+        'surface-container-high': '#F0E7DC',
+        'surface-container-highest': '#EAE1D6',
+        'on-surface': '#1F1B15',
+        'on-surface-variant': '#46464A',
+        'outline': '#77767B',
+        'outline-variant': '#C7C6CA',
+        'inverse-surface': '#1C1C1E',
+        'inverse-on-surface': '#F8EFE4',
+        'success': '#2E6B40',
+        'on-success': '#FFFFFF',
+        'warning': '#9A6700',
+        'on-warning': '#FFFFFF',
+        'error': '#A23C39',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '48px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Montserrat"', 'sans-serif'],
+        'body': ['"Montserrat"', 'sans-serif'],
+        'label': ['"Montserrat"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&amp;family=Playfair+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col" data-stitch-vh="min-h-screen===min-h-screen">
+
+    <!-- Sticky Top Navbar (Shell Parity) -->
+    <header class="sticky top-0 z-40 bg-primary text-on-primary border-b border-primary-container">
+      <div class="max-w-6xl mx-auto px-page-margin md:px-gutter-xl h-16 flex items-center justify-between gap-gutter-md">
+        <a href="../customer/home.html" class="flex items-center gap-gutter-sm shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm">
+          <img src="../../static/img/logo-4m1w.svg" alt="4M1W Barbershop" class="h-11 w-auto rounded-sm object-contain">
+        </a>
+
+        <nav aria-label="Điều hướng chính" class="hidden md:flex items-center gap-gutter-xl">
+          <a href="../customer/services.html" class="font-label text-label-lg text-on-primary-container hover:text-accent transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Dịch vụ</a>
+          <a href="../customer/barbers.html" aria-current="page" class="font-label text-label-lg text-accent transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Thợ cắt tóc</a>
+          <a href="../customer/my-appointments.html" class="font-label text-label-lg text-on-primary-container hover:text-accent transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Lịch hẹn của tôi</a>
+        </nav>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <a href="../auth/login.html" class="hidden sm:inline-flex items-center justify-center px-4 py-2 rounded-DEFAULT border border-outline bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <span data-design-text-token="label-lg">Đăng nhập</span>
+          </a>
+          <!-- COMPONENT: button-primary -->
+          <a href="../customer/booking.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-xs px-4 py-2 rounded-DEFAULT bg-accent text-on-accent font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-secondary hover:text-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <span data-design-text-token="label-lg">Đặt lịch</span>
+          </a>
+
+          <button id="mobile-menu-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Mở menu điều hướng" aria-expanded="false" aria-controls="mobile-nav-drawer" class="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-DEFAULT border border-primary-container bg-primary-container text-on-primary transition-colors duration-state-change ease-state-change hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <span id="mobile-menu-icon" class="material-symbols-outlined text-title-lg" aria-hidden="true">menu</span>
+          </button>
+        </div>
+      </div>
+
+      <nav id="mobile-nav-drawer" aria-label="Menu di động" class="hidden md:hidden bg-primary border-t border-primary-container px-page-margin py-gutter-lg">
+        <div class="flex flex-col gap-gutter-md">
+          <a href="../customer/services.html" class="mobile-nav-link font-label text-label-lg text-on-primary py-gutter-xs hover:text-accent" data-design-text-token="label-lg">Dịch vụ</a>
+          <a href="../customer/barbers.html" aria-current="page" class="mobile-nav-link font-label text-label-lg text-accent py-gutter-xs" data-design-text-token="label-lg">Thợ cắt tóc</a>
+          <a href="../customer/my-appointments.html" class="mobile-nav-link font-label text-label-lg text-on-primary py-gutter-xs hover:text-accent" data-design-text-token="label-lg">Lịch hẹn của tôi</a>
+          <a href="../auth/login.html" class="mobile-nav-link font-label text-label-lg text-on-primary py-gutter-xs hover:text-accent" data-design-text-token="label-lg">Đăng nhập</a>
+        </div>
+      </nav>
+    </header>
+
+    <main class="flex-1 py-gutter-xl md:py-section">
+      <div class="max-w-6xl mx-auto px-page-margin md:px-gutter-xl flex flex-col gap-gutter-xl">
+
+        <!-- Contextual Back Link -->
+        <div>
+          <a href="../customer/barbers.html" class="inline-flex items-center gap-gutter-xs font-label text-label-lg text-on-surface-variant hover:text-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+            <span data-design-text-token="label-lg">Quay lại danh sách thợ</span>
+          </a>
+        </div>
+
+        <!-- Two-Column Profile Layout -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+
+          <!-- Left Column: Large Photo + Instagram + Weekly Working Hours -->
+          <aside class="lg:col-span-5 flex flex-col gap-gutter-lg">
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT overflow-hidden">
+              <div class="aspect-[3/4] w-full bg-surface-container overflow-hidden">
+                <img src="../../static/img/barber-tuan.jpg" alt="Master Barber Nguyễn Minh Tuấn" class="w-full h-full object-cover">
+              </div>
+              <div class="p-gutter-xl flex items-center justify-between gap-gutter-md border-t border-surface-container">
+                <div class="flex items-center gap-gutter-xs">
+                  <span class="material-symbols-outlined text-title-lg text-accent" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                  <span class="font-title text-title-lg text-on-surface tabular-nums" data-design-text-token="title-lg">4.9</span>
+                  <span class="font-body text-body-md text-on-surface-variant tabular-nums" data-design-text-token="body-md">(128 đánh giá)</span>
+                </div>
+                <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-gutter-xs px-3 py-1.5 rounded-DEFAULT bg-surface-container-low border border-outline-variant font-label text-label-sm text-on-surface hover:border-primary">
+                  <span class="material-symbols-outlined text-title-md text-secondary" aria-hidden="true">photo_camera</span>
+                  <span data-design-text-token="label-sm">@tuan.barberhub</span>
+                </a>
+              </div>
+            </div>
+
+            <!-- Weekly Working Hours -->
+            <section class="bg-surface-container-low border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col gap-gutter-md">
+              <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Lịch làm việc trong tuần</h2>
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between py-gutter-xs border-b border-outline-variant">
+                  <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Thứ 2</span>
+                  <span class="font-label text-label-sm text-on-surface tabular-nums" data-design-text-token="label-sm">09:00 - 20:00</span>
+                </div>
+                <div class="flex items-center justify-between py-gutter-xs border-b border-outline-variant">
+                  <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Thứ 3</span>
+                  <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Nghỉ định kỳ</span>
+                </div>
+                <div class="flex items-center justify-between py-gutter-xs border-b border-outline-variant">
+                  <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Thứ 4 – Thứ 6</span>
+                  <span class="font-label text-label-sm text-on-surface tabular-nums" data-design-text-token="label-sm">08:00 - 20:00</span>
+                </div>
+                <div class="flex items-center justify-between py-gutter-xs">
+                  <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Thứ 7 – Chủ nhật</span>
+                  <span class="font-label text-label-sm text-on-surface tabular-nums" data-design-text-token="label-sm">08:00 - 20:00</span>
+                </div>
+              </div>
+            </section>
+          </aside>
+
+          <!-- Right Column: Bio, Services Offered, Gallery, Reviews -->
+          <div class="lg:col-span-7 flex flex-col gap-gutter-xl">
+
+            <!-- Bio Header -->
+            <section class="flex flex-col gap-gutter-md">
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <span class="inline-flex items-center px-3 py-1 rounded-full bg-deep-red text-on-deep-red font-label text-label-sm" data-design-text-token="label-sm">Master Barber</span>
+                <span class="font-label text-label-sm text-on-surface-variant tabular-nums" data-design-text-token="label-sm">8 năm kinh nghiệm</span>
+              </div>
+              <h1 class="font-display text-display-lg-mobile md:text-display-lg text-on-surface text-balance" data-design-text-token="display-lg">Nguyễn Minh Tuấn</h1>
+              <p class="font-body text-body-lg text-on-surface-variant text-pretty max-w-prose" data-design-text-token="body-lg">
+                Chuyên gia các kiểu tóc cổ điển và chuyển tông mượt (Skin Fade, Classic Pompadour, Low Taper). Ngoài giờ cầm kéo, anh Tuấn thích pha cà phê pour-over buổi sáng, chạy bộ công viên và sưu tầm kéo cắt tóc thủ công Nhật Bản.
+              </p>
+              <div class="flex flex-wrap gap-gutter-xs">
+                <span class="inline-flex items-center px-3 py-1 rounded-full bg-surface-container-high text-on-surface font-label text-label-sm" data-design-text-token="label-sm">Skin Fade</span>
+                <span class="inline-flex items-center px-3 py-1 rounded-full bg-surface-container-high text-on-surface font-label text-label-sm" data-design-text-token="label-sm">Classic Pompadour</span>
+                <span class="inline-flex items-center px-3 py-1 rounded-full bg-surface-container-high text-on-surface font-label text-label-sm" data-design-text-token="label-sm">Taper Fade</span>
+                <span class="inline-flex items-center px-3 py-1 rounded-full bg-surface-container-high text-on-surface font-label text-label-sm" data-design-text-token="label-sm">Cạo râu cổ điển</span>
+              </div>
+            </section>
+
+            <!-- Services Offered by This Barber -->
+            <section class="flex flex-col gap-gutter-md">
+              <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Dịch vụ thực hiện</h2>
+              <div class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT divide-y divide-surface-container">
+                <div class="p-gutter-lg flex items-center justify-between gap-gutter-md">
+                  <div class="flex flex-col gap-gutter-xs">
+                    <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Cắt tóc Classic Fade</h3>
+                    <span class="font-body text-body-md text-on-surface-variant tabular-nums" data-design-text-token="body-md">35 phút</span>
+                  </div>
+                  <span class="font-label text-label-lg text-on-surface tabular-nums shrink-0" data-design-text-token="label-lg">120.000đ</span>
+                </div>
+                <div class="p-gutter-lg flex items-center justify-between gap-gutter-md">
+                  <div class="flex flex-col gap-gutter-xs">
+                    <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Cắt thiết kế Pompadour</h3>
+                    <span class="font-body text-body-md text-on-surface-variant tabular-nums" data-design-text-token="body-md">45 phút</span>
+                  </div>
+                  <span class="font-label text-label-lg text-on-surface tabular-nums shrink-0" data-design-text-token="label-lg">150.000đ</span>
+                </div>
+                <div class="p-gutter-lg flex items-center justify-between gap-gutter-md">
+                  <div class="flex flex-col gap-gutter-xs">
+                    <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Gentleman Combo</h3>
+                    <span class="font-body text-body-md text-on-surface-variant tabular-nums" data-design-text-token="body-md">60 phút • Cắt + Cạo râu + Gội thư giãn</span>
+                  </div>
+                  <span class="font-label text-label-lg text-on-surface tabular-nums shrink-0" data-design-text-token="label-lg">280.000đ</span>
+                </div>
+                <div class="p-gutter-lg flex items-center justify-between gap-gutter-md">
+                  <div class="flex flex-col gap-gutter-xs">
+                    <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Executive VIP Combo</h3>
+                    <span class="font-body text-body-md text-on-surface-variant tabular-nums" data-design-text-token="body-md">90 phút • Trọn gói Master Barber</span>
+                  </div>
+                  <span class="font-label text-label-lg text-on-surface tabular-nums shrink-0" data-design-text-token="label-lg">420.000đ</span>
+                </div>
+              </div>
+            </section>
+
+            <!-- Gallery of Work -->
+            <section class="flex flex-col gap-gutter-md">
+              <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Tác phẩm của anh Tuấn</h2>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-gutter-md">
+                <div class="aspect-square rounded-DEFAULT overflow-hidden bg-surface-container">
+                  <img src="../../static/img/work-skin-fade.jpg" alt="Skin Fade thực hiện bởi Nguyễn Minh Tuấn" class="w-full h-full object-cover">
+                </div>
+                <div class="aspect-square rounded-DEFAULT overflow-hidden bg-surface-container">
+                  <img src="../../static/img/work-pompadour.jpg" alt="Classic Pompadour thực hiện bởi Nguyễn Minh Tuấn" class="w-full h-full object-cover">
+                </div>
+                <div class="aspect-square rounded-DEFAULT overflow-hidden bg-surface-container">
+                  <img src="../../static/img/work-beard-shave.jpg" alt="Tỉa râu khăn nóng thực hiện bởi Nguyễn Minh Tuấn" class="w-full h-full object-cover">
+                </div>
+                <div class="aspect-square rounded-DEFAULT overflow-hidden bg-surface-container">
+                  <img src="../../static/img/work-textured-crop.jpg" alt="Textured Crop thực hiện bởi Nguyễn Minh Tuấn" class="w-full h-full object-cover">
+                </div>
+              </div>
+            </section>
+
+            <!-- Customer Reviews -->
+            <section class="flex flex-col gap-gutter-md">
+              <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Đánh giá từ khách hàng</h2>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg items-stretch">
+                <article class="h-full bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col justify-between gap-gutter-md">
+                  <div class="flex flex-col gap-gutter-sm">
+                    <div class="flex items-center gap-0.5 text-accent" aria-label="5 trên 5 sao">
+                      <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                      <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                      <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                      <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                      <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                    </div>
+                    <p class="font-body text-body-md text-on-surface text-pretty" data-design-text-token="body-md">
+                      &#34;Mình theo anh Tuấn cắt hơn 2 năm nay. Đường fade rất mịn, tóc mọc dài ra vẫn giữ form đẹp.&#34;
+                    </p>
+                  </div>
+                  <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Anh Hoàng Nam</span>
+                </article>
+
+                <article class="h-full bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col justify-between gap-gutter-md">
+                  <div class="flex flex-col gap-gutter-sm">
+                    <div class="flex items-center gap-0.5 text-accent" aria-label="5 trên 5 sao">
+                      <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                      <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                      <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                      <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                      <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                    </div>
+                    <p class="font-body text-body-md text-on-surface text-pretty" data-design-text-token="body-md">
+                      &#34;Tư vấn nhiệt tình, nói chuyện nhẹ nhàng. Chọn Gentleman Combo xong ra về cực kỳ sảng khoái.&#34;
+                    </p>
+                  </div>
+                  <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Anh Hữu Phước</span>
+                </article>
+              </div>
+            </section>
+
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Sticky Bottom Booking Bar -->
+    <div id="dat-lich-tho" class="sticky bottom-0 z-30 bg-surface-container-lowest border-t border-outline-variant py-gutter-md">
+      <div class="max-w-6xl mx-auto px-page-margin md:px-gutter-xl flex items-center justify-between gap-gutter-md">
+        <div class="flex flex-col">
+          <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Nguyễn Minh Tuấn</span>
+          <span class="font-body text-body-md text-on-surface-variant tabular-nums" data-design-text-token="body-md">Khung giờ trống gần nhất: 14:30 hôm nay</span>
+        </div>
+        <a href="../customer/booking.html" class="inline-flex items-center justify-center gap-gutter-sm px-6 py-3 rounded-DEFAULT bg-accent text-on-accent font-label text-label-lg hover:bg-secondary hover:text-on-secondary transition-colors duration-state-change ease-state-change shrink-0">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">calendar_month</span>
+          <span data-design-text-token="label-lg">Đặt lịch với thợ này</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Footer (Shell Parity) -->
+    <footer class="bg-primary text-on-primary border-t border-primary-container py-gutter-xl">
+      <div class="max-w-6xl mx-auto px-page-margin md:px-gutter-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <div class="flex items-center gap-gutter-sm">
+            <img src="../../static/img/logo-4m1w.svg" alt="4M1W Barbershop" class="h-10 w-auto rounded-sm object-contain">
+          </div>
+          <p class="font-body text-body-md text-on-primary-container" data-design-text-token="body-md">142 Lý Tự Trọng, P. Bến Thành, Quận 1, TP.HCM • Mở cửa 8:00 - 20:00</p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-gutter-md">
+          <a href="tel:0901234567" class="inline-flex items-center gap-gutter-sm px-4 py-2.5 rounded-DEFAULT bg-primary-container text-on-primary font-label text-label-lg hover:text-accent transition-colors duration-state-change ease-state-change tabular-nums">
+            <span class="material-symbols-outlined text-title-md text-accent" aria-hidden="true">call</span>
+            <span data-design-text-token="label-lg">Gọi đặt nhanh: 0901 234 567</span>
+          </a>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      const btn = document.getElementById('mobile-menu-btn');
+      const drawer = document.getElementById('mobile-nav-drawer');
+      const icon = document.getElementById('mobile-menu-icon');
+      if (btn && drawer && icon) {
+        btn.addEventListener('click', function () {
+          const isOpen = !drawer.classList.contains('hidden');
+          drawer.classList.toggle('hidden', isOpen);
+          btn.setAttribute('aria-expanded', String(!isOpen));
+          icon.textContent = isOpen ? 'menu' : 'close';
+        });
+      }
+    })();
+  </script>
+
+
+  <script src="../../static/js/demo-mock.js"></script>
+</body></html>
