@@ -31,3 +31,59 @@ build/
 
 ### VS Code ###
 .vscode/
+
+
+# Raw design exports
+*.zip
+stitch_group6_barbershop_appointment_booking_system/
+stitch_raw/
+
+
+# ===== Secrets / environment =====
+# Never commit real credentials. Commit .env.example instead.
+**/.env
+**/.env.*
+!**/.env.example
+
+# ===== Backend (be/) – Java / Maven =====
+**/target/
+**/.mvn/wrapper/maven-wrapper.jar
+*.class
+*.log
+hs_err_pid*
+replay_pid*
+HELP.md
+
+# ===== IDE =====
+.idea/
+**/.idea/
+*.iml
+*.iws
+*.ipr
+out/
+.vscode/
+!.vscode/extensions.json
+.classpath
+.project
+.settings/
+.factorypath
+.apt_generated
+.springBeans
+.sts4-cache
+/nbproject/private/
+/nbbuild/
+/nbdist/
+/.nb-gradle/
+
+# ===== OS =====
+.DS_Store
+Thumbs.db
+desktop.ini
+# Local credentials used for browser integration checks.
+be/browser-test.local.json
+
+# ===== AI / Editor Agent =====
+.cursor/
+**/.cursor/
+.codegraph/
+**/.codegraph/
