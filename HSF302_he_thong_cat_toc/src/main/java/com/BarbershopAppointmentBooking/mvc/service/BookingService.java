@@ -1,7 +1,10 @@
 package com.BarbershopAppointmentBooking.mvc.service;
 
 import com.BarbershopAppointmentBooking.mvc.dto.booking.AppointmentViewDto;
+import com.BarbershopAppointmentBooking.mvc.dto.booking.BookingDraftDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.BookingRequestDto;
+import com.BarbershopAppointmentBooking.mvc.dto.booking.CancelRequestDto;
+import com.BarbershopAppointmentBooking.mvc.dto.booking.RescheduleRequestDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.TimeSlotDto;
 import com.BarbershopAppointmentBooking.mvc.entity.Barber;
 import com.BarbershopAppointmentBooking.mvc.entity.Branch;
@@ -30,4 +33,20 @@ public interface BookingService {
     AppointmentViewDto createBooking(BookingRequestDto request);
 
     AppointmentViewDto createMultiStageBooking(BookingRequestDto request);
+
+    List<AppointmentViewDto> getCustomerAppointments(Long customerId, String tab, String keyword);
+
+    List<AppointmentViewDto> getAdminAppointments(Long branchId, Long barberId, String status, LocalDate date, String keyword);
+
+    AppointmentViewDto getAppointmentViewById(Long appointmentId);
+
+    AppointmentViewDto getAppointmentViewByCode(String appointmentCode);
+
+    AppointmentViewDto rescheduleSchedule(RescheduleRequestDto request, Long actorCustomerId, boolean isAdmin);
+
+    AppointmentViewDto cancelAppointment(CancelRequestDto request, Long actorCustomerId, boolean isAdmin);
+
+    BookingDraftDto prepareRebookDraft(Long appointmentId, Long customerId);
+
+    String generateScheduleIcs(Long scheduleId, Long actorCustomerId, boolean isAdmin);
 }

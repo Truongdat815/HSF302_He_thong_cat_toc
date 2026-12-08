@@ -2,7 +2,10 @@ package com.BarbershopAppointmentBooking.mvc.service.impl;
 
 import com.BarbershopAppointmentBooking.mvc.dto.booking.AppointmentScheduleViewDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.AppointmentViewDto;
+import com.BarbershopAppointmentBooking.mvc.dto.booking.BookingDraftDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.BookingRequestDto;
+import com.BarbershopAppointmentBooking.mvc.dto.booking.CancelRequestDto;
+import com.BarbershopAppointmentBooking.mvc.dto.booking.RescheduleRequestDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.StageBookingRequestDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.TimeSlotDto;
 import com.BarbershopAppointmentBooking.mvc.entity.Appointment;
@@ -45,7 +48,9 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -71,6 +76,7 @@ public class BookingServiceImpl implements BookingService {
     protected static final LocalTime DEFAULT_CLOSE_TIME = LocalTime.of(21, 0);
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final DateTimeFormatter CODE_DATE_FMT = DateTimeFormatter.ofPattern("yyyyMMdd");
+    private static final DateTimeFormatter ICS_UTC_FMT = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'");
 
     protected final AppointmentRepository appointmentRepository;
     protected final AppointmentServiceRepository appointmentServiceRepository;
@@ -395,6 +401,475 @@ public class BookingServiceImpl implements BookingService {
         }
 
         return mapToAppointmentView(appointment);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AppointmentViewDto> getCustomerAppointments(Long customerId, String tab, String keyword) {
+        List<Appointment> appointments = customerId != null
+                ? appointmentRepository.findByCustomerIdOrderByCreatedAtDesc(customerId)
+                : appointmentRepository.findAllByOrderByCreatedAtDesc();
+
+        String normalizedTab = tab == null ? "ALL" : tab.trim().toUpperCase(Locale.ROOT);
+        String normalizedKeyword = keyword == null ? "" : keyword.trim().toLowerCase(Locale.ROOT);
+
+        List<AppointmentViewDto> result = new ArrayList<>();
+        for (Appointment appointment : appointments) {
+            AppointmentViewDto view = mapToAppointmentView(appointment);
+            if (!matchesCustomerTab(view, normalizedTab)) {
+                continue;
+            }
+            if (!matchesKeyword(view, normalizedKeyword)) {
+                continue;
+            }
+            result.add(view);
+        }
+        return result;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AppointmentViewDto> getAdminAppointments(Long branchId, Long barberId, String status, LocalDate date, String keyword) {
+        List<Appointment> appointments;
+        if (branchId != null && status != null && !status.isBlank() && !"ALL".equalsIgnoreCase(status)) {
+            appointments = appointmentRepository.findByBranchIdAndStatusOrderByCreatedAtDesc(branchId, status.trim().toUpperCase(Locale.ROOT));
+        } else if (branchId != null) {
+            appointments = appointmentRepository.findByBranchIdOrderByCreatedAtDesc(branchId);
+        } else if (status != null && !status.isBlank() && !"ALL".equalsIgnoreCase(status)) {
+            appointments = appointmentRepository.findByStatusOrderByCreatedAtDesc(status.trim().toUpperCase(Locale.ROOT));
+        } else {
+            appointments = appointmentRepository.findAllByOrderByCreatedAtDesc();
+        }
+
+        String normalizedKeyword = keyword == null ? "" : keyword.trim().toLowerCase(Locale.ROOT);
+        List<AppointmentViewDto> result = new ArrayList<>();
+        for (Appointment appointment : appointments) {
+            AppointmentViewDto view = mapToAppointmentView(appointment);
+            if (barberId != null && !containsBarber(view, barberId)) {
+                continue;
+            }
+            if (date != null && !occursOnDate(view, date, resolveZone(appointment.getBranch()))) {
+                continue;
+            }
+            if (!matchesKeyword(view, normalizedKeyword)) {
+                continue;
+            }
+            result.add(view);
+        }
+        return result;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AppointmentViewDto getAppointmentViewById(Long appointmentId) {
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() -> new BookingException("APPOINTMENT_NOT_FOUND", "Appointment not found: " + appointmentId));
+        return mapToAppointmentView(appointment);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AppointmentViewDto getAppointmentViewByCode(String appointmentCode) {
+        Appointment appointment = appointmentRepository.findByAppointmentCode(appointmentCode)
+                .orElseThrow(() -> new BookingException("APPOINTMENT_NOT_FOUND", "Appointment not found: " + appointmentCode));
+        return mapToAppointmentView(appointment);
+    }
+
+    @Override
+    @Transactional
+    public AppointmentViewDto rescheduleSchedule(RescheduleRequestDto request, Long actorCustomerId, boolean isAdmin) {
+        if (request == null || request.getAppointmentScheduleId() == null || request.getNewDate() == null || request.getNewStartTime() == null) {
+            throw new BookingException("INVALID_RESCHEDULE", "Schedule, new date, and new start time are required");
+        }
+
+        AppointmentSchedule schedule = appointmentScheduleRepository.findById(request.getAppointmentScheduleId())
+                .orElseThrow(() -> new BookingException("SCHEDULE_NOT_FOUND", "Appointment schedule not found"));
+        AppointmentService appointmentService = schedule.getAppointmentService();
+        Appointment appointment = appointmentService.getAppointment();
+        Branch branch = appointment.getBranch();
+        ZoneId zone = resolveZone(branch);
+        OffsetDateTime now = OffsetDateTime.now(zone);
+
+        if (!isAdmin && actorCustomerId != null && !Objects.equals(appointment.getCustomer().getId(), actorCustomerId)) {
+            throw new BookingException("FORBIDDEN", "You do not have permission to reschedule this appointment");
+        }
+        if ("COMPLETED".equalsIgnoreCase(schedule.getStatus()) || "CANCELLED".equalsIgnoreCase(schedule.getStatus())) {
+            throw new BookingException("SCHEDULE_IMMUTABLE", "Completed or cancelled schedules cannot be rescheduled");
+        }
+
+        int noticeMinutes = appointment.getCancelNoticeMinutes() != null ? appointment.getCancelNoticeMinutes() : 120;
+        if (!isAdmin && now.plusMinutes(noticeMinutes).isAfter(schedule.getStartsAt())) {
+            throw new BookingException("NOTICE_WINDOW_VIOLATION", "Rescheduling requires at least " + noticeMinutes + " minutes notice before start time");
+        }
+
+        List<AppointmentDetail> details = appointmentDetailRepository.findByAppointmentScheduleIdOrderByStartsAtAsc(schedule.getId());
+        if (details.isEmpty()) {
+            throw new BookingException("DETAIL_NOT_FOUND", "Appointment detail not found for schedule");
+        }
+        AppointmentDetail detail = details.get(0);
+        Barber oldBarber = detail.getBarber();
+
+        int durationMinutes = (int) Duration.between(schedule.getStartsAt(), schedule.getEndsAt()).toMinutes();
+        if (durationMinutes <= 0) {
+            durationMinutes = schedule.getServiceStage().getEstimatedDurationMinutes();
+        }
+        OffsetDateTime newStartsAt = request.getNewDate().atTime(request.getNewStartTime()).atZone(zone).toOffsetDateTime();
+        OffsetDateTime newEndsAt = newStartsAt.plusMinutes(durationMinutes);
+        if (newStartsAt.isBefore(now)) {
+            throw new BookingException("PAST_TIME", "Cannot reschedule to a time in the past");
+        }
+
+        validateSiblingStageOrdering(appointmentService.getId(), schedule, newStartsAt, newEndsAt);
+
+        Long targetBarberId = request.getNewBarberId() != null ? request.getNewBarberId() : oldBarber.getId();
+        Set<Long> lockIds = new TreeSet<>();
+        lockIds.add(oldBarber.getId());
+        lockIds.add(targetBarberId);
+        List<Barber> lockedBarbers = barberRepository.findAllByIdInOrderByIdAscForUpdate(lockIds);
+
+        Barber targetBarber = null;
+        for (Barber b : lockedBarbers) {
+            if (Objects.equals(b.getId(), targetBarberId)) {
+                targetBarber = b;
+                break;
+            }
+        }
+        if (targetBarber == null || !"ACTIVE".equalsIgnoreCase(targetBarber.getStatus())) {
+            throw new BookingException("BARBER_UNAVAILABLE", "Selected barber is not active");
+        }
+        if (!Objects.equals(targetBarber.getBranch().getId(), branch.getId())) {
+            throw new BookingException("BRANCH_MISMATCH", "Selected barber does not belong to this branch");
+        }
+
+        if (!isBarberFreeForInterval(branch, targetBarber, request.getNewDate(), newStartsAt, newEndsAt, detail.getId(), zone)) {
+            List<TimeSlotDto> refreshed = computeSlotsForDuration(
+                    branch,
+                    List.of(appointmentService.getService().getId()),
+                    targetBarber.getId(),
+                    request.getNewDate(),
+                    durationMinutes,
+                    detail.getId(),
+                    zone);
+            throw new BookingConflictException("Selected new time slot conflicts with another booking or schedule", refreshed);
+        }
+
+        schedule.setStartsAt(newStartsAt);
+        schedule.setEndsAt(newEndsAt);
+        if (request.getReason() != null && !request.getReason().isBlank()) {
+            schedule.setNote(request.getReason().trim());
+        }
+        schedule.setUpdatedAt(now);
+        appointmentScheduleRepository.save(schedule);
+
+        detail.setBarber(targetBarber);
+        detail.setStartsAt(newStartsAt);
+        detail.setEndsAt(newEndsAt);
+        detail.setUpdatedAt(now);
+        appointmentDetailRepository.save(detail);
+
+        Optional<BarberSchedule> existingBookingBlock = barberScheduleRepository.findByAppointmentDetailId(detail.getId());
+        if (existingBookingBlock.isPresent()) {
+            BarberSchedule block = existingBookingBlock.get();
+            block.setBarber(targetBarber);
+            block.setStartsAt(newStartsAt);
+            block.setEndsAt(newEndsAt);
+            block.setStatus("ACTIVE");
+            block.setUpdatedAt(now);
+            barberScheduleRepository.save(block);
+        } else {
+            BarberSchedule newBlock = buildBarberBookingSchedule(targetBarber, detail, newStartsAt, newEndsAt, appointment.getAppointmentCode(), now);
+            barberScheduleRepository.save(newBlock);
+        }
+
+        appointment.setUpdatedAt(now);
+        appointmentRepository.save(appointment);
+
+        cancelPendingNotifications(schedule.getId(), now);
+        enqueueNotification(schedule, appointment, "CHANGED", now);
+
+        return mapToAppointmentView(appointment);
+    }
+
+    @Override
+    @Transactional
+    public AppointmentViewDto cancelAppointment(CancelRequestDto request, Long actorCustomerId, boolean isAdmin) {
+        if (request == null || request.getAppointmentId() == null) {
+            throw new BookingException("INVALID_CANCEL", "Appointment ID is required");
+        }
+
+        Appointment appointment = appointmentRepository.findById(request.getAppointmentId())
+                .orElseThrow(() -> new BookingException("APPOINTMENT_NOT_FOUND", "Appointment not found: " + request.getAppointmentId()));
+
+        if (!isAdmin && actorCustomerId != null && !Objects.equals(appointment.getCustomer().getId(), actorCustomerId)) {
+            throw new BookingException("FORBIDDEN", "You do not have permission to cancel this appointment");
+        }
+        if ("CANCELLED".equalsIgnoreCase(appointment.getStatus())) {
+            throw new BookingException("ALREADY_CANCELLED", "Appointment is already cancelled");
+        }
+
+        ZoneId zone = resolveZone(appointment.getBranch());
+        OffsetDateTime now = OffsetDateTime.now(zone);
+        List<AppointmentService> appServices = appointmentServiceRepository.findByAppointmentIdOrderByLineNoAsc(appointment.getId());
+        List<AppointmentSchedule> allSchedules = appointmentScheduleRepository.findByAppointmentServiceAppointmentIdOrderByStartsAtAsc(appointment.getId());
+
+        OffsetDateTime earliestPendingStart = null;
+        for (AppointmentSchedule s : allSchedules) {
+            if (!"COMPLETED".equalsIgnoreCase(s.getStatus()) && !"CANCELLED".equalsIgnoreCase(s.getStatus())) {
+                if (earliestPendingStart == null || s.getStartsAt().isBefore(earliestPendingStart)) {
+                    earliestPendingStart = s.getStartsAt();
+                }
+            }
+        }
+
+        int noticeMinutes = appointment.getCancelNoticeMinutes() != null ? appointment.getCancelNoticeMinutes() : 120;
+        if (!isAdmin && earliestPendingStart != null && now.plusMinutes(noticeMinutes).isAfter(earliestPendingStart)) {
+            throw new BookingException("NOTICE_WINDOW_VIOLATION", "Cancellation requires at least " + noticeMinutes + " minutes notice before start time");
+        }
+        if (isAdmin && (request.getReason() == null || request.getReason().isBlank())) {
+            throw new BookingException("REASON_REQUIRED", "Cancellation reason is required for admin override");
+        }
+
+        boolean hasCompletedSchedule = false;
+        AppointmentSchedule notificationTarget = null;
+        for (AppointmentService appService : appServices) {
+            List<AppointmentSchedule> schedules = appointmentScheduleRepository.findByAppointmentServiceIdOrderByStartsAtAsc(appService.getId());
+            boolean serviceHasCompleted = false;
+            for (AppointmentSchedule schedule : schedules) {
+                if ("COMPLETED".equalsIgnoreCase(schedule.getStatus())) {
+                    serviceHasCompleted = true;
+                    hasCompletedSchedule = true;
+                    continue;
+                }
+                if (!"CANCELLED".equalsIgnoreCase(schedule.getStatus())) {
+                    schedule.setStatus("CANCELLED");
+                    schedule.setUpdatedAt(now);
+                    appointmentScheduleRepository.save(schedule);
+                    notificationTarget = schedule;
+                }
+                List<AppointmentDetail> details = appointmentDetailRepository.findByAppointmentScheduleIdOrderByStartsAtAsc(schedule.getId());
+                for (AppointmentDetail detail : details) {
+                    if (!"COMPLETED".equalsIgnoreCase(detail.getStatus())) {
+                        detail.setStatus("CANCELLED");
+                        detail.setUpdatedAt(now);
+                        appointmentDetailRepository.save(detail);
+                    }
+                    barberScheduleRepository.findByAppointmentDetailId(detail.getId()).ifPresent(bs -> {
+                        if (!"CANCELLED".equalsIgnoreCase(bs.getStatus())) {
+                            bs.setStatus("CANCELLED");
+                            bs.setUpdatedAt(now);
+                            barberScheduleRepository.save(bs);
+                        }
+                    });
+                }
+                cancelPendingNotifications(schedule.getId(), now);
+            }
+            if (!serviceHasCompleted && !"CANCELLED".equalsIgnoreCase(appService.getStatus())) {
+                appService.setStatus("CANCELLED");
+                appService.setUpdatedAt(now);
+                appointmentServiceRepository.save(appService);
+            }
+        }
+
+        appointment.setStatus(hasCompletedSchedule ? "COMPLETED" : "CANCELLED");
+        appointment.setCancelledAt(now);
+        appointment.setCancellationReason(request.getReason() != null && !request.getReason().isBlank()
+                ? request.getReason().trim()
+                : "Cancelled by customer");
+        appointment.setUpdatedAt(now);
+        appointmentRepository.save(appointment);
+
+        if (notificationTarget != null) {
+            enqueueNotification(notificationTarget, appointment, "CANCELLED", now);
+        }
+
+        return mapToAppointmentView(appointment);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public BookingDraftDto prepareRebookDraft(Long appointmentId, Long customerId) {
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() -> new BookingException("APPOINTMENT_NOT_FOUND", "Appointment not found: " + appointmentId));
+        if (customerId != null && !Objects.equals(appointment.getCustomer().getId(), customerId)) {
+            throw new BookingException("FORBIDDEN", "You do not have permission to rebook this appointment");
+        }
+        List<AppointmentService> appServices = appointmentServiceRepository.findByAppointmentIdOrderByLineNoAsc(appointment.getId());
+        List<Long> activeServiceIds = new ArrayList<>();
+        Long preferredBarberId = null;
+        for (AppointmentService appService : appServices) {
+            Service svc = appService.getService();
+            if (svc != null && "ACTIVE".equalsIgnoreCase(svc.getStatus())) {
+                activeServiceIds.add(svc.getId());
+            }
+            if (preferredBarberId == null && appService.getPricingBarber() != null
+                    && "ACTIVE".equalsIgnoreCase(appService.getPricingBarber().getStatus())) {
+                preferredBarberId = appService.getPricingBarber().getId();
+            }
+        }
+
+        return BookingDraftDto.builder()
+                .branchId(appointment.getBranch().getId())
+                .serviceIds(activeServiceIds)
+                .barberId(preferredBarberId)
+                .contactName(appointment.getContactName())
+                .contactPhone(appointment.getContactPhone())
+                .note(appointment.getNote())
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public String generateScheduleIcs(Long scheduleId, Long actorCustomerId, boolean isAdmin) {
+        AppointmentSchedule schedule = appointmentScheduleRepository.findById(scheduleId)
+                .orElseThrow(() -> new BookingException("SCHEDULE_NOT_FOUND", "Appointment schedule not found: " + scheduleId));
+        AppointmentService appointmentService = schedule.getAppointmentService();
+        Appointment appointment = appointmentService.getAppointment();
+
+        if (!isAdmin && actorCustomerId != null && !Objects.equals(appointment.getCustomer().getId(), actorCustomerId)) {
+            throw new BookingException("FORBIDDEN", "You do not have permission to export this schedule");
+        }
+
+        List<AppointmentDetail> details = appointmentDetailRepository.findByAppointmentScheduleIdOrderByStartsAtAsc(schedule.getId());
+        String barberName = !details.isEmpty() && details.get(0).getBarber().getAccount() != null
+                ? details.get(0).getBarber().getAccount().getFullName()
+                : "";
+        Branch branch = appointment.getBranch();
+        String dtStamp = OffsetDateTime.now(ZoneOffset.UTC).format(ICS_UTC_FMT);
+        String dtStart = schedule.getStartsAt().withOffsetSameInstant(ZoneOffset.UTC).format(ICS_UTC_FMT);
+        String dtEnd = schedule.getEndsAt().withOffsetSameInstant(ZoneOffset.UTC).format(ICS_UTC_FMT);
+        String summary = escapeIcs(appointmentService.getServiceNameSnapshot() + " - " + schedule.getServiceStage().getName());
+        String location = escapeIcs(branch.getName() + ", " + branch.getAddress());
+        String description = escapeIcs("Code: " + appointment.getAppointmentCode()
+                + " | Barber: " + barberName
+                + " | Contact: " + appointment.getContactName() + " (" + appointment.getContactPhone() + ")");
+        String icsStatus = "CANCELLED".equalsIgnoreCase(schedule.getStatus()) ? "CANCELLED" : "CONFIRMED";
+
+        return "BEGIN:VCALENDAR\r\n"
+                + "VERSION:2.0\r\n"
+                + "PRODID:-//BarberHub//AppointmentBooking//EN\r\n"
+                + "CALSCALE:GREGORIAN\r\n"
+                + "METHOD:PUBLISH\r\n"
+                + "BEGIN:VEVENT\r\n"
+                + "UID:schedule-" + schedule.getId() + "@barbershop\r\n"
+                + "DTSTAMP:" + dtStamp + "\r\n"
+                + "DTSTART:" + dtStart + "\r\n"
+                + "DTEND:" + dtEnd + "\r\n"
+                + "SUMMARY:" + summary + "\r\n"
+                + "LOCATION:" + location + "\r\n"
+                + "DESCRIPTION:" + description + "\r\n"
+                + "STATUS:" + icsStatus + "\r\n"
+                + "END:VEVENT\r\n"
+                + "END:VCALENDAR\r\n";
+    }
+
+    private void validateSiblingStageOrdering(Long appointmentServiceId,
+                                              AppointmentSchedule current,
+                                              OffsetDateTime newStartsAt,
+                                              OffsetDateTime newEndsAt) {
+        List<AppointmentSchedule> siblings = appointmentScheduleRepository.findByAppointmentServiceIdOrderByStartsAtAsc(appointmentServiceId);
+        int currentSeq = current.getServiceStage().getSequenceOrder();
+        int currentMinGap = current.getServiceStage().getMinimumGapMinutes() != null ? current.getServiceStage().getMinimumGapMinutes() : 0;
+
+        for (AppointmentSchedule sibling : siblings) {
+            if (Objects.equals(sibling.getId(), current.getId()) || "CANCELLED".equalsIgnoreCase(sibling.getStatus())) {
+                continue;
+            }
+            int siblingSeq = sibling.getServiceStage().getSequenceOrder();
+            if (siblingSeq < currentSeq) {
+                long gap = Duration.between(sibling.getEndsAt(), newStartsAt).toMinutes();
+                if (gap < currentMinGap) {
+                    throw new BookingException("MIN_GAP_VIOLATION", "New time must be at least " + currentMinGap + " minutes after previous stage");
+                }
+            } else if (siblingSeq > currentSeq) {
+                int nextMinGap = sibling.getServiceStage().getMinimumGapMinutes() != null ? sibling.getServiceStage().getMinimumGapMinutes() : 0;
+                long gap = Duration.between(newEndsAt, sibling.getStartsAt()).toMinutes();
+                if (gap < nextMinGap) {
+                    throw new BookingException("MIN_GAP_VIOLATION", "New time conflicts with minimum gap required before the next stage");
+                }
+            }
+        }
+    }
+
+    private void cancelPendingNotifications(Long scheduleId, OffsetDateTime now) {
+        List<Notification> pending = notificationRepository.findByAppointmentScheduleIdAndStatus(scheduleId, "PENDING");
+        for (Notification n : pending) {
+            n.setStatus("CANCELLED");
+            n.setUpdatedAt(now);
+            notificationRepository.save(n);
+        }
+    }
+
+    private boolean matchesCustomerTab(AppointmentViewDto view, String tab) {
+        if ("ALL".equals(tab) || tab.isEmpty()) {
+            return true;
+        }
+        String st = view.getStatus() == null ? "" : view.getStatus().toUpperCase(Locale.ROOT);
+        if ("UPCOMING".equals(tab)) {
+            return "PENDING".equals(st) || "CONFIRMED".equals(st) || "CHECKED_IN".equals(st) || "IN_PROGRESS".equals(st);
+        }
+        if ("COMPLETED".equals(tab)) {
+            return "COMPLETED".equals(st);
+        }
+        if ("CANCELLED".equals(tab)) {
+            return "CANCELLED".equals(st) || "NO_SHOW".equals(st);
+        }
+        return st.equals(tab);
+    }
+
+    private boolean matchesKeyword(AppointmentViewDto view, String keyword) {
+        if (keyword == null || keyword.isEmpty()) {
+            return true;
+        }
+        if (view.getAppointmentCode() != null && view.getAppointmentCode().toLowerCase(Locale.ROOT).contains(keyword)) {
+            return true;
+        }
+        if (view.getContactName() != null && view.getContactName().toLowerCase(Locale.ROOT).contains(keyword)) {
+            return true;
+        }
+        if (view.getContactPhone() != null && view.getContactPhone().toLowerCase(Locale.ROOT).contains(keyword)) {
+            return true;
+        }
+        if (view.getPrimaryBarberName() != null && view.getPrimaryBarberName().toLowerCase(Locale.ROOT).contains(keyword)) {
+            return true;
+        }
+        for (String s : view.getServiceNames()) {
+            if (s != null && s.toLowerCase(Locale.ROOT).contains(keyword)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean containsBarber(AppointmentViewDto view, Long barberId) {
+        if (Objects.equals(view.getPrimaryBarberId(), barberId)) {
+            return true;
+        }
+        for (AppointmentScheduleViewDto s : view.getSchedules()) {
+            if (Objects.equals(s.getBarberId(), barberId)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean occursOnDate(AppointmentViewDto view, LocalDate date, ZoneId zone) {
+        for (AppointmentScheduleViewDto s : view.getSchedules()) {
+            if (s.getStartsAt() != null && s.getStartsAt().atZoneSameInstant(zone).toLocalDate().equals(date)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private String escapeIcs(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value.replace("\\", "\\\\")
+                .replace(";", "\\;")
+                .replace(",", "\\,")
+                .replace("\r\n", "\\n")
+                .replace("\n", "\\n");
     }
 
     protected List<TimeSlotDto> computeSlotsForDuration(Branch branch,
