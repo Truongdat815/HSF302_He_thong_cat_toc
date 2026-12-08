@@ -1,0 +1,33 @@
+package com.BarbershopAppointmentBooking.mvc.service;
+
+import com.BarbershopAppointmentBooking.mvc.dto.booking.AppointmentViewDto;
+import com.BarbershopAppointmentBooking.mvc.dto.booking.BookingRequestDto;
+import com.BarbershopAppointmentBooking.mvc.dto.booking.TimeSlotDto;
+import com.BarbershopAppointmentBooking.mvc.entity.Barber;
+import com.BarbershopAppointmentBooking.mvc.entity.Branch;
+import com.BarbershopAppointmentBooking.mvc.entity.Service;
+import com.BarbershopAppointmentBooking.mvc.entity.ServiceStage;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+
+public interface BookingService {
+    List<Branch> getActiveBranches();
+
+    List<Service> getActiveServices(Long branchId);
+
+    List<Barber> getEligibleBarbers(Long branchId, List<Long> serviceIds);
+
+    List<ServiceStage> getServiceStages(Long serviceId);
+
+    BigDecimal resolveServicePrice(Long serviceId, Long barberId);
+
+    int calculateTotalDurationMinutes(List<Long> serviceIds);
+
+    List<TimeSlotDto> getAvailableSlots(Long branchId, List<Long> serviceIds, Long barberId, LocalDate date);
+
+    AppointmentViewDto createBooking(BookingRequestDto request);
+
+    AppointmentViewDto createMultiStageBooking(BookingRequestDto request);
+}
