@@ -1,0 +1,117 @@
+package com.BarbershopAppointmentBooking.mvc.controller;
+
+import com.BarbershopAppointmentBooking.mvc.dto.booking.AppointmentViewDto;
+import com.BarbershopAppointmentBooking.mvc.dto.booking.BookingRequestDto;
+import com.BarbershopAppointmentBooking.mvc.dto.booking.CancelRequestDto;
+import com.BarbershopAppointmentBooking.mvc.dto.booking.RescheduleRequestDto;
+import com.BarbershopAppointmentBooking.mvc.exception.BookingConflictException;
+import com.BarbershopAppointmentBooking.mvc.exception.BookingException;
+import com.BarbershopAppointmentBooking.mvc.service.BookingService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+
+@Controller
+@RequestMapping("/admin/appointments")
+@RequiredArgsConstructor
+public class AdminAppointmentController {
+
+    private final BookingService bookingService;
+
+    @GetMapping
+    public String listAdminAppointments(@RequestParam(required = false) Long branchId,
+                                        @RequestParam(required = false) Long barberId,
+                                        @RequestParam(required = false) String status,
+                                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                                        @RequestParam(required = false) String keyword,
+                                        Model model) {
+        List<AppointmentViewDto> appointments = bookingService.getAdminAppointments(branchId, barberId, status, date, keyword);
+        List<AppointmentViewDto> all = bookingService.getAdminAppointments(branchId, null, null, null, null);
+
+        long confirmedCount = all.stream().filter(a -> "CONFIRMED".equalsIgnoreCase(a.getStatus()) || "PENDING".equalsIgnoreCase(a.getStatus())).count();
+        long completedCount = all.stream().filter(a -> "COMPLETED".equalsIgnoreCase(a.getStatus())).count();
+        long cancelledCount = all.stream().filter(a -> "CANCELLED".equalsIgnoreCase(a.getStatus())).count();
+
+        model.addAttribute("appointments", appointments);
+        model.addAttribute("branches", bookingService.getActiveBranches());
+        model.addAttribute("barbers", bookingService.getEligibleBarbers(branchId, null));
+        model.addAttribute("services", bookingService.getActiveServices(branchId));
+        model.addAttribute("selectedBranchId", branchId);
+        model.addAttribute("selectedBarberId", barberId);
+        model.addAttribute("selectedStatus", status != null ? status : "ALL");
+        model.addAttribute("selectedDate", date);
+        model.addAttribute("keyword", keyword != null ? keyword : "");
+        model.addAttribute("totalCount", all.size());
+        model.addAttribute("confirmedCount", confirmedCount);
+        model.addAttribute("completedCount", completedCount);
+        model.addAttribute("cancelledCount", cancelledCount);
+        return "admin/appointments";
+    }
+
+    @PostMapping("/{id}/cancel")
+    public String adminCancelAppointment(@PathVariable Long id,
+                                         @RequestParam String reason,
+                                         RedirectAttributes redirectAttributes) {
+        try {
+            bookingService.cancelAppointment(CancelRequestDto.builder()
+                    .appointmentId(id)
+                    .reason(reason)
+                    .adminOverride(true)
+                    .build(), null, true);
+            redirectAttributes.addFlashAttribute("successMessage", "Appointment cancelled by administrator.");
+        } catch (BookingException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/admin/appointments";
+    }
+
+    @PostMapping("/reschedule")
+    public String adminRescheduleAppointment(@RequestParam Long appointmentScheduleId,
+                                             @RequestParam(required = false) Long newBarberId,
+                                             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate newDate,
+                                             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime newStartTime,
+                                             @RequestParam(required = false) String reason,
+                                             RedirectAttributes redirectAttributes) {
+        try {
+            bookingService.rescheduleSchedule(RescheduleRequestDto.builder()
+                    .appointmentScheduleId(appointmentScheduleId)
+                    .newBarberId(newBarberId)
+                    .newDate(newDate)
+                    .newStartTime(newStartTime)
+                    .reason(reason)
+                    .build(), null, true);
+            redirectAttributes.addFlashAttribute("successMessage", "Appointment rescheduled successfully.");
+        } catch (BookingConflictException ex) {
+            redirectAttributes.addFlashAttribute("conflictMessage", ex.getMessage());
+            redirectAttributes.addFlashAttribute("refreshedSlots", ex.getRefreshedSlots());
+        } catch (BookingException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/admin/appointments";
+    }
+
+    @PostMapping("/create")
+    public String adminCreateBooking(@ModelAttribute BookingRequestDto request,
+                                     RedirectAttributes redirectAttributes) {
+        request.setPolicyAccepted(true);
+        try {
+            AppointmentViewDto created = bookingService.createBooking(request);
+            redirectAttributes.addFlashAttribute("successMessage", "Created appointment " + created.getAppointmentCode());
+        } catch (BookingException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/admin/appointments";
+    }
+}
