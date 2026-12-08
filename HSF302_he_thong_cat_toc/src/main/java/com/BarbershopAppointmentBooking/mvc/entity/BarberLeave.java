@@ -14,11 +14,11 @@ import java.time.OffsetDateTime;
 @Getter
 @Setter
 @Entity
-@Table(name = "leave_request", schema = "barbershop")
-public class LeaveRequest {
+@Table(name = "barber_leave", schema = "barbershop")
+public class BarberLeave {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "leave_request_id", nullable = false)
+    @Column(name = "barber_leave_id", nullable = false)
     private Long id;
 
     @NotNull

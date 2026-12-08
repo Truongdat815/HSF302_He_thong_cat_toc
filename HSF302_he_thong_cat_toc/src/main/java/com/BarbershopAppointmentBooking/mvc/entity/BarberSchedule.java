@@ -39,8 +39,8 @@ public class BarberSchedule {
 
     @OneToOne(fetch = FetchType.LAZY)
     @OnDelete(action = OnDeleteAction.RESTRICT)
-    @JoinColumn(name = "leave_request_id")
-    private LeaveRequest leaveRequest;
+    @JoinColumn(name = "barber_leave_id")
+    private BarberLeave barberLeave;
 
     @NotNull
     @Column(name = "starts_at", nullable = false)
