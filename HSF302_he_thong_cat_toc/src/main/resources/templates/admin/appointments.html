@@ -1,334 +1,195 @@
-<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth"><head>
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth">
+<head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Quản lý Lịch hẹn — 4M1W Barbershop Admin</title>
-  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
-globalThis.tailwind = globalThis.tailwind || {};
-globalThis.tailwind.config = {
-  darkMode: 'class',
-  theme: {
-    extend: {
-      colors: {
-        'matte-black': '#1C1C1E',
-        'on-matte-black': '#FFFFFF',
-        'muted-gold': '#C9A227',
-        'on-muted-gold': '#1C1C1E',
-        'muted-gold-soft': '#FFEFCE',
-        'on-muted-gold-soft': '#3D2E00',
-        'deep-red': '#7A1F1F',
-        'on-deep-red': '#FFFFFF',
-        'deep-red-soft': '#FFEDEB',
-        'on-deep-red-soft': '#630D11',
-        'primary': '#1C1C1E',
-        'on-primary': '#FFFFFF',
-        'primary-container': '#303032',
-        'on-primary-container': '#E4E2E4',
-        'secondary': '#755B00',
-        'on-secondary': '#FFFFFF',
-        'secondary-container': '#FFEFCE',
-        'on-secondary-container': '#3D2E00',
-        'accent': '#C9A227',
-        'on-accent': '#1C1C1E',
-        'surface': '#FFF8F2',
-        'surface-dim': '#E1D9CE',
-        'surface-bright': '#FFF8F2',
-        'surface-container-lowest': '#FFFFFF',
-        'surface-container-low': '#FBF2E7',
-        'surface-container': '#F5EDE1',
-        'surface-container-high': '#F0E7DC',
-        'surface-container-highest': '#EAE1D6',
-        'on-surface': '#1F1B15',
-        'on-surface-variant': '#46464A',
-        'outline': '#77767B',
-        'outline-variant': '#C7C6CA',
-        'inverse-surface': '#1C1C1E',
-        'inverse-on-surface': '#F8EFE4',
-        'success': '#2E6B40',
-        'on-success': '#FFFFFF',
-        'warning': '#9A6700',
-        'on-warning': '#FFFFFF',
-        'error': '#A23C39',
-        'on-error': '#FFFFFF',
-      },
-      borderRadius: {
-        'sm': '8px',
-        'DEFAULT': '12px',
-        'md': '12px',
-        'lg': '16px',
-        'full': '9999px',
-      },
-      spacing: {
-        'gutter-xs': '4px',
-        'gutter-sm': '8px',
-        'gutter-md': '12px',
-        'gutter-lg': '16px',
-        'gutter-xl': '24px',
-        'section': '48px',
-        'page-margin': '16px',
-      },
-      fontFamily: {
-        'display': ['"Playfair Display"', 'sans-serif'],
-        'headline': ['"Playfair Display"', 'sans-serif'],
-        'title': ['"Montserrat"', 'sans-serif'],
-        'body': ['"Montserrat"', 'sans-serif'],
-        'label': ['"Montserrat"', 'sans-serif'],
-      },
-      fontSize: {
-        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '700' }],
-        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
-        'headline-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '700' }],
-        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '700' }],
-        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
-        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
-        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
-        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
-        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0.1px', fontWeight: '400' }],
-        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '600' }],
-        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
-      },
-      transitionDuration: {
-        'state-change': '120ms',
-        'surface-enter': '220ms',
-        'surface-exit': '150ms',
-      },
-      transitionDelay: {
-        'state-change': '0ms',
-        'surface-enter': '0ms',
-        'surface-exit': '0ms',
-      },
-      transitionTimingFunction: {
-        'state-change': 'ease-out',
-        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
-        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
-      },
-    },
-  },
-};
-if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
-</script>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&amp;family=Playfair+Display:wght@600;700&amp;display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
-  <style>
-    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
-      display: inline-block;
-      width: 1em;
-      height: 1em;
-      line-height: 1 !important;
-      box-sizing: content-box;
-      overflow: hidden;
-      white-space: nowrap;
-      direction: ltr;
-      vertical-align: middle;
-    }
-  </style>
+  <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'matte-black': '#1C1C1E',
+            'muted-gold': '#C9A227',
+            'muted-gold-soft': '#FFEFCE',
+            'deep-red': '#7A1F1F',
+            'deep-red-soft': '#FFEDEB',
+            'surface': '#FFF8F2',
+            'surface-low': '#FBF2E7',
+            'surface-container': '#F5EDE1',
+            'on-surface': '#1F1B15',
+            'on-surface-variant': '#46464A',
+            'outline-variant': '#D6D0C8'
+          },
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            sans: ['Montserrat', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+  <style>.material-symbols-outlined { vertical-align: middle; }</style>
 </head>
-<body class="bg-surface text-on-surface font-body antialiased">
-  <div class="min-h-screen flex flex-col lg:flex-row" data-stitch-vh="min-h-screen===min-h-screen">
+<body class="bg-surface text-on-surface font-sans antialiased">
+  <div class="min-h-screen flex flex-col lg:flex-row">
 
-    <!-- Admin Dark Left Sidebar -->
-    <aside class="hidden lg:flex lg:w-64 lg:shrink-0 bg-primary text-on-primary min-h-screen flex-col justify-between p-gutter-xl border-r border-primary-container" data-stitch-vh="min-h-screen===min-h-screen">
-      <div class="flex flex-col gap-gutter-xl">
-        <a href="../customer/home.html" class="flex flex-col items-start gap-gutter-xs">
-          <img src="../../static/img/logo-4m1w.svg" alt="4M1W Barbershop" class="h-12 w-auto rounded-sm object-contain">
-          <span class="font-label text-label-sm text-accent" data-design-text-token="label-sm">Quản trị hệ thống</span>
+    <aside class="hidden lg:flex lg:w-64 lg:shrink-0 bg-matte-black text-white min-h-screen flex-col justify-between p-6 border-r border-white/10">
+      <div class="space-y-8">
+        <a th:href="@{/}" class="flex flex-col items-start gap-1">
+          <img th:src="@{/img/logo-4m1w.svg}" alt="4M1W Barbershop" class="h-11 w-auto rounded-sm object-contain">
+          <span class="text-xs font-bold text-muted-gold">Quản trị hệ thống</span>
         </a>
-
-        <nav aria-label="Điều hướng quản trị" class="flex flex-col gap-gutter-xs">
-          <a href="../admin/dashboard.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
-            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">dashboard</span>
-            <span data-design-text-token="label-lg">Dashboard</span>
+        <nav class="flex flex-col gap-1.5 text-sm font-semibold">
+          <a th:href="@{/admin/appointments}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-white/10 text-muted-gold">
+            <span class="material-symbols-outlined text-[20px]">calendar_month</span>
+            <span>Lịch hẹn</span>
           </a>
-          <a href="../admin/barbers.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
-            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">badge</span>
-            <span data-design-text-token="label-lg">Thợ</span>
+          <a th:href="@{/booking}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-white/75 hover:bg-white/5 hover:text-white transition">
+            <span class="material-symbols-outlined text-[20px]">calendar_add_on</span>
+            <span>Trang đặt lịch</span>
           </a>
-          <a href="../admin/services.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
-            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">content_cut</span>
-            <span data-design-text-token="label-lg">Dịch vụ</span>
-          </a>
-          <a href="#" aria-current="page" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT bg-primary-container text-accent font-label text-label-lg">
-            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">calendar_month</span>
-            <span data-design-text-token="label-lg">Lịch hẹn</span>
-          </a>
-          <a href="../admin/schedules.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
-            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">schedule</span>
-            <span data-design-text-token="label-lg">Lịch làm việc</span>
-          </a>
-          <a href="../admin/customers.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
-            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">group</span>
-            <span data-design-text-token="label-lg">Khách hàng</span>
-          </a>
-          <a href="../admin/reports.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
-            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">bar_chart</span>
-            <span data-design-text-token="label-lg">Báo cáo</span>
+          <a th:href="@{/my-appointments}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-white/75 hover:bg-white/5 hover:text-white transition">
+            <span class="material-symbols-outlined text-[20px]">receipt_long</span>
+            <span>Lịch khách hàng</span>
           </a>
         </nav>
       </div>
-
-      <div class="pt-gutter-lg border-t border-primary-container flex items-center gap-gutter-sm">
-        <span class="w-10 h-10 rounded-full bg-accent text-on-accent flex items-center justify-center font-label text-label-lg shrink-0">AD</span>
-        <div class="flex flex-col min-w-0">
-          <span class="font-label text-label-sm text-on-primary truncate" data-design-text-token="label-sm">Trần Văn Hùng</span>
-          <span class="font-label text-label-sm text-on-primary-container" data-design-text-token="label-sm">Quản lý chi nhánh Q.1</span>
-        </div>
-      </div>
+      <div class="pt-4 border-t border-white/10 text-xs text-white/60">4M1W Barbershop Admin</div>
     </aside>
 
-    <!-- Mobile Top Bar -->
-    <header class="lg:hidden sticky top-0 z-40 bg-primary text-on-primary px-page-margin h-14 flex items-center justify-between border-b border-primary-container">
-      <span class="font-headline text-title-lg text-on-primary" data-design-text-token="title-lg">Quản lý Lịch hẹn</span>
-      <div class="flex items-center gap-gutter-sm">
-        <a href="../admin/dashboard.html" class="font-label text-label-sm text-on-primary-container" data-design-text-token="label-sm">Dashboard</a>
-        <a href="../admin/barbers.html" class="font-label text-label-sm text-on-primary-container" data-design-text-token="label-sm">Thợ</a>
-      </div>
-    </header>
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-10">
+      <div class="max-w-7xl mx-auto space-y-6">
 
-    <!-- Main Content -->
-    <main class="flex-1 min-w-0 p-page-margin md:p-gutter-xl lg:p-section">
-      <div class="max-w-6xl mx-auto flex flex-col gap-gutter-xl">
-
-        <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
-          <div class="flex flex-col gap-gutter-xs">
-            <h1 class="font-display text-display-lg-mobile md:text-headline-lg text-on-surface" data-design-text-token="headline-lg">Quản lý Lịch hẹn</h1>
-            <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Theo dõi toàn bộ lịch đặt, điều phối thợ và đổi giờ trực tiếp khi khách yêu cầu.</p>
+        <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 class="font-serif text-3xl font-bold">Quản lý Lịch hẹn</h1>
+            <p class="text-sm text-on-surface-variant mt-1">Theo dõi toàn bộ lịch đặt, điều phối thợ, đổi giờ hoặc hủy có ghi nhận lý do.</p>
           </div>
-          <a href="../customer/booking.html" class="self-start sm:self-auto inline-flex items-center gap-gutter-xs px-5 py-2.5 rounded-DEFAULT bg-accent text-on-accent font-label text-label-lg hover:bg-secondary hover:text-on-secondary transition-colors duration-state-change ease-state-change">
-            <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
-            <span data-design-text-token="label-lg">Tạo lịch mới</span>
-          </a>
+          <button type="button" id="open-create-btn"
+                  class="self-start sm:self-auto inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-muted-gold text-matte-black font-bold text-sm hover:brightness-105 transition">
+            <span class="material-symbols-outlined text-[18px]">add</span>
+            Tạo lịch mới
+          </button>
         </header>
 
-        <!-- Filter Bar -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
-          <div class="flex flex-wrap items-center gap-gutter-sm" role="tablist" aria-label="Lọc trạng thái lịch hẹn">
-            <button type="button" data-filter="all" class="appt-filter-btn px-4 py-2 rounded-DEFAULT bg-primary text-on-primary font-label text-label-sm">
-              <span data-design-text-token="label-sm">Tất cả (5)</span>
-            </button>
-            <button type="button" data-filter="pending" class="appt-filter-btn px-4 py-2 rounded-DEFAULT bg-surface-container-low text-on-surface border border-outline-variant font-label text-label-sm hover:border-primary">
-              <span data-design-text-token="label-sm">Chờ</span>
-            </button>
-            <button type="button" data-filter="confirmed" class="appt-filter-btn px-4 py-2 rounded-DEFAULT bg-surface-container-low text-on-surface border border-outline-variant font-label text-label-sm hover:border-primary">
-              <span data-design-text-token="label-sm">Đã xác nhận</span>
-            </button>
-            <button type="button" data-filter="done" class="appt-filter-btn px-4 py-2 rounded-DEFAULT bg-surface-container-low text-on-surface border border-outline-variant font-label text-label-sm hover:border-primary">
-              <span data-design-text-token="label-sm">Hoàn thành</span>
-            </button>
+        <div th:if="${successMessage}" class="rounded-2xl p-4 bg-[#E6F4EA] border border-[#1E6B38]/30 text-[#1E6B38] text-sm font-semibold" th:text="${successMessage}"></div>
+        <div th:if="${conflictMessage}" class="rounded-2xl p-4 bg-deep-red-soft border border-deep-red text-deep-red text-sm font-semibold" th:text="${conflictMessage}"></div>
+        <div th:if="${errorMessage}" class="rounded-2xl p-4 bg-deep-red-soft border border-deep-red/40 text-deep-red text-sm font-semibold" th:text="${errorMessage}"></div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white rounded-2xl border border-outline-variant p-4">
+            <p class="text-xs font-semibold text-on-surface-variant">Tổng lịch hẹn</p>
+            <p class="font-serif text-3xl font-bold mt-1 tabular-nums" th:text="${totalCount}"></p>
           </div>
-          <div class="relative">
-            <span class="material-symbols-outlined text-title-md text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true">search</span>
-            <input type="search" placeholder="Tìm mã lịch hoặc tên khách..." class="pl-10 pr-4 py-2 rounded-DEFAULT border-outline-variant bg-surface-container-lowest font-body text-body-md w-full sm:w-64 focus:border-primary focus:ring-accent">
+          <div class="bg-white rounded-2xl border border-outline-variant p-4">
+            <p class="text-xs font-semibold text-on-surface-variant">Đang chờ / Đã xác nhận</p>
+            <p class="font-serif text-3xl font-bold mt-1 tabular-nums text-[#1E6B38]" th:text="${confirmedCount}"></p>
+          </div>
+          <div class="bg-white rounded-2xl border border-outline-variant p-4">
+            <p class="text-xs font-semibold text-on-surface-variant">Hoàn thành</p>
+            <p class="font-serif text-3xl font-bold mt-1 tabular-nums text-muted-gold" th:text="${completedCount}"></p>
+          </div>
+          <div class="bg-white rounded-2xl border border-outline-variant p-4">
+            <p class="text-xs font-semibold text-on-surface-variant">Đã hủy</p>
+            <p class="font-serif text-3xl font-bold mt-1 tabular-nums text-deep-red" th:text="${cancelledCount}"></p>
           </div>
         </div>
 
-        <!-- Appointments Table -->
-        <section class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT overflow-hidden">
+        <form th:action="@{/admin/appointments}" method="get"
+              class="bg-white rounded-2xl border border-outline-variant p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+          <label class="block space-y-1">
+            <span class="text-[11px] font-bold text-on-surface-variant">Chi nhánh</span>
+            <select name="branchId" class="w-full rounded-xl border-outline-variant bg-surface-low text-xs font-semibold">
+              <option value="">Tất cả chi nhánh</option>
+              <option th:each="b : ${branches}" th:value="${b.id}" th:text="${b.name}"
+                      th:selected="${selectedBranchId != null and selectedBranchId == b.id}"></option>
+            </select>
+          </label>
+          <label class="block space-y-1">
+            <span class="text-[11px] font-bold text-on-surface-variant">Thợ cắt tóc</span>
+            <select name="barberId" class="w-full rounded-xl border-outline-variant bg-surface-low text-xs font-semibold">
+              <option value="">Tất cả thợ</option>
+              <option th:each="br : ${barbers}" th:value="${br.id}"
+                      th:text="${br.account != null ? br.account.fullName : 'Barber #' + br.id}"
+                      th:selected="${selectedBarberId != null and selectedBarberId == br.id}"></option>
+            </select>
+          </label>
+          <label class="block space-y-1">
+            <span class="text-[11px] font-bold text-on-surface-variant">Trạng thái</span>
+            <select name="status" class="w-full rounded-xl border-outline-variant bg-surface-low text-xs font-semibold">
+              <option value="ALL" th:selected="${selectedStatus == 'ALL'}">Tất cả</option>
+              <option value="PENDING" th:selected="${selectedStatus == 'PENDING'}">Chờ xác nhận</option>
+              <option value="CONFIRMED" th:selected="${selectedStatus == 'CONFIRMED'}">Đã xác nhận</option>
+              <option value="COMPLETED" th:selected="${selectedStatus == 'COMPLETED'}">Hoàn thành</option>
+              <option value="CANCELLED" th:selected="${selectedStatus == 'CANCELLED'}">Đã hủy</option>
+            </select>
+          </label>
+          <label class="block space-y-1">
+            <span class="text-[11px] font-bold text-on-surface-variant">Ngày hẹn</span>
+            <input type="date" name="date" th:value="${selectedDate}" class="w-full rounded-xl border-outline-variant bg-surface-low text-xs font-semibold">
+          </label>
+          <label class="block space-y-1">
+            <span class="text-[11px] font-bold text-on-surface-variant">Từ khóa</span>
+            <input type="search" name="keyword" th:value="${keyword}" placeholder="Mã, khách, SĐT..."
+                   class="w-full rounded-xl border-outline-variant bg-surface-low text-xs">
+          </label>
+          <div class="flex gap-2">
+            <button type="submit" class="flex-1 py-2 rounded-xl bg-matte-black text-muted-gold text-xs font-bold">Lọc</button>
+            <a th:href="@{/admin/appointments}" class="px-3 py-2 rounded-xl border border-outline-variant text-xs font-semibold">Xóa</a>
+          </div>
+        </form>
+
+        <section class="bg-white border border-outline-variant rounded-2xl overflow-hidden shadow-sm">
           <div class="overflow-x-auto">
-            <table class="w-full min-w-[1020px] text-left border-collapse">
+            <table class="w-full min-w-[960px] text-left border-collapse">
               <thead>
-                <tr class="bg-surface-container-low border-b border-outline-variant font-label text-label-sm text-on-surface-variant">
-                  <th class="py-gutter-md px-gutter-md" data-design-text-token="label-sm">Mã &amp; Khách hàng</th>
-                  <th class="py-gutter-md px-gutter-md" data-design-text-token="label-sm">Dịch vụ</th>
-                  <th class="py-gutter-md px-gutter-md" data-design-text-token="label-sm">Thợ cắt tóc</th>
-                  <th class="py-gutter-md px-gutter-md" data-design-text-token="label-sm">Thời gian</th>
-                  <th class="py-gutter-md px-gutter-md text-right" data-design-text-token="label-sm">Tổng tiền</th>
-                  <th class="py-gutter-md px-gutter-md" data-design-text-token="label-sm">Trạng thái</th>
-                  <th class="py-gutter-md px-gutter-md text-right" data-design-text-token="label-sm">Thao tác</th>
+                <tr class="bg-surface-low border-b border-outline-variant text-xs font-bold text-on-surface-variant">
+                  <th class="py-3 px-4">Mã &amp; Khách hàng</th>
+                  <th class="py-3 px-4">Dịch vụ</th>
+                  <th class="py-3 px-4">Thợ cắt tóc</th>
+                  <th class="py-3 px-4">Thời gian</th>
+                  <th class="py-3 px-4 text-right">Tổng tiền</th>
+                  <th class="py-3 px-4">Trạng thái</th>
+                  <th class="py-3 px-4 text-right">Thao tác</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-surface-container font-body text-body-md">
-                <tr class="appt-row" data-status="confirmed">
-                  <td class="py-gutter-md px-gutter-md">
-                    <div class="flex flex-col">
-                      <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Anh Hoàng Nam</span>
-                      <span class="font-label text-label-sm text-on-surface-variant tabular-nums whitespace-nowrap" data-design-text-token="label-sm">#BH-0312-849 • 0908 456 789</span>
-                    </div>
-                  </td>
-                  <td class="py-gutter-md px-gutter-md text-on-surface-variant" data-design-text-token="body-md">Gentleman Combo</td>
-                  <td class="py-gutter-md px-gutter-md text-on-surface" data-design-text-token="body-md">Nguyễn Minh Tuấn</td>
-                  <td class="py-gutter-md px-gutter-md text-on-surface-variant tabular-nums" data-design-text-token="body-md">14:30 • 03/12</td>
-                  <td class="py-gutter-md px-gutter-md text-right font-label text-label-lg tabular-nums" data-design-text-token="label-lg">280.000đ</td>
-                  <td class="py-gutter-md px-gutter-md"><span class="px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">Đã xác nhận</span></td>
-                  <td class="py-gutter-md px-gutter-md text-right">
-                    <button type="button" data-appt-summary="#BH-0312-849 — Anh Hoàng Nam (Gentleman Combo)" data-appt-barber="Nguyễn Minh Tuấn" class="open-reschedule-modal whitespace-nowrap px-3 py-1.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface hover:border-primary">
-                      <span data-design-text-token="label-sm">Đổi giờ</span>
-                    </button>
-                  </td>
+              <tbody class="divide-y divide-surface-container text-sm">
+                <tr th:if="${#lists.isEmpty(appointments)}">
+                  <td colspan="7" class="py-10 text-center text-on-surface-variant">Không có lịch hẹn nào khớp bộ lọc.</td>
                 </tr>
-
-                <tr class="appt-row" data-status="pending">
-                  <td class="py-gutter-md px-gutter-md">
-                    <div class="flex flex-col">
-                      <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Anh Duy Khôi</span>
-                      <span class="font-label text-label-sm text-on-surface-variant tabular-nums whitespace-nowrap" data-design-text-token="label-sm">#BH-0312-901 • 0912 334 556</span>
+                <tr th:each="appt : ${appointments}" class="hover:bg-surface-low/50 transition">
+                  <td class="py-3 px-4">
+                    <div class="font-bold text-on-surface" th:text="${appt.contactName}"></div>
+                    <div class="text-xs text-on-surface-variant tabular-nums" th:text="${appt.appointmentCode} + ' • ' + ${appt.contactPhone}"></div>
+                  </td>
+                  <td class="py-3 px-4 text-on-surface-variant" th:text="${#strings.listJoin(appt.serviceNames, ', ')}"></td>
+                  <td class="py-3 px-4 font-semibold" th:text="${appt.primaryBarberName}"></td>
+                  <td class="py-3 px-4 text-xs tabular-nums text-on-surface-variant"
+                      th:text="${appt.firstStartsAt != null ? #temporals.format(appt.firstStartsAt, 'HH:mm • dd/MM/yyyy') : ''}"></td>
+                  <td class="py-3 px-4 text-right font-bold tabular-nums"
+                      th:text="${#numbers.formatDecimal(appt.totalPrice, 0, 'COMMA', 0, 'POINT')} + 'đ'"></td>
+                  <td class="py-3 px-4">
+                    <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-surface-container text-on-surface" th:text="${appt.status}"></span>
+                  </td>
+                  <td class="py-3 px-4 text-right">
+                    <div class="inline-flex items-center gap-1.5">
+                      <a th:if="${!#lists.isEmpty(appt.schedules)}"
+                         th:href="@{/booking/ics/{id}(id=${appt.schedules[0].scheduleId})}"
+                         class="px-2.5 py-1 rounded-lg border border-outline-variant text-xs font-semibold hover:border-matte-black">.ics</a>
+                      <button type="button"
+                              th:if="${appt.status != 'CANCELLED' and appt.status != 'COMPLETED' and !#lists.isEmpty(appt.schedules)}"
+                              th:attr="data-schedule-id=${appt.schedules[0].scheduleId},data-barber-id=${appt.primaryBarberId}"
+                              class="admin-reschedule-btn px-2.5 py-1 rounded-lg bg-matte-black text-muted-gold text-xs font-bold">Đổi lịch</button>
+                      <button type="button"
+                              th:if="${appt.status != 'CANCELLED'}"
+                              th:attr="data-appt-id=${appt.appointmentId},data-appt-code=${appt.appointmentCode}"
+                              class="admin-cancel-btn px-2.5 py-1 rounded-lg bg-deep-red-soft text-deep-red text-xs font-bold">Hủy</button>
                     </div>
-                  </td>
-                  <td class="py-gutter-md px-gutter-md text-on-surface-variant" data-design-text-token="body-md">Cắt thiết kế Pompadour</td>
-                  <td class="py-gutter-md px-gutter-md text-on-surface" data-design-text-token="body-md">Trần Đức Hoàng</td>
-                  <td class="py-gutter-md px-gutter-md text-on-surface-variant tabular-nums" data-design-text-token="body-md">16:00 • 03/12</td>
-                  <td class="py-gutter-md px-gutter-md text-right font-label text-label-lg tabular-nums" data-design-text-token="label-lg">150.000đ</td>
-                  <td class="py-gutter-md px-gutter-md"><span class="px-2.5 py-1 rounded-full bg-muted-gold-soft text-on-muted-gold-soft font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">Chờ</span></td>
-                  <td class="py-gutter-md px-gutter-md text-right">
-                    <button type="button" data-appt-summary="#BH-0312-901 — Anh Duy Khôi (Cắt thiết kế Pompadour)" data-appt-barber="Trần Đức Hoàng" class="open-reschedule-modal whitespace-nowrap px-3 py-1.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface hover:border-primary">
-                      <span data-design-text-token="label-sm">Đổi giờ</span>
-                    </button>
-                  </td>
-                </tr>
-
-                <tr class="appt-row" data-status="confirmed">
-                  <td class="py-gutter-md px-gutter-md">
-                    <div class="flex flex-col">
-                      <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Anh Minh Lộc</span>
-                      <span class="font-label text-label-sm text-on-surface-variant tabular-nums whitespace-nowrap" data-design-text-token="label-sm">#BH-0412-204 • 0909 778 112</span>
-                    </div>
-                  </td>
-                  <td class="py-gutter-md px-gutter-md text-on-surface-variant" data-design-text-token="body-md">Textured Crop + Cạo râu</td>
-                  <td class="py-gutter-md px-gutter-md text-on-surface" data-design-text-token="body-md">Lê Quang Minh</td>
-                  <td class="py-gutter-md px-gutter-md text-on-surface-variant tabular-nums" data-design-text-token="body-md">10:30 • 04/12</td>
-                  <td class="py-gutter-md px-gutter-md text-right font-label text-label-lg tabular-nums" data-design-text-token="label-lg">220.000đ</td>
-                  <td class="py-gutter-md px-gutter-md"><span class="px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">Đã xác nhận</span></td>
-                  <td class="py-gutter-md px-gutter-md text-right">
-                    <button type="button" data-appt-summary="#BH-0412-204 — Anh Minh Lộc (Textured Crop)" data-appt-barber="Lê Quang Minh" class="open-reschedule-modal whitespace-nowrap px-3 py-1.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface hover:border-primary">
-                      <span data-design-text-token="label-sm">Đổi giờ</span>
-                    </button>
-                  </td>
-                </tr>
-
-                <tr class="appt-row" data-status="done">
-                  <td class="py-gutter-md px-gutter-md">
-                    <div class="flex flex-col">
-                      <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Anh Quốc Bảo</span>
-                      <span class="font-label text-label-sm text-on-surface-variant tabular-nums whitespace-nowrap" data-design-text-token="label-sm">#BH-0112-118 • 0938 661 203</span>
-                    </div>
-                  </td>
-                  <td class="py-gutter-md px-gutter-md text-on-surface-variant" data-design-text-token="body-md">Cắt tóc Classic Fade</td>
-                  <td class="py-gutter-md px-gutter-md text-on-surface" data-design-text-token="body-md">Nguyễn Minh Tuấn</td>
-                  <td class="py-gutter-md px-gutter-md text-on-surface-variant tabular-nums" data-design-text-token="body-md">09:00 • 01/12</td>
-                  <td class="py-gutter-md px-gutter-md text-right font-label text-label-lg tabular-nums" data-design-text-token="label-lg">120.000đ</td>
-                  <td class="py-gutter-md px-gutter-md"><span class="px-2.5 py-1 rounded-full bg-success text-on-success font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">Hoàn thành</span></td>
-                  <td class="py-gutter-md px-gutter-md text-right">
-                    <button type="button" data-appt-summary="#BH-0112-118 — Anh Quốc Bảo (Classic Fade)" data-appt-barber="Nguyễn Minh Tuấn" class="open-reschedule-modal whitespace-nowrap px-3 py-1.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface hover:border-primary">
-                      <span data-design-text-token="label-sm">Đổi giờ</span>
-                    </button>
-                  </td>
-                </tr>
-
-                <tr class="appt-row" data-status="pending">
-                  <td class="py-gutter-md px-gutter-md">
-                    <div class="flex flex-col">
-                      <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Anh Gia Thịnh</span>
-                      <span class="font-label text-label-sm text-on-surface-variant tabular-nums whitespace-nowrap" data-design-text-token="label-sm">#BH-0412-315 • 0977 119 440</span>
-                    </div>
-                  </td>
-                  <td class="py-gutter-md px-gutter-md text-on-surface-variant" data-design-text-token="body-md">Executive VIP Combo</td>
-                  <td class="py-gutter-md px-gutter-md text-on-surface" data-design-text-token="body-md">Phạm Gia Khang</td>
-                  <td class="py-gutter-md px-gutter-md text-on-surface-variant tabular-nums" data-design-text-token="body-md">18:00 • 04/12</td>
-                  <td class="py-gutter-md px-gutter-md text-right font-label text-label-lg tabular-nums" data-design-text-token="label-lg">420.000đ</td>
-                  <td class="py-gutter-md px-gutter-md"><span class="px-2.5 py-1 rounded-full bg-muted-gold-soft text-on-muted-gold-soft font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">Chờ</span></td>
-                  <td class="py-gutter-md px-gutter-md text-right">
-                    <button type="button" data-appt-summary="#BH-0412-315 — Anh Gia Thịnh (Executive VIP Combo)" data-appt-barber="Phạm Gia Khang" class="open-reschedule-modal whitespace-nowrap px-3 py-1.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface hover:border-primary">
-                      <span data-design-text-token="label-sm">Đổi giờ</span>
-                    </button>
                   </td>
                 </tr>
               </tbody>
@@ -338,123 +199,153 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       </div>
     </main>
+  </div>
 
-    <!-- Reschedule Modal -->
-    <div id="reschedule-modal" role="dialog" aria-modal="true" aria-labelledby="reschedule-title" class="hidden fixed inset-0 z-50 flex items-center justify-center p-page-margin bg-primary/70">
-      <div class="w-full max-w-lg bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col gap-gutter-lg">
-        <div class="flex items-start justify-between gap-gutter-md pb-gutter-md border-b border-surface-container">
-          <div class="flex flex-col gap-gutter-xs">
-            <h2 id="reschedule-title" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Đổi giờ lịch hẹn</h2>
-            <p id="reschedule-appt-summary" class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">#BH-0312-849 — Anh Hoàng Nam</p>
-          </div>
-          <button id="close-reschedule-modal" type="button" aria-label="Đóng hộp thoại" class="text-on-surface-variant hover:text-on-surface">
-            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">close</span>
-          </button>
-        </div>
-
-        <form id="reschedule-form" class="flex flex-col gap-gutter-md">
-          <label class="flex flex-col gap-gutter-xs">
-            <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Thợ cắt tóc</span>
-            <select id="reschedule-barber" class="w-full rounded-DEFAULT border-outline-variant bg-surface text-on-surface font-body text-body-md focus:border-primary focus:ring-accent">
-              <option>Nguyễn Minh Tuấn</option>
-              <option>Trần Đức Hoàng</option>
-              <option>Lê Quang Minh</option>
-              <option>Phạm Gia Khang</option>
-            </select>
-          </label>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-            <label class="flex flex-col gap-gutter-xs">
-              <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Ngày mới</span>
-              <input id="reschedule-date" type="date" value="2026-12-03" class="w-full rounded-DEFAULT border-outline-variant bg-surface font-body text-body-md tabular-nums focus:border-primary focus:ring-accent">
-            </label>
-            <label class="flex flex-col gap-gutter-xs">
-              <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Giờ bắt đầu</span>
-              <input id="reschedule-time" type="time" value="15:30" class="w-full rounded-DEFAULT border-outline-variant bg-surface font-body text-body-md tabular-nums focus:border-primary focus:ring-accent">
-            </label>
-          </div>
-
-          <div id="reschedule-conflict-banner" role="alert" class="hidden bg-deep-red-soft border border-deep-red rounded-DEFAULT p-gutter-md flex items-start gap-gutter-sm">
-            <span class="material-symbols-outlined text-title-lg text-deep-red shrink-0" aria-hidden="true">error</span>
-            <span class="font-label text-label-lg text-on-deep-red-soft" data-design-text-token="label-lg">Lịch này trùng với lịch 09:30-10:15 của thợ Minh</span>
-          </div>
-
-          <div class="flex items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-surface-container">
-            <button id="cancel-reschedule-btn" type="button" class="px-4 py-2.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-lg text-on-surface hover:border-primary">
-              <span data-design-text-token="label-lg">Hủy</span>
-            </button>
-            <button id="confirm-reschedule-btn" type="submit" class="px-5 py-2.5 rounded-DEFAULT bg-accent text-on-accent font-label text-label-lg hover:bg-secondary hover:text-on-secondary transition-colors duration-state-change ease-state-change">
-              <span data-design-text-token="label-lg">Xác nhận đổi lịch</span>
-            </button>
-          </div>
-        </form>
+  <div id="admin-cancel-modal" class="hidden fixed inset-0 z-50 bg-matte-black/75 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <form id="admin-cancel-form" method="post" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <h3 class="font-bold text-lg">Hủy lịch hẹn (Admin)</h3>
+      <p id="admin-cancel-desc" class="text-sm text-on-surface-variant"></p>
+      <label class="block space-y-1">
+        <span class="text-xs font-bold">Lý do hủy bắt buộc *</span>
+        <textarea name="reason" required rows="3" placeholder="Nhập lý do hủy hoặc ghi nhận từ khách..."
+                  class="w-full rounded-xl border-outline-variant bg-surface-low text-sm"></textarea>
+      </label>
+      <div class="flex justify-end gap-2">
+        <button type="button" id="admin-cancel-close" class="px-4 py-2 rounded-xl border border-outline-variant text-sm font-semibold">Đóng</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-deep-red text-white text-sm font-bold">Xác nhận hủy</button>
       </div>
-    </div>
+    </form>
+  </div>
 
+  <div id="admin-reschedule-modal" class="hidden fixed inset-0 z-50 bg-matte-black/75 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <form th:action="@{/admin/appointments/reschedule}" method="post" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <input type="hidden" id="admin-reschedule-schedule-id" name="appointmentScheduleId">
+      <h3 class="font-bold text-lg">Điều phối / Đổi giờ lịch hẹn</h3>
+      <label class="block space-y-1">
+        <span class="text-xs font-bold">Thợ cắt tóc</span>
+        <select id="admin-reschedule-barber-id" name="newBarberId" class="w-full rounded-xl border-outline-variant bg-surface-low text-sm">
+          <option th:each="br : ${barbers}" th:value="${br.id}"
+                  th:text="${br.account != null ? br.account.fullName : 'Barber #' + br.id}"></option>
+        </select>
+      </label>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="block space-y-1">
+          <span class="text-xs font-bold">Ngày mới *</span>
+          <input type="date" name="newDate" required class="w-full rounded-xl border-outline-variant bg-surface-low text-sm">
+        </label>
+        <label class="block space-y-1">
+          <span class="text-xs font-bold">Giờ mới *</span>
+          <input type="time" name="newStartTime" required step="1800" class="w-full rounded-xl border-outline-variant bg-surface-low text-sm">
+        </label>
+      </div>
+      <label class="block space-y-1">
+        <span class="text-xs font-bold">Ghi chú điều phối</span>
+        <input type="text" name="reason" placeholder="Khách gọi đổi giờ..." class="w-full rounded-xl border-outline-variant bg-surface-low text-sm">
+      </label>
+      <div class="flex justify-end gap-2">
+        <button type="button" id="admin-reschedule-close" class="px-4 py-2 rounded-xl border border-outline-variant text-sm font-semibold">Đóng</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-muted-gold text-matte-black text-sm font-bold">Lưu</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="admin-create-modal" class="hidden fixed inset-0 z-50 bg-matte-black/75 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <form th:action="@{/admin/appointments/create}" method="post" class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
+      <h3 class="font-bold text-lg">Tạo lịch hẹn hộ khách</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <label class="block space-y-1">
+          <span class="text-xs font-bold">Chi nhánh</span>
+          <select name="branchId" class="w-full rounded-xl border-outline-variant bg-surface-low text-sm">
+            <option th:each="b : ${branches}" th:value="${b.id}" th:text="${b.name}"></option>
+          </select>
+        </label>
+        <label class="block space-y-1">
+          <span class="text-xs font-bold">Thợ cắt tóc</span>
+          <select name="barberId" class="w-full rounded-xl border-outline-variant bg-surface-low text-sm">
+            <option value="">Tự động chọn thợ trống</option>
+            <option th:each="br : ${barbers}" th:value="${br.id}"
+                    th:text="${br.account != null ? br.account.fullName : 'Barber #' + br.id}"></option>
+          </select>
+        </label>
+      </div>
+      <label class="block space-y-1">
+        <span class="text-xs font-bold">Dịch vụ *</span>
+        <select name="serviceIds" required multiple class="w-full rounded-xl border-outline-variant bg-surface-low text-sm h-24">
+          <option th:each="svc : ${services}" th:value="${svc.id}" th:text="${svc.name}"></option>
+        </select>
+      </label>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="block space-y-1">
+          <span class="text-xs font-bold">Ngày hẹn *</span>
+          <input type="date" name="appointmentDate" required class="w-full rounded-xl border-outline-variant bg-surface-low text-sm">
+        </label>
+        <label class="block space-y-1">
+          <span class="text-xs font-bold">Giờ bắt đầu *</span>
+          <input type="time" name="startTime" required step="1800" class="w-full rounded-xl border-outline-variant bg-surface-low text-sm">
+        </label>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="block space-y-1">
+          <span class="text-xs font-bold">Tên khách hàng *</span>
+          <input type="text" name="contactName" required class="w-full rounded-xl border-outline-variant bg-surface-low text-sm">
+        </label>
+        <label class="block space-y-1">
+          <span class="text-xs font-bold">Số điện thoại *</span>
+          <input type="tel" name="contactPhone" required class="w-full rounded-xl border-outline-variant bg-surface-low text-sm">
+        </label>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" id="admin-create-close" class="px-4 py-2 rounded-xl border border-outline-variant text-sm font-semibold">Đóng</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-muted-gold text-matte-black text-sm font-bold">Tạo lịch</button>
+      </div>
+    </form>
   </div>
 
   <script>
     (function () {
-      // Status filter
-      const filterBtns = document.querySelectorAll('.appt-filter-btn');
-      const rows = document.querySelectorAll('.appt-row');
-      filterBtns.forEach((btn) => {
+      const cancelModal = document.getElementById('admin-cancel-modal');
+      const cancelForm = document.getElementById('admin-cancel-form');
+      const cancelDesc = document.getElementById('admin-cancel-desc');
+      const rescheduleModal = document.getElementById('admin-reschedule-modal');
+      const rescheduleScheduleInput = document.getElementById('admin-reschedule-schedule-id');
+      const rescheduleBarberSelect = document.getElementById('admin-reschedule-barber-id');
+      const createModal = document.getElementById('admin-create-modal');
+
+      document.querySelectorAll('.admin-cancel-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const f = btn.getAttribute('data-filter');
-          filterBtns.forEach((b) => {
-            const active = b === btn;
-            b.classList.toggle('bg-primary', active);
-            b.classList.toggle('text-on-primary', active);
-            b.classList.toggle('bg-surface-container-low', !active);
-            b.classList.toggle('text-on-surface', !active);
-            b.classList.toggle('border', !active);
-            b.classList.toggle('border-outline-variant', !active);
-          });
-          rows.forEach((r) => {
-            r.classList.toggle('hidden', f !== 'all' && r.getAttribute('data-status') !== f);
-          });
+          const id = btn.getAttribute('data-appt-id');
+          const code = btn.getAttribute('data-appt-code');
+          cancelForm.action = '/admin/appointments/' + id + '/cancel';
+          cancelDesc.textContent = 'Hủy lịch hẹn ' + code + ' với quyền quản trị?';
+          cancelModal.classList.remove('hidden');
         });
       });
 
-      // Reschedule modal
-      const modal = document.getElementById('reschedule-modal');
-      const summaryEl = document.getElementById('reschedule-appt-summary');
-      const barberSel = document.getElementById('reschedule-barber');
-      const timeInput = document.getElementById('reschedule-time');
-      const conflictBanner = document.getElementById('reschedule-conflict-banner');
-      const confirmBtn = document.getElementById('confirm-reschedule-btn');
+      document.getElementById('admin-cancel-close').addEventListener('click', () => {
+        cancelModal.classList.add('hidden');
+      });
 
-      function checkConflict() {
-        const isConflict = barberSel.value === 'Lê Quang Minh' && timeInput.value >= '09:30' && timeInput.value <= '10:15';
-        conflictBanner.classList.toggle('hidden', !isConflict);
-        confirmBtn.disabled = isConflict;
-        confirmBtn.className = isConflict
-          ? 'px-5 py-2.5 rounded-DEFAULT bg-surface-container-highest text-on-surface-variant font-label text-label-lg cursor-not-allowed'
-          : 'px-5 py-2.5 rounded-DEFAULT bg-accent text-on-accent font-label text-label-lg hover:bg-secondary hover:text-on-secondary transition-colors duration-state-change ease-state-change';
-      }
-
-      document.querySelectorAll('.open-reschedule-modal').forEach((btn) => {
+      document.querySelectorAll('.admin-reschedule-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
-          summaryEl.textContent = btn.getAttribute('data-appt-summary');
-          barberSel.value = btn.getAttribute('data-appt-barber') || 'Nguyễn Minh Tuấn';
-          checkConflict();
-          modal.classList.remove('hidden');
+          rescheduleScheduleInput.value = btn.getAttribute('data-schedule-id');
+          const barberId = btn.getAttribute('data-barber-id');
+          if (barberId) rescheduleBarberSelect.value = barberId;
+          rescheduleModal.classList.remove('hidden');
         });
       });
 
-      barberSel.addEventListener('change', checkConflict);
-      timeInput.addEventListener('input', checkConflict);
-
-      ['close-reschedule-modal', 'cancel-reschedule-btn'].forEach((id) => {
-        document.getElementById(id).addEventListener('click', () => modal.classList.add('hidden'));
+      document.getElementById('admin-reschedule-close').addEventListener('click', () => {
+        rescheduleModal.classList.add('hidden');
       });
-      document.getElementById('reschedule-form').addEventListener('submit', (e) => {
-        e.preventDefault();
-        if (!confirmBtn.disabled) modal.classList.add('hidden');
+
+      document.getElementById('open-create-btn').addEventListener('click', () => {
+        createModal.classList.remove('hidden');
+      });
+
+      document.getElementById('admin-create-close').addEventListener('click', () => {
+        createModal.classList.add('hidden');
       });
     })();
   </script>
-
-
-  <script src="../../static/js/demo-mock.js"></script>
-</body></html>
+</body>
+</html>
