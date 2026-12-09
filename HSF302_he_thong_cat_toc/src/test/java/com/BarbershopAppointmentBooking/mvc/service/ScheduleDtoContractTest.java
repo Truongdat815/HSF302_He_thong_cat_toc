@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ScheduleDtoContractTest {
     @Test void publicServiceContractsDoNotExposeEntities() {
-        for(var type:List.of(ScheduleService.class)) {
+        for(var type:List.of(ScheduleService.class, BarberPortalService.class)) {
             for(var method:type.getDeclaredMethods()) {
                 if(!Modifier.isPublic(method.getModifiers()))continue;
                 assertFalse(method.getGenericReturnType().getTypeName().contains(".entity."),method.toString());

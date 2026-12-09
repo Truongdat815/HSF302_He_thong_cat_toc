@@ -25,6 +25,10 @@ public class ScheduleRepository {
         return q.getResultList();
     }
     public <T> T save(T value) { em.persist(value); return value; }
+    public <E> void removeDto(Function<EntityManager,E> convertToEntity) {
+        E entity=convertToEntity.apply(em);
+        em.remove(em.merge(entity));
+    }
     public void flush() { em.flush(); }
     public void refresh(Object value) { em.refresh(value); }
     public <E,D> D getDto(Class<E> type, Long id, Function<E,D> convertToDto) {
@@ -44,7 +48,9 @@ public class ScheduleRepository {
     public BranchDto lockBranchDto(Long id) { return BranchDto.convertToDto(lockBranch(id)); }
     public BarberDto lockBarberDto(Long id) { return BarberDto.convertToDto(lockBarber(id)); }
     public <E,D> D refreshDto(Class<E> type, Long id, Function<E,D> convertToDto) {
-        E entity=get(type,id); em.refresh(entity); return convertToDto.apply(entity);
+        E entity=get(type,id);
+        // Preserve writes made earlier in this transaction before re-reading under the lock.
+        em.flush(); em.refresh(entity); return convertToDto.apply(entity);
     }
     public Branch lockBranch(Long id) {
         Branch branch = em.find(Branch.class, id, LockModeType.PESSIMISTIC_WRITE);
@@ -56,6 +62,7 @@ public class ScheduleRepository {
         var barber = get(Barber.class, id);
         lockBranch(barber.getBranch().getId());
         em.lock(barber, LockModeType.PESSIMISTIC_WRITE);
+        em.flush();
         em.refresh(barber);
         return barber;
     }

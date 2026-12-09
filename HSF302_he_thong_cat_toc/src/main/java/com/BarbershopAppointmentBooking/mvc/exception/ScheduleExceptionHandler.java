@@ -8,6 +8,10 @@ import java.util.Map;
 
 @RestControllerAdvice(basePackages="com.BarbershopAppointmentBooking.mvc.controller")
 public class ScheduleExceptionHandler {
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<?> uploadTooLarge(Exception ex) {
+        return ResponseEntity.status(413).body(Map.of("message","Ảnh không được vượt quá 5 MB."));
+    }
     @ExceptionHandler(ScheduleException.class)
     public ResponseEntity<?> business(ScheduleException ex) {
         return ResponseEntity.status(ex.getAffectedDetailIds().isEmpty() ? 400 : 409)

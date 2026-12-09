@@ -95,7 +95,7 @@ flowchart LR
   - `F14`: **Thuật toán tính giờ trống (`ScheduleService` cung cấp cho TV4)** theo `BR01`:
     `available = (OPEN ∩ WORKING) - (CLOSED ∪ BOOKING ∪ BREAK ∪ LEAVE ∪ PERSONAL ACTIVE)`.  
     Trả về danh sách slot khả dụng hoặc trạng thái hết chỗ / thợ nghỉ. Bước chọn giờ bắt đầu 30 phút, loại giờ đã qua, kiểm tra đủ duration; không thêm buffer/hạn báo trước. TV2/TV4 cung cấp thợ đủ điều kiện và duration; TV3 tính cho các ứng viên/ngày được yêu cầu. Đặt trước tối đa 14 ngày; kiểm tra giới hạn khi tìm slot và khi lưu đặt/đổi lịch. Booking thành công thêm khoảng `BOOKING` liên kết detail trong ca, không chuyển cả ca `WORKING` thành `BOOKING`.
-  - `F19`: Thợ xác nhận (`CONFIRMED`) hoặc từ chối (`REJECTED`) phân công `appointment_detail` ở trạng thái `PENDING` (nếu từ chối thì giải phóng `BOOKING`).
+  - `F19`: Xác nhận tự động khi khách thanh toán đủ cọc đúng hạn: chuyển các phần `PENDING` hợp lệ của appointment/dịch vụ/buổi/phân công sang `CONFIRMED`, giữ `BOOKING ACTIVE`. Barber không xác nhận tay; không có bước nhận/từ chối thủ công trong luồng này. Callback lặp không lùi trạng thái, không hồi sinh lịch đã hủy/hết hạn. TV5 ghi payment đã xác minh rồi gọi service TV3.
   - `F22`: Thợ bắt đầu phục vụ (`IN_PROGRESS`) và hoàn thành (`COMPLETED`) từng `appointment_detail`, roll-up trạng thái lên buổi/dòng/đơn (`BR06`).
   - `F32`: Thợ cập nhật hồ sơ cá nhân (`avatar_url`, `bio`, `instagram_url`) và thêm/sắp xếp ảnh `barber_portfolio`.
 - **Frontend Thymeleaf (8 trang):**
@@ -155,7 +155,7 @@ flowchart LR
 - **Sprint 2 — Nghiệp vụ nâng cao (Đạt chuẩn Spec):**
   - **TV1:** `F03` (Quên mật khẩu), `F31` (Quản lý khách & hạng).
   - **TV2:** `F08` (Giá theo level), `F09` (Chứng nhận), `F27` (Xu hướng).
-  - **TV3:** `F11` (Xin nghỉ & duyệt nghỉ), `F19` (Xác nhận/Từ chối), `F22` (Bắt đầu/Hoàn thành), `F32` (Portfolio).
+  - **TV3:** `F11` (Xin nghỉ & duyệt nghỉ), `F19` (Tự xác nhận sau cọc), `F22` (Bắt đầu/Hoàn thành), `F32` (Portfolio).
   - **TV4:** `F16` (Nhiều stage nhiều ngày), `F17` (Bất kỳ thợ nào), `F20` (Đổi lịch nguyên tử + khóa Pessimistic Lock).
   - **TV5:** `F13` (Hồ sơ thợ đầy đủ), `F25` (Danh hiệu Kéo Vàng/Bạc), `F28` (Báo cáo doanh thu theo category).
 - **Sprint 3 — Hoàn thiện, Tiện ích & Kiểm thử:**
@@ -176,7 +176,7 @@ flowchart LR
 2. **6 điểm mở (§8.2 PDF) cần thống nhất nhanh trong nhóm:**
    - **Q04:** Ngưỡng Kéo Vàng / Kéo Bạc (VD: Bạc $\ge 10$ review & $\ge 4.5\star$; Vàng $\ge 30$ review & $\ge 4.8\star$).
    - **Q05:** Chốt giá theo `pricing_barber` chính khi nhiều thợ cùng làm 1 dịch vụ nhiều stage.
-   - **Q07:** Xử lý khi 1 thợ từ chối phân công trong buổi nhiều thợ.
+   - **Q07 — đã cập nhật:** Barber không xác nhận tay; khách hoàn tất cọc đúng hạn thì booking được xác nhận tự động. Thay đổi phân công sau đó do quản lý/TV4 điều phối, không tự hủy hoặc đổi thợ.
    - **Q08:** Chốt phương thức thanh toán MVP và điều kiện áp dụng cọc với TV4/TV5. Chỗ giữ chờ thanh toán/cọc có thời hạn 15 phút từ khi giữ chỗ thành công; hết hạn chưa hoàn tất khoản thanh toán cần thiết thì nhả chỗ. Không mặc định mọi booking đều phải đặt cọc hoặc mọi `PENDING` đều hết hạn.
    - **Q09:** Kênh gửi thông báo / quên mật khẩu (MVP lưu outbox DB + log console hoặc Email SMTP).
    - **Q10:** Khoảng thời gian tính xu hướng `F27` (VD: 30 ngày gần nhất).
