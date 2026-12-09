@@ -82,17 +82,19 @@ flowchart LR
 
 ---
 
-### TV3 — Branch, Schedule, Leave Request & Barber Portal *(Độ khó: Khó)*
+### TV3 — Branch, Schedule, BarberLeave & Barber Portal *(Độ khó: Khó)*
 **Mục tiêu:** Quản lý giờ mở cửa chi nhánh, lịch làm việc của thợ, duyệt nghỉ phép, thuật toán tính giờ trống và toàn bộ cổng làm việc của thợ.
 
-- **Tables sở hữu (6):** `branch`, `branch_schedule`, `barber`, `schedule_template`, `leave_request`, `barber_schedule`.
+**Quyết định nghiệp vụ cập nhật:** [schedule-decisions.md](schedule-decisions.md). Admin phân lịch cho Barber và quản lý cấu hình riêng từng branch. Barber không tự sửa lịch làm; thay đổi/thu hồi nghỉ cần liên hệ quản lý để Admin xử lý. Q4 chấp nhận quy tắc cùng bộ type/status tại §5.1; riêng `PENDING` chờ thanh toán giữ chỗ 15 phút (Q11). Đặt trước tối đa 2 tuần, tương đương 14 ngày (Q12).
+
+- **Tables sở hữu (6):** `branch`, `branch_schedule`, `barber`, `schedule_template`, `barber_leave`, `barber_schedule`.
 - **Backend + Flows (7):**
   - `F05`: Admin CRUD chi nhánh `branch` và lịch `branch_schedule` (`OPEN`/`CLOSED`; kiểm tra booking bị ảnh hưởng nếu đổi giờ).
-  - `F10`: Cấu hình mẫu tuần `schedule_template` (`WORKING`/`BREAK`) và tự động sinh dòng `barber_schedule` theo ngày (chống trùng theo unique `(schedule_template_id, starts_at)`), thêm lịch bận `PERSONAL`.
-  - `F11`: Thợ gửi đơn xin nghỉ `leave_request` (`PENDING`), Admin duyệt (`APPROVED` $\rightarrow$ tạo `LEAVE ACTIVE` trong `barber_schedule` sau khi check trùng `BOOKING`, `REJECTED` không khóa lịch).
-  - `F14`: **Thuật toán tính giờ trống (`AvailabilityService` cung cấp cho TV4)** theo `BR01`:  
+  - `F10`: Admin cấu hình mẫu tuần `schedule_template` (`WORKING`/`BREAK`) có ngày hiệu lực, giữ lịch sử và sinh `barber_schedule` theo khoảng truy vấn (chống trùng theo unique `(schedule_template_id, starts_at)`); Admin quản lý lịch bận `PERSONAL`. Cho nhiều khoảng không chồng nhau cùng loại; `BREAK` nằm trong `WORKING`, ca nằm trong giờ mở cửa. Chỉ thay lịch tương lai sau khi xử lý booking bị ảnh hưởng qua TV4 và kiểm tra lại trước khi lưu; không tự hủy/đổi thợ.
+  - `F11`: Thợ gửi `BarberLeave` vào bảng `barber_leave` (`PENDING`) với khoảng bắt đầu/kết thúc rõ ràng, có thể qua nhiều ngày. Chặn khoảng đã kết thúc hoặc giao đơn `PENDING`/`APPROVED` của cùng thợ; không thêm hạn báo trước. Admin duyệt (`APPROVED` $\rightarrow$ tạo `LEAVE ACTIVE` sau khi xử lý booking bị ảnh hưởng qua TV4 và kiểm tra lại trước khi lưu; `PENDING`/`REJECTED` không khóa lịch). Admin xử lý thu hồi và cập nhật khóa lịch tương ứng, giữ lịch sử.
+  - `F14`: **Thuật toán tính giờ trống (`ScheduleService` cung cấp cho TV4)** theo `BR01`:
     `available = (OPEN ∩ WORKING) - (CLOSED ∪ BOOKING ∪ BREAK ∪ LEAVE ∪ PERSONAL ACTIVE)`.  
-    Trả về danh sách slot khả dụng hoặc trạng thái hết chỗ / thợ nghỉ.
+    Trả về danh sách slot khả dụng hoặc trạng thái hết chỗ / thợ nghỉ. Bước chọn giờ bắt đầu 30 phút, loại giờ đã qua, kiểm tra đủ duration; không thêm buffer/hạn báo trước. TV2/TV4 cung cấp thợ đủ điều kiện và duration; TV3 tính cho các ứng viên/ngày được yêu cầu. Đặt trước tối đa 14 ngày; kiểm tra giới hạn khi tìm slot và khi lưu đặt/đổi lịch. Booking thành công thêm khoảng `BOOKING` liên kết detail trong ca, không chuyển cả ca `WORKING` thành `BOOKING`.
   - `F19`: Thợ xác nhận (`CONFIRMED`) hoặc từ chối (`REJECTED`) phân công `appointment_detail` ở trạng thái `PENDING` (nếu từ chối thì giải phóng `BOOKING`).
   - `F22`: Thợ bắt đầu phục vụ (`IN_PROGRESS`) và hoàn thành (`COMPLETED`) từng `appointment_detail`, roll-up trạng thái lên buổi/dòng/đơn (`BR06`).
   - `F32`: Thợ cập nhật hồ sơ cá nhân (`avatar_url`, `bio`, `instagram_url`) và thêm/sắp xếp ảnh `barber_portfolio`.
@@ -175,7 +177,7 @@ flowchart LR
    - **Q04:** Ngưỡng Kéo Vàng / Kéo Bạc (VD: Bạc $\ge 10$ review & $\ge 4.5\star$; Vàng $\ge 30$ review & $\ge 4.8\star$).
    - **Q05:** Chốt giá theo `pricing_barber` chính khi nhiều thợ cùng làm 1 dịch vụ nhiều stage.
    - **Q07:** Xử lý khi 1 thợ từ chối phân công trong buổi nhiều thợ.
-   - **Q08:** Phương thức thanh toán MVP (`CASH` / `BANK_TRANSFER` tại tiệm, không đặt cọc).
+   - **Q08:** Chốt phương thức thanh toán MVP và điều kiện áp dụng cọc với TV4/TV5. Chỗ giữ chờ thanh toán/cọc có thời hạn 15 phút từ khi giữ chỗ thành công; hết hạn chưa hoàn tất khoản thanh toán cần thiết thì nhả chỗ. Không mặc định mọi booking đều phải đặt cọc hoặc mọi `PENDING` đều hết hạn.
    - **Q09:** Kênh gửi thông báo / quên mật khẩu (MVP lưu outbox DB + log console hoặc Email SMTP).
    - **Q10:** Khoảng thời gian tính xu hướng `F27` (VD: 30 ngày gần nhất).
 
@@ -187,11 +189,11 @@ flowchart LR
 | :--- | :--- | :--- |
 | `customer/home.html`, `barbers.html` **(TV2)** | **TV5** (sao, số review, badge) | `ReviewQueryService.getBarberStats(barberId)` $\rightarrow$ `{avgRating, reviewCount, badgeName}` |
 | `customer/booking*.html` **(TV4)** | **TV2** (dịch vụ, stage, giá theo level) | `PricingService.resolvePrice(serviceId, barberId)` & `CatalogService.getActiveStages(serviceId)` |
-| `customer/booking-step3-time.html` **(TV4)** | **TV3** (slot trống, ngày nghỉ) | `AvailabilityService.getAvailableSlots(branchId, barberId, date, durationMinutes)` |
+| `customer/booking-step3-time.html` **(TV4)** | **TV3** (slot trống, ngày nghỉ) | `ScheduleService.getAvailableSlots(branchId, barberId, date, durationMinutes)` |
 | `customer/booking-step4-confirm.html` **(TV4)** | **TV5** (gửi thông báo sau commit) | `NotificationService.enqueue(scheduleId, type)` |
 | `customer/my-appointments.html` **(TV4)** | **TV5** (viết review đơn đã xong) | Link/form gửi sang `POST /reviews` (kèm `appointmentDetailId`) |
 | `admin/appointments.html` **(TV4)** | **TV5** (ghi nhận thu/hoàn tiền) | Nút/modal thu tiền gửi sang `POST /admin/payments` (kèm `appointmentId`) |
-| `customer/barber-profile.html` **(TV5)** | **TV2** (level/specialty), **TV3** (slot trống), **TV4** (đặt lịch) | Gọi `CatalogService`, `AvailabilityService`, nút đặt lịch link tới `/booking?barberId={id}` |
+| `customer/barber-profile.html` **(TV5)** | **TV2** (level/specialty), **TV3** (slot trống), **TV4** (đặt lịch) | Gọi `CatalogService`, `ScheduleService`, nút đặt lịch link tới `/booking?barberId={id}` |
 | `admin/customers.html` **(TV1)** | **TV4/TV5** (lượt ghé & chi tiêu ròng) | `CustomerMetricsService.getVisitAndSpend(customerId)` |
 
 > **Lưu ý khi chuyển HTML mẫu sang Thymeleaf:**
