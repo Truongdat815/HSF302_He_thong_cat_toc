@@ -1,0 +1,205 @@
+package com.BarbershopAppointmentBooking.mvc.service.impl;
+
+import com.BarbershopAppointmentBooking.mvc.dto.*;
+import com.BarbershopAppointmentBooking.mvc.dto.request.BarberPortalRequests;
+import com.BarbershopAppointmentBooking.mvc.dto.response.BarberPortalViews;
+import com.BarbershopAppointmentBooking.mvc.entity.*;
+import com.BarbershopAppointmentBooking.mvc.exception.ScheduleException;
+import com.BarbershopAppointmentBooking.mvc.repository.ScheduleRepository;
+import com.BarbershopAppointmentBooking.mvc.service.BarberPortalService;
+import com.BarbershopAppointmentBooking.mvc.service.CloudinaryImageService;
+import com.BarbershopAppointmentBooking.mvc.service.ScheduleService;
+import com.BarbershopAppointmentBooking.mvc.utils.BarberImageValidation;
+import jakarta.validation.Validator;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+import java.io.IOException;
+import java.net.URI;
+import java.time.*;
+import java.util.*;
+
+@Service
+@Transactional(readOnly=true)
+public class BarberPortalServiceImpl implements BarberPortalService {
+    private final ScheduleRepository store;
+    private final ScheduleService schedules;
+    private final CloudinaryImageService images;
+    private final Validator validator;
+    private final Clock clock;
+
+    public BarberPortalServiceImpl(ScheduleRepository store, ScheduleService schedules,
+            CloudinaryImageService images, Validator validator, Clock clock) {
+        this.store=store; this.schedules=schedules; this.images=images; this.validator=validator; this.clock=clock;
+    }
+
+    @Override
+    public BarberPortalViews.Profile getProfile(Long barberId) {
+        var barber=requireBarber(barberId,false);
+        var account=store.getDto(Account.class,barberId,AccountDto::convertToDto);
+        var branch=store.getDto(Branch.class,barber.getBranchId(),BranchDto::convertToDto);
+        String level=barber.getBarberLevelId()==null ? null
+                : store.getDto(BarberLevel.class,barber.getBarberLevelId(),BarberLevelDto::convertToDto).getName();
+        return BarberPortalViews.Profile.convertToDto(barber,account,branch,level);
+    }
+
+    @Override
+    @Transactional
+    public BarberPortalViews.Profile updateProfile(Long barberId, BarberPortalRequests.Profile input) {
+        validate(input);
+        var barber=requireBarber(barberId,true);
+        String instagram=trim(input.instagramUrl());
+        if (!instagram.isEmpty()) {
+            try {
+                var uri=URI.create(instagram);
+                if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost()==null || uri.getUserInfo()!=null
+                        || uri.getPort()!=-1 || !Set.of("instagram.com","www.instagram.com").contains(uri.getHost().toLowerCase(Locale.ROOT)))
+                    throw new IllegalArgumentException();
+            } catch (IllegalArgumentException ex) {
+                throw new ScheduleException("Instagram phải là đường dẫn https://www.instagram.com/...");
+            }
+        }
+        barber.setBio(trim(input.bio())); barber.setInstagramUrl(instagram.isEmpty()?null:instagram);
+        barber.setUpdatedAt(OffsetDateTime.now(clock));
+        store.saveDto(barber::convertToEntity,BarberDto::convertToDto);
+        return getProfile(barberId);
+    }
+
+    @Override
+    @Transactional
+    public BarberPortalViews.Profile uploadAvatar(Long barberId, BarberPortalRequests.ImageUpload input) {
+        validate(input);
+        var barber=requireBarber(barberId,true);
+        barber.setAvatarUrl(upload(input.image())); barber.setUpdatedAt(OffsetDateTime.now(clock));
+        store.saveDto(barber::convertToEntity,BarberDto::convertToDto);
+        return getProfile(barberId);
+    }
+
+    @Override
+    public List<BarberPortfolioDto> getPortfolio(Long barberId) {
+        requireBarber(barberId,false);
+        return portfolio(barberId);
+    }
+
+    @Override
+    @Transactional
+    public BarberPortfolioDto addPortfolio(Long barberId, BarberPortalRequests.PortfolioUpload input) {
+        validate(input);
+        requireBarber(barberId,true);
+        var existing=portfolio(barberId);
+        var item=new BarberPortfolioDto();
+        item.setBarberId(barberId); item.setTitle(input.metadata().title().trim()); item.setCaption(trim(input.metadata().caption()));
+        item.setImageUrl(upload(input.image()));
+        item.setSortOrder(existing.stream().mapToInt(BarberPortfolioDto::getSortOrder).max().orElse(-1)+1);
+        item.setStatus("DRAFT"); item.setCreatedAt(OffsetDateTime.now(clock)); item.setUpdatedAt(item.getCreatedAt());
+        return store.saveDto(item::convertToEntity,BarberPortfolioDto::convertToDto);
+    }
+
+    @Override
+    @Transactional
+    public BarberPortfolioDto updatePortfolio(Long barberId, Long portfolioId, BarberPortalRequests.PortfolioMetadata input) {
+        validate(input);
+        requireBarber(barberId,true);
+        var item=ownedPortfolio(barberId,portfolioId);
+        item.setTitle(input.title().trim()); item.setCaption(trim(input.caption())); item.setUpdatedAt(OffsetDateTime.now(clock));
+        return store.saveDto(item::convertToEntity,BarberPortfolioDto::convertToDto);
+    }
+
+    @Override
+    @Transactional
+    public List<BarberPortfolioDto> reorderPortfolio(Long barberId, BarberPortalRequests.PortfolioOrder input) {
+        validate(input);
+        requireBarber(barberId,true);
+        var current=portfolio(barberId);
+        var requested=new HashSet<>(input.ids());
+        if (requested.size()!=input.ids().size() || !requested.equals(new HashSet<>(current.stream().map(BarberPortfolioDto::getId).toList())))
+            throw new ScheduleException("Danh sách ảnh đã thay đổi hoặc có ảnh không thuộc bạn. Tải lại trước khi sắp xếp.");
+        var byId=new HashMap<Long,BarberPortfolioDto>(); current.forEach(x->byId.put(x.getId(),x));
+        var now=OffsetDateTime.now(clock);
+        for (int i=0;i<input.ids().size();i++) {
+            var item=byId.get(input.ids().get(i)); item.setSortOrder(i); item.setUpdatedAt(now);
+            store.saveDto(item::convertToEntity,BarberPortfolioDto::convertToDto);
+        }
+        store.flush();
+        return portfolio(barberId);
+    }
+
+    @Override
+    @Transactional
+    public void removePortfolio(Long barberId, Long portfolioId) {
+        requireBarber(barberId,true);
+        var item=ownedPortfolio(barberId,portfolioId);
+        store.removeDto(item::convertToEntity);
+    }
+
+    @Override
+    @Transactional
+    public BarberPortalViews.Dashboard getDashboard(Long barberId, LocalDate date) {
+        var barber=requireBarber(barberId,true);
+        var branch=store.getDto(Branch.class,barber.getBranchId(),BranchDto::convertToDto);
+        var zone=ZoneId.of(branch.getTimezone());
+        LocalDate day=date==null ? LocalDate.now(clock.withZone(zone)) : date;
+        schedules.expireBookingHolds(branch.getId());
+        var start=day.atStartOfDay(zone).toOffsetDateTime();
+        var end=day.plusDays(1).atStartOfDay(zone).toOffsetDateTime();
+        var tasks=store.queryDto(AppointmentDetail.class,AppointmentDetailDto::convertToDto,
+                "from AppointmentDetail d where d.barber.id=:id and d.startsAt<:end and d.endsAt>:start order by d.startsAt,d.id",
+                "id",barberId,"start",start,"end",end).stream().map(d->task(d,branch.getTimezone())).toList();
+        return new BarberPortalViews.Dashboard(day,branch.getTimezone(),tasks.size(),count(tasks,"PENDING"),count(tasks,"CONFIRMED"),
+                count(tasks,"IN_PROGRESS"),count(tasks,"COMPLETED"),tasks.stream().filter(t->Set.of("CANCELLED","REJECTED").contains(t.status())).count(),tasks);
+    }
+
+    @Override
+    @Transactional
+    public BarberPortalViews.Task getTask(Long barberId, Long detailId) {
+        var barber=requireBarber(barberId,true);
+        var matches=store.queryDto(AppointmentDetail.class,AppointmentDetailDto::convertToDto,
+                "from AppointmentDetail d where d.id=:detail and d.barber.id=:barber","detail",detailId,"barber",barberId);
+        if (matches.isEmpty()) throw new ScheduleException("Không tìm thấy công việc thuộc bạn.");
+        schedules.expireBookingHolds(barber.getBranchId());
+        var detail=store.getDto(AppointmentDetail.class,detailId,AppointmentDetailDto::convertToDto);
+        return task(detail,store.getDto(Branch.class,barber.getBranchId(),BranchDto::convertToDto).getTimezone());
+    }
+
+    private BarberPortalViews.Task task(AppointmentDetailDto detail, String timezone) {
+        var visit=store.getDto(AppointmentSchedule.class,detail.getAppointmentScheduleId(),AppointmentScheduleDto::convertToDto);
+        var line=store.getDto(AppointmentService.class,visit.getAppointmentServiceId(),AppointmentServiceDto::convertToDto);
+        var booking=store.getDto(Appointment.class,line.getAppointmentId(),AppointmentDto::convertToDto);
+        var stage=store.getDto(ServiceStage.class,visit.getServiceStageId(),ServiceStageDto::convertToDto);
+        var holds=store.queryDto(BookingHold.class,BookingHoldDto::convertToDto,"from BookingHold h where h.appointment.id=:id","id",booking.getId());
+        return BarberPortalViews.Task.convertToDto(detail,booking,line,stage,holds.isEmpty()?"NONE":holds.getFirst().getStatus(),timezone);
+    }
+
+    private BarberDto requireBarber(Long id, boolean lock) {
+        var barber=lock ? store.lockBarberDto(id) : store.getDto(Barber.class,id,BarberDto::convertToDto);
+        var account=store.getDto(Account.class,id,AccountDto::convertToDto);
+        if (!"ACTIVE".equals(barber.getStatus()) || !"ACTIVE".equals(account.getStatus()))
+            throw new ScheduleException("Hồ sơ thợ không còn hoạt động.");
+        return barber;
+    }
+
+    private List<BarberPortfolioDto> portfolio(Long barberId) {
+        return store.queryDto(BarberPortfolio.class,BarberPortfolioDto::convertToDto,
+                "from BarberPortfolio p where p.barber.id=:id order by p.sortOrder,p.id","id",barberId);
+    }
+
+    private BarberPortfolioDto ownedPortfolio(Long barberId, Long portfolioId) {
+        return portfolio(barberId).stream().filter(p->p.getId().equals(portfolioId)).findFirst()
+                .orElseThrow(()->new ScheduleException("Không tìm thấy ảnh thuộc portfolio của bạn."));
+    }
+
+    private String upload(MultipartFile image) {
+        BarberImageValidation.validate(image);
+        try {
+            return images.uploadImage(image);
+        } catch (IOException ex) {
+            throw new ScheduleException("Tải ảnh lên chưa thành công. Thông tin cũ được giữ nguyên; vui lòng thử lại.");
+        }
+    }
+
+    private void validate(Object input) {
+        if (input==null || !validator.validate(input).isEmpty()) throw new ScheduleException("Dữ liệu hồ sơ hoặc portfolio không hợp lệ.");
+    }
+    private static String trim(String text) { return text==null ? "" : text.trim(); }
+    private static long count(List<BarberPortalViews.Task> tasks,String status) { return tasks.stream().filter(t->status.equals(t.status())).count(); }
+}

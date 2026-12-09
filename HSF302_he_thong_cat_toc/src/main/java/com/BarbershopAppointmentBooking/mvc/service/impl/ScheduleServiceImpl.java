@@ -380,11 +380,16 @@ public class ScheduleServiceImpl implements ScheduleService {
         store.lockBranchDto(appointment.getBranchId());
         var existing=store.queryDto(BookingHold.class,BookingHoldDto::convertToDto,"from BookingHold h where h.appointment.id=:id", "id", appointmentId);
         if (!existing.isEmpty()) return existing.getFirst(); // retries never extend expiry
+        appointment=store.refreshDto(Appointment.class,appointmentId,AppointmentDto::convertToDto);
         if (!"PENDING".equals(appointment.getStatus()) || requiredAmount==null || requiredAmount.signum()<=0)
             throw new ScheduleException("Chỉ tạo giữ chỗ cho lịch PENDING cần thanh toán số tiền dương.");
+        // Match NUMERIC(14,2) without silently rounding the amount required to confirm a booking.
+        if (requiredAmount.stripTrailingZeros().scale()>2
+                || requiredAmount.compareTo(new BigDecimal("999999999999.99"))>0)
+            throw new ScheduleException("Số tiền cọc phải có tối đa 12 chữ số phần nguyên và 2 chữ số thập phân.");
         var now=OffsetDateTime.now(clock);
         var hold=new BookingHoldDto();
-        hold.setAppointmentId(appointment.getId()); hold.setRequiredAmount(requiredAmount);
+        hold.setAppointmentId(appointment.getId()); hold.setRequiredAmount(requiredAmount.setScale(2));
         hold.setCreatedAt(now); hold.setExpiresAt(now.plusMinutes(HOLD_MINUTES)); hold.setStatus("WAITING");
         return store.saveDto(hold::convertToEntity,BookingHoldDto::convertToDto);
     }
@@ -410,13 +415,16 @@ public class ScheduleServiceImpl implements ScheduleService {
     }
 
     private void resolve(BookingHoldDto hold, OffsetDateTime now) {
+        hold=store.refreshDto(BookingHold.class,hold.getId(),BookingHoldDto::convertToDto);
         if (!"WAITING".equals(hold.getStatus())) return;
         // A successful, on-time collection protects the booking even when the cleanup job runs later.
         List<PaymentDto> payments=store.queryDto(Payment.class,PaymentDto::convertToDto,
                 "from Payment p where p.appointment.id=:id and p.status='SUCCEEDED' and p.type='COLLECTION' "
-                + "and p.paidAt<:expires", "id",hold.getAppointmentId(),"expires",hold.getExpiresAt());
+                + "and p.amount>0 and p.paidAt>=:created and p.paidAt<:expires and p.paidAt<=:now",
+                "id",hold.getAppointmentId(),"created",hold.getCreatedAt(),"expires",hold.getExpiresAt(),"now",now);
         BigDecimal paid=payments.stream().map(PaymentDto::getAmount).reduce(BigDecimal.ZERO,BigDecimal::add);
         if (paid.compareTo(hold.getRequiredAmount())>=0) {
+            confirmPaidBooking(hold.getAppointmentId(),now);
             hold.setStatus("PAID"); hold.setResolvedAt(now); store.saveDto(hold::convertToEntity,BookingHoldDto::convertToDto); return;
         }
         if (now.isBefore(hold.getExpiresAt())) return;
@@ -446,6 +454,51 @@ public class ScheduleServiceImpl implements ScheduleService {
         if (List.of("PENDING","CONFIRMED").contains(a.getStatus())) {
             a.setStatus("CANCELLED"); a.setCancelledAt(now); a.setUpdatedAt(now);
             a.setCancellationReason("Hết 15 phút giữ chỗ chờ thanh toán."); store.saveDto(a::convertToEntity,AppointmentDto::convertToDto);
+        }
+    }
+
+    /** F19: payment confirms the existing reservation; a barber never accepts it manually. */
+    private void confirmPaidBooking(Long appointmentId, OffsetDateTime now) {
+        var appointment=store.refreshDto(Appointment.class,appointmentId,AppointmentDto::convertToDto);
+        // Money received for a cancelled/finished appointment must be reconciled by TV5.
+        // Never turn such an appointment back into a live booking.
+        if (!List.of("PENDING","CONFIRMED").contains(appointment.getStatus())) return;
+        var lines=store.queryDto(AppointmentService.class,AppointmentServiceDto::convertToDto,
+                "from AppointmentService s where s.appointment.id=:id","id",appointmentId);
+        var visits=store.queryDto(AppointmentSchedule.class,AppointmentScheduleDto::convertToDto,
+                "from AppointmentSchedule s where s.appointmentService.appointment.id=:id","id",appointmentId);
+        var details=store.queryDto(AppointmentDetail.class,AppointmentDetailDto::convertToDto,
+                "from AppointmentDetail d where d.appointmentSchedule.appointmentService.appointment.id=:id","id",appointmentId);
+        if (lines.isEmpty() || visits.isEmpty() || details.isEmpty()
+                || lines.stream().anyMatch(l -> visits.stream().noneMatch(v -> v.getAppointmentServiceId().equals(l.getId())))
+                || visits.stream().anyMatch(v -> details.stream().noneMatch(d -> d.getAppointmentScheduleId().equals(v.getId()))))
+            throw new ScheduleException("Lịch hẹn chưa đủ dịch vụ, buổi hoặc phân công để xác nhận thanh toán.");
+        var live=List.of("PENDING","CONFIRMED","IN_PROGRESS","COMPLETED");
+        if (lines.stream().anyMatch(l -> !live.contains(l.getStatus()))
+                || visits.stream().anyMatch(v -> !live.contains(v.getStatus()))
+                || details.stream().anyMatch(d -> !live.contains(d.getStatus())))
+            throw new ScheduleException("Lịch hẹn có phần đã hủy hoặc từ chối. Cần quản lý điều phối trước khi xác nhận.");
+        var locks=store.queryDto(BarberSchedule.class,BarberScheduleDto::convertToDto,
+                "from BarberSchedule s where s.appointmentDetail.appointmentSchedule.appointmentService.appointment.id=:id "
+                + "and s.type='BOOKING' and s.status='ACTIVE'","id",appointmentId);
+        var missing=details.stream().filter(d -> List.of("PENDING","CONFIRMED").contains(d.getStatus()))
+                .filter(d -> locks.stream().noneMatch(s -> d.getId().equals(s.getAppointmentDetailId())
+                        && d.getBarberId().equals(s.getBarberId()) && d.getStartsAt().isEqual(s.getStartsAt())
+                        && d.getEndsAt().isEqual(s.getEndsAt()))).map(AppointmentDetailDto::getId).toList();
+        if (!missing.isEmpty())
+            throw new ScheduleException("Phân công chưa có khóa lịch hợp lệ. Cần kiểm tra trước khi xác nhận.",missing);
+        for (var d:details) if ("PENDING".equals(d.getStatus())) {
+            d.setStatus("CONFIRMED"); d.setUpdatedAt(now); store.saveDto(d::convertToEntity,AppointmentDetailDto::convertToDto);
+        }
+        for (var v:visits) if ("PENDING".equals(v.getStatus())) {
+            v.setStatus("CONFIRMED"); v.setUpdatedAt(now); store.saveDto(v::convertToEntity,AppointmentScheduleDto::convertToDto);
+        }
+        for (var l:lines) if ("PENDING".equals(l.getStatus())) {
+            l.setStatus("CONFIRMED"); l.setUpdatedAt(now); store.saveDto(l::convertToEntity,AppointmentServiceDto::convertToDto);
+        }
+        if ("PENDING".equals(appointment.getStatus())) {
+            appointment.setStatus("CONFIRMED"); appointment.setUpdatedAt(now);
+            store.saveDto(appointment::convertToEntity,AppointmentDto::convertToDto);
         }
     }
 

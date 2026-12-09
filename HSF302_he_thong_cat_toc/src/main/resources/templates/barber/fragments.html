@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" th:content="${_csrf != null ? _csrf.token : ''}">
+  <meta name="csrf-header" th:content="${_csrf != null ? _csrf.headerName : ''}">
+  <title th:text="${title + ' · 4M1W'}">Barber Portal</title>
+  <link rel="icon" th:href="@{/favicon.svg}">
+  <link rel="stylesheet" th:href="@{/css/barber-portal.css}">
+</head>
+<body>
+<header th:fragment="header(active)" class="portal-header">
+  <a class="brand" th:href="@{/barber/dashboard}"><img th:src="@{/img/logo-4m1w.svg}" alt="4M1W"><span>BARBERSHOP<small>Không gian làm việc của thợ</small></span></a>
+  <nav aria-label="Barber Portal">
+    <a th:href="@{/barber/dashboard}" th:attr="aria-current=${active == 'dashboard' ? 'page' : null}">Tổng quan</a>
+    <a th:href="@{/barber/schedule}" th:attr="aria-current=${active == 'schedule' ? 'page' : null}">Lịch làm &amp; nghỉ phép</a>
+    <a th:href="@{/barber/profile}" th:attr="aria-current=${active == 'profile' ? 'page' : null}">Hồ sơ &amp; portfolio</a>
+  </nav>
+  <span class="account-name" th:text="${profile.name}">Barber</span>
+</header>
+<footer th:fragment="footer" class="portal-footer">4M1W Barbershop · Chăm chút từng đường kéo</footer>
+</body></html>

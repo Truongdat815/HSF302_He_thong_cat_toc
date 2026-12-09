@@ -14,8 +14,8 @@
 | Package | Trách nhiệm |
 | --- | --- |
 | `controller` | `ScheduleController`, `SchedulePageController`; gọi interface service |
-| `service` | Interface `ScheduleService`, `CloudinaryImageService` |
-| `service.impl` | Các implementation tương ứng; toàn bộ nghiệp vụ lịch nằm trong `ScheduleServiceImpl` |
+| `service` | Interface `ScheduleService`, `BarberPortalService`, `CloudinaryImageService` |
+| `service.impl` | Các implementation tương ứng; nghiệp vụ lịch/cọc nằm trong `ScheduleServiceImpl`; hồ sơ, portfolio và portal trong `BarberPortalServiceImpl` |
 | `repository` | `ScheduleRepository` làm việc với JPA và chuyển đổi DTO được service cung cấp |
 | `dto` | Request/response, `ScheduleAvailabilityDto` và các DTO entity |
 | `entity` | Các entity JPA |
@@ -84,7 +84,8 @@ Trang chọn giờ lưu `{branchId, barberId, stageId, start, end}` vào `sessio
 
 - Chỉ với booking cần thu tiền trước, TV4 gọi `scheduleService.createBookingHold(appointmentId, requiredAmount)` cùng transaction tạo booking và khóa lịch. Trả về `BookingHoldDto`; thời hạn 15 phút tính từ lúc tạo giữ chỗ thành công. Gọi lại không gia hạn.
 - `requiredAmount` là số tiền cần thanh toán để giữ lịch (ví dụ số cọc do nghiệp vụ TV4/TV5 quyết định), không tự mặc định mọi booking đều phải cọc.
-- TV5 khóa cùng branch **trước khi ghi payment**, lưu payment `COLLECTION/SUCCEEDED` với `paidAt` hợp lệ và gọi `scheduleService.paymentRecorded(appointmentId)` cùng transaction. Tổng khoản thu thành công trước hạn phải đạt `requiredAmount` mới chuyển giữ chỗ sang `PAID`.
+- Số tiền cọc phải dương và biểu diễn chính xác bằng `NUMERIC(14,2)` (tối đa 12 chữ số phần nguyên, 2 chữ số thập phân có nghĩa). Service từ chối số tiền phải làm tròn hoặc vượt giới hạn; gọi lại giữ nguyên số tiền và hạn của hold cũ. Trạng thái appointment được đọc lại dưới khóa branch trước khi tạo hold mới.
+- TV5 khóa cùng branch **trước khi ghi payment**, lưu payment `COLLECTION/SUCCEEDED` với `paidAt` hợp lệ và gọi `scheduleService.paymentRecorded(appointmentId)` cùng transaction. Tổng khoản thu thành công phải đạt `requiredAmount` mới chuyển giữ chỗ sang `PAID` và tự chuyển các phần `PENDING` hợp lệ sang `CONFIRMED` (F19). Chỉ tính COLLECTION/SUCCEEDED có amount dương và `createdAt(hold) <= paidAt < expiresAt(hold)`, đồng thời `paidAt <= now`. Không có bước Barber xác nhận tay.
 - Hết hạn chưa đủ tiền thì chuyển hold `EXPIRED`, hủy các phần PENDING/CONFIRMED và nhả `BOOKING`. Booking đã thu đủ trước hạn vẫn được giữ dù tác vụ dọn chạy sau đó. Không tự khôi phục booking hết hạn khi có thanh toán đến muộn; TV5 phải đối soát/hoàn tiền theo nghiệp vụ thanh toán.
 - Không áp 15 phút cho đơn nghỉ `PENDING` hoặc booking không có hold thanh toán. TV4 không được cho bắt đầu phục vụ khi nghĩa vụ thanh toán của hold chưa được giải quyết.
 
@@ -92,7 +93,7 @@ Luồng tạo appointment hoàn chỉnh, điều phối đổi lịch/thợ và 
 
 ## Kiểm thử và giới hạn xác minh
 
-Sau khi gỡ authentication riêng: 22 test chạy đạt trên H2, gồm kiểm tra các endpoint auth cũ không còn tồn tại, trang khách render được, route quản lý chờ tích hợp và các quy tắc nghiệp vụ lịch.
+Sau khi bổ sung F19/F32/Barber Portal, lần chạy hoàn tất gần nhất đạt 35 test trên H2: nghiệp vụ lịch/cọc, phân quyền sở hữu, upload với Cloudinary mock và render template qua MockMvc. Bộ hiện có 37 test, gồm kiểm thử callback/dọn hold đồng thời, độ chính xác số tiền cọc và đường dẫn context path. Lần chạy mới biên dịch thành công 96 file nguồn và 5 file test nhưng chưa hoàn tất, nên chưa xác nhận 37 test đạt. Bộ duyệt tự động tiếp tục chặn thu kết quả do HTTPS tới dc.services.visualstudio.com với payload chưa xác minh. Không chạy lại cho đến khi có ủy quyền cụ thể cho kết nối này hoặc xác minh được phương án an toàn hơn.
 
 
 
@@ -104,7 +105,34 @@ Sau khi gỡ authentication riêng: 22 test chạy đạt trên H2, gồm kiểm
 ```powershell
 mvn -o -Dh2.version=2.4.240 clean test
 node --check src/main/resources/static/js/schedule.js
+node --check src/main/resources/static/js/barber-portal.js
 ```
 
 Chạy `mvn test` bình thường khi máy có thể tải đủ dependency. Cần chạy lại trên PostgreSQL thực để xác minh constraint hiện có và hành vi khóa của PostgreSQL; test H2 không thay thế bước này.
 
+
+## F19: xác nhận tự động sau cọc
+
+- `paymentRecorded(appointmentId)` và `expireBookingHolds(branchId)` dùng cùng cơ chế xử lý. Trước khi xác nhận, kiểm tra cây dịch vụ/buổi/phân công không rỗng và mỗi phân công chờ/đã xác nhận có BOOKING ACTIVE khớp thợ và khoảng thời gian.
+- Dưới khóa branch, mọi thay đổi trạng thái được lưu qua DTO trong cùng transaction. Chỉ cập nhật PENDING; không hạ IN_PROGRESS/COMPLETED. Hold PAID/EXPIRED không bị xử lý lại.
+- Nếu appointment đã hủy/kết thúc, ghi nhận tiền đủ vào hold PAID nhưng không hồi sinh lịch. TV5 phải đối soát/hoàn tiền theo nghiệp vụ; PAID là trạng thái khoản cọc, không bảo đảm một appointment đã hủy sẽ trở thành CONFIRMED.
+- Nếu thiếu khóa lịch hoặc cây phân công không hợp lệ, service báo lỗi và rollback. Caller TV4/TV5 phải xử lý lỗi đối soát; không báo booking thành công chỉ vì nhận được callback phía trình duyệt.
+- Quy tắc này áp dụng booking có hold cọc được tạo bởi TV4. Không tự ấn định giá trị cọc hoặc thay đổi quy tắc booking không yêu cầu cọc.
+
+## F32 và Barber Portal
+
+Plan/checklist: [tv3-f19-f32-portal-plan.md](tv3-f19-f32-portal-plan.md).
+
+| Trang | Nội dung |
+| --- | --- |
+| `/barber/dashboard?date=YYYY-MM-DD` | Phân công của chính Barber theo ngày của timezone chi nhánh; số lượng theo trạng thái, link chi tiết |
+| `/barber/appointments/{detailId}` | Dịch vụ/buổi, khách liên hệ, giờ làm, ghi chú, trạng thái booking và cọc; chỉ công việc thuộc Barber |
+| `/barber/profile` | Xem/sửa bio và Instagram, upload avatar, thêm/sửa/sắp xếp/gỡ ảnh portfolio |
+
+API tương ứng nằm dưới `/api/barber`: GET/PUT `/profile`, POST multipart `/avatar`, GET/POST multipart `/portfolio`, PUT/DELETE `/portfolio/{id}`, PUT `/portfolio/order`, GET `/dashboard`, GET `/appointments/{id}`. Multipart portfolio gồm `metadata` (JSON title/caption) và `image`; avatar chỉ có `image`. Sắp xếp nhận `{ids: [...]}` chứa chính xác toàn bộ ID ảnh đang có của Barber, mỗi ID một lần.
+
+- Các trang và API mới vẫn trả 503 ở môi trường ứng dụng đến khi TV1 ghép authentication. Không có login/demo mới. Tất cả controller lấy Barber từ `authenticatedAccountId` do backend cung cấp, không từ client. Bộ test render gọi controller trực tiếp với request attribute kiểm soát trong test, không tạo bypass trong production.
+- Chỉ cập nhật avatar/bio/Instagram; account, chi nhánh, level và trạng thái do quản lý. Instagram phải là URL HTTPS thuộc instagram.com/www.instagram.com, không nhận javascript/data URL.
+- Upload giới hạn 5 MB, kiểm tra MIME và chữ ký JPG/PNG/WebP trước khi gọi Cloudinary. Không nhận image URL tùy ý từ client. Upload thất bại giữ dữ liệu cũ.
+- Ảnh portfolio mới có status DRAFT; API sửa/sắp xếp không đổi status. Công bố và hiển thị công khai phối hợp TV5 sau khi chốt luồng publish. Gỡ ảnh xóa liên kết portfolio trong database; chưa xóa asset Cloudinary do entity không lưu public_id. Nếu upload thành công nhưng transaction database thất bại, asset có thể cần dọn riêng.
+- Ba template dashboard/profile/appointment-detail đã thay dữ liệu mẫu bằng dữ liệu thật, dùng fragments và CSS/JS cục bộ. F22 chưa triển khai trong đợt này: trang chi tiết không có nút bắt đầu/hoàn thành.

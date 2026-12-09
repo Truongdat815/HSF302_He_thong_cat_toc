@@ -211,4 +211,122 @@ class ScheduleIntegrationTest {
                     assertEquals(1,store.query(BarberSchedule.class,"from BarberSchedule s where s.barber.id=:id and s.type='BOOKING' and s.status='ACTIVE'","id",barberId).size()));
         } finally {executor.shutdownNow();}
     }
+
+    Payment collection(BookingHoldDto hold, String amount, String status, OffsetDateTime paidAt) {
+        var payment=stamped(new Payment()); payment.setAppointment(store.get(Appointment.class,hold.getAppointmentId()));
+        payment.setAmount(new BigDecimal(amount)); payment.setMethod("CASH"); payment.setType("COLLECTION");
+        payment.setStatus(status); payment.setIdempotencyKey(UUID.randomUUID().toString()); payment.setPaidAt(paidAt);
+        return store.save(payment);
+    }
+    @Test void sufficientDepositAutomaticallyConfirmsAllTasksAndRetryNeverRegressesProgress() {
+        roster(date,"09:00","17:00",false);
+        var first=detail("10:00","11:00"); var second=detail("14:00","15:00");
+        var booking=first.getAppointmentSchedule().getAppointmentService().getAppointment();
+        second.getAppointmentSchedule().getAppointmentService().setAppointment(booking); store.flush();
+        scheduleService.reserveBooking(first.getId()); scheduleService.reserveBooking(second.getId());
+        var hold=scheduleService.createBookingHold(booking.getId(),new BigDecimal("50000"));
+        collection(hold,"20000","SUCCEEDED",OffsetDateTime.now(clock));
+        scheduleService.paymentRecorded(booking.getId());
+        assertEquals("PENDING",booking.getStatus()); assertEquals("PENDING",first.getStatus());
+        collection(hold,"30000","SUCCEEDED",OffsetDateTime.now(clock));
+        scheduleService.paymentRecorded(booking.getId());
+        assertEquals("PAID",store.get(BookingHold.class,hold.getId()).getStatus());
+        assertEquals("CONFIRMED",booking.getStatus());
+        for(var task:List.of(first,second)) {
+            assertEquals("CONFIRMED",task.getStatus());
+            assertEquals("CONFIRMED",task.getAppointmentSchedule().getStatus());
+            assertEquals("CONFIRMED",task.getAppointmentSchedule().getAppointmentService().getStatus());
+        }
+        first.setStatus("IN_PROGRESS"); first.getAppointmentSchedule().setStatus("IN_PROGRESS");
+        first.getAppointmentSchedule().getAppointmentService().setStatus("IN_PROGRESS");booking.setStatus("IN_PROGRESS");store.flush();
+        scheduleService.paymentRecorded(booking.getId()); scheduleService.expireBookingHolds(branch.getId());
+        assertEquals("IN_PROGRESS",first.getStatus()); assertEquals("IN_PROGRESS",booking.getStatus());
+        assertEquals(2,store.query(BarberSchedule.class,"from BarberSchedule s where s.type='BOOKING' and s.status='ACTIVE' and s.barber.id=:id","id",barber.getId()).size());
+    }
+    @Test void failedPreHoldAndFutureDatedPaymentsDoNotConfirmBooking() {
+        roster(date,"09:00","17:00",false);var task=detail("10:00","11:00");scheduleService.reserveBooking(task.getId());
+        var hold=scheduleService.createBookingHold(task.getAppointmentSchedule().getAppointmentService().getAppointment().getId(),new BigDecimal("50000"));
+        collection(hold,"50000","FAILED",OffsetDateTime.now(clock));
+        collection(hold,"50000","SUCCEEDED",hold.getCreatedAt().minusSeconds(1));
+        collection(hold,"50000","SUCCEEDED",OffsetDateTime.now(clock).plusSeconds(1));
+        scheduleService.paymentRecorded(hold.getAppointmentId());
+        assertEquals("WAITING",store.get(BookingHold.class,hold.getId()).getStatus());assertEquals("PENDING",task.getStatus());
+    }
+    @Test void paymentAtDeadlineExpiresAndLaterCallbacksCannotResurrectBooking() {
+        roster(date,"09:00","17:00",false);var task=detail("10:00","11:00");scheduleService.reserveBooking(task.getId());
+        var hold=scheduleService.createBookingHold(task.getAppointmentSchedule().getAppointmentService().getAppointment().getId(),new BigDecimal("50000"));
+        hold.setCreatedAt(OffsetDateTime.now(clock).minusMinutes(15));hold.setExpiresAt(OffsetDateTime.now(clock));
+        store.saveDto(hold::convertToEntity,BookingHoldDto::convertToDto);
+        collection(hold,"50000","SUCCEEDED",hold.getExpiresAt());scheduleService.paymentRecorded(hold.getAppointmentId());
+        assertEquals("EXPIRED",store.get(BookingHold.class,hold.getId()).getStatus());assertEquals("CANCELLED",task.getStatus());
+        collection(hold,"50000","SUCCEEDED",hold.getExpiresAt().minusSeconds(1));scheduleService.paymentRecorded(hold.getAppointmentId());
+        assertEquals("EXPIRED",store.get(BookingHold.class,hold.getId()).getStatus());assertEquals("CANCELLED",task.getStatus());
+    }
+    @Test void depositDoesNotRestoreManuallyCancelledAppointment() {
+        roster(date,"09:00","17:00",false);var task=detail("10:00","11:00");scheduleService.reserveBooking(task.getId());
+        var booking=task.getAppointmentSchedule().getAppointmentService().getAppointment();
+        var hold=scheduleService.createBookingHold(booking.getId(),new BigDecimal("50000"));
+        booking.setStatus("CANCELLED");task.setStatus("CANCELLED");scheduleService.releaseBooking(task.getId());
+        collection(hold,"50000","SUCCEEDED",OffsetDateTime.now(clock));scheduleService.paymentRecorded(booking.getId());
+        assertEquals("CANCELLED",booking.getStatus());assertEquals("CANCELLED",task.getStatus());
+        assertEquals("PAID",store.get(BookingHold.class,hold.getId()).getStatus());
+        assertEquals(0,store.query(BarberSchedule.class,"from BarberSchedule s where s.appointmentDetail.id=:id and s.status='ACTIVE'","id",task.getId()).size());
+    }
+    @Test void depositAmountMustFitDatabaseExactlyAndRetriesKeepOriginalHold() {
+        var task=detail("10:00","11:00");
+        Long appointmentId=task.getAppointmentSchedule().getAppointmentService().getAppointment().getId();
+        for (String amount:List.of("0","-1","0.001","50000.001","1000000000000"))
+            assertThrows(ScheduleException.class,()->scheduleService.createBookingHold(appointmentId,new BigDecimal(amount)));
+        assertThrows(ScheduleException.class,()->scheduleService.createBookingHold(appointmentId,null));
+        assertTrue(store.query(BookingHold.class,"from BookingHold h where h.appointment.id=:id","id",appointmentId).isEmpty());
+        var hold=scheduleService.createBookingHold(appointmentId,new BigDecimal("50000.000"));
+        assertEquals(new BigDecimal("50000.00"),hold.getRequiredAmount());
+        var retry=scheduleService.createBookingHold(appointmentId,new BigDecimal("60000"));
+        assertEquals(hold.getId(),retry.getId());assertEquals(hold.getExpiresAt(),retry.getExpiresAt());
+        assertEquals(0,hold.getRequiredAmount().compareTo(retry.getRequiredAmount()));
+        assertEquals("WAITING",retry.getStatus());assertEquals("PENDING",task.getStatus());
+    }
+
+    @Test void depositCannotConfirmAnUnlockedAssignment() {
+        roster(date,"09:00","17:00",false);var task=detail("10:00","11:00");
+        var hold=scheduleService.createBookingHold(task.getAppointmentSchedule().getAppointmentService().getAppointment().getId(),new BigDecimal("50000"));
+        collection(hold,"50000","SUCCEEDED",OffsetDateTime.now(clock));
+        var error=assertThrows(ScheduleException.class,()->scheduleService.paymentRecorded(hold.getAppointmentId()));
+        assertEquals(List.of(task.getId()),error.getAffectedDetailIds());assertEquals("PENDING",task.getStatus());
+        assertEquals("WAITING",store.get(BookingHold.class,hold.getId()).getStatus());
+    }
+
+    @Test
+    @org.springframework.test.annotation.DirtiesContext(methodMode=org.springframework.test.annotation.DirtiesContext.MethodMode.AFTER_METHOD)
+    void concurrentCallbacksAndCleanupAgreeOnOnTimeDeposit() throws Exception {
+        roster(date,"09:00","17:00",false);var task=detail("10:00","11:00");scheduleService.reserveBooking(task.getId());
+        var hold=scheduleService.createBookingHold(task.getAppointmentSchedule().getAppointmentService().getAppointment().getId(),new BigDecimal("50000"));
+        hold.setCreatedAt(OffsetDateTime.now(clock).minusMinutes(15));hold.setExpiresAt(OffsetDateTime.now(clock));
+        store.saveDto(hold::convertToEntity,BookingHoldDto::convertToDto);
+        collection(hold,"50000","SUCCEEDED",hold.getExpiresAt().minusSeconds(1));
+        Long branchId=branch.getId(),detailId=task.getId(),appointmentId=hold.getAppointmentId();
+        org.springframework.test.context.transaction.TestTransaction.flagForCommit();
+        org.springframework.test.context.transaction.TestTransaction.end();
+        var gate=new java.util.concurrent.CountDownLatch(1);
+        var executor=java.util.concurrent.Executors.newFixedThreadPool(3);
+        try {
+            var futures=new ArrayList<java.util.concurrent.Future<?>>();
+            for(int i=0;i<3;i++) {
+                boolean cleanup=i==2;
+                futures.add(executor.submit(()->{
+                    gate.await();
+                    if(cleanup)scheduleService.expireBookingHolds(branchId);else scheduleService.paymentRecorded(appointmentId);
+                    return null;
+                }));
+            }
+            gate.countDown();
+            for(var future:futures)future.get(15,java.util.concurrent.TimeUnit.SECONDS);
+            new org.springframework.transaction.support.TransactionTemplate(transactionManager).executeWithoutResult(tx->{
+                assertEquals("PAID",store.get(BookingHold.class,hold.getId()).getStatus());
+                assertEquals("CONFIRMED",store.get(Appointment.class,appointmentId).getStatus());
+                assertEquals("CONFIRMED",store.get(AppointmentDetail.class,detailId).getStatus());
+                assertEquals(1,store.query(BarberSchedule.class,"from BarberSchedule s where s.appointmentDetail.id=:id and s.status='ACTIVE'","id",detailId).size());
+            });
+        } finally {executor.shutdownNow();}
+    }
 }

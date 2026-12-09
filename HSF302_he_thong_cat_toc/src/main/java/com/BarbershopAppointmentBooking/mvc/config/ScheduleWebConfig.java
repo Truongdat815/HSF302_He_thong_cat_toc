@@ -22,7 +22,7 @@ public class ScheduleWebConfig implements WebMvcConfigurer {
                 throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                         "Chức năng quản lý lịch đang chờ tích hợp xác thực của hệ thống.");
             }
-        }).addPathPatterns("/api/schedule/admin/**", "/api/schedule/barber/**",
+        }).addPathPatterns("/api/schedule/admin/**", "/api/schedule/barber/**", "/api/barber/**", "/barber/**",
                 "/admin/schedules", "/admin/schedules.html", "/barber/schedule",
                 "/barber/schedule.html", "/barber/calendar", "/barber/calendar.html");
     }
