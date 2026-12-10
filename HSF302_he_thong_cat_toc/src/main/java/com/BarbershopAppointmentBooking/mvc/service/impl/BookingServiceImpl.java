@@ -182,10 +182,23 @@ public class BookingServiceImpl implements BookingService {
         if (date == null) {
             return Collections.emptyList();
         }
-        Branch branch = resolveBranch(branchId);
+        Optional<Branch> branchOpt = findBranchForLookup(branchId);
+        if (branchOpt.isEmpty()) {
+            return Collections.emptyList();
+        }
+        Branch branch = branchOpt.get();
         ZoneId zone = resolveZone(branch);
         int durationMinutes = calculateTotalDurationMinutes(serviceIds);
         return computeSlotsForDuration(branch, serviceIds, barberId, date, durationMinutes, null, zone);
+    }
+
+    private Optional<Branch> findBranchForLookup(Long branchId) {
+        if (branchId != null) {
+            return branchRepository.findById(branchId)
+                    .filter(branch -> "ACTIVE".equalsIgnoreCase(branch.getStatus()));
+        }
+        List<Branch> activeBranches = branchRepository.findByStatusOrderByIdAsc("ACTIVE");
+        return activeBranches.isEmpty() ? Optional.empty() : Optional.of(activeBranches.get(0));
     }
 
     @Override

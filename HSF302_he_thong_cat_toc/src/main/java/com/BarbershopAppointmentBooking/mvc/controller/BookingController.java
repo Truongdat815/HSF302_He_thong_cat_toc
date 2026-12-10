@@ -72,9 +72,15 @@ public class BookingController {
         draft.setAppointmentDate(selectedDate);
         session.setAttribute(SESSION_BOOKING_DRAFT, draft);
 
-        List<Service> services = bookingService.getActiveServices(selectedBranchId);
-        List<Barber> barbers = bookingService.getEligibleBarbers(selectedBranchId, draft.getServiceIds());
-        List<TimeSlotDto> slots = bookingService.getAvailableSlots(selectedBranchId, draft.getServiceIds(), draft.getBarberId(), selectedDate);
+        List<Service> services = selectedBranchId == null
+                ? List.of()
+                : bookingService.getActiveServices(selectedBranchId);
+        List<Barber> barbers = selectedBranchId == null
+                ? List.of()
+                : bookingService.getEligibleBarbers(selectedBranchId, draft.getServiceIds());
+        List<TimeSlotDto> slots = selectedBranchId == null
+                ? List.of()
+                : bookingService.getAvailableSlots(selectedBranchId, draft.getServiceIds(), draft.getBarberId(), selectedDate);
 
         model.addAttribute("branches", branches);
         model.addAttribute("services", services);
@@ -92,6 +98,10 @@ public class BookingController {
                               @RequestParam(required = false) List<Long> serviceIds,
                               HttpSession session,
                               RedirectAttributes redirectAttributes) {
+        if (branchId == null && bookingService.getActiveBranches().isEmpty()) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Hiện chưa có chi nhánh nào đang hoạt động.");
+            return "redirect:/booking";
+        }
         if (serviceIds == null || serviceIds.isEmpty()) {
             redirectAttributes.addFlashAttribute("errorMessage", "Please select at least one service to continue.");
             return "redirect:/booking";

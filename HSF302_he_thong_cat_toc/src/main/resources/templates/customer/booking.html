@@ -84,6 +84,14 @@
       <p th:text="${errorMessage}"></p>
     </div>
 
+    <div th:if="${#lists.isEmpty(branches)}" role="alert" class="rounded-2xl p-4 bg-muted-gold-soft border border-muted-gold text-matte-black text-sm flex items-start gap-3">
+      <span class="material-symbols-outlined text-[20px] shrink-0 text-deep-red">storefront</span>
+      <div>
+        <p class="font-bold">Hiện chưa có chi nhánh nào đang hoạt động</p>
+        <p>Hệ thống đang cập nhật chi nhánh phục vụ. Vui lòng quay lại sau khi chi nhánh được kích hoạt.</p>
+      </div>
+    </div>
+
     <form th:action="@{/booking/confirm}" method="post" id="booking-main-form" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
       <input type="hidden" name="source" value="single">
 
@@ -99,7 +107,8 @@
               </div>
             </div>
             <div class="w-full sm:w-64">
-              <select id="branchId" name="branchId" class="w-full rounded-xl border-outline-variant bg-surface-low text-sm font-semibold focus:border-matte-black focus:ring-muted-gold">
+              <select id="branchId" name="branchId" th:disabled="${#lists.isEmpty(branches)}" class="w-full rounded-xl border-outline-variant bg-surface-low text-sm font-semibold focus:border-matte-black focus:ring-muted-gold disabled:opacity-60">
+                <option th:if="${#lists.isEmpty(branches)}" value="" selected>Chưa có chi nhánh hoạt động</option>
                 <option th:each="branch : ${branches}"
                         th:value="${branch.id}"
                         th:text="${branch.name}"
@@ -271,7 +280,8 @@
                     th:text="${#numbers.formatDecimal(estimatedTotal, 0, 'COMMA', 0, 'POINT')} + 'đ'"></span>
             </div>
 
-            <button type="submit" class="w-full py-3.5 rounded-xl bg-muted-gold text-matte-black font-bold text-sm hover:brightness-105 transition shadow-lg inline-flex items-center justify-center gap-2">
+            <button type="submit" th:disabled="${#lists.isEmpty(branches)}"
+                    class="w-full py-3.5 rounded-xl bg-muted-gold text-matte-black font-bold text-sm hover:brightness-105 disabled:opacity-50 disabled:cursor-not-allowed transition shadow-lg inline-flex items-center justify-center gap-2">
               <span class="material-symbols-outlined text-[20px]">check_circle</span>
               Xác nhận đặt lịch
             </button>
