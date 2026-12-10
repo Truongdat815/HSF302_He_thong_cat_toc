@@ -12,6 +12,8 @@ import java.util.List;
 public interface CatalogSettingsService {
     Settings settings();
     List<Option> serviceOptions();
+    BarberLevelForm getLevelForm(Long id);
+    SpecialtyForm getSpecialtyForm(Long id);
     void saveLevel(Long id, @Valid BarberLevelForm form);
     void setLevelActive(Long id, boolean active);
     void saveSpecialty(Long id, @Valid SpecialtyForm form);

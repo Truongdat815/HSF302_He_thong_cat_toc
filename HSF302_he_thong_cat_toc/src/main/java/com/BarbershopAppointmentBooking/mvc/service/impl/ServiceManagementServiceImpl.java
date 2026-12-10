@@ -71,6 +71,32 @@ public class ServiceManagementServiceImpl implements ServiceManagementService {
     }
 
     @Override
+    public ServiceForm getEditForm(Long id) {
+        ServiceDto service = get(id);
+        ServiceForm form = new ServiceForm();
+        form.setName(service.getName());
+        form.setDescription(service.getDescription());
+        form.setBranchId(service.getBranchId());
+        form.setServiceCategoryId(service.getServiceCategoryId());
+        form.setBasePrice(service.getBasePrice());
+        form.setCombo(Boolean.TRUE.equals(service.getIsCombo()));
+        return form;
+    }
+
+    @Override
+    public ServiceStageForm getStageEditForm(Long id, Long stageId) {
+        ServiceStageDto stage = getStage(id, stageId);
+        ServiceStageForm form = new ServiceStageForm();
+        form.setName(stage.getName());
+        form.setDescription(stage.getDescription());
+        form.setSequenceOrder(stage.getSequenceOrder());
+        form.setEstimatedDurationMinutes(stage.getEstimatedDurationMinutes());
+        form.setMinimumGapMinutes(stage.getMinimumGapMinutes());
+        form.setRequired(Boolean.TRUE.equals(stage.getIsRequired()));
+        return form;
+    }
+
+    @Override
     @Transactional
     public Long create(ServiceForm form) {
         Service service = new Service();

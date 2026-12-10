@@ -17,32 +17,34 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequiredArgsConstructor
 @RequestMapping("/admin")
 public class AdminServiceController {
-    private static final String REDIRECT = "redirect:/admin/services";
 
     private final ServiceManagementService services;
 
     @GetMapping("/services")
     public String list(Model model) {
-        return render(model, false, null);
+        model.addAttribute("rows", services.list());
+        return "admin/services";
     }
 
     @GetMapping("/services/new")
     public String add(Model model) {
-        return render(model, true, null);
+        model.addAttribute("serviceForm", new ServiceForm());
+        model.addAttribute("rows", services.list());
+        model.addAttribute("branches", services.branches());
+        model.addAttribute("categories", services.categories());
+        model.addAttribute("showServiceForm", true);
+        return "admin/services";
     }
 
     @GetMapping("/services/{id}/edit")
     public String edit(@PathVariable Long id, Model model) {
-        var service = services.get(id);
-        var form = new ServiceForm();
-        form.setName(service.getName());
-        form.setDescription(service.getDescription());
-        form.setBranchId(service.getBranchId());
-        form.setServiceCategoryId(service.getServiceCategoryId());
-        form.setBasePrice(service.getBasePrice());
-        form.setCombo(Boolean.TRUE.equals(service.getIsCombo()));
-        model.addAttribute("serviceForm", form);
-        return render(model, true, id);
+        model.addAttribute("serviceForm", services.getEditForm(id));
+        model.addAttribute("rows", services.list());
+        model.addAttribute("branches", services.branches());
+        model.addAttribute("categories", services.categories());
+        model.addAttribute("editingId", id);
+        model.addAttribute("showServiceForm", true);
+        return "admin/services";
     }
 
     @PostMapping("/services")
@@ -52,14 +54,19 @@ public class AdminServiceController {
             try {
                 Long id = services.create(form);
                 redirect.addFlashAttribute("notice", "Đã thêm dịch vụ. Hãy thêm công đoạn trước khi kích hoạt.");
-                return stageRedirect(redirect, id);
+                redirect.addAttribute("id", id);
+                return "redirect:/admin/services/{id}/stages";
             } catch (CatalogValidationException ex) {
                 errors.reject("service.save", ex.getMessage());
             } catch (DataIntegrityViolationException ex) {
                 errors.reject("service.save", "Không thể lưu dịch vụ với dữ liệu đã nhập.");
             }
         }
-        return render(model, true, null);
+        model.addAttribute("rows", services.list());
+        model.addAttribute("branches", services.branches());
+        model.addAttribute("categories", services.categories());
+        model.addAttribute("showServiceForm", true);
+        return "admin/services";
     }
 
     @PostMapping("/services/{id}/edit")
@@ -69,14 +76,19 @@ public class AdminServiceController {
             try {
                 services.update(id, form);
                 redirect.addFlashAttribute("notice", "Đã cập nhật dịch vụ.");
-                return REDIRECT;
+                return "redirect:/admin/services";
             } catch (CatalogValidationException ex) {
                 errors.reject("service.save", ex.getMessage());
             } catch (DataIntegrityViolationException ex) {
                 errors.reject("service.save", "Không thể lưu dịch vụ với dữ liệu đã nhập.");
             }
         }
-        return render(model, true, id);
+        model.addAttribute("rows", services.list());
+        model.addAttribute("branches", services.branches());
+        model.addAttribute("categories", services.categories());
+        model.addAttribute("editingId", id);
+        model.addAttribute("showServiceForm", true);
+        return "admin/services";
     }
 
     @PostMapping("/services/{id}/status")
@@ -88,39 +100,66 @@ public class AdminServiceController {
             redirect.addFlashAttribute("failure", ex.getMessage());
         }
         redirect.addAttribute("tab", Boolean.TRUE.equals(services.get(id).getIsCombo()) ? "combos" : "single");
-        return REDIRECT;
+        return "redirect:/admin/services";
     }
 
     @GetMapping("/services/{id}/stages")
     public String stages(@PathVariable Long id, Model model) {
-        return renderStages(id, null, model);
+        model.addAttribute("stageForm", new ServiceStageForm());
+        model.addAttribute("rows", services.list());
+        model.addAttribute("stageService", services.get(id));
+        return "admin/services";
     }
 
     @GetMapping("/services/{id}/stages/{stageId}/edit")
     public String editStage(@PathVariable Long id, @PathVariable Long stageId, Model model) {
-        var stage = services.getStage(id, stageId);
-        var form = new ServiceStageForm();
-        form.setName(stage.getName());
-        form.setDescription(stage.getDescription());
-        form.setSequenceOrder(stage.getSequenceOrder());
-        form.setEstimatedDurationMinutes(stage.getEstimatedDurationMinutes());
-        form.setMinimumGapMinutes(stage.getMinimumGapMinutes());
-        form.setRequired(Boolean.TRUE.equals(stage.getIsRequired()));
-        model.addAttribute("stageForm", form);
-        return renderStages(id, stageId, model);
+        model.addAttribute("stageForm", services.getStageEditForm(id, stageId));
+        model.addAttribute("rows", services.list());
+        model.addAttribute("stageService", services.get(id));
+        model.addAttribute("stageEditingId", stageId);
+        return "admin/services";
     }
 
     @PostMapping("/services/{id}/stages")
     public String addStage(@PathVariable Long id, @Valid @ModelAttribute("stageForm") ServiceStageForm form,
                            BindingResult errors, Model model, RedirectAttributes redirect) {
-        return saveStage(id, null, form, errors, model, redirect);
+        if (!errors.hasErrors()) {
+            try {
+                services.saveStage(id, null, form);
+                redirect.addFlashAttribute("notice", "Đã thêm công đoạn.");
+                redirect.addAttribute("id", id);
+                return "redirect:/admin/services/{id}/stages";
+            } catch (CatalogValidationException ex) {
+                errors.reject("stage.save", ex.getMessage());
+            } catch (DataIntegrityViolationException ex) {
+                errors.reject("stage.save", "Không thể lưu công đoạn với dữ liệu đã nhập.");
+            }
+        }
+        model.addAttribute("rows", services.list());
+        model.addAttribute("stageService", services.get(id));
+        return "admin/services";
     }
 
     @PostMapping("/services/{id}/stages/{stageId}/edit")
     public String updateStage(@PathVariable Long id, @PathVariable Long stageId,
                               @Valid @ModelAttribute("stageForm") ServiceStageForm form,
                               BindingResult errors, Model model, RedirectAttributes redirect) {
-        return saveStage(id, stageId, form, errors, model, redirect);
+        if (!errors.hasErrors()) {
+            try {
+                services.saveStage(id, stageId, form);
+                redirect.addFlashAttribute("notice", "Đã cập nhật công đoạn.");
+                redirect.addAttribute("id", id);
+                return "redirect:/admin/services/{id}/stages";
+            } catch (CatalogValidationException ex) {
+                errors.reject("stage.save", ex.getMessage());
+            } catch (DataIntegrityViolationException ex) {
+                errors.reject("stage.save", "Không thể lưu công đoạn với dữ liệu đã nhập.");
+            }
+        }
+        model.addAttribute("rows", services.list());
+        model.addAttribute("stageService", services.get(id));
+        model.addAttribute("stageEditingId", stageId);
+        return "admin/services";
     }
 
     @PostMapping("/services/{id}/stages/{stageId}/delete")
@@ -133,49 +172,6 @@ public class AdminServiceController {
         } catch (DataIntegrityViolationException ex) {
             redirect.addFlashAttribute("failure", "Công đoạn đang được tham chiếu và được giữ lại.");
         }
-        return stageRedirect(redirect, id);
-    }
-
-    private String saveStage(Long id, Long stageId, ServiceStageForm form, BindingResult errors,
-                             Model model, RedirectAttributes redirect) {
-        if (!errors.hasErrors()) {
-            try {
-                services.saveStage(id, stageId, form);
-                redirect.addFlashAttribute("notice", stageId == null ? "Đã thêm công đoạn." : "Đã cập nhật công đoạn.");
-                return stageRedirect(redirect, id);
-            } catch (CatalogValidationException ex) {
-                errors.reject("stage.save", ex.getMessage());
-            } catch (DataIntegrityViolationException ex) {
-                errors.reject("stage.save", "Không thể lưu công đoạn với dữ liệu đã nhập.");
-            }
-        }
-        return renderStages(id, stageId, model);
-    }
-
-    private String renderStages(Long id, Long stageId, Model model) {
-        model.addAttribute("stageService", services.get(id));
-        model.addAttribute("stageEditingId", stageId);
-        if (!model.containsAttribute("stageForm")) {
-            model.addAttribute("stageForm", new ServiceStageForm());
-        }
-        return render(model, false, null);
-    }
-
-    private String render(Model model, boolean showForm, Long editingId) {
-        model.addAttribute("rows", services.list());
-        if (showForm) {
-            if (!model.containsAttribute("serviceForm")) {
-                model.addAttribute("serviceForm", new ServiceForm());
-            }
-            model.addAttribute("branches", services.branches());
-            model.addAttribute("categories", services.categories());
-            model.addAttribute("editingId", editingId);
-        }
-        model.addAttribute("showServiceForm", showForm);
-        return "admin/services";
-    }
-
-    private String stageRedirect(RedirectAttributes redirect, Long id) {
         redirect.addAttribute("id", id);
         return "redirect:/admin/services/{id}/stages";
     }

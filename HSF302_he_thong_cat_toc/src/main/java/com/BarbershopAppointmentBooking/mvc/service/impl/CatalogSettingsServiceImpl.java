@@ -57,6 +57,31 @@ public class CatalogSettingsServiceImpl implements CatalogSettingsService {
     }
 
     @Override
+    public BarberLevelForm getLevelForm(Long id) {
+        BarberLevelForm form = new BarberLevelForm();
+        if (id != null) {
+            levels.findById(id).ifPresent(level -> {
+                form.setName(level.getName());
+                form.setDescription(level.getDescription());
+                form.setRankOrder(level.getRankOrder());
+            });
+        }
+        return form;
+    }
+
+    @Override
+    public SpecialtyForm getSpecialtyForm(Long id) {
+        SpecialtyForm form = new SpecialtyForm();
+        if (id != null) {
+            specialties.findById(id).ifPresent(specialty -> {
+                form.setName(specialty.getName());
+                form.setDescription(specialty.getDescription());
+            });
+        }
+        return form;
+    }
+
+    @Override
     @Transactional
     public void saveLevel(Long id, BarberLevelForm form) {
         BarberLevel level = id == null ? new BarberLevel() : requireLevel(id);

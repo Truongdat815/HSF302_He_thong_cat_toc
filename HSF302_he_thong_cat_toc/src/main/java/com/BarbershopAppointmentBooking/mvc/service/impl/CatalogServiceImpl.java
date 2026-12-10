@@ -19,6 +19,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.Period;
+import java.time.ZoneId;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -42,8 +43,30 @@ public class CatalogServiceImpl implements CatalogService {
 
     @Override
     public Home home() {
-        return new Home(serviceCards(activeServices(), null, null),
-                barberCards(activeBarbers()).stream().sorted(barberOrder(null).thenComparing(BarberCard::id)).toList());
+        List<ServiceCard> serviceCards = serviceCards(activeServices(), null, null);
+        List<BarberCard> barberCards = barberCards(activeBarbers()).stream()
+                .sorted(barberOrder(null).thenComparing(BarberCard::id))
+                .toList();
+
+        long reviewCount = 0;
+        double totalRating = 0;
+        for (BarberCard barber : barberCards) {
+            var stats = barber.stats();
+            if (stats.avgRating() != null && stats.reviewCount() > 0) {
+                reviewCount += stats.reviewCount();
+                totalRating += stats.avgRating() * stats.reviewCount();
+            }
+        }
+        Double averageRating = reviewCount == 0 ? null : totalRating / reviewCount;
+
+        return new Home(serviceCards, barberCards, serviceCards.stream().limit(3).toList(),
+                barberCards.stream().limit(4).toList(), reviewCount, averageRating);
+    }
+
+    @Override
+    public List<LocalDate> bookingDates() {
+        LocalDate today = LocalDate.now(clock.withZone(ZoneId.of("Asia/Ho_Chi_Minh")));
+        return today.datesUntil(today.plusDays(5)).toList();
     }
 
     @Override

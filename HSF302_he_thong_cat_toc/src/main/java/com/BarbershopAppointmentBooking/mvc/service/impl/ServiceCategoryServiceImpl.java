@@ -41,6 +41,15 @@ public class ServiceCategoryServiceImpl implements ServiceCategoryService {
     }
 
     @Override
+    public ServiceCategoryForm getEditForm(Long id) {
+        ServiceCategoryDto category = get(id);
+        ServiceCategoryForm form = new ServiceCategoryForm();
+        form.setName(category.getName());
+        form.setDescription(category.getDescription());
+        return form;
+    }
+
+    @Override
     @Transactional
     public void create(ServiceCategoryForm form) {
         ServiceCategory category = new ServiceCategory();
