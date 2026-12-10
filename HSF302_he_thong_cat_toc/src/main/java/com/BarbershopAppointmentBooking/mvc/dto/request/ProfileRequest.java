@@ -15,6 +15,7 @@ public class ProfileRequest {
     @Size(min = 2, max = 150, message = "Họ và tên cần từ 2 đến 150 ký tự.")
     private String fullName;
 
+    @NotBlank(message = "Vui lòng nhập email (dùng để lấy lại mật khẩu).")
     @Email(message = "Email chưa đúng định dạng.")
     @Size(max = 254, message = "Email tối đa 254 ký tự.")
     private String email;

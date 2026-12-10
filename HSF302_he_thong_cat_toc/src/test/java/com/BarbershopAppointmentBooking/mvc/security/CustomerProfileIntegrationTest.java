@@ -107,7 +107,7 @@ class CustomerProfileIntegrationTest {
                 .andExpect(content().string(containsString("Email chưa đúng định dạng.")));
 
         mvc.perform(post("/customer/profile").with(csrf()).with(user(principal))
-                        .param("fullName", "Tên Hợp Lệ").param("favoriteBarberId", "999999"))
+                        .param("fullName", "Tên Hợp Lệ").param("email", "khach@example.com").param("favoriteBarberId", "999999"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Thợ đã chọn không còn hoạt động.")));
         assertEquals("Nguyễn Văn Khách", accounts.findById(account.getId()).orElseThrow().getFullName());
@@ -121,6 +121,19 @@ class CustomerProfileIntegrationTest {
         mvc.perform(get("/customer/profile").with(user("admin").roles(Roles.ADMIN))).andExpect(status().isForbidden());
         mvc.perform(post("/customer/profile").with(user(principal)).param("fullName", "Không Token"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void bookingPagesShowUserMenuAndHideAdminLinkFromCustomers() throws Exception {
+        mvc.perform(get("/my-appointments").with(user(principal)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Nguyễn Văn Khách")))
+                .andExpect(content().string(containsString("Đăng xuất")))
+                .andExpect(content().string(not(containsString("Quản trị lịch"))));
+        mvc.perform(get("/booking"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/login\"")))
+                .andExpect(content().string(not(containsString("Quản trị lịch"))));
     }
 
     @Test
