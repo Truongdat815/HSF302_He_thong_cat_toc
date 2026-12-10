@@ -1,0 +1,82 @@
+# Plan TV1: Auth, Account, Session và Customer
+
+Theo dõi tiến độ phần TV1 (F01, F02, F03, F04, F31). Quyết định nghiệp vụ ở [auth-customer-decisions.md](auth-customer-decisions.md).
+
+| Đợt | Nội dung | Trạng thái |
+| --- | --- | --- |
+| 1 | Nền xác thực, F01 đăng ký, F02 đăng nhập/đăng xuất, vá lỗ hổng phân quyền | Xong, chờ review |
+| 2 | F04 hồ sơ khách, menu người dùng dùng chung ở header | Xong, chờ review |
+| 3 | F03 quên mật khẩu | Chưa làm, chờ chốt kênh gửi (Q09) |
+| 4 | F31 Admin quản lý khách và hạng | Chưa làm |
+
+## Quy tắc chung
+
+- Spring Security; khách đăng nhập khi xác nhận đặt lịch; TV1 sửa luôn lỗ hổng trong code TV4 (Q1–Q3).
+- Không đổi database: `ddl-auto=none`, chỉ dùng các cột có sẵn. Bảng của người khác (`appointment`, `barber`, `branch`) chỉ đọc.
+- Giữ nguyên tên session/request attribute mà TV3, TV4 đang đọc; không bắt họ đổi code để chạy được.
+- ID người thao tác luôn lấy từ người đăng nhập, không nhận từ form hay query.
+- MVC truyền thống; mỗi service có interface và implementation; giao diện giữ thiết kế, chỉ thay dữ liệu giả bằng dữ liệu thật.
+- Làm trên nhánh `feat/auth-customer`, pull request vào `dev`.
+
+## Đợt 1: nền xác thực, F01, F02 và vá lỗ hổng
+
+- [x] Nền chung: thêm `spring-boot-starter-security`, `spring-boot-starter-security-test`. `SecurityConfig` theo bảng phân quyền; `AccountUserDetailsServiceImpl` tìm theo SĐT đã chuẩn hóa, chặn tài khoản không `ACTIVE`, suy role từ bảng hồ sơ; `RoleRedirectSuccessHandler` ghi khóa session dùng chung và điều hướng; `AuthenticatedAccountFilter` đặt `authenticatedAccountId` cho TV3. API trả 401, trang chuyển về `/login`, sai role 403.
+- [x] Gỡ chặn 503 tạm của TV3: xóa `ScheduleWebConfig`, thay bằng phân quyền ADMIN/BARBER thật.
+- [x] F01: `RegisterRequest` (validation), `AuthService.registerCustomer` chuẩn hóa SĐT, chống trùng, hash BCrypt, tạo `account` và `customer` trong một transaction. Lỗi hiện đúng ô, giữ dữ liệu đã nhập.
+- [x] F02: form đăng nhập gửi thật lên `POST /login`; một thông báo chung cho mọi lỗi đăng nhập; thông báo sau đăng xuất và sau đăng ký; `POST /logout`.
+- [x] Giao diện `auth/login.html`, `auth/register.html`: bỏ `demo-mock.js`, nút đăng nhập nhanh, giá trị điền sẵn; đường dẫn tĩnh dùng `@{...}`; `/register` mở sẵn tab đăng ký.
+- [x] Vá lỗ hổng trong code TV4 (bảng "Lỗ hổng đã xử lý" trong file quyết định): `BookingController`, `AdminAppointmentController`, `BookingServiceImpl`, form hủy lịch ở `admin/appointments.html` và `customer/my-appointments.html`.
+- [x] `CustomerService.findCustomerIdByPhone` cho Admin tạo lịch hộ.
+- [x] Ghép với `dev` mới (PR #9 catalog của TV2): gộp `AccountRepository`; mở công khai `/customer/home`, `/customer/services`, `/customer/barbers`; `/auth/login`, `/auth/register` chuyển sang `/login`, `/register`; 3 test của TV2 thêm đăng nhập ADMIN và CSRF.
+- [x] Test: `AuthIntegrationTest` 10 test; sửa 2 test của TV3 đang chờ 503 thành kiểm tra 401/302/403.
+
+## Đợt 2: F04 hồ sơ khách và menu người dùng
+
+- [x] Route `GET/POST /customer/profile`, chỉ role CUSTOMER, có CSRF.
+- [x] Trang hồ sơ hiện dữ liệu thật: họ tên, SĐT (chỉ đọc, Q5), email, hạng khách (ẩn nếu chưa có), số lần ghé và số lịch sắp tới đếm từ `appointment` (Q6), thợ yêu thích, ghi chú tóc. Bỏ dữ liệu giả và `demo-mock.js`.
+- [x] Lưu họ tên, email (chữ thường), thợ yêu thích (mọi thợ `ACTIVE` kèm chi nhánh, Q8; kiểm tra còn hoạt động khi lưu), ghi chú tóc (tối đa 1000 ký tự). Lưu xong hiện thông báo, tên trên header đổi theo.
+- [x] Nút "Đặt lịch nhanh với thợ quen" mở `/booking?barberId=...` khi đã chọn thợ. Đăng xuất trên trang hồ sơ là form `POST /logout`.
+- [x] Menu người dùng `fragments/user-menu.html`: chưa đăng nhập hiện "Đăng nhập"; đã đăng nhập hiện tên, liên kết theo role và "Đăng xuất". `CurrentUserAdvice` đưa `currentUser` vào mọi trang, không truy vấn DB. Gắn vào header các trang khách của TV2 (Q7).
+- [x] Sửa lỗi khi chạy thật "Cannot create a session after the response has been committed": token CSRF tạo ngay đầu request thay vì giữa lúc render trang.
+- [x] Test: `CustomerProfileIntegrationTest` 5 test (xem hồ sơ, lưu, validation, thợ không hợp lệ, phân quyền và CSRF, menu header).
+
+## Đợt 3, 4: còn lại
+
+- [ ] F03 quên mật khẩu: token ngẫu nhiên, lưu hash SHA-256 vào `password_reset_token`, hạn ngắn, dùng một lần. Chờ chốt kênh gửi (Q09). Chưa có template.
+- [ ] F31 Admin quản lý khách: danh sách, tìm theo tên/SĐT, phân trang, gán `customer_tier`, xem số lượt ghé và chi tiêu ròng (chi tiêu cần TV5).
+- [ ] Thử trên trình duyệt với Supabase: đăng ký, đăng nhập 3 role, hồ sơ, đặt lịch đến bước xác nhận, hủy lịch, trang lịch của TV3.
+
+## File thay đổi
+
+| Loại | File |
+| --- | --- |
+| Mới | `config/SecurityConfig`, `security/` (`AccountPrincipal`, `AuthenticatedAccountFilter`, `RoleRedirectSuccessHandler`, `AuthSessionKeys`, `Roles`), `controller/AuthController`, `controller/CustomerProfileController`, `controller/CurrentUserAdvice`, `service/AuthService`, `service/CustomerService`, `service/AccountUserDetailsService` + `impl/`, `repository/AdminRepository`, `dto/request/RegisterRequest`, `dto/request/ProfileRequest`, `dto/response/CustomerProfileViews`, `exception/AuthException`, `utils/PhoneNumbers`, `templates/fragments/user-menu.html`, test `security/AuthIntegrationTest`, `security/CustomerProfileIntegrationTest` |
+| Sửa (TV1) | `pom.xml`, `repository/CustomerRepository`, `templates/auth/login.html`, `templates/auth/register.html`, `templates/customer/profile.html` |
+| Sửa (TV4) | `BookingController`, `AdminAppointmentController`, `BookingServiceImpl`, `templates/admin/appointments.html`, `templates/customer/my-appointments.html` |
+| Sửa (TV2) | `repository/AccountRepository` (thêm 2 hàm), `templates/customer/catalog-fragments.html` (1 dòng), `AdminServiceIntegrationTest`, `CustomerAndAdminCatalogIntegrationTest`, `ServiceCategoryIntegrationTest` |
+| Sửa (TV3) | `ScheduleIntegrationTest`, `BarberPortalIntegrationTest` (2 test chờ 503) |
+| Xóa (TV3) | `config/ScheduleWebConfig` |
+
+## Giới hạn hiện tại
+
+- Trang Admin, Barber chưa có menu người dùng; các bạn gắn `~{fragments/user-menu :: userMenu}` vào header của mình (menu giả định nền header tối).
+- `index.html` (trang demo cũ) chưa nối; `GET /` chuyển theo role, chưa đăng nhập thì về `/customer/home`.
+- Link "Quên mật khẩu?" chưa hoạt động (F03).
+- Tài khoản bị khóa khi đang đăng nhập vẫn dùng được tới khi đăng xuất hoặc hết hạn session.
+- Đổi tên ở hồ sơ chỉ cập nhật header của phiên hiện tại; phiên ở máy khác thấy tên mới sau khi đăng nhập lại.
+- Admin tạo lịch hộ chỉ dùng được cho khách đã có tài khoản.
+- Tài liệu `schedule-implementation.md` của TV3 vẫn nhắc chặn 503; TV3 cập nhật khi xem lại.
+
+## Kết quả xác minh ngày 10/12/2026
+
+- [x] Maven `test` trên máy TV1 (JDK 21, IntelliJ, H2, không đụng Supabase): **61 test, 0 lỗi** — `ScheduleIntegrationTest` 22, `AuthIntegrationTest` 10, `BarberPortalIntegrationTest` 8, `CustomerProfileIntegrationTest` 5, `CustomerAndAdminCatalogIntegrationTest` 4, `TimeRangeTest` 4, `AdminServiceIntegrationTest` 3, `ServiceCategoryIntegrationTest` 2, `ScheduleDtoContractTest` 2, `contextLoads` 1.
+- Lần chạy đầu của đợt 1 có 1 test lỗi: `ScheduleDtoContractTest` yêu cầu mọi `@Service` nằm trong `service.impl`, tên kết thúc `Impl` và có interface cùng tên. Đã tách `AccountUserDetailsService` thành interface + `impl/AccountUserDetailsServiceImpl`.
+- [ ] Chưa thử trên trình duyệt với Supabase.
+
+## Cần báo nhóm trước khi merge
+
+- **TV3:** chặn 503 đã gỡ; 2 test sửa sang kiểm tra 401/302/403. `authenticatedAccountId` có thật khi Barber/Admin đăng nhập.
+- **TV4:** 4 file được sửa để vá lỗ hổng; không còn chọn khách mặc định; Admin tạo lịch hộ tìm khách theo SĐT (cần xác nhận). Form `POST` mới phải dùng `th:action`.
+- **TV2:** header trang khách đã có menu người dùng (sửa 1 dòng `catalog-fragments.html`); 3 test admin thêm đăng nhập ADMIN và CSRF; `GET /` khi chưa đăng nhập về `/customer/home`.
+- **TV2, TV5:** trang công khai mới phải thêm vào nhóm "Mọi người" trong `SecurityConfig`; mọi form `POST` và `fetch` ghi dữ liệu phải gửi token CSRF.
+- **Người dựng DB:** cho biết unique của `account.phone` và tạo tài khoản ADMIN/BARBER mẫu với hash BCrypt.
