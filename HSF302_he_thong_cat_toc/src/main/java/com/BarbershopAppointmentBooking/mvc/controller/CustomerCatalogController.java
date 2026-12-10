@@ -25,7 +25,7 @@ public class CustomerCatalogController {
         return catalog.branches();
     }
 
-    @GetMapping({"/customer/home", "/customer/home.html"})
+    @GetMapping("/customer/home")
     public String home(Model model) {
         var content = catalog.home();
         model.addAttribute("featuredServices", content.services().stream().limit(3).toList());
@@ -43,7 +43,7 @@ public class CustomerCatalogController {
         return "customer/home";
     }
 
-    @GetMapping({"/customer/services", "/customer/services.html"})
+    @GetMapping("/customer/services")
     public String services(@RequestParam(required = false) Long branchId,
                            @RequestParam(required = false) Long categoryId,
                            @RequestParam(required = false) Long levelId,
@@ -55,7 +55,7 @@ public class CustomerCatalogController {
         return "customer/services";
     }
 
-    @GetMapping({"/customer/barbers", "/customer/barbers.html"})
+    @GetMapping("/customer/barbers")
     public String barbers(@RequestParam(required = false) Long branchId,
                           @RequestParam(required = false) Long categoryId,
                           @RequestParam(required = false) Long levelId,

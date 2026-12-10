@@ -11,12 +11,15 @@ import com.BarbershopAppointmentBooking.mvc.entity.*;
 import com.BarbershopAppointmentBooking.mvc.exception.CatalogValidationException;
 import com.BarbershopAppointmentBooking.mvc.repository.*;
 import com.BarbershopAppointmentBooking.mvc.service.AdminBarberService;
+import com.BarbershopAppointmentBooking.mvc.utils.PhoneNumbers;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -43,6 +46,7 @@ public class AdminBarberServiceImpl implements AdminBarberService {
     private final CertificationRepository certificates;
     private final AppointmentDetailRepository assignments;
     private final Clock clock;
+    private final PasswordEncoder passwordEncoder;
 
     @Override
     public List<Row> list(String query) {
@@ -90,21 +94,51 @@ public class AdminBarberServiceImpl implements AdminBarberService {
     @Override
     @Transactional
     public void create(BarberForm form) {
-        if (form.getAccountId() == null) {
-            throw new CatalogValidationException("Vui lòng chọn tài khoản thợ.");
-        }
-        var account = accounts.findByIdForUpdate(form.getAccountId())
-                .filter(item -> ACTIVE.equals(item.getStatus()))
-                .orElseThrow(() -> new CatalogValidationException("Tài khoản không hoạt động hoặc không tồn tại."));
-        if (barbers.existsById(account.getId()) || accounts.hasAnotherRole(account.getId())) {
-            throw new CatalogValidationException("Tài khoản đã được gán hồ sơ hoặc vai trò khác.");
-        }
-
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        var account = form.getAccountId() == null ? createAccount(form, now) : existingAccount(form.getAccountId());
         var barber = new Barber();
         barber.setAccount(account);
-        barber.setCreatedAt(OffsetDateTime.now(clock));
+        barber.setCreatedAt(now);
         barber.setStatus(ACTIVE);
         saveProfile(barber, form);
+    }
+
+    private Account createAccount(BarberForm form, OffsetDateTime now) {
+        String name = form.getFullName() == null ? "" : form.getFullName().strip();
+        if (name.length() < 2) {
+            throw new CatalogValidationException("Họ và tên cần từ 2 đến 150 ký tự.");
+        }
+        String phone = PhoneNumbers.normalize(form.getPhoneNumber());
+        if (!PhoneNumbers.isValid(phone)) {
+            throw new CatalogValidationException("Số điện thoại phải gồm 10 chữ số, bắt đầu bằng 0.");
+        }
+        String password = form.getPassword();
+        if (password == null || password.isBlank() || password.length() < 6
+                || password.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new CatalogValidationException("Mật khẩu tối thiểu 6 ký tự và tối đa 72 byte UTF-8.");
+        }
+        if (accounts.existsByPhone(phone)) {
+            throw new CatalogValidationException("Số điện thoại này đã được đăng ký.");
+        }
+
+        var account = new Account();
+        account.setFullName(name);
+        account.setPhone(phone);
+        account.setPasswordHash(passwordEncoder.encode(password));
+        account.setStatus(ACTIVE);
+        account.setCreatedAt(now);
+        account.setUpdatedAt(now);
+        return accounts.saveAndFlush(account);
+    }
+
+    private Account existingAccount(Long id) {
+        var account = accounts.findByIdForUpdate(id)
+                .filter(item -> ACTIVE.equals(item.getStatus()))
+                .orElseThrow(() -> new CatalogValidationException("Tài khoản không hoạt động hoặc không tồn tại."));
+        if (barbers.existsById(id) || accounts.hasAnotherRole(id)) {
+            throw new CatalogValidationException("Tài khoản đã được gán hồ sơ hoặc vai trò khác.");
+        }
+        return account;
     }
 
     @Override

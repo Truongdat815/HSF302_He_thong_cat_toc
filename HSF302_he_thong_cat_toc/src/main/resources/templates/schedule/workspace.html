@@ -7,15 +7,26 @@
   <title>Lịch làm việc · 4M1W Barbershop</title>
   <link rel="icon" th:href="@{/favicon.svg}">
   <link rel="stylesheet" th:href="@{/css/barberhub.css}">
+  <link rel="stylesheet" href="../../static/css/barberhub-typography.css" th:href="@{/css/barberhub-typography.css}">
   <link rel="stylesheet" th:href="@{/css/schedule.css}">
+  <th:block th:if="${mode == 'ADMIN'}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script th:replace="~{admin/fragments :: #tailwind-config}"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&amp;display=block" rel="stylesheet">
+  </th:block>
   <script defer th:src="@{/js/schedule.js}"></script>
 </head>
 <body th:attr="data-mode=${mode},data-api=@{/api/schedule},data-account-id=${accountId}">
-<header class="schedule-header">
+<div th:classappend="${mode == 'ADMIN' ? 'min-h-screen lg:flex' : ''}">
+<th:block th:if="${mode == 'ADMIN'}">
+  <aside th:replace="~{admin/fragments :: adminSidebar('schedules')}"></aside>
+  <header th:replace="~{admin/fragments :: adminMobileHeader('Lịch làm việc', 'schedules')}"></header>
+</th:block>
+<header th:unless="${mode == 'ADMIN'}" class="schedule-header">
   <a th:href="@{/customer/booking-step3-time}" class="brand"><img th:src="@{/img/logo-4m1w.svg}" alt="4M1W"> <span>BARBERSHOP<small>Lịch hẹn &amp; lịch làm việc</small></span></a>
   <nav aria-label="Điều hướng"><a th:href="@{/customer/booking-step3-time}">Tìm giờ trống</a><a th:if="${mode == 'BARBER'}" th:href="@{/barber/dashboard}">Tổng quan</a><a th:if="${mode == 'BARBER'}" th:href="@{/barber/profile}">Hồ sơ &amp; portfolio</a></nav>
 </header>
-<main class="schedule-main">
+<main class="schedule-main" th:classappend="${mode == 'ADMIN' ? 'flex-1 min-w-0' : ''}">
   <div class="eyebrow">4M1W / SCHEDULE</div>
   <h1 th:text="${mode == 'ADMIN' ? 'Quản lý lịch làm việc' : mode == 'BARBER' ? 'Lịch làm việc của tôi' : 'Chọn thời gian phù hợp'}"></h1>
   <p class="intro" th:if="${mode == 'ADMIN'}">Phân ca, quản lý giờ mở cửa và duyệt nghỉ cho từng chi nhánh.</p>
@@ -65,5 +76,6 @@
   <section th:if="${mode == 'BARBER'}" class="card"><h2>Gửi đơn xin nghỉ</h2><p class="hint">Có thể chọn khoảng qua nhiều ngày. Đơn chờ duyệt chưa khóa lịch.</p><form id="leave-form" class="form-grid"><label>Bắt đầu<input name="start" type="datetime-local" required></label><label>Kết thúc<input name="end" type="datetime-local" required></label><label>Lý do<input name="reason" maxlength="1000" required></label><button class="primary">Gửi đơn</button></form></section>
   <section th:if="${mode == 'ADMIN' || mode == 'BARBER'}" class="card"><h2 th:text="${mode == 'ADMIN' ? 'Đơn xin nghỉ của nhân viên' : 'Đơn xin nghỉ của tôi'}"></h2><div id="leaves" class="list"></div></section>
 </main>
+</div>
 <footer class="schedule-footer">4M1W Barbershop · Thời gian hiển thị theo múi giờ chi nhánh</footer>
 </body></html>
