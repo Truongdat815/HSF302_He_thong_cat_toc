@@ -1,0 +1,582 @@
+package com.BarbershopAppointmentBooking.mvc.service;
+
+import com.BarbershopAppointmentBooking.mvc.dto.booking.AppointmentViewDto;
+import com.BarbershopAppointmentBooking.mvc.dto.booking.BookingDraftDto;
+import com.BarbershopAppointmentBooking.mvc.dto.booking.BookingRequestDto;
+import com.BarbershopAppointmentBooking.mvc.dto.booking.CancelRequestDto;
+import com.BarbershopAppointmentBooking.mvc.dto.booking.RescheduleRequestDto;
+import com.BarbershopAppointmentBooking.mvc.dto.booking.StageBookingRequestDto;
+import com.BarbershopAppointmentBooking.mvc.dto.booking.TimeSlotDto;
+import com.BarbershopAppointmentBooking.mvc.dto.request.ScheduleRequests;
+import com.BarbershopAppointmentBooking.mvc.entity.Account;
+import com.BarbershopAppointmentBooking.mvc.entity.Barber;
+import com.BarbershopAppointmentBooking.mvc.entity.BarberLevel;
+import com.BarbershopAppointmentBooking.mvc.entity.BarberSchedule;
+import com.BarbershopAppointmentBooking.mvc.entity.BarberService;
+import com.BarbershopAppointmentBooking.mvc.entity.BarberServiceId;
+import com.BarbershopAppointmentBooking.mvc.entity.BookingHold;
+import com.BarbershopAppointmentBooking.mvc.entity.Branch;
+import com.BarbershopAppointmentBooking.mvc.entity.BranchSchedule;
+import com.BarbershopAppointmentBooking.mvc.entity.Customer;
+import com.BarbershopAppointmentBooking.mvc.entity.Notification;
+import com.BarbershopAppointmentBooking.mvc.entity.ScheduleTemplate;
+import com.BarbershopAppointmentBooking.mvc.entity.ServiceCategory;
+import com.BarbershopAppointmentBooking.mvc.entity.ServiceLevelPrice;
+import com.BarbershopAppointmentBooking.mvc.entity.ServiceStage;
+import com.BarbershopAppointmentBooking.mvc.exception.BookingConflictException;
+import com.BarbershopAppointmentBooking.mvc.exception.BookingException;
+import com.BarbershopAppointmentBooking.mvc.repository.BarberScheduleRepository;
+import com.BarbershopAppointmentBooking.mvc.repository.BookingHoldRepository;
+import com.BarbershopAppointmentBooking.mvc.repository.NotificationRepository;
+import com.BarbershopAppointmentBooking.mvc.security.AuthSessionKeys;
+import com.BarbershopAppointmentBooking.mvc.security.Roles;
+import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
+import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.transaction.TestTransaction;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:booking-tests;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;INIT=CREATE SCHEMA IF NOT EXISTS barbershop")
+@ActiveProfiles("test")
+@AutoConfigureMockMvc
+@Transactional
+@Import(BookingIntegrationTest.TimeConfig.class)
+class BookingIntegrationTest {
+
+    @TestConfiguration
+    static class TimeConfig {
+        @Bean
+        @Primary
+        Clock bookingTestClock() {
+            // 2026-12-09 08:00 Asia/Ho_Chi_Minh (01:00 UTC)
+            return Clock.fixed(Instant.parse("2026-12-09T01:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"));
+        }
+    }
+
+    @Autowired MockMvc mvc;
+    @Autowired EntityManager em;
+    @Autowired BookingService bookingService;
+    @Autowired ScheduleService scheduleService;
+    @Autowired NotificationRepository notificationRepository;
+    @Autowired BookingHoldRepository bookingHoldRepository;
+    @Autowired BarberScheduleRepository barberScheduleRepository;
+    @Autowired Clock clock;
+
+    private final ZoneId zone = ZoneId.of("Asia/Ho_Chi_Minh");
+    private final LocalDate bookingDate = LocalDate.of(2026, 12, 10);
+
+    @Test
+    void emptyBranchBookingPageRendersGracefullyWithout500() throws Exception {
+        mvc.perform(get("/booking"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Hiện chưa có chi nhánh nào đang hoạt động")))
+                .andExpect(content().string(containsString("</html>")));
+
+        mvc.perform(get("/api/booking/slots").param("date", bookingDate.toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().json("[]"));
+    }
+
+    @Test
+    void singleBookingUsesLevelPriceLocksScheduleAndEnqueuesNotification() throws Exception {
+        Fixture fx = seedFixture();
+
+        mvc.perform(post("/booking/confirm")
+                        .with(csrf())
+                        .with(user(fx.customer1.getAccount().getPhone()).roles(Roles.CUSTOMER))
+                        .sessionAttr(AuthSessionKeys.LOGGED_IN_CUSTOMER_ID, fx.customer1.getId())
+                        .sessionAttr(AuthSessionKeys.CURRENT_USER_ROLE, Roles.CUSTOMER)
+                        .param("branchId", fx.branch.getId().toString())
+                        .param("serviceIds", fx.singleService.getId().toString())
+                        .param("barberId", fx.masterBarber.getId().toString())
+                        .param("appointmentDate", bookingDate.toString())
+                        .param("startTime", "10:00")
+                        .param("contactName", "Khách Booking")
+                        .param("contactPhone", "0911112222")
+                        .param("policyAccepted", "true")
+                        .param("source", "single"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Location", containsString("/booking/success/")));
+
+        List<AppointmentViewDto> list = bookingService.getCustomerAppointments(fx.customer1.getId(), "UPCOMING", null);
+        assertEquals(1, list.size());
+        AppointmentViewDto created = list.getFirst();
+        assertEquals("CONFIRMED", created.getStatus());
+        assertEquals(0, new BigDecimal("150000.00").compareTo(created.getTotalPrice()));
+        assertEquals(fx.masterBarber.getId(), created.getPrimaryBarberId());
+
+        Long detailId = created.getSchedules().getFirst().getAppointmentDetailId();
+        BarberSchedule locked = barberScheduleRepository.findByAppointmentDetailId(detailId).orElseThrow();
+        assertEquals("BOOKING", locked.getType());
+        assertEquals("ACTIVE", locked.getStatus());
+
+        Long scheduleId = created.getSchedules().getFirst().getScheduleId();
+        List<Notification> notifications = notificationRepository.findByAppointmentScheduleIdAndStatus(scheduleId, "PENDING");
+        assertEquals(1, notifications.size());
+        assertEquals("BOOKED", notifications.getFirst().getType());
+    }
+
+    @Test
+    void enforces14DayWindowAndCreatesBookingHoldWhenDepositRequested() {
+        Fixture fx = seedFixture();
+
+        LocalDate beyond14Days = LocalDate.now(clock.withZone(zone)).plusDays(15);
+        assertTrue(bookingService.getAvailableSlots(fx.branch.getId(), List.of(fx.singleService.getId()), fx.masterBarber.getId(), beyond14Days).isEmpty());
+
+        BookingException windowEx = assertThrows(BookingException.class, () -> bookingService.createBooking(BookingRequestDto.builder()
+                .branchId(fx.branch.getId())
+                .customerId(fx.customer1.getId())
+                .serviceIds(List.of(fx.singleService.getId()))
+                .barberId(fx.masterBarber.getId())
+                .appointmentDate(beyond14Days)
+                .startTime(LocalTime.of(10, 0))
+                .contactName("Khách Test")
+                .contactPhone("0911112222")
+                .policyAccepted(true)
+                .build()));
+        assertEquals("BOOKING_WINDOW_EXCEEDED", windowEx.getCode());
+
+        AppointmentViewDto holdCreated = bookingService.createBooking(BookingRequestDto.builder()
+                .branchId(fx.branch.getId())
+                .customerId(fx.customer1.getId())
+                .serviceIds(List.of(fx.singleService.getId()))
+                .barberId(fx.masterBarber.getId())
+                .appointmentDate(bookingDate)
+                .startTime(LocalTime.of(11, 0))
+                .contactName("Khách Cọc")
+                .contactPhone("0911112222")
+                .depositAmount(new BigDecimal("50000"))
+                .policyAccepted(true)
+                .build());
+        assertEquals("PENDING", holdCreated.getStatus());
+
+        BookingHold hold = bookingHoldRepository.findByAppointmentIdIn(List.of(holdCreated.getAppointmentId())).getFirst();
+        assertEquals("WAITING", hold.getStatus());
+        assertEquals(0, new BigDecimal("50000.00").compareTo(hold.getRequiredAmount()));
+    }
+
+    @Test
+    void multiStageBookingEnforcesMinGapAndSubmitsViaController() throws Exception {
+        Fixture fx = seedFixture();
+
+        // Gap is 0 < 60 required -> rejected
+        BookingException gapEx = assertThrows(BookingException.class, () -> bookingService.createMultiStageBooking(BookingRequestDto.builder()
+                .branchId(fx.branch.getId())
+                .customerId(fx.customer1.getId())
+                .stageBookings(List.of(
+                        StageBookingRequestDto.builder()
+                                .serviceId(fx.multiStageService.getId())
+                                .serviceStageId(fx.stage1.getId())
+                                .barberId(fx.masterBarber.getId())
+                                .appointmentDate(bookingDate)
+                                .startTime(LocalTime.of(9, 0))
+                                .build(),
+                        StageBookingRequestDto.builder()
+                                .serviceId(fx.multiStageService.getId())
+                                .serviceStageId(fx.stage2WithGap.getId())
+                                .barberId(fx.seniorBarber.getId())
+                                .appointmentDate(bookingDate)
+                                .startTime(LocalTime.of(9, 30))
+                                .build()))
+                .contactName("Khách Multi")
+                .contactPhone("0911112222")
+                .policyAccepted(true)
+                .build()));
+        assertEquals("MIN_GAP_VIOLATION", gapEx.getCode());
+
+        // Stage 1: 09:00..09:30, Stage 2 (minGap 60m): 10:30..11:30 across different barbers via F16 controller
+        mvc.perform(post("/booking/confirm-multi-stage")
+                        .with(csrf())
+                        .with(user(fx.customer1.getAccount().getPhone()).roles(Roles.CUSTOMER))
+                        .sessionAttr(AuthSessionKeys.LOGGED_IN_CUSTOMER_ID, fx.customer1.getId())
+                        .sessionAttr(AuthSessionKeys.CURRENT_USER_ROLE, Roles.CUSTOMER)
+                        .param("branchId", fx.branch.getId().toString())
+                        .param("stageBookings[0].serviceId", fx.multiStageService.getId().toString())
+                        .param("stageBookings[0].serviceStageId", fx.stage1.getId().toString())
+                        .param("stageBookings[0].barberId", fx.masterBarber.getId().toString())
+                        .param("stageBookings[0].appointmentDate", bookingDate.toString())
+                        .param("stageBookings[0].startTime", "09:00")
+                        .param("stageBookings[1].serviceId", fx.multiStageService.getId().toString())
+                        .param("stageBookings[1].serviceStageId", fx.stage2WithGap.getId().toString())
+                        .param("stageBookings[1].barberId", fx.seniorBarber.getId().toString())
+                        .param("stageBookings[1].appointmentDate", bookingDate.toString())
+                        .param("stageBookings[1].startTime", "10:30")
+                        .param("contactName", "Khách Multi")
+                        .param("contactPhone", "0911112222")
+                        .param("policyAccepted", "true"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Location", containsString("/booking/success/")));
+
+        AppointmentViewDto created = bookingService.getCustomerAppointments(fx.customer1.getId(), "UPCOMING", null).getFirst();
+        assertEquals(2, created.getSchedules().size());
+        assertEquals(fx.masterBarber.getId(), created.getSchedules().get(0).getBarberId());
+        assertEquals(fx.seniorBarber.getId(), created.getSchedules().get(1).getBarberId());
+        assertEquals(0, new BigDecimal("400000.00").compareTo(created.getTotalPrice()));
+    }
+
+    @Test
+    void anyBarberModeTieBreaksByLowestIdAndFallsBackWhenFirstIsBusy() {
+        Fixture fx = seedFixture();
+
+        AppointmentViewDto first = bookingService.createBooking(BookingRequestDto.builder()
+                .branchId(fx.branch.getId())
+                .customerId(fx.customer1.getId())
+                .serviceIds(List.of(fx.singleService.getId()))
+                .barberId(null)
+                .appointmentDate(bookingDate)
+                .startTime(LocalTime.of(10, 0))
+                .contactName("Khách 1")
+                .contactPhone("0911112222")
+                .policyAccepted(true)
+                .build());
+        assertEquals(fx.masterBarber.getId(), first.getPrimaryBarberId());
+
+        AppointmentViewDto second = bookingService.createBooking(BookingRequestDto.builder()
+                .branchId(fx.branch.getId())
+                .customerId(fx.customer2.getId())
+                .serviceIds(List.of(fx.singleService.getId()))
+                .barberId(null)
+                .appointmentDate(bookingDate)
+                .startTime(LocalTime.of(10, 0))
+                .contactName("Khách 2")
+                .contactPhone("0922223333")
+                .policyAccepted(true)
+                .build());
+        assertEquals(fx.seniorBarber.getId(), second.getPrimaryBarberId());
+    }
+
+    @Test
+    void rescheduleCancelRebookIcsAndOwnershipChecksWorkProperly() throws Exception {
+        Fixture fx = seedFixture();
+
+        AppointmentViewDto created = bookingService.createBooking(BookingRequestDto.builder()
+                .branchId(fx.branch.getId())
+                .customerId(fx.customer1.getId())
+                .serviceIds(List.of(fx.singleService.getId()))
+                .barberId(fx.masterBarber.getId())
+                .appointmentDate(bookingDate)
+                .startTime(LocalTime.of(14, 0))
+                .contactName("Khách Chính")
+                .contactPhone("0911112222")
+                .policyAccepted(true)
+                .build());
+        Long scheduleId = created.getSchedules().getFirst().getScheduleId();
+        Long detailId = created.getSchedules().getFirst().getAppointmentDetailId();
+
+        // Non-owner cannot view success page, export ICS, rebook, reschedule, or cancel
+        mvc.perform(get("/booking/success/{code}", created.getAppointmentCode())
+                        .with(user(fx.customer2.getAccount().getPhone()).roles(Roles.CUSTOMER))
+                        .sessionAttr(AuthSessionKeys.LOGGED_IN_CUSTOMER_ID, fx.customer2.getId()))
+                .andExpect(status().isNotFound());
+        assertThrows(BookingException.class, () -> bookingService.generateScheduleIcs(scheduleId, fx.customer2.getId(), false));
+        assertThrows(BookingException.class, () -> bookingService.prepareRebookDraft(created.getAppointmentId(), fx.customer2.getId()));
+        assertThrows(BookingException.class, () -> bookingService.cancelAppointment(CancelRequestDto.builder().appointmentId(created.getAppointmentId()).build(), fx.customer2.getId(), false));
+
+        // Reschedule atomically to 16:00 with another barber
+        AppointmentViewDto rescheduled = bookingService.rescheduleSchedule(RescheduleRequestDto.builder()
+                .appointmentScheduleId(scheduleId)
+                .newBarberId(fx.seniorBarber.getId())
+                .newDate(bookingDate)
+                .newStartTime(LocalTime.of(16, 0))
+                .reason("Đổi thợ")
+                .build(), fx.customer1.getId(), false);
+        assertEquals(fx.seniorBarber.getId(), rescheduled.getPrimaryBarberId());
+        BarberSchedule movedBlock = barberScheduleRepository.findByAppointmentDetailId(detailId).orElseThrow();
+        assertEquals(fx.seniorBarber.getId(), movedBlock.getBarber().getId());
+        assertEquals(LocalTime.of(16, 0), movedBlock.getStartsAt().atZoneSameInstant(zone).toLocalTime());
+        assertEquals(1, notificationRepository.findByAppointmentScheduleIdAndStatus(scheduleId, "CANCELLED").size());
+        assertTrue(notificationRepository.findByAppointmentScheduleIdAndStatus(scheduleId, "PENDING").stream()
+                .anyMatch(n -> "CHANGED".equals(n.getType())));
+
+        // ICS & rebook
+        String ics = bookingService.generateScheduleIcs(scheduleId, fx.customer1.getId(), false);
+        assertTrue(ics.contains("BEGIN:VCALENDAR"));
+        assertTrue(ics.contains(created.getAppointmentCode()));
+
+        BookingDraftDto draft = bookingService.prepareRebookDraft(created.getAppointmentId(), fx.customer1.getId());
+        assertEquals(List.of(fx.singleService.getId()), draft.getServiceIds());
+
+        // Cancel releases BarberSchedule via ScheduleService.releaseBooking
+        AppointmentViewDto cancelled = bookingService.cancelAppointment(CancelRequestDto.builder()
+                .appointmentId(created.getAppointmentId())
+                .reason("Đổi lịch cá nhân")
+                .build(), fx.customer1.getId(), false);
+        assertEquals("CANCELLED", cancelled.getStatus());
+        BarberSchedule released = barberScheduleRepository.findByAppointmentDetailId(detailId).orElseThrow();
+        assertEquals("CANCELLED", released.getStatus());
+    }
+
+    @Test
+    @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
+    void concurrentDoubleBookingAllowsExactlyOneWinner() throws Exception {
+        Fixture fx = seedFixture();
+        Long branchId = fx.branch.getId();
+        Long serviceId = fx.singleService.getId();
+        Long barberId = fx.masterBarber.getId();
+        Long customer1Id = fx.customer1.getId();
+        Long customer2Id = fx.customer2.getId();
+
+        TestTransaction.flagForCommit();
+        TestTransaction.end();
+
+        CountDownLatch gate = new CountDownLatch(1);
+        var executor = Executors.newFixedThreadPool(2);
+        try {
+            List<Future<String>> futures = new ArrayList<>();
+            for (Long cid : List.of(customer1Id, customer2Id)) {
+                futures.add(executor.submit(() -> {
+                    gate.await();
+                    try {
+                        bookingService.createBooking(BookingRequestDto.builder()
+                                .branchId(branchId)
+                                .customerId(cid)
+                                .serviceIds(List.of(serviceId))
+                                .barberId(barberId)
+                                .appointmentDate(bookingDate)
+                                .startTime(LocalTime.of(15, 0))
+                                .contactName("Concurrent Guest")
+                                .contactPhone("0988888888")
+                                .policyAccepted(true)
+                                .build());
+                        return "SUCCESS";
+                    } catch (BookingConflictException ex) {
+                        return "CONFLICT";
+                    }
+                }));
+            }
+            gate.countDown();
+            List<String> outcomes = new ArrayList<>();
+            for (Future<String> future : futures) {
+                outcomes.add(future.get(15, TimeUnit.SECONDS));
+            }
+            assertEquals(1, outcomes.stream().filter("SUCCESS"::equals).count(), "Expected 1 winner, outcomes=" + outcomes);
+            assertEquals(1, outcomes.stream().filter("CONFLICT"::equals).count(), "Expected 1 conflict, outcomes=" + outcomes);
+
+            List<TimeSlotDto> afterSlots = bookingService.getAvailableSlots(branchId, List.of(serviceId), barberId, bookingDate);
+            boolean slot15Free = afterSlots.stream()
+                    .filter(s -> s.getStartTime().equals(LocalTime.of(15, 0)))
+                    .anyMatch(TimeSlotDto::isAvailable);
+            assertFalse(slot15Free);
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
+    void rendersBookingPageWithMultiStageFormAndSharedUserMenu() throws Exception {
+        Fixture fx = seedFixture();
+
+        mvc.perform(get("/booking").param("branchId", fx.branch.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("confirm-multi-stage")))
+                .andExpect(content().string(containsString("STAGE_CATALOG")))
+                .andExpect(content().string(containsString("Đăng nhập")))
+                .andExpect(content().string(containsString("</html>")));
+    }
+
+    private Fixture seedFixture() {
+        OffsetDateTime now = OffsetDateTime.now(clock.withZone(zone));
+        Branch branch = new Branch();
+        branch.setName("4M1W Test Branch");
+        branch.setAddress("123 Nguyễn Huệ");
+        branch.setPhone("02838220000");
+        branch.setEmail("test@4m1w.vn");
+        branch.setTimezone("Asia/Ho_Chi_Minh");
+        branch.setCancellationNoticeMinutes(120);
+        branch.setStatus("ACTIVE");
+        branch.setCreatedAt(now);
+        branch.setUpdatedAt(now);
+        em.persist(branch);
+
+        BarberLevel masterLevel = barberLevel("Master Barber", 1, now);
+        BarberLevel seniorLevel = barberLevel("Senior Barber", 2, now);
+
+        Barber masterBarber = barber("Master Tuấn", "0901110001", "tuan@test.vn", branch, masterLevel, now);
+        Barber seniorBarber = barber("Senior Minh", "0901110002", "minh@test.vn", branch, seniorLevel, now);
+
+        Customer customer1 = customer("Anh Nam", "0902220001", "nam@test.vn", now);
+        Customer customer2 = customer("Anh Bảo", "0902220002", "bao@test.vn", now);
+
+        ServiceCategory cat = new ServiceCategory();
+        cat.setName("Hair");
+        cat.setDescription("Haircut");
+        cat.setStatus("ACTIVE");
+        cat.setCreatedAt(now);
+        cat.setUpdatedAt(now);
+        em.persist(cat);
+
+        com.BarbershopAppointmentBooking.mvc.entity.Service singleService = service(branch, cat, "Classic Cut", new BigDecimal("120000.00"), false, now);
+        stage(singleService, "Cut & Style", 1, 30, 0, now);
+
+        ServiceLevelPrice slp = new ServiceLevelPrice();
+        slp.setService(singleService);
+        slp.setBarberLevel(masterLevel);
+        slp.setPrice(new BigDecimal("150000.00"));
+        slp.setStatus("ACTIVE");
+        slp.setCreatedAt(now);
+        slp.setUpdatedAt(now);
+        em.persist(slp);
+
+        com.BarbershopAppointmentBooking.mvc.entity.Service multiStageService = service(branch, cat, "Perm 2-Step", new BigDecimal("400000.00"), true, now);
+        ServiceStage st1 = stage(multiStageService, "Prep & Cut", 1, 30, 0, now);
+        ServiceStage st2 = stage(multiStageService, "Perm Finish", 2, 60, 60, now);
+
+        for (Barber b : List.of(masterBarber, seniorBarber)) {
+            linkSkill(b, singleService);
+            linkSkill(b, multiStageService);
+            for (short dow = 1; dow <= 7; dow++) {
+                ScheduleTemplate tpl = new ScheduleTemplate();
+                tpl.setBarber(b);
+                tpl.setDayOfWeek(dow);
+                tpl.setStartsLocal(LocalTime.of(8, 0));
+                tpl.setEndsLocal(LocalTime.of(20, 0));
+                tpl.setType("WORKING");
+                tpl.setEffectiveFrom(bookingDate.minusDays(2));
+                tpl.setEffectiveTo(bookingDate.plusDays(20));
+                tpl.setStatus("ACTIVE");
+                tpl.setCreatedAt(now);
+                tpl.setUpdatedAt(now);
+                em.persist(tpl);
+            }
+        }
+
+        em.flush();
+
+        // Configure branch OPEN hours for target dates (including >14d boundary check)
+        for (int offset = 0; offset <= 16; offset++) {
+            LocalDate day = LocalDate.now(clock.withZone(zone)).plusDays(offset);
+            scheduleService.saveHours(null, new ScheduleRequests.Hours(
+                    branch.getId(), day.atTime(8, 0), day.atTime(21, 0), "OPEN", null));
+        }
+
+        return new Fixture(branch, masterBarber, seniorBarber, customer1, customer2, singleService, multiStageService, st1, st2);
+    }
+
+    private Account account(String name, String phone, String email, OffsetDateTime now) {
+        Account a = new Account();
+        a.setFullName(name);
+        a.setPhone(phone);
+        a.setEmail(email);
+        a.setPasswordHash("encoded-pass");
+        a.setStatus("ACTIVE");
+        a.setCreatedAt(now);
+        a.setUpdatedAt(now);
+        em.persist(a);
+        return a;
+    }
+
+    private BarberLevel barberLevel(String name, int rankOrder, OffsetDateTime now) {
+        BarberLevel lvl = new BarberLevel();
+        lvl.setName(name);
+        lvl.setRankOrder(rankOrder);
+        lvl.setDescription(name);
+        lvl.setStatus("ACTIVE");
+        lvl.setCreatedAt(now);
+        lvl.setUpdatedAt(now);
+        em.persist(lvl);
+        return lvl;
+    }
+
+    private Barber barber(String name, String phone, String email, Branch branch, BarberLevel level, OffsetDateTime now) {
+        Barber b = new Barber();
+        b.setAccount(account(name, phone, email, now));
+        b.setBranch(branch);
+        b.setBarberLevel(level);
+        b.setStatus("ACTIVE");
+        b.setCreatedAt(now);
+        b.setUpdatedAt(now);
+        em.persist(b);
+        return b;
+    }
+
+    private Customer customer(String name, String phone, String email, OffsetDateTime now) {
+        Customer c = new Customer();
+        c.setAccount(account(name, phone, email, now));
+        c.setCreatedAt(now);
+        c.setUpdatedAt(now);
+        em.persist(c);
+        return c;
+    }
+
+    private com.BarbershopAppointmentBooking.mvc.entity.Service service(Branch branch, ServiceCategory cat, String name, BigDecimal price, boolean combo, OffsetDateTime now) {
+        com.BarbershopAppointmentBooking.mvc.entity.Service s = new com.BarbershopAppointmentBooking.mvc.entity.Service();
+        s.setBranch(branch);
+        s.setServiceCategory(cat);
+        s.setName(name);
+        s.setBasePrice(price);
+        s.setIsCombo(combo);
+        s.setStatus("ACTIVE");
+        s.setCreatedAt(now);
+        s.setUpdatedAt(now);
+        em.persist(s);
+        return s;
+    }
+
+    private ServiceStage stage(com.BarbershopAppointmentBooking.mvc.entity.Service service, String name, int seq, int duration, int minGap, OffsetDateTime now) {
+        ServiceStage st = new ServiceStage();
+        st.setService(service);
+        st.setName(name);
+        st.setSequenceOrder(seq);
+        st.setEstimatedDurationMinutes(duration);
+        st.setMinimumGapMinutes(minGap);
+        st.setIsRequired(true);
+        st.setCreatedAt(now);
+        st.setUpdatedAt(now);
+        em.persist(st);
+        return st;
+    }
+
+    private void linkSkill(Barber barber, com.BarbershopAppointmentBooking.mvc.entity.Service service) {
+        BarberService link = new BarberService();
+        BarberServiceId id = new BarberServiceId();
+        id.setBarberId(barber.getId());
+        id.setServiceId(service.getId());
+        link.setId(id);
+        link.setBarber(barber);
+        link.setService(service);
+        em.persist(link);
+    }
+
+    private record Fixture(Branch branch,
+                           Barber masterBarber,
+                           Barber seniorBarber,
+                           Customer customer1,
+                           Customer customer2,
+                           com.BarbershopAppointmentBooking.mvc.entity.Service singleService,
+                           com.BarbershopAppointmentBooking.mvc.entity.Service multiStageService,
+                           ServiceStage stage1,
+                           ServiceStage stage2WithGap) {
+    }
+}
