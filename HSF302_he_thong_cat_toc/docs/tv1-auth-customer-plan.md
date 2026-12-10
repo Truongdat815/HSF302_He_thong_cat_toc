@@ -40,6 +40,15 @@ Theo dõi tiến độ phần TV1 (F01, F02, F03, F04, F31). Quyết định ngh
 - [x] Sửa lỗi khi chạy thật "Cannot create a session after the response has been committed": token CSRF tạo ngay đầu request thay vì giữa lúc render trang.
 - [x] Test: `CustomerProfileIntegrationTest` 5 test (xem hồ sơ, lưu, validation, thợ không hợp lệ, phân quyền và CSRF, menu header).
 
+## Ghép với dev sau PR #11 (TV5)
+
+- [x] Merge `origin/dev` vào nhánh (không force push). Trùng `AdminRepository`: lấy bản của TV5 (đầy đủ hơn). Bản vá của TV1 trong `BookingServiceImpl`, menu header, form hủy lịch vẫn giữ sau khi gộp tự động.
+- [x] `CurrentActorResolver` của TV5 đọc `authenticatedAccountId` và `loggedInCustomerId` do TV1 cung cấp, không cần sửa.
+- [x] Mở công khai trang của TV5: `/customer/barbers/{id}`, `/customer/barber-profile`, `/customer/articles/**`, `/api/barbers/*/available-slots`. `/api/admin/**` cần ADMIN; `/reviews/**` cần CUSTOMER.
+- [x] Form hoàn tiền `admin/payments.html` thêm `th:action` để có token CSRF.
+- [x] 5 test của TV5 thêm đăng nhập (`@WithMockUser`) và CSRF; `LocalE2eRenderSmokeTest` mở `/my-appointments` với khách cụ thể vì trang không còn hiện lịch của mọi khách.
+- [x] TV5 đã có `CustomerMetricsService` (lượt ghé, chi tiêu): F31 dùng lại.
+
 ## Đợt 3, 4: còn lại
 
 - [ ] F03 quên mật khẩu: token ngẫu nhiên, lưu hash SHA-256 vào `password_reset_token`, hạn ngắn, dùng một lần. Chờ chốt kênh gửi (Q09). Chưa có template.
@@ -69,7 +78,7 @@ Theo dõi tiến độ phần TV1 (F01, F02, F03, F04, F31). Quyết định ngh
 
 ## Kết quả xác minh ngày 10/12/2026
 
-- [x] Maven `test` trên máy TV1 (JDK 21, IntelliJ, H2, không đụng Supabase): **61 test, 0 lỗi** — `ScheduleIntegrationTest` 22, `AuthIntegrationTest` 10, `BarberPortalIntegrationTest` 8, `CustomerProfileIntegrationTest` 5, `CustomerAndAdminCatalogIntegrationTest` 4, `TimeRangeTest` 4, `AdminServiceIntegrationTest` 3, `ServiceCategoryIntegrationTest` 2, `ScheduleDtoContractTest` 2, `contextLoads` 1.
+- [x] Maven `clean` + `test` trên máy TV1 (JDK 21, IntelliJ, H2, không đụng Supabase), sau khi ghép PR #11: **84 test, 0 lỗi** — `ScheduleIntegrationTest` 22, `AuthIntegrationTest` 10, `BarberPortalIntegrationTest` 8, `PaymentAndNotificationIntegrationTest` 7, `CustomerProfileIntegrationTest` 5, `ArticleIntegrationTest` 5, `ReportAndMetricsIntegrationTest` 5, `ReviewBadgeProfileIntegrationTest` 5, `CustomerAndAdminCatalogIntegrationTest` 4, `TimeRangeTest` 4, `AdminServiceIntegrationTest` 3, `ServiceCategoryIntegrationTest` 2, `ScheduleDtoContractTest` 2, `LocalE2eRenderSmokeTest` 1, `contextLoads` 1.
 - Lần chạy đầu của đợt 1 có 1 test lỗi: `ScheduleDtoContractTest` yêu cầu mọi `@Service` nằm trong `service.impl`, tên kết thúc `Impl` và có interface cùng tên. Đã tách `AccountUserDetailsService` thành interface + `impl/AccountUserDetailsServiceImpl`.
 - [ ] Chưa thử trên trình duyệt với Supabase.
 
@@ -78,5 +87,6 @@ Theo dõi tiến độ phần TV1 (F01, F02, F03, F04, F31). Quyết định ngh
 - **TV3:** chặn 503 đã gỡ; 2 test sửa sang kiểm tra 401/302/403. `authenticatedAccountId` có thật khi Barber/Admin đăng nhập.
 - **TV4:** 4 file được sửa để vá lỗ hổng; không còn chọn khách mặc định; Admin tạo lịch hộ tìm khách theo SĐT (cần xác nhận). Form `POST` mới phải dùng `th:action`.
 - **TV2:** header trang khách đã có menu người dùng (sửa 1 dòng `catalog-fragments.html`); 3 test admin thêm đăng nhập ADMIN và CSRF; `GET /` khi chưa đăng nhập về `/customer/home`.
+- **TV5:** đã mở công khai các trang hồ sơ thợ, bài viết; form hoàn tiền thêm `th:action`; 5 test thêm đăng nhập và CSRF. `LocalE2eApplication` (chạy demo H2) giờ cần đăng nhập bằng tài khoản demo có mật khẩu BCrypt.
 - **TV2, TV5:** trang công khai mới phải thêm vào nhóm "Mọi người" trong `SecurityConfig`; mọi form `POST` và `fetch` ghi dữ liệu phải gửi token CSRF.
 - **Người dựng DB:** cho biết unique của `account.phone` và tạo tài khoản ADMIN/BARBER mẫu với hash BCrypt.
