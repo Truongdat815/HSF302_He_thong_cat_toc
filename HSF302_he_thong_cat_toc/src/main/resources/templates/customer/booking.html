@@ -95,6 +95,17 @@
       </div>
     </div>
 
+    <div class="bg-white rounded-2xl border border-outline-variant/80 p-2 inline-flex flex-wrap gap-2 shadow-sm" role="tablist" aria-label="Chế độ đặt lịch">
+      <button type="button" id="mode-single-btn" role="tab" aria-selected="true"
+              class="px-4 py-2 rounded-xl bg-matte-black text-muted-gold text-xs font-bold transition">
+        Đặt lịch thông thường (1 khung giờ)
+      </button>
+      <button type="button" id="mode-multistage-btn" role="tab" aria-selected="false"
+              class="px-4 py-2 rounded-xl bg-surface-container text-on-surface-variant hover:text-on-surface text-xs font-bold transition">
+        Đặt nhiều chặng / Nhiều ngày (F16)
+      </button>
+    </div>
+
     <form th:action="@{/booking/confirm}" method="post" id="booking-main-form" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
       <input type="hidden" name="source" value="single">
 
@@ -199,6 +210,8 @@
                    id="appointmentDate"
                    name="appointmentDate"
                    th:value="${selectedDate}"
+                   th:min="${minDate}"
+                   th:max="${maxDate}"
                    class="rounded-xl border-outline-variant bg-surface-low text-sm font-semibold focus:border-matte-black focus:ring-muted-gold">
           </div>
 
@@ -245,6 +258,11 @@
             <span class="text-xs font-bold text-on-surface">Ghi chú cho thợ</span>
             <textarea name="note" rows="2" th:text="${draft.note}" placeholder="Ví dụ: Cắt gọn 2 bên, giữ mái dài..."
                       class="w-full rounded-xl border-outline-variant bg-surface-low text-sm focus:border-matte-black focus:ring-muted-gold"></textarea>
+          </label>
+          <label class="flex items-start gap-2.5 text-xs text-on-surface-variant cursor-pointer">
+            <input type="checkbox" name="depositAmount" value="50000"
+                   class="mt-0.5 rounded border-outline-variant text-matte-black focus:ring-muted-gold">
+            <span>Giữ chỗ ưu tiên 15 phút bằng cọc trước (50.000đ — đơn ở trạng thái chờ thanh toán cọc trong 15 phút).</span>
           </label>
           <label class="flex items-start gap-2.5 text-xs text-on-surface-variant cursor-pointer">
             <input type="checkbox" name="policyAccepted" value="true" required checked
@@ -297,7 +315,120 @@
         </div>
       </aside>
     </form>
+
+    <form th:action="@{/booking/confirm-multi-stage}" method="post" id="booking-multistage-form"
+          class="hidden grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div class="lg:col-span-8 space-y-6">
+        <section class="bg-white rounded-2xl border border-outline-variant/80 p-5 sm:p-6 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-outline-variant/50">
+            <div class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-lg bg-matte-black text-muted-gold font-bold text-sm flex items-center justify-center">1</span>
+              <div>
+                <h2 class="font-bold text-lg">Chọn chi nhánh &amp; dịch vụ nhiều chặng</h2>
+                <p class="text-xs text-on-surface-variant">Sắp xếp lịch riêng cho từng chặng (tối đa 14 ngày tới, tôn trọng khoảng nghỉ giữa các chặng)</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label class="block space-y-1.5">
+              <span class="text-xs font-bold text-on-surface">Chi nhánh *</span>
+              <select name="branchId" th:disabled="${#lists.isEmpty(branches)}"
+                      class="w-full rounded-xl border-outline-variant bg-surface-low text-sm font-semibold focus:border-matte-black focus:ring-muted-gold">
+                <option th:if="${#lists.isEmpty(branches)}" value="" selected>Chưa có chi nhánh hoạt động</option>
+                <option th:each="branch : ${branches}"
+                        th:value="${branch.id}"
+                        th:text="${branch.name}"
+                        th:selected="${draft.branchId != null and draft.branchId == branch.id}"></option>
+              </select>
+            </label>
+            <label class="block space-y-1.5">
+              <span class="text-xs font-bold text-on-surface">Dịch vụ thực hiện *</span>
+              <select id="multi-service-select" th:disabled="${#lists.isEmpty(services)}"
+                      class="w-full rounded-xl border-outline-variant bg-surface-low text-sm font-semibold focus:border-matte-black focus:ring-muted-gold">
+                <option th:if="${#lists.isEmpty(services)}" value="">Chưa có dịch vụ khả dụng</option>
+                <option th:each="svc : ${services}"
+                        th:value="${svc.id}"
+                        th:text="${svc.name}"></option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <section class="bg-white rounded-2xl border border-outline-variant/80 p-5 sm:p-6 shadow-sm space-y-4">
+          <div class="flex items-center gap-3 pb-3 border-b border-outline-variant/50">
+            <span class="w-8 h-8 rounded-lg bg-matte-black text-muted-gold font-bold text-sm flex items-center justify-center">2</span>
+            <div>
+              <h2 class="font-bold text-lg">Lịch trình từng chặng dịch vụ</h2>
+              <p class="text-xs text-on-surface-variant">Có thể chọn thợ khác nhau hoặc hẹn ngày khác nhau cho mỗi chặng bắt buộc</p>
+            </div>
+          </div>
+          <div id="multistage-rows" class="space-y-4"></div>
+        </section>
+
+        <section class="bg-white rounded-2xl border border-outline-variant/80 p-5 sm:p-6 shadow-sm space-y-4">
+          <div class="flex items-center gap-3 pb-3 border-b border-outline-variant/50">
+            <span class="w-8 h-8 rounded-lg bg-matte-black text-muted-gold font-bold text-sm flex items-center justify-center">3</span>
+            <div>
+              <h2 class="font-bold text-lg">Thông tin liên hệ &amp; Xác nhận</h2>
+              <p class="text-xs text-on-surface-variant">Thông tin dùng để xác nhận các chặng lịch hẹn</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label class="block space-y-1.5">
+              <span class="text-xs font-bold text-on-surface">Họ và tên khách hàng *</span>
+              <input name="contactName" type="text" required th:value="${draft.contactName}" placeholder="Nguyễn Hoàng Nam"
+                     class="w-full rounded-xl border-outline-variant bg-surface-low text-sm focus:border-matte-black focus:ring-muted-gold">
+            </label>
+            <label class="block space-y-1.5">
+              <span class="text-xs font-bold text-on-surface">Số điện thoại *</span>
+              <input name="contactPhone" type="tel" required th:value="${draft.contactPhone}" placeholder="0901234567"
+                     class="w-full rounded-xl border-outline-variant bg-surface-low text-sm tabular-nums focus:border-matte-black focus:ring-muted-gold">
+            </label>
+          </div>
+          <label class="block space-y-1.5">
+            <span class="text-xs font-bold text-on-surface">Ghi chú chung</span>
+            <textarea name="note" rows="2" th:text="${draft.note}" placeholder="Yêu cầu thêm cho toàn bộ lịch hẹn..."
+                      class="w-full rounded-xl border-outline-variant bg-surface-low text-sm focus:border-matte-black focus:ring-muted-gold"></textarea>
+          </label>
+          <label class="flex items-start gap-2.5 text-xs text-on-surface-variant cursor-pointer">
+            <input type="checkbox" name="depositAmount" value="50000"
+                   class="mt-0.5 rounded border-outline-variant text-matte-black focus:ring-muted-gold">
+            <span>Giữ chỗ ưu tiên 15 phút bằng cọc trước (50.000đ).</span>
+          </label>
+          <label class="flex items-start gap-2.5 text-xs text-on-surface-variant cursor-pointer">
+            <input type="checkbox" name="policyAccepted" value="true" required checked
+                   class="mt-0.5 rounded border-outline-variant text-matte-black focus:ring-muted-gold">
+            <span>Tôi đồng ý với chính sách hủy/dời lịch trước giờ hẹn theo quy định của chi nhánh.</span>
+          </label>
+        </section>
+      </div>
+
+      <aside class="lg:col-span-4 lg:sticky lg:top-24">
+        <div class="bg-matte-black text-white rounded-2xl border border-muted-gold/40 shadow-xl overflow-hidden">
+          <div class="p-5 border-b border-white/10">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-muted-gold">Đặt lịch nhiều chặng (F16)</p>
+            <h3 id="multistage-summary-title" class="font-serif text-xl font-bold mt-0.5">4M1W Barbershop</h3>
+          </div>
+          <div class="p-5 space-y-4 text-sm">
+            <p class="text-xs text-white/75">Hệ thống khóa Pessimistic Lock toàn bộ thợ theo thứ tự chuẩn để đảm bảo không trùng chặng.</p>
+            <button type="submit" th:disabled="${#lists.isEmpty(branches) or #lists.isEmpty(services)}"
+                    class="w-full py-3.5 rounded-xl bg-muted-gold text-matte-black font-bold text-sm hover:brightness-105 disabled:opacity-50 disabled:cursor-not-allowed transition shadow-lg inline-flex items-center justify-center gap-2">
+              <span class="material-symbols-outlined text-[20px]">check_circle</span>
+              Xác nhận đặt lịch nhiều chặng
+            </button>
+          </div>
+        </div>
+      </aside>
+    </form>
   </main>
+
+  <script th:inline="javascript">
+    const STAGE_CATALOG = /*[[${stagesByService}]]*/ {};
+    const BARBER_OPTIONS = /*[[${barberOptions}]]*/ [];
+    const BOOKING_MIN_DATE = /*[[${minDate != null ? minDate.toString() : ''}]]*/ '';
+    const BOOKING_MAX_DATE = /*[[${maxDate != null ? maxDate.toString() : ''}]]*/ '';
+  </script>
 
   <script>
     (function () {
@@ -380,6 +511,133 @@
       document.querySelectorAll('.barber-radio').forEach((r) => r.addEventListener('change', refreshSlots));
       if (dateInput) dateInput.addEventListener('change', refreshSlots);
       if (branchSelect) branchSelect.addEventListener('change', refreshSlots);
+
+      const singleBtn = document.getElementById('mode-single-btn');
+      const multiBtn = document.getElementById('mode-multistage-btn');
+      const singleForm = document.getElementById('booking-main-form');
+      const multiForm = document.getElementById('booking-multistage-form');
+      const multiServiceSelect = document.getElementById('multi-service-select');
+      const multiStageRows = document.getElementById('multistage-rows');
+
+      function setMode(mode) {
+        const isMulti = mode === 'multi';
+        singleForm.classList.toggle('hidden', isMulti);
+        multiForm.classList.toggle('hidden', !isMulti);
+        singleBtn.setAttribute('aria-selected', String(!isMulti));
+        multiBtn.setAttribute('aria-selected', String(isMulti));
+        singleBtn.className = !isMulti
+          ? 'px-4 py-2 rounded-xl bg-matte-black text-muted-gold text-xs font-bold transition'
+          : 'px-4 py-2 rounded-xl bg-surface-container text-on-surface-variant hover:text-on-surface text-xs font-bold transition';
+        multiBtn.className = isMulti
+          ? 'px-4 py-2 rounded-xl bg-matte-black text-muted-gold text-xs font-bold transition'
+          : 'px-4 py-2 rounded-xl bg-surface-container text-on-surface-variant hover:text-on-surface text-xs font-bold transition';
+      }
+
+      function renderMultiStageRows() {
+        if (!multiStageRows || !multiServiceSelect) return;
+        multiStageRows.replaceChildren();
+        const serviceId = multiServiceSelect.value;
+        const stages = STAGE_CATALOG[serviceId] || [];
+        if (stages.length === 0) {
+          const empty = document.createElement('p');
+          empty.className = 'text-sm text-on-surface-variant';
+          empty.textContent = 'Dịch vụ này chưa có chặng nào được cấu hình.';
+          multiStageRows.appendChild(empty);
+          return;
+        }
+        stages.forEach((st, idx) => {
+          const card = document.createElement('div');
+          card.className = 'rounded-xl border border-outline-variant/80 bg-surface-low/50 p-4 space-y-3';
+
+          const header = document.createElement('div');
+          header.className = 'flex flex-wrap items-center justify-between gap-2';
+          const title = document.createElement('p');
+          title.className = 'font-bold text-sm text-on-surface';
+          title.textContent = `Chặng ${st.sequenceOrder}: ${st.name}`;
+          const meta = document.createElement('span');
+          meta.className = 'text-xs font-semibold text-deep-red';
+          meta.textContent = `${st.estimatedDurationMinutes} phút` + (st.minimumGapMinutes > 0 ? ` • Cách chặng trước ≥ ${st.minimumGapMinutes} phút` : '');
+          header.append(title, meta);
+          card.appendChild(header);
+
+          const hService = document.createElement('input');
+          hService.type = 'hidden';
+          hService.name = `stageBookings[${idx}].serviceId`;
+          hService.value = String(st.serviceId);
+
+          const hStage = document.createElement('input');
+          hStage.type = 'hidden';
+          hStage.name = `stageBookings[${idx}].serviceStageId`;
+          hStage.value = String(st.id);
+          card.append(hService, hStage);
+
+          const grid = document.createElement('div');
+          grid.className = 'grid grid-cols-1 sm:grid-cols-3 gap-3';
+
+          const barberLabel = document.createElement('label');
+          barberLabel.className = 'block space-y-1';
+          const barberSpan = document.createElement('span');
+          barberSpan.className = 'text-xs font-bold';
+          barberSpan.textContent = 'Thợ thực hiện';
+          const barberSelect = document.createElement('select');
+          barberSelect.name = `stageBookings[${idx}].barberId`;
+          barberSelect.className = 'w-full rounded-xl border-outline-variant bg-white text-xs font-semibold';
+          const anyOpt = document.createElement('option');
+          anyOpt.value = '';
+          anyOpt.textContent = 'Thợ trống sớm nhất';
+          barberSelect.appendChild(anyOpt);
+          BARBER_OPTIONS.forEach((b) => {
+            const opt = document.createElement('option');
+            opt.value = String(b.id);
+            opt.textContent = `${b.name} (${b.level})`;
+            barberSelect.appendChild(opt);
+          });
+          barberLabel.append(barberSpan, barberSelect);
+
+          const dateLabel = document.createElement('label');
+          dateLabel.className = 'block space-y-1';
+          const dateSpan = document.createElement('span');
+          dateSpan.className = 'text-xs font-bold';
+          dateSpan.textContent = 'Ngày hẹn *';
+          const stDate = document.createElement('input');
+          stDate.type = 'date';
+          stDate.required = true;
+          stDate.name = `stageBookings[${idx}].appointmentDate`;
+          stDate.value = BOOKING_MIN_DATE;
+          if (BOOKING_MIN_DATE) stDate.min = BOOKING_MIN_DATE;
+          if (BOOKING_MAX_DATE) stDate.max = BOOKING_MAX_DATE;
+          stDate.className = 'w-full rounded-xl border-outline-variant bg-white text-xs font-semibold';
+          dateLabel.append(dateSpan, stDate);
+
+          const timeLabel = document.createElement('label');
+          timeLabel.className = 'block space-y-1';
+          const timeSpan = document.createElement('span');
+          timeSpan.className = 'text-xs font-bold';
+          timeSpan.textContent = 'Giờ bắt đầu *';
+          const stTime = document.createElement('input');
+          stTime.type = 'time';
+          stTime.required = true;
+          stTime.step = '1800';
+          stTime.name = `stageBookings[${idx}].startTime`;
+          const baseHour = 9 + idx;
+          stTime.value = String(Math.min(baseHour, 19)).padStart(2, '0') + ':00';
+          stTime.className = 'w-full rounded-xl border-outline-variant bg-white text-xs font-semibold tabular-nums';
+          timeLabel.append(timeSpan, stTime);
+
+          grid.append(barberLabel, dateLabel, timeLabel);
+          card.appendChild(grid);
+          multiStageRows.appendChild(card);
+        });
+      }
+
+      if (singleBtn && multiBtn) {
+        singleBtn.addEventListener('click', () => setMode('single'));
+        multiBtn.addEventListener('click', () => setMode('multi'));
+      }
+      if (multiServiceSelect) {
+        multiServiceSelect.addEventListener('change', renderMultiStageRows);
+        renderMultiStageRows();
+      }
     })();
   </script>
 </body>
