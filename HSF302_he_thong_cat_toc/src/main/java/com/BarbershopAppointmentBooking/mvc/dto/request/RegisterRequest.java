@@ -18,6 +18,7 @@ public class RegisterRequest {
     @NotBlank(message = "Vui lòng nhập số điện thoại.")
     private String phoneNumber;
 
+    @NotBlank(message = "Vui lòng nhập email (dùng để lấy lại mật khẩu).")
     @Email(message = "Email chưa đúng định dạng.")
     @Size(max = 254, message = "Email tối đa 254 ký tự.")
     private String email;
