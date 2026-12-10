@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="|${article.title} - 4M1W Barbershop|">Bài viết - 4M1W Barbershop</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" th:href="@{/css/barberhub-typography.css}">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/barberhub-premium.css}">
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'matte-black': '#1C1C1E',
+            'muted-gold': '#C9A227',
+            'muted-gold-soft': '#FFEFCE',
+            'deep-red': '#7A1F1F',
+            'deep-red-soft': '#FFEDEB',
+            'surface': '#FFF8F2',
+            'surface-low': '#FBF2E7',
+            'surface-container': '#F5EDE1',
+            'on-surface': '#1F1B15',
+            'on-surface-variant': '#46464A',
+            'outline-variant': '#C7C6CA',
+          },
+          fontFamily: {
+            serif: ['var(--bh-font-display)'],
+            sans: ['var(--bh-font-body)'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>.material-symbols-outlined { vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-sans antialiased">
+
+  <div th:replace="~{customer/catalog-fragments :: navigation('articles')}"></div>
+
+  <section class="bg-matte-black text-white pt-24 pb-10 sm:pt-28 sm:pb-12 border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+      <nav class="text-xs text-white/60 flex flex-wrap items-center gap-1.5">
+        <a th:href="@{/customer/home}" class="hover:text-muted-gold">Trang chủ</a>
+        <span>/</span>
+        <a th:href="@{/customer/articles}" class="hover:text-muted-gold">Cẩm nang &amp; Bài viết</a>
+        <span>/</span>
+        <span class="text-muted-gold font-semibold truncate max-w-md" th:text="${article.title}"></span>
+      </nav>
+
+      <div class="flex flex-wrap items-center gap-3 text-xs text-white/75 tabular-nums">
+        <span th:if="${article.publishedAt != null}" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10">
+          <span class="material-symbols-outlined text-[15px] text-muted-gold" aria-hidden="true">calendar_today</span>
+          <span th:text="${#temporals.format(article.publishedAt, 'dd/MM/yyyy')}"></span>
+        </span>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10">
+          <span class="material-symbols-outlined text-[15px] text-muted-gold" aria-hidden="true">person</span>
+          <span th:text="${article.authorName}"></span>
+        </span>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-muted-gold/20 text-muted-gold font-semibold">
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">schedule</span>
+          <span th:text="|${article.readingMinutes()} phút đọc|"></span>
+        </span>
+      </div>
+
+      <h1 class="font-serif text-3xl sm:text-4xl lg:text-[42px] font-bold leading-tight max-w-4xl"
+          th:text="${article.title}"></h1>
+
+      <p th:if="${!#strings.isEmpty(article.summary)}"
+         class="text-base sm:text-lg text-white/80 leading-relaxed max-w-3xl"
+         th:text="${article.summary}"></p>
+    </div>
+  </section>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-12">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+      <article class="lg:col-span-8 space-y-6">
+        <div th:if="${!#strings.isEmpty(article.coverImageUrl)}"
+             class="rounded-2xl overflow-hidden border border-outline-variant/70 bg-surface-container aspect-[16/9]">
+          <img th:src="${article.coverImageUrl}" th:alt="${article.title}" class="w-full h-full object-cover">
+        </div>
+
+        <div class="bg-white rounded-2xl border border-outline-variant/80 p-6 sm:p-10 shadow-sm">
+          <div class="whitespace-pre-line text-base text-on-surface leading-relaxed"
+               th:text="${article.content}"></div>
+        </div>
+
+        <div class="flex items-center justify-between pt-2">
+          <a th:href="@{/customer/articles}"
+             class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-outline-variant bg-white text-sm font-semibold text-on-surface hover:border-matte-black transition">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+            <span>Quay lại cẩm nang</span>
+          </a>
+        </div>
+      </article>
+
+      <aside class="lg:col-span-4 lg:sticky lg:top-24 space-y-6">
+        <section class="bg-white rounded-2xl border border-outline-variant/80 p-6 space-y-4 shadow-sm">
+          <div class="flex items-center justify-between gap-2 pb-3 border-b border-outline-variant/50">
+            <h2 class="font-serif text-xl font-bold text-on-surface">Dịch vụ gợi ý</h2>
+            <span class="material-symbols-outlined text-muted-gold" aria-hidden="true">content_cut</span>
+          </div>
+
+          <div th:if="${!linkedServices.isEmpty()}" class="space-y-4">
+            <div th:each="svc : ${linkedServices}"
+                 class="rounded-xl border border-outline-variant/70 bg-surface-low p-4 space-y-3">
+              <div class="flex items-start gap-3">
+                <img th:src="${#strings.isEmpty(svc.imageUrl)} ? @{/img/hero-barbershop.jpg} : ${svc.imageUrl}"
+                     th:alt="${svc.name}"
+                     class="w-16 h-16 rounded-lg object-cover shrink-0 border border-outline-variant/60">
+                <div class="min-w-0 flex-1">
+                  <p class="text-[11px] font-bold uppercase tracking-wider text-deep-red truncate"
+                     th:text="|${svc.categoryName} · ${svc.branchName}|"></p>
+                  <h3 class="font-bold text-sm text-on-surface leading-snug mt-0.5" th:text="${svc.name}"></h3>
+                  <div class="flex items-center gap-3 mt-1.5 text-xs tabular-nums">
+                    <span class="font-bold text-deep-red"
+                          th:text="|${#numbers.formatDecimal(svc.basePrice, 1, 'POINT', svc.basePrice.stripTrailingZeros().scale() > 0 ? 2 : 0, 'COMMA')}đ|"></span>
+                    <span class="text-on-surface-variant" th:text="|${svc.durationMinutes} phút|"></span>
+                  </div>
+                </div>
+              </div>
+              <a th:href="@{/booking(serviceId=${svc.id},branchId=${svc.branchId})}"
+                 class="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-muted-gold text-matte-black text-xs font-bold hover:brightness-105 transition">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">calendar_add_on</span>
+                <span>Đặt dịch vụ này</span>
+              </a>
+            </div>
+          </div>
+
+          <div th:if="${linkedServices.isEmpty()}" class="space-y-3">
+            <p class="text-sm text-on-surface-variant leading-relaxed">
+              Đặt lịch ngay để được đội ngũ Barber 4M1W tư vấn kiểu tóc phù hợp với chất tóc và khuôn mặt của bạn.
+            </p>
+            <a th:href="@{/booking}"
+               class="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-muted-gold text-matte-black text-sm font-bold hover:brightness-105 transition">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">calendar_add_on</span>
+              <span>Đặt lịch ngay</span>
+            </a>
+          </div>
+        </section>
+
+        <section class="bg-matte-black text-white rounded-2xl p-6 space-y-3">
+          <p class="text-xs font-bold uppercase tracking-widest text-muted-gold">Trải nghiệm 4M1W</p>
+          <h3 class="font-serif text-xl font-bold">Đặt ghế trước, không chờ đợi</h3>
+          <p class="text-xs text-white/70 leading-relaxed">Chọn chi nhánh, khung giờ và người thợ yêu thích chỉ trong vài bước.</p>
+          <a th:href="@{/customer/barbers}"
+             class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-white/25 text-xs font-semibold text-white hover:bg-white/10 transition">
+            <span>Xem đội ngũ Barber</span>
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>
+          </a>
+        </section>
+      </aside>
+
+    </div>
+
+    <section th:if="${!relatedArticles.isEmpty()}" class="pt-8 border-t border-outline-variant/60 space-y-6">
+      <div class="flex items-end justify-between gap-4">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-deep-red">Đọc thêm</p>
+          <h2 class="font-serif text-2xl sm:text-3xl font-bold text-on-surface mt-1">Bài viết liên quan</h2>
+        </div>
+        <a th:href="@{/customer/articles}" class="text-sm font-semibold text-on-surface hover:text-deep-red inline-flex items-center gap-1">
+          <span>Tất cả bài viết</span>
+          <span class="material-symbols-outlined text-[17px]" aria-hidden="true">arrow_forward</span>
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <article th:each="rel : ${relatedArticles}" class="bh-glow-card group flex flex-col">
+          <a th:href="@{/customer/articles/{slug}(slug=${rel.slug})}" class="relative aspect-[16/10] overflow-hidden bg-surface-container block">
+            <img th:src="${#strings.isEmpty(rel.coverImageUrl)} ? @{/img/hero-barbershop.jpg} : ${rel.coverImageUrl}"
+                 th:alt="${rel.title}"
+                 class="w-full h-full object-cover group-hover:scale-105 transition duration-500" loading="lazy">
+          </a>
+          <div class="p-5 flex-1 flex flex-col">
+            <span th:if="${rel.publishedAt != null}"
+                  th:text="${#temporals.format(rel.publishedAt, 'dd/MM/yyyy')}"
+                  class="text-[11px] font-bold text-on-surface-variant tabular-nums"></span>
+            <h3 class="font-serif font-bold text-lg text-on-surface mt-1 leading-snug group-hover:text-deep-red transition">
+              <a th:href="@{/customer/articles/{slug}(slug=${rel.slug})}" th:text="${rel.title}"></a>
+            </h3>
+            <p th:if="${!#strings.isEmpty(rel.summary)}"
+               class="text-xs text-on-surface-variant mt-2 line-clamp-2 flex-1"
+               th:text="${rel.summary}"></p>
+            <a th:href="@{/customer/articles/{slug}(slug=${rel.slug})}"
+               class="mt-4 inline-flex items-center gap-1 text-xs font-bold text-deep-red hover:underline">
+              <span>Đọc tiếp</span>
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">arrow_forward</span>
+            </a>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer th:replace="~{customer/catalog-fragments :: footer}"></footer>
+  <script th:src="@{/js/premium-fx.js}" defer></script>
+</body>
+</html>

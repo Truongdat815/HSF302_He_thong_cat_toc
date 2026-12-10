@@ -16,6 +16,12 @@
             'muted-gold-soft': '#FFEFCE',
             'deep-red': '#7A1F1F',
             'deep-red-soft': '#FFEDEB',
+            'primary': '#1C1C1E',
+            'on-primary': '#FFFFFF',
+            'primary-container': '#303032',
+            'on-primary-container': '#E4E2E4',
+            'accent': '#C9A227',
+            'on-accent': '#1C1C1E',
             'surface': '#FFF8F2',
             'surface-low': '#FBF2E7',
             'surface-container': '#F5EDE1',
@@ -23,9 +29,28 @@
             'on-surface-variant': '#46464A',
             'outline-variant': '#D6D0C8'
           },
+          borderRadius: {
+            'DEFAULT': '12px'
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '12px',
+            'gutter-lg': '16px',
+            'gutter-xl': '24px',
+            'page-margin': '16px'
+          },
           fontFamily: {
             serif: ['"Playfair Display"', 'Georgia', 'serif'],
-            sans: ['Montserrat', 'sans-serif']
+            headline: ['"Playfair Display"', 'Georgia', 'serif'],
+            sans: ['Montserrat', 'sans-serif'],
+            label: ['Montserrat', 'sans-serif']
+          },
+          fontSize: {
+            'title-lg': ['18px', { lineHeight: '26px', fontWeight: '600' }],
+            'title-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+            'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+            'label-sm': ['12px', { lineHeight: '16px', fontWeight: '600' }]
           }
         }
       }
@@ -38,29 +63,8 @@
 <body class="bg-surface text-on-surface font-sans antialiased">
   <div class="min-h-screen flex flex-col lg:flex-row">
 
-    <aside class="hidden lg:flex lg:w-64 lg:shrink-0 bg-matte-black text-white min-h-screen flex-col justify-between p-6 border-r border-white/10">
-      <div class="space-y-8">
-        <a th:href="@{/}" class="flex flex-col items-start gap-1">
-          <img th:src="@{/img/logo-4m1w.svg}" alt="4M1W Barbershop" class="h-11 w-auto rounded-sm object-contain">
-          <span class="text-xs font-bold text-muted-gold">Quản trị hệ thống</span>
-        </a>
-        <nav class="flex flex-col gap-1.5 text-sm font-semibold">
-          <a th:href="@{/admin/appointments}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-white/10 text-muted-gold">
-            <span class="material-symbols-outlined text-[20px]">calendar_month</span>
-            <span>Lịch hẹn</span>
-          </a>
-          <a th:href="@{/booking}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-white/75 hover:bg-white/5 hover:text-white transition">
-            <span class="material-symbols-outlined text-[20px]">calendar_add_on</span>
-            <span>Trang đặt lịch</span>
-          </a>
-          <a th:href="@{/my-appointments}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-white/75 hover:bg-white/5 hover:text-white transition">
-            <span class="material-symbols-outlined text-[20px]">receipt_long</span>
-            <span>Lịch khách hàng</span>
-          </a>
-        </nav>
-      </div>
-      <div class="pt-4 border-t border-white/10 text-xs text-white/60">4M1W Barbershop Admin</div>
-    </aside>
+    <aside th:replace="~{admin/fragments :: adminSidebar('appointments')}"></aside>
+    <header th:replace="~{admin/fragments :: adminMobileHeader('Quản lý Lịch hẹn', 'appointments')}"></header>
 
     <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-10">
       <div class="max-w-7xl mx-auto space-y-6">
@@ -172,12 +176,15 @@
                   <td class="py-3 px-4 text-xs tabular-nums text-on-surface-variant"
                       th:text="${appt.firstStartsAt != null ? #temporals.format(appt.firstStartsAt, 'HH:mm • dd/MM/yyyy') : ''}"></td>
                   <td class="py-3 px-4 text-right font-bold tabular-nums"
-                      th:text="${#numbers.formatDecimal(appt.totalPrice, 0, 'COMMA', 0, 'POINT')} + 'đ'"></td>
+                      th:text="${#numbers.formatDecimal(appt.totalPrice, 1, 'POINT', 0, 'COMMA')} + 'đ'"></td>
                   <td class="py-3 px-4">
                     <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-surface-container text-on-surface" th:text="${appt.status}"></span>
                   </td>
                   <td class="py-3 px-4 text-right">
                     <div class="inline-flex items-center gap-1.5">
+                      <a th:if="${appt.status != 'CANCELLED'}"
+                         th:href="@{/admin/payments(appointmentId=${appt.appointmentId})}"
+                         class="px-2.5 py-1 rounded-lg bg-muted-gold text-matte-black text-xs font-bold hover:brightness-105">Thanh toán</a>
                       <a th:if="${!#lists.isEmpty(appt.schedules)}"
                          th:href="@{/booking/ics/{id}(id=${appt.schedules[0].scheduleId})}"
                          class="px-2.5 py-1 rounded-lg border border-outline-variant text-xs font-semibold hover:border-matte-black">.ics</a>

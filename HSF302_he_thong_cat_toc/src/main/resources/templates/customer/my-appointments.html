@@ -46,6 +46,9 @@
         <img th:src="@{/img/logo-4m1w.svg}" alt="4M1W Barbershop" class="h-10 w-auto rounded-sm object-contain">
       </a>
       <nav class="hidden md:flex items-center gap-6 text-sm font-semibold">
+        <a th:href="@{/customer/home}" class="text-white/80 hover:text-muted-gold transition">Trang chủ</a>
+        <a th:href="@{/customer/barbers}" class="text-white/80 hover:text-muted-gold transition">Thợ cắt tóc</a>
+        <a th:href="@{/customer/articles}" class="text-white/80 hover:text-muted-gold transition">Cẩm nang</a>
         <a th:href="@{/booking}" class="text-white/80 hover:text-muted-gold transition">Đặt lịch</a>
         <a th:href="@{/my-appointments}" class="text-muted-gold">Lịch hẹn của tôi</a>
         <a th:href="@{/admin/appointments}" class="text-white/80 hover:text-muted-gold transition">Quản trị lịch</a>
@@ -165,12 +168,30 @@
             • Chi nhánh: <span class="font-semibold text-on-surface" th:text="${appt.branchName}"></span>
           </p>
           <p th:if="${appt.cancellationReason != null}" class="text-xs text-deep-red" th:text="'Lý do hủy: ' + ${appt.cancellationReason}"></p>
+          <div th:if="${!#lists.isEmpty(appt.schedules)}" class="flex flex-wrap gap-2 pt-1">
+            <div th:each="sch : ${appt.schedules}" th:if="${sch.appointmentDetailId != null}" class="inline-flex items-center gap-2">
+              <th:block th:with="existingReview=${reviewsByDetailId != null ? reviewsByDetailId.get(sch.appointmentDetailId) : null}">
+                <span th:if="${existingReview != null}"
+                      class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-muted-gold-soft text-matte-black text-xs font-bold tabular-nums">
+                  <span class="material-symbols-outlined text-[14px] text-muted-gold" aria-hidden="true">star</span>
+                  <span th:text="|${existingReview.rating}/5 · Đã đánh giá (${sch.stageName})|"></span>
+                </span>
+                <button th:if="${existingReview == null and ('COMPLETED'.equalsIgnoreCase(sch.detailStatus) or 'COMPLETED'.equalsIgnoreCase(appt.status))}"
+                        type="button"
+                        th:attr="data-detail-id=${sch.appointmentDetailId},data-barber-name=${sch.barberName},data-service-name=${sch.serviceName},data-stage-name=${sch.stageName}"
+                        class="open-review-btn inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-muted-gold text-matte-black text-xs font-bold hover:brightness-105 transition">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">rate_review</span>
+                  <span th:text="|Đánh giá thợ (${sch.barberName})|"></span>
+                </button>
+              </th:block>
+            </div>
+          </div>
         </div>
 
         <div class="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end gap-3 shrink-0">
           <div class="text-left lg:text-right">
             <p class="font-serif text-xl font-bold text-deep-red tabular-nums"
-               th:text="${#numbers.formatDecimal(appt.totalPrice, 0, 'COMMA', 0, 'POINT')} + 'đ'"></p>
+               th:text="${#numbers.formatDecimal(appt.totalPrice, 1, 'POINT', 0, 'COMMA')} + 'đ'"></p>
             <p class="text-[11px] text-on-surface-variant tabular-nums" th:text="${appt.totalDurationMinutes} + ' phút'"></p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -245,7 +266,37 @@
     </form>
   </div>
 
-  <script>
+  <div id="review-modal" class="hidden fixed inset-0 z-50 bg-matte-black/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="review-modal-title">
+    <form th:action="@{/reviews}" method="post" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 border border-outline-variant shadow-2xl">
+      <input type="hidden" id="review-detail-id" name="appointmentDetailId">
+      <input type="hidden" name="returnUrl" th:value="@{/my-appointments(tab=${activeTab},keyword=${keyword})}">
+      <div>
+        <h3 id="review-modal-title" class="font-bold text-lg text-on-surface">Đánh giá trải nghiệm cắt tóc</h3>
+        <p id="review-modal-context" class="text-xs text-on-surface-variant mt-1"></p>
+      </div>
+      <fieldset class="space-y-2">
+        <legend class="text-xs font-bold text-on-surface">Số sao đánh giá *</legend>
+        <div class="grid grid-cols-5 gap-2">
+          <label th:each="star : ${#numbers.sequence(1, 5)}"
+                 class="cursor-pointer rounded-xl border border-outline-variant bg-surface-low px-2 py-2.5 text-center text-xs font-bold hover:border-matte-black has-[:checked]:bg-muted-gold has-[:checked]:border-matte-black has-[:checked]:text-matte-black transition">
+            <input type="radio" name="rating" th:value="${star}" th:checked="${star == 5}" class="sr-only" required>
+            <span class="tabular-nums" th:text="|${star} ★|"></span>
+          </label>
+        </div>
+      </fieldset>
+      <label class="block space-y-1.5">
+        <span class="text-xs font-bold">Nhận xét của bạn</span>
+        <textarea name="comment" rows="3" maxlength="2000" placeholder="Chia sẻ cảm nhận về tay nghề, thái độ phục vụ của thợ..."
+                  class="w-full rounded-xl border-outline-variant bg-surface-low text-sm focus:border-matte-black focus:ring-muted-gold"></textarea>
+      </label>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" id="review-modal-close" class="px-4 py-2 rounded-xl border border-outline-variant text-sm font-semibold">Đóng</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-muted-gold text-matte-black text-sm font-bold">Gửi đánh giá</button>
+      </div>
+    </form>
+  </div>
+
+  <script th:inline="javascript">
     (function () {
       const cancelModal = document.getElementById('cancel-modal');
       const cancelForm = document.getElementById('cancel-form');
@@ -253,6 +304,10 @@
       const rescheduleModal = document.getElementById('reschedule-modal');
       const rescheduleScheduleInput = document.getElementById('reschedule-schedule-id');
       const rescheduleBarberSelect = document.getElementById('reschedule-barber-id');
+      const reviewModal = document.getElementById('review-modal');
+      const reviewDetailInput = document.getElementById('review-detail-id');
+      const reviewContext = document.getElementById('review-modal-context');
+      const initialReviewDetailId = /*[[${reviewDetailId}]]*/ null;
 
       document.querySelectorAll('.open-cancel-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -279,6 +334,26 @@
 
       document.getElementById('reschedule-modal-close').addEventListener('click', () => {
         rescheduleModal.classList.add('hidden');
+      });
+
+      const openReviewModal = (btn) => {
+        reviewDetailInput.value = btn.getAttribute('data-detail-id');
+        const barberName = btn.getAttribute('data-barber-name') || '';
+        const serviceName = btn.getAttribute('data-service-name') || '';
+        const stageName = btn.getAttribute('data-stage-name') || '';
+        reviewContext.textContent = [barberName, serviceName, stageName].filter(Boolean).join(' • ');
+        reviewModal.classList.remove('hidden');
+      };
+
+      document.querySelectorAll('.open-review-btn').forEach((btn) => {
+        btn.addEventListener('click', () => openReviewModal(btn));
+        if (initialReviewDetailId && String(initialReviewDetailId) === btn.getAttribute('data-detail-id')) {
+          openReviewModal(btn);
+        }
+      });
+
+      document.getElementById('review-modal-close').addEventListener('click', () => {
+        reviewModal.classList.add('hidden');
       });
     })();
   </script>
