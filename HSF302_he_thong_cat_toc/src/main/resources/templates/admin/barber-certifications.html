@@ -27,9 +27,10 @@
             <div class="flex flex-wrap items-center gap-gutter-sm">
               <span class="text-body-md" th:text="${item.verificationStatus == 'VERIFIED' ? 'Đã duyệt' : (item.verificationStatus == 'REJECTED' ? 'Đã từ chối' : 'Chờ duyệt')}"></span>
               <form method="post" th:if="${item.verificationStatus == 'PENDING'}"
-                    th:action="@{/admin/barbers/{id}/certifications/{certificateId}/decision(id=${row.barber.id},certificateId=${item.id})}">
-                <button name="approve" value="true" type="submit" class="rounded-DEFAULT border border-outline-variant px-3 py-1.5 font-label text-label-sm">Duyệt</button>
-                <button name="approve" value="false" type="submit" class="rounded-DEFAULT border border-outline-variant px-3 py-1.5 font-label text-label-sm text-error">Từ chối</button>
+                    th:action="@{/admin/barbers/{id}/certifications/{certificateId}/decision(id=${row.barber.id},certificateId=${item.id})}"
+                    class="inline-flex items-center gap-1.5">
+                <button name="approve" value="true" type="submit" class="inline-flex items-center whitespace-nowrap rounded-lg bg-[#E6F4EA] text-[#1E6B38] border border-[#1E6B38]/25 px-3 py-1.5 font-label text-xs font-bold leading-none hover:brightness-95 transition">Duyệt</button>
+                <button name="approve" value="false" type="submit" class="inline-flex items-center whitespace-nowrap rounded-lg bg-deep-red-soft text-deep-red border border-deep-red/25 px-3 py-1.5 font-label text-xs font-bold leading-none hover:bg-deep-red hover:text-white transition">Từ chối</button>
               </form>
             </div>
           </li>

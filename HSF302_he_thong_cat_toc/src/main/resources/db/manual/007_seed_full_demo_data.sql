@@ -85,7 +85,7 @@ BEGIN
     SELECT account_id INTO v_admin_id FROM barbershop.account WHERE phone = '0900000001' LIMIT 1;
     IF v_admin_id IS NULL THEN
         INSERT INTO barbershop.account (phone, password_hash, full_name, email, status, created_at, updated_at)
-        VALUES ('0900000001', v_pwd_hash, 'Quản trị Test', 'admin.test@4m1w.local', 'ACTIVE', v_now, v_now)
+        VALUES ('0900000001', v_pwd_hash, 'Nguyễn Minh Quân', 'admin@4m1w.local', 'ACTIVE', v_now, v_now)
         RETURNING account_id INTO v_admin_id;
     END IF;
     INSERT INTO barbershop.admin (admin_id, created_at, updated_at)
@@ -154,22 +154,23 @@ BEGIN
         avatar_url = COALESCE(NULLIF(avatar_url, ''), '/img/barber-hoang.jpg'),
         bio = COALESCE(NULLIF(bio, ''), 'Chuyên Fade sắc nét, Textured Crop và tư vấn form đầu nam Á Đông với hơn 5 năm kinh nghiệm.'),
         career_started_on = COALESCE(career_started_on, DATE '2021-03-01'),
-        instagram_url = COALESCE(NULLIF(instagram_url, ''), 'https://www.instagram.com/4m1w.thotestmot'),
+        instagram_url = CASE WHEN instagram_url IS NULL OR instagram_url = '' OR instagram_url LIKE '%thotestmot%'
+                             THEN 'https://www.instagram.com/4m1w.hoangminhkhoi' ELSE instagram_url END,
         status = 'ACTIVE',
         updated_at = v_now
     WHERE barber_id = v_barber1_id;
 
-    -- Kích hoạt 0900000005 (Thợ Test Hai - đang bị NONE chưa có role!)
+    -- Kích hoạt 0900000005 (Nguyễn Đức Minh)
     SELECT account_id INTO v_barber2_id FROM barbershop.account WHERE phone = '0900000005' LIMIT 1;
     IF v_barber2_id IS NULL THEN
         INSERT INTO barbershop.account (phone, password_hash, full_name, email, status, created_at, updated_at)
-        VALUES ('0900000005', v_pwd_hash, 'Thợ Test Hai', 'tho2.test@4m1w.local', 'ACTIVE', v_now, v_now)
+        VALUES ('0900000005', v_pwd_hash, 'Nguyễn Đức Minh', 'minh.barber@4m1w.local', 'ACTIVE', v_now, v_now)
         RETURNING account_id INTO v_barber2_id;
     END IF;
     INSERT INTO barbershop.barber (barber_id, branch_id, barber_level_id, avatar_url, bio, career_started_on, instagram_url, status, created_at, updated_at)
     SELECT v_barber2_id, v_branch1_id, v_lvl_mst, '/img/barber-minh.jpg',
            'Master Stylist chuyên Pompadour cổ điển, uốn Premlock và nhuộm khói thời trang.',
-           DATE '2019-03-15', 'https://www.instagram.com/4m1w.thotesthai', 'ACTIVE', v_now, v_now
+           DATE '2019-03-15', 'https://www.instagram.com/4m1w.nguyenducminh', 'ACTIVE', v_now, v_now
     WHERE NOT EXISTS (SELECT 1 FROM barbershop.barber WHERE barber_id = v_barber2_id);
 
     -- Thợ 3 (Chi nhánh Thủ Đức - Standard)
@@ -473,7 +474,7 @@ BEGIN
         v_s_ts := ((v_today - 5) + TIME '10:00') AT TIME ZONE 'Asia/Ho_Chi_Minh';
         v_e_ts := ((v_today - 5) + TIME '10:30') AT TIME ZONE 'Asia/Ho_Chi_Minh';
         INSERT INTO barbershop.appointment (appointment_code, customer_id, branch_id, status, contact_name, contact_phone, note, cancel_notice_minutes, policy_accepted_at, created_at, updated_at)
-        VALUES ('BK-DEMO-001', v_cust1_id, v_branch1_id, 'COMPLETED', 'Khách Test Một', '0900000002', 'Cắt gọn 2 bên', 120, v_now - INTERVAL '6 days', v_now - INTERVAL '6 days', v_s_ts)
+        VALUES ('BK-DEMO-001', v_cust1_id, v_branch1_id, 'COMPLETED', 'Phạm Gia Huy', '0900000002', 'Cắt gọn 2 bên', 120, v_now - INTERVAL '6 days', v_now - INTERVAL '6 days', v_s_ts)
         RETURNING appointment_id INTO v_appt_id;
         INSERT INTO barbershop.appointment_service (appointment_id, service_id, line_no, pricing_barber_id, agreed_price, service_name_snapshot, status, created_at, updated_at)
         VALUES (v_appt_id, v_svc_basic, 1, v_barber1_id, 120000, 'Cắt tóc nam cơ bản', 'COMPLETED', v_now - INTERVAL '6 days', v_s_ts)
@@ -499,7 +500,7 @@ BEGIN
         v_s_ts := ((v_today - 3) + TIME '14:00') AT TIME ZONE 'Asia/Ho_Chi_Minh';
         v_e_ts := ((v_today - 3) + TIME '14:45') AT TIME ZONE 'Asia/Ho_Chi_Minh';
         INSERT INTO barbershop.appointment (appointment_code, customer_id, branch_id, status, contact_name, contact_phone, note, cancel_notice_minutes, policy_accepted_at, created_at, updated_at)
-        VALUES ('BK-DEMO-002', v_cust2_id, v_branch1_id, 'COMPLETED', 'Khách Test Hai', '0900000003', 'Mid fade sát', 120, v_now - INTERVAL '4 days', v_now - INTERVAL '4 days', v_s_ts)
+        VALUES ('BK-DEMO-002', v_cust2_id, v_branch1_id, 'COMPLETED', 'Võ Quốc Bảo', '0900000003', 'Mid fade sát', 120, v_now - INTERVAL '4 days', v_now - INTERVAL '4 days', v_s_ts)
         RETURNING appointment_id INTO v_appt_id;
         INSERT INTO barbershop.appointment_service (appointment_id, service_id, line_no, pricing_barber_id, agreed_price, service_name_snapshot, status, created_at, updated_at)
         VALUES (v_appt_id, v_svc_fade, 1, v_barber1_id, 180000, 'Cắt tóc Fade', 'COMPLETED', v_now - INTERVAL '4 days', v_s_ts)
@@ -521,7 +522,7 @@ BEGIN
 
         -- A3: COMPLETED (-2 ngày), Thợ Test Một + Thợ Test Hai (Combo 2 chặng!), Đã thu 290.000đ, Review PUBLISHED 5★ cho Thợ 1 & Thợ 2
         INSERT INTO barbershop.appointment (appointment_code, customer_id, branch_id, status, contact_name, contact_phone, note, cancel_notice_minutes, policy_accepted_at, created_at, updated_at)
-        VALUES ('BK-DEMO-003', v_cust2_id, v_branch1_id, 'COMPLETED', 'Khách Test Hai', '0900000003', 'Combo thư giãn cuối tuần', 120, v_now - INTERVAL '3 days', v_now - INTERVAL '3 days', v_now - INTERVAL '2 days')
+        VALUES ('BK-DEMO-003', v_cust2_id, v_branch1_id, 'COMPLETED', 'Võ Quốc Bảo', '0900000003', 'Combo thư giãn cuối tuần', 120, v_now - INTERVAL '3 days', v_now - INTERVAL '3 days', v_now - INTERVAL '2 days')
         RETURNING appointment_id INTO v_appt_id;
         INSERT INTO barbershop.appointment_service (appointment_id, service_id, line_no, pricing_barber_id, agreed_price, service_name_snapshot, status, created_at, updated_at)
         VALUES (v_appt_id, v_svc_combo_vip, 1, v_barber2_id, 290000, 'Combo Gội - Cắt - Tạo Kiểu VIP', 'COMPLETED', v_now - INTERVAL '3 days', v_now - INTERVAL '2 days')
@@ -561,7 +562,7 @@ BEGIN
         v_s_ts := ((v_today - 1) + TIME '16:00') AT TIME ZONE 'Asia/Ho_Chi_Minh';
         v_e_ts := ((v_today - 1) + TIME '16:45') AT TIME ZONE 'Asia/Ho_Chi_Minh';
         INSERT INTO barbershop.appointment (appointment_code, customer_id, branch_id, status, contact_name, contact_phone, note, cancel_notice_minutes, policy_accepted_at, created_at, updated_at)
-        VALUES ('BK-DEMO-004', v_cust1_id, v_branch1_id, 'COMPLETED', 'Khách Test Một', '0900000002', 'Thanh toán phần còn lại tại quầy', 120, v_now - INTERVAL '2 days', v_now - INTERVAL '2 days', v_e_ts)
+        VALUES ('BK-DEMO-004', v_cust1_id, v_branch1_id, 'COMPLETED', 'Phạm Gia Huy', '0900000002', 'Thanh toán phần còn lại tại quầy', 120, v_now - INTERVAL '2 days', v_now - INTERVAL '2 days', v_e_ts)
         RETURNING appointment_id INTO v_appt_id;
         INSERT INTO barbershop.appointment_service (appointment_id, service_id, line_no, pricing_barber_id, agreed_price, service_name_snapshot, status, created_at, updated_at)
         VALUES (v_appt_id, v_svc_fade, 1, v_barber2_id, 210000, 'Cắt tóc Fade', 'COMPLETED', v_now - INTERVAL '2 days', v_e_ts)
@@ -585,7 +586,7 @@ BEGIN
         v_s_ts := ((v_today - 1) + TIME '11:00') AT TIME ZONE 'Asia/Ho_Chi_Minh';
         v_e_ts := ((v_today - 1) + TIME '11:45') AT TIME ZONE 'Asia/Ho_Chi_Minh';
         INSERT INTO barbershop.appointment (appointment_code, customer_id, branch_id, status, contact_name, contact_phone, note, cancel_notice_minutes, policy_accepted_at, created_at, updated_at)
-        VALUES ('BK-DEMO-005', COALESCE(v_cust3_id, v_cust1_id), v_branch1_id, 'COMPLETED', 'Duong Khoi Minh', '0938145188', 'Cắt gọn đi tiệc', 120, v_now - INTERVAL '2 days', v_now - INTERVAL '2 days', v_e_ts)
+        VALUES ('BK-DEMO-005', COALESCE(v_cust3_id, v_cust1_id), v_branch1_id, 'COMPLETED', 'Dương Khởi Minh', '0938145188', 'Cắt gọn đi tiệc', 120, v_now - INTERVAL '2 days', v_now - INTERVAL '2 days', v_e_ts)
         RETURNING appointment_id INTO v_appt_id;
         INSERT INTO barbershop.appointment_service (appointment_id, service_id, line_no, pricing_barber_id, agreed_price, service_name_snapshot, status, created_at, updated_at)
         VALUES (v_appt_id, v_svc_fade, 1, v_barber3_id, 150000, 'Cắt tóc Fade', 'COMPLETED', v_now - INTERVAL '2 days', v_e_ts)
@@ -611,7 +612,7 @@ BEGIN
         v_s_ts := (v_today + TIME '09:00') AT TIME ZONE 'Asia/Ho_Chi_Minh';
         v_e_ts := (v_today + TIME '09:30') AT TIME ZONE 'Asia/Ho_Chi_Minh';
         INSERT INTO barbershop.appointment (appointment_code, customer_id, branch_id, status, contact_name, contact_phone, note, cancel_notice_minutes, policy_accepted_at, created_at, updated_at)
-        VALUES ('BK-DEMO-006', v_cust1_id, v_branch1_id, 'IN_PROGRESS', 'Khách Test Một', '0900000002', 'Đang ngồi ghế cắt', 120, v_now - INTERVAL '1 day', v_now - INTERVAL '1 day', v_now)
+        VALUES ('BK-DEMO-006', v_cust1_id, v_branch1_id, 'IN_PROGRESS', 'Phạm Gia Huy', '0900000002', 'Đang ngồi ghế cắt', 120, v_now - INTERVAL '1 day', v_now - INTERVAL '1 day', v_now)
         RETURNING appointment_id INTO v_appt_id;
         INSERT INTO barbershop.appointment_service (appointment_id, service_id, line_no, pricing_barber_id, agreed_price, service_name_snapshot, status, created_at, updated_at)
         VALUES (v_appt_id, v_svc_pomp, 1, v_barber1_id, 140000, 'Tạo kiểu Pompadour', 'IN_PROGRESS', v_now - INTERVAL '1 day', v_now)
@@ -631,7 +632,7 @@ BEGIN
         v_s_ts := (v_today + TIME '00:30') AT TIME ZONE 'Asia/Ho_Chi_Minh';
         v_e_ts := (v_today + TIME '01:00') AT TIME ZONE 'Asia/Ho_Chi_Minh';
         INSERT INTO barbershop.appointment (appointment_code, customer_id, branch_id, status, contact_name, contact_phone, note, cancel_notice_minutes, policy_accepted_at, created_at, updated_at)
-        VALUES ('BK-DEMO-007', v_cust2_id, v_branch1_id, 'CONFIRMED', 'Khách Test Hai', '0900000003', 'Ca test bấm Bắt đầu -> Hoàn thành cho Thợ Hai', 120, v_now - INTERVAL '1 day', v_now - INTERVAL '1 day', v_now)
+        VALUES ('BK-DEMO-007', v_cust2_id, v_branch1_id, 'CONFIRMED', 'Võ Quốc Bảo', '0900000003', 'Ca phục vụ tiêu chuẩn (Nguyễn Đức Minh)', 120, v_now - INTERVAL '1 day', v_now - INTERVAL '1 day', v_now)
         RETURNING appointment_id INTO v_appt_id;
         INSERT INTO barbershop.appointment_service (appointment_id, service_id, line_no, pricing_barber_id, agreed_price, service_name_snapshot, status, created_at, updated_at)
         VALUES (v_appt_id, v_svc_basic, 1, v_barber2_id, 150000, 'Cắt tóc nam cơ bản', 'CONFIRMED', v_now - INTERVAL '1 day', v_now)
@@ -657,7 +658,7 @@ BEGIN
         v_s_ts := (v_today + TIME '15:00') AT TIME ZONE 'Asia/Ho_Chi_Minh';
         v_e_ts := (v_today + TIME '15:45') AT TIME ZONE 'Asia/Ho_Chi_Minh';
         INSERT INTO barbershop.appointment (appointment_code, customer_id, branch_id, status, contact_name, contact_phone, note, cancel_notice_minutes, policy_accepted_at, created_at, updated_at)
-        VALUES ('BK-DEMO-008', v_cust1_id, v_branch1_id, 'CONFIRMED', 'Khách Test Một', '0900000002', 'Chiều ghé đúng giờ', 120, v_now, v_now, v_now)
+        VALUES ('BK-DEMO-008', v_cust1_id, v_branch1_id, 'CONFIRMED', 'Phạm Gia Huy', '0900000002', 'Chiều ghé đúng giờ', 120, v_now, v_now, v_now)
         RETURNING appointment_id INTO v_appt_id;
         INSERT INTO barbershop.appointment_service (appointment_id, service_id, line_no, pricing_barber_id, agreed_price, service_name_snapshot, status, created_at, updated_at)
         VALUES (v_appt_id, v_svc_fade, 1, v_barber1_id, 180000, 'Cắt tóc Fade', 'CONFIRMED', v_now, v_now)
@@ -673,7 +674,7 @@ BEGIN
 
         -- A9: PENDING (+1 ngày) với Booking Hold WAITING (expires_at +7 ngày để không bị cron auto-expire), Combo 2 chặng -> Admin test "Thu tiền cọc -> tự xác nhận giữ chỗ F19"
         INSERT INTO barbershop.appointment (appointment_code, customer_id, branch_id, status, contact_name, contact_phone, note, cancel_notice_minutes, policy_accepted_at, created_at, updated_at)
-        VALUES ('BK-DEMO-009', v_cust2_id, v_branch1_id, 'PENDING', 'Khách Test Hai', '0900000003', 'Chờ thu cọc giữ chỗ 50.000đ', 120, v_now, v_now, v_now)
+        VALUES ('BK-DEMO-009', v_cust2_id, v_branch1_id, 'PENDING', 'Võ Quốc Bảo', '0900000003', 'Chờ thu cọc giữ chỗ 50.000đ', 120, v_now, v_now, v_now)
         RETURNING appointment_id INTO v_appt_id;
         INSERT INTO barbershop.appointment_service (appointment_id, service_id, line_no, pricing_barber_id, agreed_price, service_name_snapshot, status, created_at, updated_at)
         VALUES (v_appt_id, v_svc_combo_vip, 1, v_barber2_id, 290000, 'Combo Gội - Cắt - Tạo Kiểu VIP', 'PENDING', v_now, v_now)
@@ -707,7 +708,7 @@ BEGIN
         v_s_ts := ((v_today + 1) + TIME '11:00') AT TIME ZONE 'Asia/Ho_Chi_Minh';
         v_e_ts := ((v_today + 1) + TIME '11:30') AT TIME ZONE 'Asia/Ho_Chi_Minh';
         INSERT INTO barbershop.appointment (appointment_code, customer_id, branch_id, status, contact_name, contact_phone, note, cancel_notice_minutes, policy_accepted_at, cancelled_at, cancellation_reason, created_at, updated_at)
-        VALUES ('BK-DEMO-010', COALESCE(v_cust3_id, v_cust1_id), v_branch1_id, 'CANCELLED', 'Duong Khoi Minh', '0938145188', NULL, 120, v_now - INTERVAL '1 day', v_now - INTERVAL '6 hours', 'Thay đổi kế hoạch cá nhân', v_now - INTERVAL '1 day', v_now - INTERVAL '6 hours')
+        VALUES ('BK-DEMO-010', COALESCE(v_cust3_id, v_cust1_id), v_branch1_id, 'CANCELLED', 'Dương Khởi Minh', '0938145188', NULL, 120, v_now - INTERVAL '1 day', v_now - INTERVAL '6 hours', 'Thay đổi kế hoạch cá nhân', v_now - INTERVAL '1 day', v_now - INTERVAL '6 hours')
         RETURNING appointment_id INTO v_appt_id;
         INSERT INTO barbershop.appointment_service (appointment_id, service_id, line_no, pricing_barber_id, agreed_price, service_name_snapshot, status, created_at, updated_at)
         VALUES (v_appt_id, v_svc_wash, 1, v_barber3_id, 60000, 'Gội đầu thư giãn', 'CANCELLED', v_now - INTERVAL '1 day', v_now - INTERVAL '6 hours')
@@ -787,6 +788,17 @@ BEGIN
         RETURNING article_id INTO v_art_id;
         INSERT INTO barbershop.article_service (article_id, service_id) VALUES (v_art_id, v_svc_basic) ON CONFLICT DO NOTHING;
     END IF;
+    -- 11. Chuẩn hóa tên tài khoản & tên liên hệ lịch hẹn mẫu sang tên tiếng Việt tự nhiên
+    UPDATE barbershop.account SET full_name = 'Nguyễn Minh Quân', updated_at = v_now WHERE phone = '0900000001' AND full_name = 'Quản trị Test';
+    UPDATE barbershop.account SET full_name = 'Phạm Gia Huy', updated_at = v_now WHERE phone = '0900000002' AND full_name = 'Khách Test Một';
+    UPDATE barbershop.account SET full_name = 'Võ Quốc Bảo', updated_at = v_now WHERE phone = '0900000003' AND full_name = 'Khách Test Hai';
+    UPDATE barbershop.account SET full_name = 'Hoàng Minh Khôi', updated_at = v_now WHERE phone = '0900000004' AND full_name = 'Thợ Test Một';
+    UPDATE barbershop.account SET full_name = 'Nguyễn Đức Minh', updated_at = v_now WHERE phone = '0900000005' AND full_name = 'Thợ Test Hai';
+    UPDATE barbershop.account SET full_name = 'Dương Khởi Minh', updated_at = v_now WHERE phone = '0938145188' AND full_name = 'Duong Khoi Minh';
+
+    UPDATE barbershop.appointment SET contact_name = 'Phạm Gia Huy', updated_at = v_now WHERE contact_phone = '0900000002' AND contact_name = 'Khách Test Một';
+    UPDATE barbershop.appointment SET contact_name = 'Võ Quốc Bảo', updated_at = v_now WHERE contact_phone = '0900000003' AND contact_name = 'Khách Test Hai';
+    UPDATE barbershop.appointment SET contact_name = 'Dương Khởi Minh', updated_at = v_now WHERE contact_phone = '0938145188' AND contact_name = 'Duong Khoi Minh';
 END $$;
 
 COMMIT;

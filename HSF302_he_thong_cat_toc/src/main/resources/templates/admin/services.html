@@ -12,20 +12,28 @@
     <main class="flex-1 p-page-margin md:p-gutter-xl lg:px-8 lg:py-7 min-w-0">
       <div class="max-w-6xl mx-auto flex flex-col gap-gutter-xl">
 
-        <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+        <header class="flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-md">
           <div class="flex flex-col gap-gutter-xs">
             <h1 class="font-display text-display-lg-mobile md:text-headline-lg text-on-surface" data-design-text-token="headline-lg">Quản lý Dịch vụ &amp; Combo</h1>
             <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Thiết lập thời lượng, giá niêm yết và trạng thái hiển thị trên trang đặt lịch.</p>
           </div>
-          <a th:href="@{/admin/services/new}" class="self-start sm:self-auto inline-flex items-center gap-gutter-xs px-5 py-2.5 rounded-DEFAULT bg-accent text-on-accent font-label text-label-lg hover:bg-secondary hover:text-on-secondary transition-colors duration-state-change ease-state-change">
-            <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
-            <span data-design-text-token="label-lg">Thêm dịch vụ</span>
-          </a>
+          <div class="flex flex-wrap items-center gap-gutter-sm shrink-0">
+            <a class="inline-flex items-center gap-1.5 whitespace-nowrap px-4 py-2.5 rounded-DEFAULT border border-outline-variant bg-surface-container-lowest font-label text-label-sm text-on-surface hover:border-matte-black transition"
+               href="/admin/service-categories" th:href="@{/admin/service-categories}">
+              <span class="material-symbols-outlined text-[17px]" aria-hidden="true">category</span>
+              <span>Quản lý danh mục</span>
+            </a>
+            <a class="inline-flex items-center gap-1.5 whitespace-nowrap px-4 py-2.5 rounded-DEFAULT border border-outline-variant bg-surface-container-lowest font-label text-label-sm text-on-surface hover:border-matte-black transition"
+               th:href="@{/admin/catalog-settings}">
+              <span class="material-symbols-outlined text-[17px]" aria-hidden="true">sell</span>
+              <span>Giá theo cấp bậc</span>
+            </a>
+            <a th:href="@{/admin/services/new}" class="inline-flex items-center gap-1.5 whitespace-nowrap px-5 py-2.5 rounded-DEFAULT bg-accent text-on-accent font-label text-label-sm font-bold hover:brightness-105 transition shadow-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+              <span data-design-text-token="label-lg">Thêm dịch vụ</span>
+            </a>
+          </div>
         </header>
-
-        <a class="self-start text-accent underline" href="/admin/service-categories"
-           th:href="@{/admin/service-categories}">Quản lý danh mục</a>
-        <a class="self-start text-accent underline" th:href="@{/admin/catalog-settings}">Giá theo cấp bậc</a>
 
         <p th:if="${notice}" th:text="${notice}" role="status" class="text-success"></p>
         <p th:if="${failure}" th:text="${failure}" role="alert" class="text-error"></p>
@@ -77,10 +85,18 @@
                       <noscript><button type="submit" class="underline">Đổi trạng thái</button></noscript>
                     </form>
                   </td>
-                  <td class="py-gutter-md px-gutter-lg text-right">
-                    <div class="inline-flex flex-wrap justify-end gap-gutter-xs">
-                      <a th:href="@{/admin/services/{id}/stages(id=${row.service.id})}" class="px-3 py-1.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface hover:border-primary">Công đoạn</a>
-                      <a th:href="@{/admin/services/{id}/edit(id=${row.service.id})}" class="edit-svc-btn px-3 py-1.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface hover:border-primary">Sửa</a>
+                  <td class="py-gutter-md px-gutter-lg text-right whitespace-nowrap">
+                    <div class="inline-flex items-center justify-end gap-1.5 flex-nowrap">
+                      <a th:href="@{/admin/services/{id}/stages(id=${row.service.id})}"
+                         class="inline-flex items-center gap-1 whitespace-nowrap px-3 py-1.5 rounded-lg bg-matte-black text-muted-gold font-label text-xs font-bold leading-none hover:opacity-90 transition">
+                        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">layers</span>
+                        <span>Công đoạn</span>
+                      </a>
+                      <a th:href="@{/admin/services/{id}/edit(id=${row.service.id})}"
+                         class="edit-svc-btn inline-flex items-center gap-1 whitespace-nowrap px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-low font-label text-xs font-bold leading-none text-on-surface hover:border-matte-black transition">
+                        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">edit</span>
+                        <span>Sửa</span>
+                      </a>
                     </div>
                   </td>
                 </tr>
@@ -133,10 +149,18 @@
                       <noscript><button type="submit" class="underline">Đổi trạng thái</button></noscript>
                     </form>
                   </td>
-                  <td class="py-gutter-md px-gutter-lg text-right">
-                    <div class="inline-flex flex-wrap justify-end gap-gutter-xs">
-                      <a th:href="@{/admin/services/{id}/stages(id=${row.service.id})}" class="px-3 py-1.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface hover:border-primary">Công đoạn</a>
-                      <a th:href="@{/admin/services/{id}/edit(id=${row.service.id})}" class="edit-svc-btn px-3 py-1.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface hover:border-primary">Sửa</a>
+                  <td class="py-gutter-md px-gutter-lg text-right whitespace-nowrap">
+                    <div class="inline-flex items-center justify-end gap-1.5 flex-nowrap">
+                      <a th:href="@{/admin/services/{id}/stages(id=${row.service.id})}"
+                         class="inline-flex items-center gap-1 whitespace-nowrap px-3 py-1.5 rounded-lg bg-matte-black text-muted-gold font-label text-xs font-bold leading-none hover:opacity-90 transition">
+                        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">layers</span>
+                        <span>Công đoạn</span>
+                      </a>
+                      <a th:href="@{/admin/services/{id}/edit(id=${row.service.id})}"
+                         class="edit-svc-btn inline-flex items-center gap-1 whitespace-nowrap px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-low font-label text-xs font-bold leading-none text-on-surface hover:border-matte-black transition">
+                        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">edit</span>
+                        <span>Sửa</span>
+                      </a>
                     </div>
                   </td>
                 </tr>

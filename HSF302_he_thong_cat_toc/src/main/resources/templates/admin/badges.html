@@ -132,15 +132,18 @@
                     <span th:text="${rule.status == 'ACTIVE' ? 'Đang áp dụng' : 'Tạm tắt'}"
                           th:class="${rule.status == 'ACTIVE' ? 'px-2.5 py-1 rounded-full bg-[#E6F4EA] text-success font-label text-label-sm' : 'px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm'}"></span>
                   </td>
-                  <td class="py-gutter-md px-gutter-md text-right">
-                    <div class="inline-flex items-center gap-gutter-xs">
+                  <td class="py-gutter-md px-gutter-md text-right whitespace-nowrap">
+                    <div class="inline-flex items-center justify-end gap-1.5 flex-nowrap">
                       <a th:href="@{/admin/badges(editId=${rule.id})}"
-                         class="px-3 py-1.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface hover:border-primary">Sửa</a>
+                         class="inline-flex items-center gap-1 whitespace-nowrap px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-low font-label text-xs font-bold leading-none text-on-surface hover:border-matte-black transition">
+                        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">edit</span>
+                        <span>Sửa</span>
+                      </a>
                       <form method="post" th:action="@{/admin/badges/{id}/status(id=${rule.id})}">
                         <input type="hidden" name="active" th:value="${rule.status != 'ACTIVE'}">
                         <button type="submit"
                                 th:text="${rule.status == 'ACTIVE' ? 'Tạm tắt' : 'Kích hoạt'}"
-                                class="px-3 py-1.5 rounded-DEFAULT border border-outline-variant font-label text-label-sm hover:border-primary"></button>
+                                th:class="${rule.status == 'ACTIVE' ? 'inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg bg-deep-red-soft text-deep-red border border-deep-red/25 font-label text-xs font-bold leading-none hover:bg-deep-red hover:text-white transition' : 'inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg bg-[#E6F4EA] text-[#1E6B38] border border-[#1E6B38]/25 font-label text-xs font-bold leading-none hover:brightness-95 transition'}"></button>
                       </form>
                     </div>
                   </td>

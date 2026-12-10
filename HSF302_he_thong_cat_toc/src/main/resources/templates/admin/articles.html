@@ -275,22 +275,24 @@
                     </td>
 
                     <td class="py-gutter-md px-gutter-lg text-right whitespace-nowrap">
-                      <div class="inline-flex flex-wrap justify-end items-center gap-gutter-xs">
+                      <div class="inline-flex flex-nowrap justify-end items-center gap-1.5">
                         <a th:if="${row.article.status == 'PUBLISHED'}"
                            th:href="@{/customer/articles/{slug}(slug=${row.article.slug})}"
                            target="_blank" rel="noopener"
-                           class="px-3 py-1.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface hover:border-primary">
-                          Xem bài
+                           class="inline-flex items-center gap-1 whitespace-nowrap px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-low font-label text-xs font-bold leading-none text-on-surface hover:border-matte-black transition">
+                          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">open_in_new</span>
+                          <span>Xem bài</span>
                         </a>
                         <a th:href="@{/admin/articles(editId=${row.article.id},status=${page.statusFilter},q=${page.keyword})}"
-                           class="px-3 py-1.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface hover:border-primary">
-                          Sửa
+                           class="inline-flex items-center gap-1 whitespace-nowrap px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-low font-label text-xs font-bold leading-none text-on-surface hover:border-matte-black transition">
+                          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">edit</span>
+                          <span>Sửa</span>
                         </a>
                         <form th:if="${row.article.status != 'PUBLISHED'}" method="post"
                               th:action="@{/admin/articles/{id}/status(id=${row.article.id})}" class="inline">
                           <input type="hidden" name="status" value="PUBLISHED">
                           <button type="submit"
-                                  class="px-3 py-1.5 rounded-DEFAULT bg-accent text-on-accent font-label text-label-sm hover:bg-secondary hover:text-on-secondary transition-colors">
+                                  class="inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg bg-accent text-on-accent font-label text-xs font-bold leading-none hover:brightness-105 transition">
                             Xuất bản
                           </button>
                         </form>
@@ -298,7 +300,7 @@
                               th:action="@{/admin/articles/{id}/status(id=${row.article.id})}" class="inline">
                           <input type="hidden" name="status" value="DRAFT">
                           <button type="submit"
-                                  class="px-3 py-1.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface hover:border-primary">
+                                  class="inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-low font-label text-xs font-bold leading-none text-on-surface hover:border-matte-black transition">
                             Về nháp
                           </button>
                         </form>
@@ -306,7 +308,7 @@
                               th:action="@{/admin/articles/{id}/status(id=${row.article.id})}" class="inline">
                           <input type="hidden" name="status" value="ARCHIVED">
                           <button type="submit"
-                                  class="px-3 py-1.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface-variant hover:border-deep-red hover:text-deep-red">
+                                  class="inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg bg-deep-red-soft text-deep-red border border-deep-red/25 font-label text-xs font-bold leading-none hover:bg-deep-red hover:text-white transition">
                             Lưu trữ
                           </button>
                         </form>

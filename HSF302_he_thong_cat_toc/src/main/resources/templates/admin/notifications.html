@@ -156,19 +156,19 @@
                        class="mt-gutter-xs text-label-sm text-error break-words"
                        th:text="${row.lastError}"></p>
                   </td>
-                  <td class="py-gutter-md px-gutter-lg text-right">
-                    <div class="inline-flex flex-wrap justify-end gap-gutter-xs">
+                  <td class="py-gutter-md px-gutter-lg text-right whitespace-nowrap">
+                    <div class="inline-flex flex-nowrap justify-end gap-1.5">
                       <form th:if="${row.status == 'FAILED'}" method="post"
                             th:action="@{/admin/notifications/{id}/retry(id=${row.id})}">
                         <button type="submit"
-                                class="px-3 py-1.5 rounded-DEFAULT bg-accent text-on-accent font-label text-label-sm hover:bg-secondary hover:text-on-secondary">
+                                class="inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg bg-accent text-on-accent font-label text-xs font-bold leading-none hover:brightness-105 transition">
                           Thử lại
                         </button>
                       </form>
                       <form th:if="${row.status == 'PENDING'}" method="post"
                             th:action="@{/admin/notifications/{id}/cancel(id=${row.id})}">
                         <button type="submit"
-                                class="px-3 py-1.5 rounded-DEFAULT bg-deep-red-soft text-deep-red font-label text-label-sm hover:brightness-95">
+                                class="inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg bg-deep-red-soft text-deep-red border border-deep-red/25 font-label text-xs font-bold leading-none hover:bg-deep-red hover:text-white transition">
                           Hủy
                         </button>
                       </form>
