@@ -1,4 +1,4 @@
--- TV1: tài khoản test cho cả nhóm. Chạy tay một lần trên PostgreSQL (Supabase).
+-- TV1: tài khoản test và 3 hạng khách mặc định cho cả nhóm. Chạy tay một lần trên PostgreSQL (Supabase).
 -- Chạy lại nhiều lần không tạo trùng: bỏ qua nếu số điện thoại đã có.
 -- Mật khẩu chung của mọi tài khoản test: Test@123 (đã băm BCrypt, đúng định dạng code đăng nhập kiểm tra).
 -- CHỈ DÙNG ĐỂ TEST. Xóa trước khi demo/nộp chính thức (xem phần cuối file).
@@ -35,6 +35,17 @@ SELECT a.account_id, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM barbershop.account a
 WHERE a.phone IN ('0900000002', '0900000003')
   AND NOT EXISTS (SELECT 1 FROM barbershop.customer c WHERE c.customer_id = a.account_id);
+
+-- Hạng khách mặc định (F31). Admin sửa, thêm, ngừng dùng được ở trang Quản lý khách hàng.
+WITH tiers(name, description) AS (
+    VALUES ('Khách mới', 'Khách mới đăng ký hoặc mới đến lần đầu'),
+           ('Thân thiết', 'Khách quay lại thường xuyên'),
+           ('VIP Gold', 'Khách chi tiêu cao, ưu tiên chăm sóc')
+)
+INSERT INTO barbershop.customer_tier (name, description, status, created_at, updated_at)
+SELECT t.name, t.description, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+FROM tiers t
+WHERE NOT EXISTS (SELECT 1 FROM barbershop.customer_tier x WHERE lower(x.name) = lower(t.name));
 
 COMMIT;
 
