@@ -15,6 +15,15 @@ Mục ghi **TV1 đề xuất** là cách TV1 tự chọn khi triển khai vì ch
 | Q3 | TV1 **sửa trực tiếp** các lỗ hổng phân quyền nằm trong code của TV4, không chỉ ghi lại. Báo TV4 trước khi merge. |
 | Q4 | Đợt này làm: tài liệu, nền xác thực chung, F01 (đăng ký), F02 (đăng nhập, đăng xuất). F03, F04, F31 làm ở đợt sau. |
 
+### Bổ sung ngày 10/12/2026: F04 và header chung
+
+| Câu | Quyết định |
+| --- | --- |
+| Q5 | Số điện thoại trong hồ sơ **chỉ xem, không sửa**, vì là tên đăng nhập. |
+| Q6 | "Lần ghé tiệm" và "Lịch sắp tới" **đếm thật từ bảng `appointment`**: hoàn thành = `COMPLETED`; sắp tới = `PENDING`, `CONFIRMED`, `CHECKED_IN`, `IN_PROGRESS` (cùng nhóm trang lịch hẹn của TV4 dùng). |
+| Q7 | TV1 **sửa 1 dòng trong `customer/catalog-fragments.html` của TV2**: thay nút "Đăng nhập" cố định bằng menu người dùng dùng chung. Báo TV2. |
+| Q8 | Danh sách thợ yêu thích gồm **mọi thợ `ACTIVE`, kèm tên chi nhánh**. |
+
 ## 2. Cách hiểu thống nhất để triển khai
 
 ### Tài khoản và role
@@ -104,7 +113,7 @@ Luật đầu tiên khớp sẽ được dùng. Đường dẫn không có trong
 | `account.status` có những giá trị nào ngoài `ACTIVE`; cột `phone` trên Supabase có ràng buộc unique không | Người dựng DB | Không có unique thì hai người đăng ký cùng lúc cùng SĐT có thể đều thành công |
 | Tài khoản ADMIN, BARBER mẫu với hash BCrypt | TV2 (F06) hoặc người dựng DB | Chưa có thì không thử được cổng Admin, Barber |
 | Kênh gửi quên mật khẩu (Q09: log console hay email) | Cả nhóm | Chặn F03 |
-| Header chung có nút đăng xuất cho các trang | TV1 (đợt sau), báo TV2–TV5 | Hiện chưa trang nào có nút đăng xuất dạng `POST` |
+| Menu người dùng (`fragments/user-menu.html`) mới gắn vào header các trang khách của TV2 và trang hồ sơ | TV2–TV5 tự gắn vào header của mình | Trang Admin, Barber chưa có nút đăng xuất |
 | Tài khoản bị khóa khi đang đăng nhập vẫn dùng được tới khi đăng xuất hoặc hết hạn session | Cả nhóm | Giới hạn đã biết của đợt này |
 
 ## 4. Kịch bản nghiệm thu
