@@ -66,9 +66,10 @@
           <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-3">
             <a th:if="${!#lists.isEmpty(appointment.schedules)}"
                th:href="@{/booking/ics/{id}(id=${appointment.schedules[0].scheduleId})}"
-               class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-outline-variant bg-surface-low font-bold text-sm hover:border-matte-black transition">
+               title="Tải file .ics để thêm vào Google Calendar / Apple Calendar / Outlook"
+               class="inline-flex items-center justify-center gap-2 whitespace-nowrap px-5 py-3 rounded-xl border border-outline-variant bg-surface-low font-bold text-sm hover:border-matte-black transition">
               <span class="material-symbols-outlined text-[18px] text-muted-gold">event</span>
-              Tải lịch (.ics)
+              Thêm vào lịch (.ics)
             </a>
             <a th:href="@{/my-appointments}"
                class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-muted-gold text-matte-black font-bold text-sm hover:brightness-105 transition">

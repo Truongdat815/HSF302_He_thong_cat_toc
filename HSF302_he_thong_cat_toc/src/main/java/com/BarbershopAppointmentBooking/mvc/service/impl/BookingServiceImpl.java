@@ -1197,6 +1197,7 @@ public class BookingServiceImpl implements BookingService {
     }
 
     protected AppointmentViewDto mapToAppointmentView(Appointment appointment) {
+        ZoneId zone = resolveZone(appointment.getBranch());
         List<AppointmentService> appServices = appointmentServiceRepository.findByAppointmentIdOrderByLineNoAsc(appointment.getId());
         List<AppointmentScheduleViewDto> scheduleViews = new ArrayList<>();
         List<String> serviceNames = new ArrayList<>();
@@ -1221,13 +1222,18 @@ public class BookingServiceImpl implements BookingService {
                     primaryBarberName = barberName;
                     primaryBarberId = barber.getId();
                 }
-                int minutes = (int) Duration.between(schedule.getStartsAt(), schedule.getEndsAt()).toMinutes();
+                OffsetDateTime localStartsAt = schedule.getStartsAt() != null
+                        ? schedule.getStartsAt().atZoneSameInstant(zone).toOffsetDateTime() : null;
+                OffsetDateTime localEndsAt = schedule.getEndsAt() != null
+                        ? schedule.getEndsAt().atZoneSameInstant(zone).toOffsetDateTime() : null;
+                int minutes = (localStartsAt != null && localEndsAt != null)
+                        ? (int) Duration.between(localStartsAt, localEndsAt).toMinutes() : 0;
                 totalDuration += Math.max(minutes, 0);
-                if (firstStartsAt == null || schedule.getStartsAt().isBefore(firstStartsAt)) {
-                    firstStartsAt = schedule.getStartsAt();
+                if (localStartsAt != null && (firstStartsAt == null || localStartsAt.isBefore(firstStartsAt))) {
+                    firstStartsAt = localStartsAt;
                 }
-                if (lastEndsAt == null || schedule.getEndsAt().isAfter(lastEndsAt)) {
-                    lastEndsAt = schedule.getEndsAt();
+                if (localEndsAt != null && (lastEndsAt == null || localEndsAt.isAfter(lastEndsAt))) {
+                    lastEndsAt = localEndsAt;
                 }
                 scheduleViews.add(AppointmentScheduleViewDto.builder()
                         .scheduleId(schedule.getId())
@@ -1241,8 +1247,8 @@ public class BookingServiceImpl implements BookingService {
                         .sequenceOrder(schedule.getServiceStage().getSequenceOrder())
                         .barberId(barber != null ? barber.getId() : null)
                         .barberName(barberName)
-                        .startsAt(schedule.getStartsAt())
-                        .endsAt(schedule.getEndsAt())
+                        .startsAt(localStartsAt)
+                        .endsAt(localEndsAt)
                         .status(schedule.getStatus())
                         .agreedPrice(appService.getAgreedPrice())
                         .durationMinutes(minutes)
@@ -1250,7 +1256,6 @@ public class BookingServiceImpl implements BookingService {
             }
         }
 
-        ZoneId zone = resolveZone(appointment.getBranch());
         OffsetDateTime now = nowForZone(zone);
         int noticeMinutes = appointment.getCancelNoticeMinutes() != null ? appointment.getCancelNoticeMinutes() : 120;
         boolean statusModifiable = "PENDING".equalsIgnoreCase(appointment.getStatus()) || "CONFIRMED".equalsIgnoreCase(appointment.getStatus());
@@ -1278,7 +1283,8 @@ public class BookingServiceImpl implements BookingService {
                 .firstStartsAt(firstStartsAt)
                 .lastEndsAt(lastEndsAt)
                 .schedules(scheduleViews)
-                .createdAt(appointment.getCreatedAt())
+                .createdAt(appointment.getCreatedAt() != null
+                        ? appointment.getCreatedAt().atZoneSameInstant(zone).toOffsetDateTime() : null)
                 .build();
     }
 

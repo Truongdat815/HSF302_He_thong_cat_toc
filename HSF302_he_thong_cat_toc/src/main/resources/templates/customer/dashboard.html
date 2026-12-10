@@ -130,7 +130,9 @@
                 <div class="space-y-1 min-w-0">
                   <div class="flex flex-wrap items-center gap-2">
                     <span class="text-xs font-bold text-deep-red tabular-nums" th:text="${appt.appointmentCode}">BH-001</span>
-                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-secondary-container text-on-secondary-container" th:text="${appt.status}">CONFIRMED</span>
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap"
+                          th:classappend="${appt.status == 'COMPLETED' ? 'bg-[#E6F4EA] text-[#1E6B38]' : (appt.status == 'CONFIRMED' ? 'bg-matte-black text-white' : (appt.status == 'IN_PROGRESS' ? 'bg-secondary-container text-on-secondary-container' : (appt.status == 'CANCELLED' or appt.status == 'NO_SHOW' ? 'bg-deep-red-soft text-deep-red' : 'bg-muted-gold-soft text-on-muted-gold-soft')))}"
+                          th:text="${appt.status == 'COMPLETED' ? 'Hoàn thành' : (appt.status == 'CONFIRMED' ? 'Đã xác nhận' : (appt.status == 'IN_PROGRESS' ? 'Đang phục vụ' : (appt.status == 'CANCELLED' ? 'Đã hủy' : (appt.status == 'NO_SHOW' ? 'Vắng mặt' : 'Chờ xác nhận'))))}">Đã xác nhận</span>
                     <span th:if="${appt.firstStartsAt != null}" class="text-xs font-semibold text-on-surface tabular-nums"
                           th:text="${#temporals.format(appt.firstStartsAt, 'dd/MM/yyyy HH:mm')}">12/12/2026 09:00</span>
                   </div>

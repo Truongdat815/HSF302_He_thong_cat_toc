@@ -93,16 +93,16 @@
 
         <section class="bg-white border border-outline-variant rounded-2xl overflow-hidden shadow-sm">
           <div class="overflow-x-auto">
-            <table class="w-full min-w-[960px] text-left border-collapse">
+            <table class="w-full min-w-[1040px] text-left border-collapse">
               <thead>
                 <tr class="bg-surface-low border-b border-outline-variant text-xs font-bold text-on-surface-variant">
-                  <th class="py-3 px-4">Mã &amp; Khách hàng</th>
-                  <th class="py-3 px-4">Dịch vụ</th>
-                  <th class="py-3 px-4">Thợ cắt tóc</th>
-                  <th class="py-3 px-4">Thời gian</th>
-                  <th class="py-3 px-4 text-right">Tổng tiền</th>
-                  <th class="py-3 px-4">Trạng thái</th>
-                  <th class="py-3 px-4 text-right">Thao tác</th>
+                  <th class="py-3.5 px-4 whitespace-nowrap">Mã &amp; Khách hàng</th>
+                  <th class="py-3.5 px-4">Dịch vụ</th>
+                  <th class="py-3.5 px-4 whitespace-nowrap">Thợ cắt tóc</th>
+                  <th class="py-3.5 px-4 whitespace-nowrap">Thời gian</th>
+                  <th class="py-3.5 px-4 text-right whitespace-nowrap">Tổng tiền</th>
+                  <th class="py-3.5 px-4 whitespace-nowrap">Trạng thái</th>
+                  <th class="py-3.5 px-4 text-right whitespace-nowrap">Thao tác</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-surface-container text-sm">
@@ -110,35 +110,51 @@
                   <td colspan="7" class="py-10 text-center text-on-surface-variant">Không có lịch hẹn nào khớp bộ lọc.</td>
                 </tr>
                 <tr th:each="appt : ${appointments}" class="hover:bg-surface-low/50 transition">
-                  <td class="py-3 px-4">
+                  <td class="py-3.5 px-4 whitespace-nowrap">
                     <div class="font-bold text-on-surface" th:text="${appt.contactName}"></div>
                     <div class="text-xs text-on-surface-variant tabular-nums" th:text="${appt.appointmentCode} + ' • ' + ${appt.contactPhone}"></div>
                   </td>
-                  <td class="py-3 px-4 text-on-surface-variant" th:text="${#strings.listJoin(appt.serviceNames, ', ')}"></td>
-                  <td class="py-3 px-4 font-semibold" th:text="${appt.primaryBarberName}"></td>
-                  <td class="py-3 px-4 text-xs tabular-nums text-on-surface-variant"
+                  <td class="py-3.5 px-4 text-on-surface-variant max-w-[220px]" th:text="${#strings.listJoin(appt.serviceNames, ', ')}"></td>
+                  <td class="py-3.5 px-4 font-semibold whitespace-nowrap" th:text="${appt.primaryBarberName}"></td>
+                  <td class="py-3.5 px-4 text-xs tabular-nums text-on-surface-variant whitespace-nowrap"
                       th:text="${appt.firstStartsAt != null ? #temporals.format(appt.firstStartsAt, 'HH:mm • dd/MM/yyyy') : ''}"></td>
-                  <td class="py-3 px-4 text-right font-bold tabular-nums"
+                  <td class="py-3.5 px-4 text-right font-bold tabular-nums whitespace-nowrap"
                       th:text="${#numbers.formatDecimal(appt.totalPrice, 1, 'POINT', 0, 'COMMA')} + 'đ'"></td>
-                  <td class="py-3 px-4">
-                    <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-surface-container text-on-surface" th:text="${appt.status}"></span>
+                  <td class="py-3.5 px-4 whitespace-nowrap">
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap"
+                          th:classappend="${appt.status == 'COMPLETED' ? 'bg-[#E6F4EA] text-[#1E6B38] border border-[#1E6B38]/25' : (appt.status == 'CONFIRMED' ? 'bg-matte-black text-white' : (appt.status == 'IN_PROGRESS' ? 'bg-secondary-container text-on-secondary-container border border-secondary/30' : (appt.status == 'CANCELLED' or appt.status == 'NO_SHOW' ? 'bg-deep-red-soft text-deep-red border border-deep-red/25' : 'bg-muted-gold-soft text-on-muted-gold-soft border border-muted-gold/40')))}"
+                          th:text="${appt.status == 'COMPLETED' ? 'Hoàn thành' : (appt.status == 'CONFIRMED' ? 'Đã xác nhận' : (appt.status == 'IN_PROGRESS' ? 'Đang phục vụ' : (appt.status == 'CANCELLED' ? 'Đã hủy' : (appt.status == 'NO_SHOW' ? 'Vắng mặt' : 'Chờ xác nhận'))))}"></span>
                   </td>
-                  <td class="py-3 px-4 text-right">
-                    <div class="inline-flex items-center gap-1.5">
+                  <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                    <div class="inline-flex items-center justify-end gap-1.5 flex-nowrap">
                       <a th:if="${appt.status != 'CANCELLED'}"
                          th:href="@{/admin/payments(appointmentId=${appt.appointmentId})}"
-                         class="px-2.5 py-1 rounded-lg bg-muted-gold text-matte-black text-xs font-bold hover:brightness-105">Thanh toán</a>
-                      <a th:if="${!#lists.isEmpty(appt.schedules)}"
-                         th:href="@{/booking/ics/{id}(id=${appt.schedules[0].scheduleId})}"
-                         class="px-2.5 py-1 rounded-lg border border-outline-variant text-xs font-semibold hover:border-matte-black">.ics</a>
+                         class="inline-flex items-center gap-1 whitespace-nowrap px-3 py-1.5 rounded-lg bg-muted-gold text-matte-black text-xs font-bold leading-none hover:brightness-105 transition">
+                        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">payments</span>
+                        <span>Thanh toán</span>
+                      </a>
                       <button type="button"
                               th:if="${appt.status != 'CANCELLED' and appt.status != 'COMPLETED' and !#lists.isEmpty(appt.schedules)}"
                               th:attr="data-schedule-id=${appt.schedules[0].scheduleId},data-barber-id=${appt.primaryBarberId}"
-                              class="admin-reschedule-btn px-2.5 py-1 rounded-lg bg-matte-black text-muted-gold text-xs font-bold">Đổi lịch</button>
+                              class="admin-reschedule-btn inline-flex items-center gap-1 whitespace-nowrap px-3 py-1.5 rounded-lg bg-matte-black text-muted-gold text-xs font-bold leading-none hover:opacity-90 transition">
+                        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">edit_calendar</span>
+                        <span>Đổi lịch</span>
+                      </button>
                       <button type="button"
-                              th:if="${appt.status != 'CANCELLED'}"
+                              th:if="${appt.status != 'CANCELLED' and appt.status != 'COMPLETED'}"
                               th:attr="data-appt-id=${appt.appointmentId},data-appt-code=${appt.appointmentCode}"
-                              class="admin-cancel-btn px-2.5 py-1 rounded-lg bg-deep-red-soft text-deep-red text-xs font-bold">Hủy</button>
+                              class="admin-cancel-btn inline-flex items-center gap-1 whitespace-nowrap px-3 py-1.5 rounded-lg bg-deep-red-soft text-deep-red border border-deep-red/25 text-xs font-bold leading-none hover:bg-deep-red hover:text-white transition">
+                        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">cancel</span>
+                        <span>Hủy</span>
+                      </button>
+                      <a th:if="${appt.status != 'CANCELLED' and appt.status != 'COMPLETED' and !#lists.isEmpty(appt.schedules)}"
+                         th:href="@{/booking/ics/{id}(id=${appt.schedules[0].scheduleId})}"
+                         title="Tải file lịch (.ics) để thêm vào Google Calendar / Outlook"
+                         aria-label="Tải file lịch (.ics)"
+                         class="inline-flex items-center justify-center w-7 h-7 rounded-lg border border-outline-variant text-on-surface-variant hover:border-matte-black hover:text-matte-black transition">
+                        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">event</span>
+                      </a>
+                      <span th:if="${appt.status == 'CANCELLED'}" class="text-xs text-on-surface-variant italic">—</span>
                     </div>
                   </td>
                 </tr>

@@ -84,8 +84,8 @@
               <div class="flex flex-wrap items-center gap-gutter-sm">
                 <h2 id="collection-heading" class="font-headline text-headline-md text-on-surface"
                     th:text="|Thu tiền lịch hẹn ${selected.appointmentCode}|"></h2>
-                <span class="px-2.5 py-1 rounded-full font-label text-label-sm bg-surface-container-high text-on-surface"
-                      th:text="${selected.status}"></span>
+                <span class="px-2.5 py-1 rounded-full font-label text-label-sm whitespace-nowrap bg-surface-container-high text-on-surface"
+                      th:text="${selected.status == 'COMPLETED' ? 'Hoàn thành' : (selected.status == 'CONFIRMED' ? 'Đã xác nhận' : (selected.status == 'IN_PROGRESS' ? 'Đang phục vụ' : (selected.status == 'CANCELLED' ? 'Đã hủy' : (selected.status == 'NO_SHOW' ? 'Vắng mặt' : 'Chờ xác nhận'))))}"></span>
               </div>
               <p class="text-body-md text-on-surface-variant">
                 <span th:text="${selected.contactName}"></span> ·
@@ -136,8 +136,8 @@
                 </p>
               </div>
             </div>
-            <span class="self-start sm:self-center px-3 py-1 rounded-full font-label text-label-sm uppercase bg-surface-container-lowest/80 border border-current"
-                  th:text="${hold.status}"></span>
+            <span class="self-start sm:self-center px-3 py-1 rounded-full font-label text-label-sm whitespace-nowrap bg-surface-container-lowest/80 border border-current"
+                  th:text="${hold.status == 'PAID' ? 'Đã cọc' : (hold.status == 'WAITING' ? 'Chờ cọc' : 'Hết hạn cọc')}"></span>
           </div>
 
           <div th:if="${selected.status == 'CANCELLED' or (selected.bookingHold != null and selected.bookingHold.status == 'EXPIRED')}"
@@ -217,7 +217,8 @@
                     <tr th:each="line, stat : ${selected.lines.?[status != 'CANCELLED']}">
                       <td class="py-gutter-sm px-gutter-md font-title text-title-md" th:text="|#${line.lineNo} · ${line.serviceName}|"></td>
                       <td class="py-gutter-sm px-gutter-md">
-                        <span class="px-2 py-0.5 rounded-full bg-surface-container-high font-label text-label-sm" th:text="${line.status}"></span>
+                        <span class="px-2 py-0.5 rounded-full bg-surface-container-high font-label text-label-sm whitespace-nowrap"
+                              th:text="${line.status == 'COMPLETED' ? 'Hoàn thành' : (line.status == 'CONFIRMED' ? 'Đã xác nhận' : (line.status == 'IN_PROGRESS' ? 'Đang phục vụ' : (line.status == 'CANCELLED' ? 'Đã hủy' : 'Chờ xác nhận')))}"></span>
                       </td>
                       <td class="py-gutter-sm px-gutter-md text-right tabular-nums"
                           th:text="${#numbers.formatDecimal(line.agreedPrice, 1, 'POINT', 0, 'COMMA')} + 'đ'"></td>
@@ -362,10 +363,11 @@
                           th:text="|${row.contactPhone} · ${row.branchName}|"></span>
                   </td>
                   <td class="py-gutter-md px-gutter-lg">
-                    <span class="inline-flex px-2.5 py-0.5 rounded-full font-label text-label-sm"
+                    <span class="inline-flex px-2.5 py-0.5 rounded-full font-label text-label-sm whitespace-nowrap"
                           th:classappend="${row.type == 'COLLECTION'} ? 'bg-secondary-container text-on-secondary-container' : 'bg-deep-red-soft text-deep-red'"
-                          th:text="${row.type}"></span>
-                    <span class="block mt-gutter-xs font-label text-label-sm text-on-surface" th:text="${row.method}"></span>
+                          th:text="${row.type == 'COLLECTION' ? 'Thu tiền' : 'Hoàn tiền'}"></span>
+                    <span class="block mt-gutter-xs font-label text-label-sm text-on-surface"
+                          th:text="${row.method == 'CASH' ? 'Tiền mặt' : (row.method == 'BANK_TRANSFER' ? 'Chuyển khoản' : (row.method == 'CARD' ? 'Thẻ' : (row.method == 'EWALLET' ? 'Ví điện tử' : row.method)))}"></span>
                     <span th:if="${row.transactionReference != null}"
                           class="block text-label-sm text-on-surface-variant"
                           th:text="|Ref: ${row.transactionReference}|"></span>
@@ -391,14 +393,14 @@
                     <span th:if="${row.allocations.isEmpty()}" class="text-label-sm text-on-surface-variant">Chưa có phân bổ</span>
                   </td>
                   <td class="py-gutter-md px-gutter-lg">
-                    <span class="inline-flex px-2.5 py-1 rounded-full font-label text-label-sm"
+                    <span class="inline-flex px-2.5 py-1 rounded-full font-label text-label-sm whitespace-nowrap"
                           th:classappend="${row.status == 'SUCCEEDED'} ? 'bg-surface-container-low text-success border border-success' : 'bg-surface-container-high text-on-surface-variant'"
-                          th:text="${row.status}"></span>
+                          th:text="${row.status == 'SUCCEEDED' ? 'Thành công' : (row.status == 'PENDING' ? 'Đang chờ' : 'Thất bại')}"></span>
                   </td>
                   <td class="py-gutter-md px-gutter-lg text-right">
                     <div th:if="${row.type == 'COLLECTION' and row.status == 'SUCCEEDED' and row.refundableRemaining.signum() > 0}">
                       <button type="button"
-                              class="open-refund-btn px-3 py-1.5 rounded-DEFAULT bg-deep-red-soft text-deep-red font-label text-label-sm hover:brightness-95"
+                              class="open-refund-btn whitespace-nowrap px-3 py-1.5 rounded-DEFAULT bg-deep-red-soft text-deep-red font-label text-label-sm hover:brightness-95"
                               th:attr="data-payment-id=${row.id},data-appointment-id=${row.appointmentId},data-appointment-code=${row.appointmentCode},data-method=${row.method},data-refundable=${row.refundableRemaining}">
                         Hoàn tiền
                       </button>

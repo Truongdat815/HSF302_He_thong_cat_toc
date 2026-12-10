@@ -132,7 +132,8 @@
                   <td class="py-gutter-md px-gutter-lg">
                     <span class="inline-flex px-2.5 py-0.5 rounded-full font-label text-label-sm bg-secondary-container text-on-secondary-container"
                           th:text="${row.channel}"></span>
-                    <span class="block mt-gutter-xs font-label text-label-sm text-on-surface" th:text="${row.type}"></span>
+                    <span class="block mt-gutter-xs font-label text-label-sm text-on-surface"
+                          th:text="${row.type == 'BOOKED' ? 'Đặt lịch mới' : (row.type == 'CONFIRMATION' ? 'Xác nhận lịch' : (row.type == 'REMINDER' ? 'Nhắc lịch' : (row.type == 'CHANGED' ? 'Thay đổi lịch' : (row.type == 'CANCELLED' ? 'Hủy lịch' : row.type))))}"></span>
                   </td>
                   <td class="py-gutter-md px-gutter-lg max-w-xs">
                     <span class="block font-label text-label-lg break-all" th:text="${row.destination}"></span>
@@ -143,9 +144,9 @@
                     </details>
                   </td>
                   <td class="py-gutter-md px-gutter-lg">
-                    <span class="inline-flex px-2.5 py-1 rounded-full font-label text-label-sm"
+                    <span class="inline-flex px-2.5 py-1 rounded-full font-label text-label-sm whitespace-nowrap"
                           th:classappend="${row.status == 'SENT'} ? 'bg-surface-container-low text-success border border-success' : (${row.status == 'FAILED'} ? 'bg-deep-red-soft text-deep-red' : (${row.status == 'PENDING'} ? 'bg-secondary-container text-on-secondary-container' : 'bg-surface-container-high text-on-surface-variant'))"
-                          th:text="${row.status}"></span>
+                          th:text="${row.status == 'SENT' ? 'Đã gửi' : (row.status == 'FAILED' ? 'Thất bại' : (row.status == 'PENDING' ? 'Chờ gửi' : 'Đã hủy'))}"></span>
                     <span class="block mt-gutter-xs text-label-sm text-on-surface-variant tabular-nums"
                           th:text="|Lần thử: ${row.attemptCount}/3|"></span>
                     <span th:if="${row.providerReference != null}"

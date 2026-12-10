@@ -102,7 +102,9 @@
         <div class="space-y-2">
           <div class="flex flex-wrap items-center gap-2">
             <span class="text-xs font-bold text-deep-red tabular-nums" th:text="${appt.appointmentCode}"></span>
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border bg-surface-low text-on-surface" th:text="${appt.status}"></span>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap"
+                  th:classappend="${appt.status == 'COMPLETED' ? 'bg-[#E6F4EA] text-[#1E6B38] border border-[#1E6B38]/25' : (appt.status == 'CONFIRMED' ? 'bg-matte-black text-white' : (appt.status == 'IN_PROGRESS' ? 'bg-secondary-container text-on-secondary-container border border-secondary/30' : (appt.status == 'CANCELLED' or appt.status == 'NO_SHOW' ? 'bg-deep-red-soft text-deep-red border border-deep-red/25' : 'bg-muted-gold-soft text-on-muted-gold-soft border border-muted-gold/40')))}"
+                  th:text="${appt.status == 'COMPLETED' ? 'Hoàn thành' : (appt.status == 'CONFIRMED' ? 'Đã xác nhận' : (appt.status == 'IN_PROGRESS' ? 'Đang phục vụ' : (appt.status == 'CANCELLED' ? 'Đã hủy' : (appt.status == 'NO_SHOW' ? 'Vắng mặt' : 'Chờ xác nhận'))))}"></span>
             <span th:if="${appt.firstStartsAt != null}" class="text-xs text-on-surface-variant tabular-nums"
                   th:text="'• ' + ${#temporals.format(appt.firstStartsAt, 'dd/MM/yyyy HH:mm')}"></span>
           </div>
@@ -139,19 +141,23 @@
             <p class="text-[11px] text-on-surface-variant tabular-nums" th:text="${appt.totalDurationMinutes} + ' phút'"></p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <a th:if="${!#lists.isEmpty(appt.schedules)}"
+            <a th:if="${appt.status != 'CANCELLED' and !#lists.isEmpty(appt.schedules)}"
                th:href="@{/booking/ics/{id}(id=${appt.schedules[0].scheduleId})}"
-               class="px-3 py-1.5 rounded-xl border border-outline-variant text-xs font-bold hover:border-matte-black transition">Tải .ics</a>
+               title="Tải file .ics để lưu vào Google Calendar / Apple Calendar / Outlook"
+               class="inline-flex items-center gap-1 whitespace-nowrap px-3 py-1.5 rounded-xl border border-outline-variant text-xs font-bold hover:border-matte-black transition">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">event</span>
+              <span>Lưu vào lịch</span>
+            </a>
             <a th:href="@{/my-appointments/{id}/rebook(id=${appt.appointmentId})}"
-               class="px-3 py-1.5 rounded-xl bg-muted-gold-soft text-matte-black text-xs font-bold hover:brightness-95 transition">Đặt lại</a>
+               class="inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-xl bg-muted-gold-soft text-matte-black text-xs font-bold hover:brightness-95 transition">Đặt lại</a>
             <button type="button"
                     th:if="${appt.canCancelOrReschedule and !#lists.isEmpty(appt.schedules)}"
                     th:attr="data-schedule-id=${appt.schedules[0].scheduleId},data-barber-id=${appt.primaryBarberId}"
-                    class="open-reschedule-btn px-3 py-1.5 rounded-xl bg-matte-black text-muted-gold text-xs font-bold hover:opacity-90 transition">Đổi giờ</button>
+                    class="open-reschedule-btn inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-xl bg-matte-black text-muted-gold text-xs font-bold hover:opacity-90 transition">Đổi giờ</button>
             <button type="button"
                     th:if="${appt.canCancelOrReschedule}"
                     th:attr="data-appt-id=${appt.appointmentId},data-appt-code=${appt.appointmentCode}"
-                    class="open-cancel-btn px-3 py-1.5 rounded-xl bg-deep-red-soft text-deep-red border border-deep-red/30 text-xs font-bold hover:bg-deep-red hover:text-white transition">Hủy lịch</button>
+                    class="open-cancel-btn inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-xl bg-deep-red-soft text-deep-red border border-deep-red/30 text-xs font-bold hover:bg-deep-red hover:text-white transition">Hủy lịch</button>
           </div>
         </div>
       </article>
