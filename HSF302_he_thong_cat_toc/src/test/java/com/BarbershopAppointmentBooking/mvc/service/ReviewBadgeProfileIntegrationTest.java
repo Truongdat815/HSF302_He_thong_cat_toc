@@ -27,6 +27,7 @@ import com.BarbershopAppointmentBooking.mvc.repository.ReviewRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.ScheduleRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.beans.BeanWrapperImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -51,6 +52,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsString;
@@ -66,6 +68,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:review-badge-profile-tests;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;INIT=CREATE SCHEMA IF NOT EXISTS barbershop")
 @ActiveProfiles("test")
 @AutoConfigureMockMvc
+@WithMockUser(roles = {"ADMIN", "CUSTOMER"}) // TV1: trang quản trị/khách cần đăng nhập đúng role
 @Transactional
 @Import(ReviewBadgeProfileIntegrationTest.TimeConfig.class)
 class ReviewBadgeProfileIntegrationTest {
@@ -180,7 +183,7 @@ class ReviewBadgeProfileIntegrationTest {
         AppointmentDetail completedDetail = detail(customer, "10:00", "11:00", "COMPLETED");
         AppointmentDetail secondCompleted = detail(customer, "11:00", "12:00", "COMPLETED");
 
-        mvc.perform(post("/reviews")
+        mvc.perform(post("/reviews").with(csrf())
                         .sessionAttr("loggedInCustomerId", customer.getId())
                         .param("appointmentDetailId", pendingDetail.getId().toString())
                         .param("rating", "5")
@@ -188,7 +191,7 @@ class ReviewBadgeProfileIntegrationTest {
                 .andExpect(redirectedUrl("/my-appointments?tab=COMPLETED"))
                 .andExpect(flash().attribute("errorMessage", containsString("hoàn thành")));
 
-        mvc.perform(post("/reviews")
+        mvc.perform(post("/reviews").with(csrf())
                         .sessionAttr("loggedInCustomerId", otherCustomer.getId())
                         .param("appointmentDetailId", completedDetail.getId().toString())
                         .param("rating", "5")
@@ -197,7 +200,7 @@ class ReviewBadgeProfileIntegrationTest {
                 .andExpect(flash().attribute("errorMessage", containsString("không có quyền")));
         assertThat(reviewRepository.existsByAppointmentDetailId(completedDetail.getId())).isFalse();
 
-        mvc.perform(post("/reviews")
+        mvc.perform(post("/reviews").with(csrf())
                         .sessionAttr("loggedInCustomerId", customer.getId())
                         .param("appointmentDetailId", completedDetail.getId().toString())
                         .param("rating", "6")
@@ -205,7 +208,7 @@ class ReviewBadgeProfileIntegrationTest {
                 .andExpect(redirectedUrl("/my-appointments?tab=COMPLETED"))
                 .andExpect(flash().attributeExists("errorMessage"));
 
-        mvc.perform(post("/reviews")
+        mvc.perform(post("/reviews").with(csrf())
                         .sessionAttr("loggedInCustomerId", customer.getId())
                         .param("appointmentDetailId", completedDetail.getId().toString())
                         .param("rating", "5")
@@ -214,7 +217,7 @@ class ReviewBadgeProfileIntegrationTest {
                 .andExpect(redirectedUrl("/my-appointments?tab=COMPLETED"))
                 .andExpect(flash().attributeExists("successMessage"));
 
-        mvc.perform(post("/reviews")
+        mvc.perform(post("/reviews").with(csrf())
                         .sessionAttr("loggedInCustomerId", customer.getId())
                         .param("appointmentDetailId", completedDetail.getId().toString())
                         .param("rating", "4")
@@ -241,7 +244,7 @@ class ReviewBadgeProfileIntegrationTest {
         assertThat(reviewQueryService.getBarberStats(barber.getId()).badgeName()).isEqualTo("Kéo Bạc");
 
         Long firstReviewId = batchMap.get(completedDetail.getId()).getId();
-        mvc.perform(post("/admin/reviews/{id}/status", firstReviewId)
+        mvc.perform(post("/admin/reviews/{id}/status", firstReviewId).with(csrf())
                         .param("status", "HIDDEN"))
                 .andExpect(redirectedUrl("/admin/reviews?tab=reviews"))
                 .andExpect(flash().attributeExists("notice"));
@@ -256,7 +259,7 @@ class ReviewBadgeProfileIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Fade rất mượt, giữ form đẹp!")));
 
-        mvc.perform(post("/admin/reviews/{id}/status", firstReviewId)
+        mvc.perform(post("/admin/reviews/{id}/status", firstReviewId).with(csrf())
                         .param("status", "PUBLISHED"))
                 .andExpect(redirectedUrl("/admin/reviews?tab=reviews"));
         assertThat(reviewQueryService.getBarberStats(barber.getId()).badgeName()).isEqualTo("Kéo Bạc");
@@ -352,7 +355,7 @@ class ReviewBadgeProfileIntegrationTest {
                 .andExpect(content().string(containsString("Thứ hạng (1 = cao nhất)")))
                 .andExpect(content().string(containsString("Kéo Vàng")));
 
-        mvc.perform(post("/admin/badges")
+        mvc.perform(post("/admin/badges").with(csrf())
                         .param("name", "Kéo Đồng")
                         .param("rankOrder", "3")
                         .param("minimumReviewCount", "1")
@@ -366,7 +369,7 @@ class ReviewBadgeProfileIntegrationTest {
                 .filter(r -> "Kéo Đồng".equals(r.getName()))
                 .findFirst().orElseThrow().getId();
 
-        mvc.perform(post("/admin/badges/{id}/edit", createdId)
+        mvc.perform(post("/admin/badges/{id}/edit", createdId).with(csrf())
                         .param("name", "Kéo Đồng Pro")
                         .param("rankOrder", "3")
                         .param("minimumReviewCount", "2")
@@ -374,7 +377,7 @@ class ReviewBadgeProfileIntegrationTest {
                         .param("status", "ACTIVE"))
                 .andExpect(redirectedUrl("/admin/badges"));
 
-        mvc.perform(post("/admin/badges/{id}/status", createdId).param("active", "false"))
+        mvc.perform(post("/admin/badges/{id}/status", createdId).with(csrf()).param("active", "false"))
                 .andExpect(redirectedUrl("/admin/badges"));
         assertThat(badgeRuleService.getRule(createdId).getStatus()).isEqualTo("INACTIVE");
     }
@@ -435,7 +438,7 @@ class ReviewBadgeProfileIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Nguyễn Minh Tuấn")));
 
-        mvc.perform(post("/admin/portfolios/{id}/status", draftWork.getId()).param("status", "PUBLISHED"))
+        mvc.perform(post("/admin/portfolios/{id}/status", draftWork.getId()).with(csrf()).param("status", "PUBLISHED"))
                 .andExpect(redirectedUrl("/admin/reviews?tab=portfolios"))
                 .andExpect(flash().attributeExists("notice"));
 
@@ -505,7 +508,7 @@ class ReviewBadgeProfileIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Chỉnh sửa quy tắc danh hiệu")));
 
-        mvc.perform(post("/admin/badges")
+        mvc.perform(post("/admin/badges").with(csrf())
                         .param("name", "Kéo Vàng")
                         .param("rankOrder", "2")
                         .param("minimumReviewCount", "1")
@@ -527,7 +530,7 @@ class ReviewBadgeProfileIntegrationTest {
             assertThat(p.qualifiedBadgeName()).isEqualTo("Kéo Vàng");
         });
 
-        mvc.perform(post("/admin/reviews/{id}/status", review.getId()).param("status", "DELETED"))
+        mvc.perform(post("/admin/reviews/{id}/status", review.getId()).with(csrf()).param("status", "DELETED"))
                 .andExpect(redirectedUrl("/admin/reviews?tab=reviews"))
                 .andExpect(flash().attributeExists("failure"));
 
@@ -535,7 +538,7 @@ class ReviewBadgeProfileIntegrationTest {
         mvc.perform(get("/admin/reviews").param("tab", "portfolios").param("statusFilter", "DRAFT"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Mẫu Nháp")));
-        mvc.perform(post("/admin/portfolios/{id}/status", draft.getId()).param("status", "REMOVED"))
+        mvc.perform(post("/admin/portfolios/{id}/status", draft.getId()).with(csrf()).param("status", "REMOVED"))
                 .andExpect(redirectedUrl("/admin/reviews?tab=portfolios"))
                 .andExpect(flash().attributeExists("failure"));
     }

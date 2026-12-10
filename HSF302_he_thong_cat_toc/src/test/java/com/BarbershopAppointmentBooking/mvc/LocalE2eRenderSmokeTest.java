@@ -3,6 +3,7 @@ package com.BarbershopAppointmentBooking.mvc;
 import com.BarbershopAppointmentBooking.mvc.repository.AppointmentRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.BarberRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -10,6 +11,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -19,6 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import(LocalDemoDataConfig.class)
 @ActiveProfiles("test")
 @AutoConfigureMockMvc
+@WithMockUser(roles = {"ADMIN", "CUSTOMER"}) // TV1: trang quản trị/khách cần đăng nhập đúng role
 class LocalE2eRenderSmokeTest {
     @Autowired
     private MockMvc mvc;
@@ -37,6 +40,8 @@ class LocalE2eRenderSmokeTest {
                 .orElseThrow()
                 .getId();
         Long holdApptId = appointments.findByAppointmentCode("BH-HOLD-001").orElseThrow().getId();
+        // TV1: trang lịch hẹn chỉ hiện lịch của khách đang đăng nhập, không còn hiện lịch của mọi khách.
+        Long doneCustomerId = appointments.findByAppointmentCode("BH-DONE-001").orElseThrow().getCustomer().getId();
 
         mvc.perform(get("/admin/appointments"))
                 .andExpect(status().isOk())
@@ -45,7 +50,7 @@ class LocalE2eRenderSmokeTest {
                 .andExpect(content().string(containsString("Nguyễn Minh Tuấn")))
                 .andExpect(content().string(containsString("</html>")));
 
-        mvc.perform(get("/my-appointments").param("tab", "COMPLETED"))
+        mvc.perform(get("/my-appointments").param("tab", "COMPLETED").sessionAttr("loggedInCustomerId", doneCustomerId))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("BH-DONE-001")))
                 .andExpect(content().string(containsString("id=\"review-modal\"")))

@@ -46,6 +46,10 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/customer/home", "/customer/home.html",
                         "/customer/services", "/customer/services.html",
                         "/customer/barbers", "/customer/barbers.html").permitAll()
+                // Trang công khai của TV5: hồ sơ thợ, bài viết, giờ trống của thợ
+                .requestMatchers(HttpMethod.GET, "/customer/barbers/**", "/customer/barber-profile",
+                        "/customer/barber-profile.html", "/customer/articles", "/customer/articles.html",
+                        "/customer/articles/**", "/api/barbers/*/available-slots").permitAll()
                 // Công khai theo yêu cầu của TV3
                 .requestMatchers("/api/schedule/catalog", "/api/schedule/availability",
                         "/customer/booking-step3-time", "/customer/booking-step3-time.html").permitAll()
@@ -55,10 +59,11 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/booking/step1", "/booking/step2", "/booking/step3").permitAll()
                 .requestMatchers("/booking/step4", "/booking/confirm", "/booking/confirm-multi-stage",
                         "/my-appointments", "/my-appointments/**",
-                        "/customer/profile", "/customer/profile.html").hasRole(Roles.CUSTOMER)
+                        "/customer/profile", "/customer/profile.html",
+                        "/reviews", "/reviews/**").hasRole(Roles.CUSTOMER)
                 .requestMatchers("/booking/success/**", "/booking/ics/**").hasAnyRole(Roles.CUSTOMER, Roles.ADMIN)
                 // Quản trị
-                .requestMatchers("/admin/**", "/api/schedule/admin/**",
+                .requestMatchers("/admin/**", "/api/admin/**", "/api/schedule/admin/**",
                         "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").hasRole(Roles.ADMIN)
                 // Cổng thợ
                 .requestMatchers("/barber/**", "/api/barber/**", "/api/schedule/barber/**").hasRole(Roles.BARBER)
