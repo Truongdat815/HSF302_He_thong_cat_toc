@@ -34,6 +34,23 @@ Mục ghi **TV1 đề xuất** là cách TV1 tự chọn khi triển khai vì ch
 
 Số lượt đến, lần ghé gần nhất và tổng chi tiêu ròng lấy từ `CustomerMetricsService` của TV5, không tự tính lại.
 
+### Bổ sung ngày 10/12/2026: F03 quên mật khẩu (sau review của lead)
+
+| Câu | Quyết định |
+| --- | --- |
+| Q12 | Gửi link đặt lại mật khẩu **qua email bằng SMTP**. Dùng dịch vụ gửi mail (**Brevo**) với email người gửi đã có sẵn và đã xác minh, không tạo hộp thư mới. Đổi nhà cung cấp chỉ cần sửa `MAIL_*` trong `.env`. |
+| Q13 | **Bắt buộc email** khi đăng ký và khi lưu hồ sơ. Tài khoản chưa có email không lấy lại mật khẩu được (nhận cùng thông báo như mọi trường hợp), liên hệ tiệm. |
+| Q14 | Cổng thợ có nút **Đăng xuất dạng `POST /logout`** (lead yêu cầu), cả ở trang lịch làm của thợ. |
+
+Cách triển khai F03:
+- Nhập SĐT → nếu là tài khoản `ACTIVE` có email: tạo token ngẫu nhiên 32 byte, **chỉ lưu SHA-256** vào `password_reset_token`, hạn **15 phút**, vô hiệu các token cũ còn mở, gửi link.
+- Mọi trường hợp (SĐT không có, tài khoản khóa, không email, gửi mail lỗi) đều hiện **cùng một thông báo**, để không dò được SĐT nào đã đăng ký.
+- Chống gửi dồn: mỗi tài khoản tối đa 1 mail / 60 giây.
+- Link dựng từ `APP_BASE_URL` trong cấu hình, **không lấy từ header Host** của request, để kẻ xấu không đổi được tên miền trong link gửi cho nạn nhân.
+- Đặt mật khẩu mới: token đúng, chưa hết hạn, chưa dùng; đổi mật khẩu, đánh dấu `used_at`, vô hiệu mọi token còn mở. Mỗi link dùng một lần.
+- Chưa cấu hình `MAIL_HOST` thì không gửi mail, link được ghi ra log (chỉ để thử khi phát triển).
+- Mail gửi qua dịch vụ ngoài nhưng ghi người gửi `@gmail.com` có thể vào mục Spam; nhắc người thử kiểm tra Spam.
+
 ## 2. Cách hiểu thống nhất để triển khai
 
 ### Tài khoản và role
@@ -122,7 +139,7 @@ Luật đầu tiên khớp sẽ được dùng. Đường dẫn không có trong
 | --- | --- | --- |
 | `account.status` có những giá trị nào ngoài `ACTIVE`; cột `phone` trên Supabase có ràng buộc unique không | Người dựng DB | Không có unique thì hai người đăng ký cùng lúc cùng SĐT có thể đều thành công |
 | Tài khoản ADMIN, BARBER mẫu với hash BCrypt | TV2 (F06) hoặc người dựng DB | Chưa có thì không thử được cổng Admin, Barber |
-| Kênh gửi quên mật khẩu (Q09: log console hay email) | Cả nhóm | Chặn F03 |
+| Tài khoản Brevo và email người gửi đã xác minh; điền `MAIL_*` vào `.env` của người chạy demo | TV1 | Chưa điền thì F03 chỉ ghi link ra log |
 | Menu người dùng (`fragments/user-menu.html`) mới gắn vào header các trang khách của TV2 và trang hồ sơ | TV2–TV5 tự gắn vào header của mình | Trang Admin, Barber chưa có nút đăng xuất |
 | Tài khoản bị khóa khi đang đăng nhập vẫn dùng được tới khi đăng xuất hoặc hết hạn session | Cả nhóm | Giới hạn đã biết của đợt này |
 
