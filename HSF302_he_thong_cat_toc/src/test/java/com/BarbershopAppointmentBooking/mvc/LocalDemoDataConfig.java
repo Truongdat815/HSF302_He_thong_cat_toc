@@ -20,6 +20,7 @@ import java.util.List;
 @TestConfiguration(proxyBeanMethods = false)
 public class LocalDemoDataConfig {
     private static final String ACTIVE = "ACTIVE";
+    static final String SEEDED_BCRYPT_HASH = "$2a$10$A0VOGfnobHfftWhxjPEG6.CulOM85cNHVUV1PHdkDjBiVXq1DIvmC";
 
     @Bean
     ApplicationRunner seedLocalDemoData(EntityManager em,
@@ -295,7 +296,7 @@ public class LocalDemoDataConfig {
         a.setFullName(name);
         a.setPhone(phone);
         a.setEmail(email);
-        a.setPasswordHash("demo-local-hash");
+        a.setPasswordHash(SEEDED_BCRYPT_HASH);
         a.setStatus(ACTIVE);
         a.setCreatedAt(now);
         a.setUpdatedAt(now);
