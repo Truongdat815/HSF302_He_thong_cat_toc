@@ -52,7 +52,8 @@ class AuthIntegrationTest {
                 .andExpect(content().string(not(containsString("data-demo-login"))))
                 .andExpect(content().string(not(containsString("value=\"123456\""))));
         mvc.perform(get("/register")).andExpect(status().isOk())
-                .andExpect(content().string(containsString("data-auth-mode=\"register\"")));
+                .andExpect(content().string(containsString("data-auth-mode=\"register\"")))
+                .andExpect(content().string(containsString("href=\"/forgot-password\"")));
     }
 
     @Test
@@ -78,7 +79,7 @@ class AuthIntegrationTest {
     void registerRejectsDuplicatePhoneInAnyFormatAndInvalidInput() throws Exception {
         customer("0902222333", "secret1", "ACTIVE");
         mvc.perform(post("/register").with(csrf())
-                        .param("fullName", "Người trùng").param("phoneNumber", "090 222 2333").param("password", "secret1"))
+                        .param("fullName", "Người trùng").param("phoneNumber", "090 222 2333").param("email", "trung@example.com").param("password", "secret1"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Số điện thoại này đã được đăng ký.")));
         assertEquals(1, accounts.findAll().stream().filter(a -> a.getPhone().equals("0902222333")).count());
@@ -87,7 +88,8 @@ class AuthIntegrationTest {
                         .param("fullName", "B").param("phoneNumber", "12345").param("password", "123"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Mật khẩu cần từ 6 đến 72 ký tự.")))
-                .andExpect(content().string(containsString("Họ và tên cần từ 2 đến 150 ký tự.")));
+                .andExpect(content().string(containsString("Họ và tên cần từ 2 đến 150 ký tự.")))
+                .andExpect(content().string(containsString("Vui lòng nhập email (dùng để lấy lại mật khẩu).")));
         assertFalse(accounts.existsByPhone("12345"));
     }
 

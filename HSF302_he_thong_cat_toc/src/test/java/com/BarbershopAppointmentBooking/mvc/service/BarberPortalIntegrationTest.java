@@ -127,7 +127,8 @@ class BarberPortalIntegrationTest {
         var pages=MockMvcBuilders.standaloneSetup(new BarberPortalPageController(portal)).setViewResolvers(resolver).build();
         pages.perform(get("/barber/dashboard").param("date",fixture.date.toString()).requestAttr("authenticatedAccountId",fixture.barber.getId()))
                 .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("Customer")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("10:00")));
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("10:00")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("action=\"/logout\"")));
         pages.perform(get("/barber/appointments/"+task.getId()).requestAttr("authenticatedAccountId",fixture.barber.getId()))
                 .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("Haircut")));
         pages.perform(get("/barber/profile").requestAttr("authenticatedAccountId",fixture.barber.getId()))

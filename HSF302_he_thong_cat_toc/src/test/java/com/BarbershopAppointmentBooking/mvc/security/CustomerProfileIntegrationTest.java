@@ -107,7 +107,7 @@ class CustomerProfileIntegrationTest {
                 .andExpect(content().string(containsString("Email chưa đúng định dạng.")));
 
         mvc.perform(post("/customer/profile").with(csrf()).with(user(principal))
-                        .param("fullName", "Tên Hợp Lệ").param("favoriteBarberId", "999999"))
+                        .param("fullName", "Tên Hợp Lệ").param("email", "khach@example.com").param("favoriteBarberId", "999999"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Thợ đã chọn không còn hoạt động.")));
         assertEquals("Nguyễn Văn Khách", accounts.findById(account.getId()).orElseThrow().getFullName());
