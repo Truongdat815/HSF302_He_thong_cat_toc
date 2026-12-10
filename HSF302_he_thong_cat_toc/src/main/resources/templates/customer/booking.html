@@ -176,6 +176,12 @@
 
           <input type="hidden" id="startTimeInput" name="startTime" th:value="${draft.startTime}">
 
+          <div id="slot-required-alert" role="alert"
+               class="hidden rounded-xl p-3.5 bg-deep-red-soft border border-deep-red/40 text-deep-red text-xs font-semibold flex items-center gap-2">
+            <span class="material-symbols-outlined text-[18px]">schedule</span>
+            <span>Vui lòng chọn ngày khác có giờ trống và bấm chọn một khung giờ trước khi xác nhận.</span>
+          </div>
+
           <div id="slots-empty-alert" th:classappend="${#lists.isEmpty(slots)} ? '' : 'hidden'"
                class="rounded-xl p-4 bg-deep-red-soft border border-deep-red/30 text-deep-red text-sm flex items-center gap-2.5">
             <span class="material-symbols-outlined text-[20px]">event_busy</span>
@@ -188,7 +194,7 @@
                     th:disabled="${!slot.available}"
                     th:attr="data-time=${#temporals.format(slot.startTime, 'HH:mm')}"
                     th:text="${#temporals.format(slot.startTime, 'HH:mm')}"
-                    th:classappend="${slot.available} ? 'slot-btn bg-white border-outline-variant text-on-surface hover:border-matte-black' : 'bg-deep-red-soft border-deep-red/30 text-deep-red/60 cursor-not-allowed line-through'"
+                    th:classappend="${!slot.available} ? 'bg-deep-red-soft border-deep-red/30 text-deep-red/60 cursor-not-allowed line-through' : (${draft.startTime != null and draft.startTime.equals(slot.startTime)} ? 'slot-btn bg-muted-gold text-matte-black border-muted-gold' : 'slot-btn bg-white border-outline-variant text-on-surface hover:border-matte-black')"
                     class="py-2.5 px-2 rounded-xl border text-xs font-bold tabular-nums transition"></button>
           </div>
         </section>
@@ -232,7 +238,7 @@
 
       </div>
 
-      <aside class="lg:col-span-4 lg:sticky lg:top-24">
+      <aside class="lg:col-span-4 lg:sticky lg:top-6">
         <div class="bg-matte-black text-white rounded-2xl border border-muted-gold/40 shadow-xl overflow-hidden">
           <div class="p-5 border-b border-white/10 flex items-center justify-between">
             <div>
@@ -363,7 +369,7 @@
         </section>
       </div>
 
-      <aside class="lg:col-span-4 lg:sticky lg:top-24">
+      <aside class="lg:col-span-4 lg:sticky lg:top-6">
         <div class="bg-matte-black text-white rounded-2xl border border-muted-gold/40 shadow-xl overflow-hidden">
           <div class="p-5 border-b border-white/10">
             <p class="text-[11px] font-bold uppercase tracking-wider text-muted-gold">Đặt lịch nhiều chặng (F16)</p>
@@ -414,6 +420,8 @@
             const val = btn.getAttribute('data-time');
             startTimeInput.value = val;
             summaryTime.textContent = val;
+            const reqAlert = document.getElementById('slot-required-alert');
+            if (reqAlert) reqAlert.classList.add('hidden');
           });
         });
       }
@@ -479,6 +487,26 @@
       const multiForm = document.getElementById('booking-multistage-form');
       const multiServiceSelect = document.getElementById('multi-service-select');
       const multiStageRows = document.getElementById('multistage-rows');
+      const slotRequiredAlert = document.getElementById('slot-required-alert');
+
+      if (singleForm) {
+        singleForm.addEventListener('submit', (e) => {
+          if (e.submitter && e.submitter.hasAttribute('formnovalidate')) {
+            return;
+          }
+          const hasSvc = document.querySelectorAll('.svc-checkbox:checked').length > 0;
+          if (!hasSvc || !startTimeInput.value) {
+            e.preventDefault();
+            if (slotRequiredAlert) {
+              slotRequiredAlert.querySelector('span:last-child').textContent = !hasSvc
+                ? 'Vui lòng chọn ít nhất một dịch vụ ở Bước 1 trước khi xác nhận.'
+                : 'Vui lòng chọn ngày có giờ trống và bấm chọn một khung giờ ở Bước 3 trước khi xác nhận.';
+              slotRequiredAlert.classList.remove('hidden');
+              slotRequiredAlert.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+          }
+        });
+      }
 
       function setMode(mode) {
         const isMulti = mode === 'multi';
