@@ -124,6 +124,19 @@ class CustomerProfileIntegrationTest {
     }
 
     @Test
+    void bookingPagesShowUserMenuAndHideAdminLinkFromCustomers() throws Exception {
+        mvc.perform(get("/my-appointments").with(user(principal)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Nguyễn Văn Khách")))
+                .andExpect(content().string(containsString("Đăng xuất")))
+                .andExpect(content().string(not(containsString("Quản trị lịch"))));
+        mvc.perform(get("/booking"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/login\"")))
+                .andExpect(content().string(not(containsString("Quản trị lịch"))));
+    }
+
+    @Test
     void headerShowsUserMenuWhenLoggedInAndLoginLinkOtherwise() throws Exception {
         mvc.perform(get("/customer/home").with(user(principal)))
                 .andExpect(status().isOk())
