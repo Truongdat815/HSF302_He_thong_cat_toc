@@ -1,9 +1,13 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{barber/fragments :: head('Chi tiết công việc')}"></head>
-<body>
-<header th:replace="~{barber/fragments :: header('dashboard')}"></header>
+<body class="barber-portal" th:attr="data-api=@{/api/barber}">
+<div class="staff-shell">
+<aside th:replace="~{barber/fragments :: sidebar('dashboard')}"></aside>
+<div class="staff-content">
+<header th:replace="~{barber/fragments :: mobileHeader('dashboard')}"></header>
 <main class="portal-main detail-main">
+  <div id="portal-feedback" role="status" aria-live="polite" hidden></div>
   <a class="back-link" th:href="@{/barber/dashboard(date=${task.start.atZoneSameInstant(timeZone).toLocalDate()})}">← Công việc trong ngày</a>
   <div class="page-heading"><div><p class="eyebrow">BARBER / CÔNG VIỆC</p><h1 th:text="${task.customerName}"></h1><p class="muted" th:text="${task.code}"></p></div><span class="badge" th:attr="data-status=${task.status}" th:text="${statuses[task.status] ?: task.status}"></span></div>
   <section class="card"><h2>Thông tin phân công</h2><dl class="detail-grid">
@@ -17,6 +21,19 @@
     <div><dt>Khoản cọc giữ chỗ</dt><dd th:text="${paymentStatuses[task.paymentStatus]}"></dd></div>
   </dl></section>
   <section class="card"><h2>Nội dung công việc</h2><p class="preserve-lines" th:text="${#strings.isEmpty(task.taskDescription) ? 'Chưa có mô tả.' : task.taskDescription}"></p><h3>Ghi chú của lịch hẹn</h3><p class="preserve-lines" th:text="${#strings.isEmpty(task.appointmentNote) ? 'Không có ghi chú.' : task.appointmentNote}"></p><h3>Ghi chú phân công</h3><p class="preserve-lines" th:text="${#strings.isEmpty(task.note) ? 'Không có ghi chú.' : task.note}"></p></section>
+  <section class="card" th:if="${task.status == 'CONFIRMED' || task.status == 'IN_PROGRESS'}">
+    <h2>Cập nhật phục vụ</h2>
+    <p class="hint">Bắt đầu khi đến giờ hẹn và đã thu đủ khoản cọc yêu cầu. Hoàn thành công việc hiện tại trước khi chuyển sang khách tiếp theo.</p>
+    <form id="task-start-form" th:if="${task.status == 'CONFIRMED'}" th:attr="data-id=${task.id}">
+      <button class="primary" th:disabled="${task.paymentStatus == 'WAITING' || task.paymentStatus == 'EXPIRED'}">Bắt đầu phục vụ</button>
+    </form>
+    <form id="task-complete-form" class="stack" th:if="${task.status == 'IN_PROGRESS'}" th:attr="data-id=${task.id}">
+      <label>Ghi chú hoàn thành<textarea name="note" rows="3" maxlength="4000" th:text="${task.note}" placeholder="Kết quả thực hiện hoặc lưu ý cho buổi sau"></textarea></label>
+      <div><button class="primary">Hoàn thành công việc</button></div>
+    </form>
+  </section>
   <p class="notice">Lịch được xác nhận tự động sau khi khách thanh toán đủ cọc đúng hạn. Nếu cần thay đổi phân công, vui lòng liên hệ quản lý.</p>
 </main><footer th:replace="~{barber/fragments :: footer}"></footer>
+<script defer th:src="@{/js/barber-portal.js}"></script>
+</div></div>
 </body></html>

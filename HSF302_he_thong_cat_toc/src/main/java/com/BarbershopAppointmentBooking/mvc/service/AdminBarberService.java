@@ -3,6 +3,7 @@ package com.BarbershopAppointmentBooking.mvc.service;
 import com.BarbershopAppointmentBooking.mvc.dto.CertificationDto;
 import com.BarbershopAppointmentBooking.mvc.dto.request.BarberForm;
 import com.BarbershopAppointmentBooking.mvc.dto.request.CertificationForm;
+import com.BarbershopAppointmentBooking.mvc.dto.response.AdminBarberViews.FormOptions;
 import com.BarbershopAppointmentBooking.mvc.dto.response.AdminBarberViews.Row;
 import com.BarbershopAppointmentBooking.mvc.dto.response.AdminBarberViews.Skill;
 import com.BarbershopAppointmentBooking.mvc.dto.response.CatalogViews.Option;
@@ -13,6 +14,8 @@ import java.util.List;
 public interface AdminBarberService {
     List<Row> list(String query);
     Row get(Long id);
+    BarberForm getEditForm(Long id);
+    FormOptions getFormOptions(Long id);
     List<Option> accounts();
     List<Option> specialties();
     List<Skill> skills();

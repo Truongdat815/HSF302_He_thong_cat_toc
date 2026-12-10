@@ -161,6 +161,101 @@ public class BarberPortalServiceImpl implements BarberPortalService {
         return task(detail,store.getDto(Branch.class,barber.getBranchId(),BranchDto::convertToDto).getTimezone());
     }
 
+    @Override
+    @Transactional
+    public BarberPortalViews.Task startTask(Long barberId, Long detailId) {
+        return progress(barberId,detailId,false,null);
+    }
+
+    @Override
+    @Transactional
+    public BarberPortalViews.Task completeTask(Long barberId, Long detailId, BarberPortalRequests.Completion input) {
+        validate(input);
+        return progress(barberId,detailId,true,input.note());
+    }
+
+    private BarberPortalViews.Task progress(Long barberId, Long detailId, boolean complete, String note) {
+        var barber=requireBarber(barberId,true); // Same branch -> barber lock order as scheduling/payment.
+        schedules.expireBookingHolds(barber.getBranchId());
+        var owned=store.queryDto(AppointmentDetail.class,AppointmentDetailDto::convertToDto,
+                "from AppointmentDetail d where d.id=:detail and d.barber.id=:barber","detail",detailId,"barber",barberId);
+        if (owned.isEmpty()) throw new ScheduleException("Không tìm thấy công việc thuộc bạn.");
+        var detail=store.refreshDto(AppointmentDetail.class,detailId,AppointmentDetailDto::convertToDto);
+        var visit=store.refreshDto(AppointmentSchedule.class,detail.getAppointmentScheduleId(),AppointmentScheduleDto::convertToDto);
+        var line=store.refreshDto(AppointmentService.class,visit.getAppointmentServiceId(),AppointmentServiceDto::convertToDto);
+        var booking=store.refreshDto(Appointment.class,line.getAppointmentId(),AppointmentDto::convertToDto);
+        if (!barber.getBranchId().equals(booking.getBranchId()))
+            throw new ScheduleException("Phân công không thuộc chi nhánh hiện tại của bạn. Hãy liên hệ quản lý.");
+        var live=Set.of("CONFIRMED","CHECKED_IN","IN_PROGRESS","COMPLETED");
+        if (!live.contains(booking.getStatus()) || !live.contains(line.getStatus()) || !live.contains(visit.getStatus()))
+            throw new ScheduleException("Lịch hẹn chưa xác nhận hoặc đã hủy; không thể cập nhật phục vụ.");
+        var holds=store.queryDto(BookingHold.class,BookingHoldDto::convertToDto,
+                "from BookingHold h where h.appointment.id=:id","id",booking.getId());
+        if (holds.stream().anyMatch(h->!"PAID".equals(h.getStatus())))
+            throw new ScheduleException("Khách cần thanh toán đủ cọc trước khi bắt đầu phục vụ.");
+        // Duplicate clicks/callbacks are harmless and never lower an already progressed status.
+        if ("COMPLETED".equals(detail.getStatus()) || (!complete && "IN_PROGRESS".equals(detail.getStatus())))
+            return task(detail,branchTimezone(barber));
+        if (!(complete ? "IN_PROGRESS" : "CONFIRMED").equals(detail.getStatus()))
+            throw new ScheduleException(complete ? "Chỉ hoàn thành công việc đang phục vụ." : "Chỉ bắt đầu công việc đã xác nhận.");
+        var now=OffsetDateTime.now(clock);
+        if (!complete) {
+            if (!"ACTIVE".equals(store.getDto(Branch.class,barber.getBranchId(),BranchDto::convertToDto).getStatus()))
+                throw new ScheduleException("Chi nhánh đã ngừng hoạt động. Hãy liên hệ quản lý.");
+            if (now.isBefore(detail.getStartsAt())) throw new ScheduleException("Chưa đến giờ bắt đầu công việc này.");
+            var running=store.queryDto(AppointmentDetail.class,AppointmentDetailDto::convertToDto,
+                    "from AppointmentDetail d where d.barber.id=:barber and d.status='IN_PROGRESS' and d.id<>:id",
+                    "barber",barberId,"id",detailId);
+            if (!running.isEmpty()) throw new ScheduleException("Hãy hoàn thành công việc đang phục vụ trước khi bắt đầu việc khác.");
+            var locks=store.queryDto(BarberSchedule.class,BarberScheduleDto::convertToDto,
+                    "from BarberSchedule s where s.appointmentDetail.id=:id and s.type='BOOKING' and s.status='ACTIVE'","id",detailId);
+            if (locks.stream().noneMatch(s->barberId.equals(s.getBarberId()) && detail.getStartsAt().isEqual(s.getStartsAt())
+                    && detail.getEndsAt().isEqual(s.getEndsAt())))
+                throw new ScheduleException("Phân công chưa có khóa lịch phù hợp. Hãy liên hệ quản lý.");
+            var stage=store.getDto(ServiceStage.class,visit.getServiceStageId(),ServiceStageDto::convertToDto);
+            var previous=store.queryDto(AppointmentSchedule.class,AppointmentScheduleDto::convertToDto,
+                    "from AppointmentSchedule s where s.appointmentService.id=:line and s.serviceStage.sequenceOrder<:sequence "
+                    + "and s.status not in ('COMPLETED','CANCELLED','REJECTED')",
+                    "line",line.getId(),"sequence",stage.getSequenceOrder());
+            if (!previous.isEmpty()) throw new ScheduleException("Cần hoàn thành các giai đoạn trước của dịch vụ.");
+        }
+        detail.setStatus(complete?"COMPLETED":"IN_PROGRESS"); detail.setUpdatedAt(now);
+        if (complete && note!=null) detail.setNote(trim(note));
+        store.saveDto(detail::convertToEntity,AppointmentDetailDto::convertToDto);
+        store.flush();
+        rollUp(visit,line,booking,now);
+        // Keep BOOKING and its planned interval for history; completing early does not create extra slots.
+        return task(store.getDto(AppointmentDetail.class,detailId,AppointmentDetailDto::convertToDto),branchTimezone(barber));
+    }
+
+    private void rollUp(AppointmentScheduleDto visit, AppointmentServiceDto line, AppointmentDto booking, OffsetDateTime now) {
+        var details=store.queryDto(AppointmentDetail.class,AppointmentDetailDto::convertToDto,
+                "from AppointmentDetail d where d.appointmentSchedule.id=:id","id",visit.getId());
+        visit.setStatus(aggregate(details.stream().map(AppointmentDetailDto::getStatus).toList(),visit.getStatus()));
+        visit.setUpdatedAt(now); store.saveDto(visit::convertToEntity,AppointmentScheduleDto::convertToDto); store.flush();
+        var visits=store.queryDto(AppointmentSchedule.class,AppointmentScheduleDto::convertToDto,
+                "from AppointmentSchedule s where s.appointmentService.id=:id","id",line.getId());
+        line.setStatus(aggregate(visits.stream().map(AppointmentScheduleDto::getStatus).toList(),line.getStatus()));
+        line.setUpdatedAt(now); store.saveDto(line::convertToEntity,AppointmentServiceDto::convertToDto); store.flush();
+        var lines=store.queryDto(AppointmentService.class,AppointmentServiceDto::convertToDto,
+                "from AppointmentService s where s.appointment.id=:id","id",booking.getId());
+        booking.setStatus(aggregate(lines.stream().map(AppointmentServiceDto::getStatus).toList(),booking.getStatus()));
+        booking.setUpdatedAt(now); store.saveDto(booking::convertToEntity,AppointmentDto::convertToDto); store.flush();
+    }
+
+    private String aggregate(List<String> statuses, String current) {
+        if (Set.of("CANCELLED","REJECTED").contains(current)) return current;
+        var remaining=statuses.stream().filter(s->!Set.of("CANCELLED","REJECTED").contains(s)).toList();
+        if (remaining.isEmpty()) return current;
+        if (remaining.stream().allMatch("COMPLETED"::equals)) return "COMPLETED";
+        if (remaining.stream().anyMatch(s->Set.of("IN_PROGRESS","COMPLETED").contains(s))) return "IN_PROGRESS";
+        return current;
+    }
+
+    private String branchTimezone(BarberDto barber) {
+        return store.getDto(Branch.class,barber.getBranchId(),BranchDto::convertToDto).getTimezone();
+    }
+
     private BarberPortalViews.Task task(AppointmentDetailDto detail, String timezone) {
         var visit=store.getDto(AppointmentSchedule.class,detail.getAppointmentScheduleId(),AppointmentScheduleDto::convertToDto);
         var line=store.getDto(AppointmentService.class,visit.getAppointmentServiceId(),AppointmentServiceDto::convertToDto);

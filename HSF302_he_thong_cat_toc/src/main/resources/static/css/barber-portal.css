@@ -1,1 +1,119 @@
-*{box-sizing:border-box}body{margin:0;background:#fff8f2;color:#1c1c1e;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}a{color:inherit}button,input,textarea{font:inherit}button,.button{display:inline-flex;align-items:center;justify-content:center;padding:.7rem 1rem;background:#fff;border:1px solid #cec4b6;border-radius:8px;font-weight:600;color:#292722;cursor:pointer;text-decoration:none}button:hover,.button:hover{background:#f4e9d7}button:disabled{opacity:.45;cursor:default}.primary{background:#242422;color:#fff8f2;border-color:#242422}.primary:hover{background:#454036}.danger{color:#7a1f1f}input,textarea{display:block;width:100%;padding:.75rem;border:1px solid #c8bfb4;border-radius:7px;background:#fff;color:#1c1c1e}textarea{resize:vertical}input[type=file]{font-size:.85rem}label{display:grid;gap:.5rem;font-size:.88rem;font-weight:600}button:focus-visible,a:focus-visible,input:focus,textarea:focus{outline:3px solid #c9a227;outline-offset:3px}.portal-header{display:flex;align-items:center;justify-content:space-between;gap:2rem;padding:1.3rem max(1.25rem,4vw);background:#1c1c1e;color:#fff8f2;flex-wrap:wrap}.brand{display:flex;gap:.8rem;align-items:center;text-decoration:none;font-weight:700;letter-spacing:1.4px}.brand img{width:60px;height:48px;object-fit:contain}.brand small{display:block;font-size:.68rem;font-weight:400;color:#d4c5a8;letter-spacing:.2px;margin-top:.3rem}nav{display:flex;gap:1.5rem;flex-wrap:wrap}nav a{font-size:.87rem;text-decoration:none;padding:.4rem 0;border-bottom:2px solid transparent}nav a[aria-current=page]{border-color:#c9a227;color:#e7cd7b}.account-name{font-size:.85rem;color:#e6d8bd}.portal-main{max-width:1360px;margin:auto;padding:2.7rem max(1.25rem,4vw)}.detail-main{max-width:1050px}.page-heading{display:flex;align-items:center;justify-content:space-between;gap:2rem;flex-wrap:wrap;margin-bottom:2rem}.eyebrow{font-size:.7rem;letter-spacing:2px;font-weight:750;color:#80672b;margin-bottom:.8rem}h1{font-family:Georgia,serif;font-weight:400;font-size:clamp(2rem,4vw,3.1rem);margin:.5rem 0}h2{font-size:1.18rem;margin:0 0 1rem}h3{font-size:1rem;margin:.3rem 0 .6rem}p{line-height:1.65}small,.muted,.hint{color:#736b60}.hint{font-size:.8rem}.date-filter{display:flex;align-items:end;gap:.7rem}.card{border:1px solid #e4d8c6;border-radius:12px;padding:1.6rem;background:#fffdfa;margin-bottom:1.5rem}.metrics{display:grid;grid-template-columns:repeat(6,1fr);gap:.8rem;margin-bottom:1.4rem}.metrics article{background:#fffdf9;border:1px solid #e4d8c6;border-radius:10px;padding:1.15rem}.metrics span{font-size:.78rem;color:#736b60;display:block}.metrics strong{font-size:2.1rem;font-weight:550;display:block;margin-top:.65rem;font-variant-numeric:tabular-nums}.notice{border-left:3px solid #c9a227;background:#f8edce;padding:1rem 1.2rem;margin:1.5rem 0;font-size:.9rem;line-height:1.6}.section-heading{display:flex;justify-content:space-between;align-items:start;gap:1rem;margin-bottom:1.2rem}.section-heading p{font-size:.86rem;margin:0}.task-row{display:flex;gap:1.5rem;align-items:center;padding:1.2rem 0;border-top:1px solid #e9e0d4;flex-wrap:wrap}.task-time{display:grid;gap:.3rem;min-width:56px;font-variant-numeric:tabular-nums}.task-time strong{font-size:1.15rem}.task-time span{font-size:.8rem;color:#736b60}.task-description{flex:1;min-width:200px}.task-description p{font-size:.88rem;margin:.25rem 0}.payment-label{display:block;margin-top:.5rem;font-size:.75rem}.badge{display:inline-block;border-radius:6px;background:#eee9de;color:#5e5544;padding:.4rem .65rem;font-size:.75rem}.badge[data-status=CONFIRMED]{background:#e3edde;color:#386235}.badge[data-status=IN_PROGRESS]{background:#fae8b3;color:#755715}.badge[data-status=COMPLETED]{background:#dfeae7;color:#2f6058}.badge[data-status=CANCELLED],.badge[data-status=REJECTED]{background:#f6e3df;color:#7a1f1f}.empty{padding:2.5rem 1.2rem;text-align:center;color:#736b60;background:#faf4eb;border-radius:9px}.profile-layout{display:grid;grid-template-columns:310px 1fr;gap:1.5rem}.profile-summary{text-align:center}.profile-summary form{text-align:left;margin-top:1.5rem}.avatar{width:130px;height:130px;object-fit:cover;border-radius:50%;border:3px solid #e3c982;background:#f3eadb;margin-bottom:1.1rem}.stack{display:grid;gap:1.1rem}.upload-form{display:grid;grid-template-columns:1fr 1.3fr 1fr auto;gap:1rem;align-items:end;padding:1.3rem;background:#f8f1e7;border-radius:9px;margin-bottom:1.8rem}.portfolio-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.3rem}.portfolio-item{border:1px solid #e4d8c6;border-radius:10px;overflow:hidden}.portfolio-item>img{width:100%;aspect-ratio:4/3;object-fit:cover;background:#f1e8db}.portfolio-content{padding:1rem}.portfolio-content>.badge{margin-bottom:1rem}.photo-actions{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:1rem}.photo-actions button{font-size:.8rem;padding:.5rem .65rem}.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:0}.detail-grid dt{font-size:.8rem;color:#736b60;margin-bottom:.5rem}.detail-grid dd{margin:0;line-height:1.5;overflow-wrap:anywhere}.preserve-lines{white-space:pre-wrap;overflow-wrap:anywhere}.back-link{display:inline-block;margin-bottom:1.2rem;font-size:.85rem}.portal-footer{text-align:center;padding:1.7rem;color:#807665;font-size:.8rem}#portal-feedback{padding:1rem;border-radius:8px;background:#e4efdf;color:#345630;margin-bottom:1.2rem}#portal-feedback.error{background:#fbe7e2;color:#7a1f1f}[hidden]{display:none!important}@media(max-width:1050px){.metrics{grid-template-columns:repeat(3,1fr)}.portfolio-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.upload-form{grid-template-columns:1fr 1fr}}@media(max-width:700px){.portal-header{gap:1rem}.portal-header nav{order:3;width:100%;gap:1rem}.profile-layout{grid-template-columns:1fr}.portfolio-grid,.detail-grid,.upload-form{grid-template-columns:1fr}.page-heading{gap:1rem}.date-filter{width:100%}.date-filter label{flex:1}.metrics{grid-template-columns:repeat(2,1fr)}.card{padding:1.1rem}.task-row{gap:1rem}.task-row>.button{width:100%}.task-description{min-width:150px}.portal-main{padding-top:1.8rem}}
+/* Barber Portal uses the Admin palette, typography and navigation dimensions. */
+.barber-portal {margin:0;background:var(--staff-surface);color:var(--staff-text);font-family:var(--bh-font-body,"Montserrat",system-ui,sans-serif);font-size:14px;line-height:1.5}
+.barber-portal *, .barber-portal *::before, .barber-portal *::after {box-sizing:border-box}
+.barber-portal a {color:inherit}
+.barber-sidebar {display:none;flex-direction:column;width:var(--staff-sidebar-width);padding:24px;background:var(--staff-ink);color:var(--staff-on-ink);border-right:1px solid var(--staff-ink-raised)}
+.barber-brand {display:flex;flex-direction:column;gap:8px;text-decoration:none}
+.barber-brand img {height:44px;width:auto;max-width:150px;object-fit:contain;object-position:left}
+.barber-brand span {font-size:12px;color:var(--staff-gold);font-weight:600}
+.barber-sidebar .nav-label {margin:24px 0 8px;padding:0 12px;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#b8b6ba}
+.barber-nav {display:flex;flex-direction:column;gap:4px}
+.barber-nav a, .barber-nav form button {display:flex;gap:12px;align-items:center;padding:12px;min-height:44px;border-radius:var(--staff-radius);text-decoration:none;font-size:13px;font-weight:600;color:#e4e2e4;border:0;background:transparent;line-height:1.5;text-align:left;width:100%;cursor:pointer;font-family:inherit}
+.barber-nav a:hover, .barber-nav form button:hover {background:var(--staff-ink-raised);color:var(--staff-on-ink)}
+.barber-nav a.is-active {color:var(--staff-gold);background:var(--staff-ink-raised)}
+.barber-nav .material-symbols-outlined {font-size:20px;flex-shrink:0}
+.sidebar-account {display:flex;gap:12px;align-items:flex-start;padding-top:20px;border-top:1px solid var(--staff-ink-raised)}
+.account-avatar {width:40px;height:40px;display:grid;place-items:center;flex-shrink:0;border-radius:50%;background:var(--staff-gold);color:var(--staff-ink);font-weight:700;font-size:13px}
+.sidebar-account > div {min-width:0;display:grid;gap:4px}
+.sidebar-account strong {font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sidebar-account .account-branch {font-size:11px;color:#c7c6ca;overflow-wrap:anywhere}
+.sidebar-account a, .sidebar-account button {font:600 12px/1.5 var(--bh-font-body,"Montserrat",sans-serif);color:#e4e2e4;text-decoration:none;padding:0;border:0;background:transparent;cursor:pointer;min-height:24px;text-align:left}
+.sidebar-account a:hover, .sidebar-account button:hover {color:var(--staff-gold)}
+.barber-mobile-header {height:64px;padding:12px 16px;justify-content:space-between;align-items:center;background:var(--staff-ink);color:white;border-bottom:1px solid var(--staff-ink-raised)}
+.mobile-brand {display:flex;align-items:center;gap:12px;text-decoration:none;font-size:13px;font-weight:600}
+.mobile-brand img {width:56px;height:36px;object-fit:contain}
+.barber-mobile-menu summary {display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer;padding:8px 12px;min-height:44px;border:1px solid #77767b;border-radius:8px;font-size:12px;font-weight:600}
+.barber-mobile-menu summary::-webkit-details-marker {display:none}
+.barber-mobile-menu > nav {position:fixed;inset:64px 0 auto;background:var(--staff-ink);padding:16px;max-height:calc(100dvh - 64px);overflow-y:auto;overscroll-behavior:contain;border-bottom:1px solid #77767b;box-shadow:0 8px 16px #0002}
+.mobile-account {display:grid;gap:4px;border-top:1px solid var(--staff-ink-raised);padding:16px 12px 8px;font-size:12px;color:#e4e2e4}
+.mobile-account span {font-size:11px;color:#c7c6ca}
+.barber-portal .portal-main, .barber-portal .schedule-main {width:100%;max-width:1408px;margin:0 auto;padding:32px;min-width:0;flex:1}
+.barber-portal .detail-main {max-width:1200px}
+.barber-portal .page-heading {display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:24px}
+.barber-portal .eyebrow {font-size:11px;color:var(--staff-muted);font-weight:600;letter-spacing:1px;margin:0 0 8px}
+.barber-portal :is(.portal-main,.schedule-main) h1 {font-family:var(--bh-font-display,"Playfair Display",Georgia,serif);font-size:34px;line-height:1.25;font-weight:700;letter-spacing:-.25px;margin:0 0 8px}
+.barber-portal :is(.portal-main,.schedule-main) h2 {font-family:var(--bh-font-display,"Playfair Display",Georgia,serif);font-size:22px;line-height:1.3;font-weight:600;margin:0 0 16px}
+.barber-portal :is(.portal-main,.schedule-main) h3 {font:600 16px/1.4 var(--bh-font-body,"Montserrat",sans-serif);margin:0 0 8px}
+.barber-portal .muted, .barber-portal .hint {color:var(--staff-muted)}
+.barber-portal .hint {font-size:12px;line-height:1.6}
+.barber-portal p {line-height:1.6}
+.barber-portal .page-heading .muted {margin:0;font-size:13px}
+.barber-portal :is(.portal-main,.schedule-main) label {display:grid;gap:8px;min-width:0;font-size:12px;font-weight:600}
+.barber-portal :is(.portal-main,.schedule-main) :is(input,select,textarea) {width:100%;min-width:0;padding:12px;border:1px solid var(--staff-border);border-radius:var(--staff-radius);background:var(--staff-card);color:var(--staff-text);font:inherit;line-height:1.5}
+.barber-portal textarea {resize:vertical}
+.barber-portal input[type=file] {font-size:12px}
+.barber-portal :is(.portal-main,.schedule-main) button, .barber-portal .button {display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 16px;min-height:44px;border:1px solid var(--staff-border);border-radius:var(--staff-radius);background:var(--staff-card);color:var(--staff-text);font:600 13px/1.5 var(--bh-font-body,"Montserrat",sans-serif);text-decoration:none;cursor:pointer;transition:background-color 120ms ease-out,border-color 120ms ease-out}
+.barber-portal :is(.portal-main,.schedule-main) button:hover, .barber-portal .button:hover {background:var(--staff-surface-low);border-color:var(--staff-ink)}
+.barber-portal :is(.portal-main,.schedule-main) .primary {background:var(--staff-ink);color:white;border-color:var(--staff-ink)}
+.barber-portal :is(.portal-main,.schedule-main) .primary:hover {background:var(--staff-ink-raised)}
+.barber-portal :is(.portal-main,.schedule-main) button:disabled {opacity:.5;cursor:not-allowed}
+.barber-portal .danger {color:var(--staff-danger)!important}
+.barber-portal :is(a,button,input,textarea,select,summary):focus-visible {outline:3px solid var(--staff-gold);outline-offset:3px}
+.barber-portal .date-filter {display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.barber-portal .date-filter input {min-height:44px}
+.barber-portal .card {background:var(--staff-card);border:1px solid var(--staff-border);border-radius:16px;padding:24px;margin-bottom:24px;box-shadow:none}
+.barber-portal .metrics {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;margin-bottom:24px}
+.barber-portal .metrics article {background:var(--staff-card);border:1px solid var(--staff-border);border-radius:16px;padding:20px;min-width:0}
+.barber-portal .metrics span {display:block;font-size:12px;color:var(--staff-muted);line-height:1.6;min-height:38px}
+.barber-portal .metrics strong {display:block;margin-top:8px;font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--staff-ink)}
+.barber-portal .notice {background:var(--staff-gold-soft);color:var(--staff-gold-text);border:1px solid #e4ce8a;border-radius:var(--staff-radius);padding:16px;margin:24px 0;font-size:13px;line-height:1.6}
+.barber-portal .section-heading {display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.barber-portal .section-heading p {font-size:12px;margin:0}
+.barber-portal .task-row {display:flex;align-items:center;flex-wrap:wrap;gap:24px;padding:20px 0;border-top:1px solid var(--staff-border)}
+.barber-portal .task-time {display:grid;gap:4px;min-width:56px;font-variant-numeric:tabular-nums}
+.barber-portal .task-time strong {font-size:18px}
+.barber-portal .task-time span, .barber-portal .task-row small {font-size:12px;color:var(--staff-muted)}
+.barber-portal .task-description {flex:1;min-width:160px}
+.barber-portal .task-description p {margin:4px 0;font-size:13px}
+.barber-portal .payment-label {display:block;margin-top:8px}
+.barber-portal .badge {display:inline-block;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:600;background:#f5ede1;color:var(--staff-muted)}
+.barber-portal .schedule-main .badge.working {background:#e6eee2;color:#355731}
+.barber-portal .schedule-main .badge.booking {background:#f7e8b9;color:#73521c}
+.barber-portal .schedule-main .badge.break {background:#eee5f0;color:#67556d}
+.barber-portal .badge[data-status=CONFIRMED] {background:#e8f2eb;color:#2e6b40}
+.barber-portal .badge[data-status=IN_PROGRESS] {background:var(--staff-gold-soft);color:var(--staff-gold-text)}
+.barber-portal .badge[data-status=COMPLETED] {background:#e8f2eb;color:#2e6b40}
+.barber-portal .badge[data-status=CANCELLED], .barber-portal .badge[data-status=REJECTED] {background:var(--staff-danger-soft);color:var(--staff-danger)}
+.barber-portal .empty {padding:32px 24px;text-align:center;background:var(--staff-surface-low);color:var(--staff-muted);border:1px dashed var(--staff-border);border-radius:var(--staff-radius)}
+.barber-portal .empty p {font-size:13px}
+.barber-portal .profile-layout {display:grid;grid-template-columns:300px minmax(0,1fr);gap:24px;align-items:start}
+.barber-portal .profile-summary {text-align:center}
+.barber-portal .profile-summary form {text-align:left;margin-top:24px}
+.barber-portal .avatar {width:112px;height:112px;object-fit:cover;border-radius:50%;border:3px solid var(--staff-gold);background:var(--staff-surface-low);margin-bottom:16px}
+.barber-portal .stack {display:grid;gap:16px}
+.barber-portal .upload-form {display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:end;background:var(--staff-surface-low);padding:20px;border-radius:var(--staff-radius);margin-bottom:24px}
+.barber-portal .upload-form button {justify-self:start}
+.barber-portal .portfolio-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.barber-portal .portfolio-item {min-width:0;border:1px solid var(--staff-border);border-radius:var(--staff-radius);overflow:hidden;background:var(--staff-card)}
+.barber-portal .portfolio-item > img {display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--staff-surface-low)}
+.barber-portal .portfolio-content {padding:16px}
+.barber-portal .portfolio-content > .badge {margin-bottom:16px}
+.barber-portal .photo-actions {display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.barber-portal .photo-actions button {padding:8px 12px;font-size:12px}
+.barber-portal .detail-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin:0}
+.barber-portal .detail-grid dt {color:var(--staff-muted);font-size:12px;margin-bottom:8px}
+.barber-portal .detail-grid dd {margin:0;font-weight:600;overflow-wrap:anywhere}
+.barber-portal .preserve-lines {white-space:pre-wrap;overflow-wrap:anywhere}
+.barber-portal .back-link {display:inline-block;margin-bottom:20px;color:#755b00;font-weight:600;font-size:13px}
+.barber-portal .portal-footer, .barber-portal .schedule-footer {text-align:center;padding:20px;color:var(--staff-muted);font-size:12px;margin-top:auto}
+.barber-portal #portal-feedback {padding:16px;margin-bottom:24px;border-radius:var(--staff-radius);border:1px solid #a4c3ae;background:#e8f2eb;color:#2e6b40;overflow-wrap:anywhere}
+.barber-portal #portal-feedback.error {background:var(--staff-danger-soft);border-color:#d4a2a2;color:var(--staff-danger)}
+.barber-portal .weekday-options label {display:flex;align-items:center;flex-direction:row}
+.barber-portal .weekday-options input[type=checkbox] {width:18px;height:18px;padding:0;accent-color:var(--staff-gold)}
+.barber-portal [hidden] {display:none!important}
+@media(min-width:1024px) {.barber-sidebar{display:flex}}
+@media(max-width:1279px) {.barber-portal .metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.barber-portal .portfolio-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:767px) {
+ .barber-portal .portal-main,.barber-portal .schedule-main{padding:24px 16px}
+ .barber-portal :is(.portal-main,.schedule-main) h1{font-size:26px}
+ .barber-portal :is(.portal-main,.schedule-main) h2{font-size:20px}
+ .barber-portal .profile-layout,.barber-portal .detail-grid{grid-template-columns:1fr}
+ .barber-portal .card{padding:20px}
+ .barber-portal .portfolio-grid,.barber-portal .upload-form{grid-template-columns:1fr}
+ .barber-portal .metrics{gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .barber-portal .metrics article{padding:16px}
+ .barber-portal .page-heading{gap:16px}
+ .barber-portal .date-filter{width:100%}.barber-portal .date-filter label{flex:1;min-width:140px}
+ .barber-portal .task-row{gap:16px}.barber-portal .task-row > .button{width:100%}
+}
+@media(prefers-reduced-motion:reduce) {.barber-portal *, .barber-portal *::before,.barber-portal *::after{scroll-behavior:auto!important;transition:none!important}}

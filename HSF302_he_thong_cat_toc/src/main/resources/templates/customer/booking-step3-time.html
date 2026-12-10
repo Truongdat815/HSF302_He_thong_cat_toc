@@ -68,6 +68,7 @@
           </ol>
         </nav>
 
+        <p th:if="${errorMessage}" th:text="${errorMessage}" role="alert" class="rounded-xl p-4 bg-deep-red-soft text-deep-red border border-deep-red/30"></p>
         <div th:if="${conflictMessage}" role="alert" class="rounded-2xl p-4 bg-deep-red-soft border border-deep-red text-deep-red text-sm flex items-start gap-3">
           <span class="material-symbols-outlined text-[20px] shrink-0">event_busy</span>
           <div>
@@ -80,6 +81,7 @@
           <div class="lg:col-span-8 space-y-6">
             <section class="bg-white rounded-2xl border border-outline-variant p-5 space-y-4">
               <h2 class="font-bold text-base">Chọn ngày</h2>
+              <p class="text-xs text-on-surface-variant">Đặt trước tối đa 14 ngày. Giờ bắt đầu theo bước 30 phút; chọn giờ chưa giữ chỗ.</p>
               <div class="grid grid-cols-4 sm:grid-cols-7 gap-2">
                 <a th:each="d : ${dateOptions}"
                    th:href="@{/booking/step3(date=${d})}"
@@ -98,11 +100,8 @@
                 <span class="text-xs text-on-surface-variant" th:text="'Thời lượng: ' + ${totalDuration} + ' phút'"></span>
               </div>
 
-              <div th:if="${!hasAvailableSlot}" class="rounded-xl p-5 bg-deep-red-soft border border-deep-red/30 text-deep-red text-sm text-center space-y-1">
-                <span class="material-symbols-outlined text-2xl">event_busy</span>
-                <p class="font-bold">Không còn khung giờ trống trong ngày này</p>
-                <p class="text-xs">Vui lòng chọn ngày khác hoặc quay lại chọn thợ trống bất kỳ.</p>
-              </div>
+              <th:block th:if="${!hasAvailableSlot and barberDayOff}"><section th:replace="~{states/barber-day-off :: notice}"></section></th:block>
+              <th:block th:if="${!hasAvailableSlot and !barberDayOff}"><section th:replace="~{states/slots-booked :: notice}"></section></th:block>
 
               <div class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2.5" th:if="${hasAvailableSlot}">
                 <label th:each="slot : ${slots}"
@@ -115,7 +114,7 @@
                          required
                          class="peer sr-only">
                   <span th:text="${#temporals.format(slot.startTime, 'HH:mm')}"
-                        th:classappend="${slot.available} ? 'bg-white border-outline-variant text-on-surface peer-checked:bg-muted-gold peer-checked:border-muted-gold peer-checked:text-matte-black hover:border-matte-black' : 'bg-deep-red-soft border-deep-red/30 text-deep-red line-through'"
+                        th:classappend="${slot.available} ? 'bg-white border-outline-variant text-on-surface peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-muted-gold peer-checked:bg-muted-gold peer-checked:border-muted-gold peer-checked:text-matte-black hover:border-matte-black' : 'bg-deep-red-soft border-deep-red/30 text-deep-red line-through'"
                         class="block text-center py-2.5 rounded-xl border text-xs font-bold tabular-nums transition"></span>
                 </label>
               </div>

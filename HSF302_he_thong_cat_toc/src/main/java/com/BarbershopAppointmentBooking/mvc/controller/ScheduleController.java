@@ -17,7 +17,11 @@ public class ScheduleController {
         this.scheduleService = scheduleService;
     }
     @GetMapping("/catalog") public Catalog catalog() {return scheduleService.getCatalog();}
+    @GetMapping("/admin/branches") public List<BranchDto> branches() {return scheduleService.getBranches();}
+    @PutMapping("/admin/branches/{id}/status") public BranchDto branchStatus(@PathVariable Long id,@Valid @RequestBody ScheduleRequests.BranchStatus input) {return scheduleService.changeBranchStatus(id,input);}
     @GetMapping("/availability") public ScheduleAvailabilityDto availability(@RequestParam Long branchId,@RequestParam Long barberId,@RequestParam Long stageId,@RequestParam LocalDate date) {return scheduleService.getAvailability(branchId,barberId,stageId,date);}
+    @GetMapping("/admin/weekly-hours") public List<BranchOpeningHourDto> weeklyHours(@RequestParam Long branchId) {return scheduleService.getWeeklyHours(branchId);}
+    @PostMapping("/admin/weekly-hours") public void weeklyHours(@Valid @RequestBody ScheduleRequests.WeeklyHours input) {scheduleService.saveWeeklyHours(input);}
     @GetMapping("/admin/hours") public List<HoursView> hours(@RequestParam Long branchId,@RequestParam LocalDate from,@RequestParam LocalDate to) {return scheduleService.getHours(branchId,from,to);}
     @PostMapping("/admin/branches") public BranchDto branch(@Valid @RequestBody ScheduleRequests.BranchInput input) {return scheduleService.saveBranch(null,input);}
     @PutMapping("/admin/branches/{id}") public BranchDto branch(@PathVariable Long id,@Valid @RequestBody ScheduleRequests.BranchInput input) {return scheduleService.saveBranch(id,input);}

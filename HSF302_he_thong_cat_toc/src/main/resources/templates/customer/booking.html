@@ -48,7 +48,7 @@
       <nav class="hidden md:flex items-center gap-6 text-sm font-semibold">
         <a th:href="@{/booking}" class="text-muted-gold">Đặt lịch</a>
         <a th:href="@{/my-appointments}" class="text-white/80 hover:text-muted-gold transition">Lịch hẹn của tôi</a>
-        <a th:href="@{/admin/appointments}" class="text-white/80 hover:text-muted-gold transition">Quản trị lịch</a>
+        <a th:if="${currentUser != null and currentUser.role() == 'ADMIN'}" th:href="@{/admin/appointments}" class="text-white/80 hover:text-muted-gold transition">Quản trị lịch</a>
       </nav>
       <div class="flex items-center gap-3">
         <th:block th:replace="~{fragments/user-menu :: userMenu}"></th:block>
@@ -223,7 +223,7 @@
             <span>Không có khung giờ trống cho ngày đã chọn. Vui lòng chọn ngày hoặc thợ khác.</span>
           </div>
 
-          <div id="slots-grid" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2.5">
+          <div id="slots-grid" th:attr="data-slots-url=@{/api/booking/slots}" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2.5">
             <button type="button"
                     th:each="slot : ${slots}"
                     th:disabled="${!slot.available}"
@@ -476,7 +476,8 @@
           summaryDate.textContent = dateInput.value;
         }
         try {
-          const resp = await fetch('/api/booking/slots?' + params.toString());
+          const resp = await fetch(slotsGrid.dataset.slotsUrl + '?' + params.toString());
+          if (!resp.ok) throw new Error('Không thể tải giờ trống. Hãy thử lại.');
           const slots = await resp.json();
           startTimeInput.value = '';
           summaryTime.textContent = 'Chưa chọn';
@@ -496,6 +497,9 @@
           bindSlotClicks();
         } catch (e) {
           slotsGrid.innerHTML = '';
+          startTimeInput.value = '';
+          summaryTime.textContent = 'Chưa chọn';
+          emptyAlert.classList.remove('hidden');
         }
       }
 

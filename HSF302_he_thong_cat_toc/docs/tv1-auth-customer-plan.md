@@ -6,7 +6,7 @@ Theo dõi tiến độ phần TV1 (F01, F02, F03, F04, F31). Quyết định ngh
 | --- | --- | --- |
 | 1 | Nền xác thực, F01 đăng ký, F02 đăng nhập/đăng xuất, vá lỗ hổng phân quyền | Xong, chờ review |
 | 2 | F04 hồ sơ khách, menu người dùng dùng chung ở header | Xong, chờ review |
-| 3 | F03 quên mật khẩu | Chưa làm, chờ chốt kênh gửi (Q09) |
+| 3 | F03 quên mật khẩu, đăng xuất cổng thợ (sau review của lead) | Xong, nhánh `feat/auth-forgot-password` |
 | 4 | F31 Admin quản lý khách và hạng | Xong, chờ review |
 | — | Trang `index` | Xong: giữ làm mục lục giao diện, ứng dụng không dùng |
 | — | Tài khoản test các role (`db/manual/002_seed_test_accounts.sql`) | Xong, chờ chạy trên Supabase |
@@ -61,9 +61,22 @@ Theo dõi tiến độ phần TV1 (F01, F02, F03, F04, F31). Quyết định ngh
 - [x] Thêm 3 hạng mặc định vào `002_seed_test_accounts.sql`.
 - [x] Test: `AdminCustomerIntegrationTest` 7 test (danh sách, tìm kiếm, lọc, gán hạng, khóa/mở khóa và đăng nhập, quản lý hạng, chỉ ADMIN và CSRF, chặn returnUrl ra ngoài).
 
-## Đợt 3: còn lại
+## Đợt 3: F03 quên mật khẩu và đăng xuất cổng thợ
 
-- [ ] F03 quên mật khẩu: token ngẫu nhiên, lưu hash SHA-256 vào `password_reset_token`, hạn ngắn, dùng một lần. Chờ chốt kênh gửi (Q09). Chưa có template.
+Lead review PR #10 (đã merge) báo thiếu F03 và nút đăng xuất `POST` ở cổng thợ. Làm trên nhánh mới `feat/auth-forgot-password` từ `dev`.
+
+- [x] `GET/POST /forgot-password`, `GET/POST /reset-password` (công khai, có CSRF). Hai trang mới `auth/forgot-password.html`, `auth/reset-password.html` cùng phong cách trang đăng nhập.
+- [x] `PasswordResetService`: token 32 byte, lưu SHA-256, hạn 15 phút, dùng một lần, vô hiệu token cũ, chống gửi dồn 60 giây, cùng một thông báo cho mọi trường hợp (Q12–Q13).
+- [x] `PasswordResetNotifier`: gửi mail SMTP (`spring-boot-starter-mail`), cấu hình qua `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, `APP_BASE_URL` (mẫu trong `.env.example`, ví dụ Brevo). Chưa cấu hình thì ghi link ra log.
+- [x] Bắt buộc email khi đăng ký và khi lưu hồ sơ; trang đăng nhập có link "Quên mật khẩu?" và thông báo sau khi đổi mật khẩu.
+- [x] Cổng thợ: nút "Đăng xuất" (form `POST /logout`) ở header `barber/fragments.html` và trang lịch `schedule/workspace.html` (Q14).
+- [x] Test: `PasswordResetIntegrationTest` 6 test (trang công khai, link lấy từ `APP_BASE_URL` dù đổi Host, chỉ lưu hash, cùng thông báo cho SĐT lạ / tài khoản khóa / không email, chống gửi dồn, đổi mật khẩu một lần và mật khẩu cũ hết dùng, token hết hạn, thiếu CSRF). Cập nhật test đăng ký, hồ sơ cho email bắt buộc; test cổng thợ kiểm tra có form đăng xuất.
+- [x] Đăng ký Brevo, xác minh email người gửi, điền `.env`, thử gửi mail thật: Brevo báo Delivered và khách đã mở thư (10/12/2026). Brevo tự đổi người gửi `@gmail.com` sang tên miền `brevosend.com`. Lưu ý: gửi tới email không tồn tại sẽ bị hard bounce và Brevo chặn địa chỉ đó cho các lần sau.
+- [x] Ghi log lý do bỏ qua yêu cầu đặt lại mật khẩu (SĐT lạ, tài khoản khóa, chưa có email, gửi dồn) và log khi gửi thành công; người dùng vẫn chỉ thấy một thông báo chung.
+- [x] Header 6 trang đặt lịch của TV4 (`my-appointments`, `booking`, các bước 2–4, `booking-success`): gắn menu người dùng; link "Quản trị lịch" chỉ hiện với ADMIN (khách bấm vào bị 403).
+
+## Còn lại
+
 - [ ] Thử trên trình duyệt với Supabase: đăng ký, đăng nhập 3 role, hồ sơ, đặt lịch đến bước xác nhận, hủy lịch, trang lịch của TV3.
 
 ## File thay đổi
@@ -83,7 +96,6 @@ Theo dõi tiến độ phần TV1 (F01, F02, F03, F04, F31). Quyết định ngh
 
 - Trang Admin, Barber chưa có menu người dùng; các bạn gắn `~{fragments/user-menu :: userMenu}` vào header của mình (menu giả định nền header tối).
 - `templates/index.html` là trang mục lục giao diện từ giai đoạn thiết kế (dùng cho bản xem thử tĩnh trên Vercel). Ứng dụng không hiện trang này: `GET /` chuyển theo role, chưa đăng nhập thì về `/customer/home` của TV2. Nhóm chốt giữ nguyên, không nối dữ liệu.
-- Link "Quên mật khẩu?" chưa hoạt động (F03).
 - Tài khoản bị khóa khi đang đăng nhập vẫn dùng được tới khi đăng xuất hoặc hết hạn session.
 - Đổi tên ở hồ sơ chỉ cập nhật header của phiên hiện tại; phiên ở máy khác thấy tên mới sau khi đăng nhập lại.
 - Admin tạo lịch hộ chỉ dùng được cho khách đã có tài khoản.
@@ -91,6 +103,7 @@ Theo dõi tiến độ phần TV1 (F01, F02, F03, F04, F31). Quyết định ngh
 
 ## Kết quả xác minh ngày 10/12/2026
 
+- [x] Sau F03: Maven `test` **97 test, 0 lỗi** (thêm 6 test `PasswordResetIntegrationTest`).
 - [x] Sau F31: Maven `test` **91 test, 0 lỗi** (thêm 7 test `AdminCustomerIntegrationTest`).
 - [x] Maven `clean` + `test` trên máy TV1 (JDK 21, IntelliJ, H2, không đụng Supabase), sau khi ghép PR #11: **84 test, 0 lỗi** — `ScheduleIntegrationTest` 22, `AuthIntegrationTest` 10, `BarberPortalIntegrationTest` 8, `PaymentAndNotificationIntegrationTest` 7, `CustomerProfileIntegrationTest` 5, `ArticleIntegrationTest` 5, `ReportAndMetricsIntegrationTest` 5, `ReviewBadgeProfileIntegrationTest` 5, `CustomerAndAdminCatalogIntegrationTest` 4, `TimeRangeTest` 4, `AdminServiceIntegrationTest` 3, `ServiceCategoryIntegrationTest` 2, `ScheduleDtoContractTest` 2, `LocalE2eRenderSmokeTest` 1, `contextLoads` 1.
 - Lần chạy đầu của đợt 1 có 1 test lỗi: `ScheduleDtoContractTest` yêu cầu mọi `@Service` nằm trong `service.impl`, tên kết thúc `Impl` và có interface cùng tên. Đã tách `AccountUserDetailsService` thành interface + `impl/AccountUserDetailsServiceImpl`.

@@ -4,6 +4,7 @@ import com.BarbershopAppointmentBooking.mvc.dto.BarberDto;
 import com.BarbershopAppointmentBooking.mvc.dto.CertificationDto;
 import com.BarbershopAppointmentBooking.mvc.dto.request.BarberForm;
 import com.BarbershopAppointmentBooking.mvc.dto.request.CertificationForm;
+import com.BarbershopAppointmentBooking.mvc.dto.response.AdminBarberViews.FormOptions;
 import com.BarbershopAppointmentBooking.mvc.dto.response.AdminBarberViews.Row;
 import com.BarbershopAppointmentBooking.mvc.dto.response.AdminBarberViews.Skill;
 import com.BarbershopAppointmentBooking.mvc.dto.response.CatalogViews.Option;
@@ -11,12 +12,16 @@ import com.BarbershopAppointmentBooking.mvc.entity.*;
 import com.BarbershopAppointmentBooking.mvc.exception.CatalogValidationException;
 import com.BarbershopAppointmentBooking.mvc.repository.*;
 import com.BarbershopAppointmentBooking.mvc.service.AdminBarberService;
+import com.BarbershopAppointmentBooking.mvc.service.CatalogService;
+import com.BarbershopAppointmentBooking.mvc.utils.PhoneNumbers;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -42,7 +47,9 @@ public class AdminBarberServiceImpl implements AdminBarberService {
     private final BarberServiceRepository barberServices;
     private final CertificationRepository certificates;
     private final AppointmentDetailRepository assignments;
+    private final CatalogService catalog;
     private final Clock clock;
+    private final PasswordEncoder passwordEncoder;
 
     @Override
     public List<Row> list(String query) {
@@ -70,6 +77,48 @@ public class AdminBarberServiceImpl implements AdminBarberService {
     }
 
     @Override
+    public BarberForm getEditForm(Long id) {
+        Row row = get(id);
+        BarberForm form = new BarberForm();
+        form.setBranchId(row.barber().getBranchId());
+        form.setBarberLevelId(row.barber().getBarberLevelId());
+        form.setCareerStartedOn(row.barber().getCareerStartedOn());
+        form.setBio(row.barber().getBio());
+        form.setSpecialtyIds(row.specialties().stream().map(Option::id).collect(Collectors.toSet()));
+        form.setServiceIds(row.services().stream().map(Skill::id).collect(Collectors.toSet()));
+        return form;
+    }
+
+    @Override
+    public FormOptions getFormOptions(Long id) {
+        List<Option> branchOptions = catalog.branches();
+        List<Option> levelOptions = new ArrayList<>(catalog.levels());
+        List<Option> specialtyOptions = new ArrayList<>(specialties());
+        List<Skill> serviceOptions = new ArrayList<>(skills());
+
+        if (id == null) {
+            return new FormOptions(branchOptions, levelOptions, specialtyOptions, serviceOptions, accounts());
+        }
+
+        Row row = get(id);
+        Long assignedLevelId = row.barber().getBarberLevelId();
+        if (assignedLevelId != null && levelOptions.stream().noneMatch(option -> option.id().equals(assignedLevelId))) {
+            levelOptions.add(new Option(assignedLevelId, row.level() + " (ngừng sử dụng)"));
+        }
+        for (Option assignedSpecialty : row.specialties()) {
+            if (specialtyOptions.stream().noneMatch(option -> option.id().equals(assignedSpecialty.id()))) {
+                specialtyOptions.add(assignedSpecialty);
+            }
+        }
+        for (Skill assignedService : row.services()) {
+            if (serviceOptions.stream().noneMatch(option -> option.id().equals(assignedService.id()))) {
+                serviceOptions.add(assignedService);
+            }
+        }
+        return new FormOptions(branchOptions, levelOptions, specialtyOptions, serviceOptions, List.of());
+    }
+
+    @Override
     public List<Option> accounts() {
         return accounts.findAvailableBarberAccounts().stream()
                 .map(account -> new Option(account.getId(), account.getFullName() + " · " + account.getPhone())).toList();
@@ -90,21 +139,51 @@ public class AdminBarberServiceImpl implements AdminBarberService {
     @Override
     @Transactional
     public void create(BarberForm form) {
-        if (form.getAccountId() == null) {
-            throw new CatalogValidationException("Vui lòng chọn tài khoản thợ.");
-        }
-        var account = accounts.findByIdForUpdate(form.getAccountId())
-                .filter(item -> ACTIVE.equals(item.getStatus()))
-                .orElseThrow(() -> new CatalogValidationException("Tài khoản không hoạt động hoặc không tồn tại."));
-        if (barbers.existsById(account.getId()) || accounts.hasAnotherRole(account.getId())) {
-            throw new CatalogValidationException("Tài khoản đã được gán hồ sơ hoặc vai trò khác.");
-        }
-
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        var account = form.getAccountId() == null ? createAccount(form, now) : existingAccount(form.getAccountId());
         var barber = new Barber();
         barber.setAccount(account);
-        barber.setCreatedAt(OffsetDateTime.now(clock));
+        barber.setCreatedAt(now);
         barber.setStatus(ACTIVE);
         saveProfile(barber, form);
+    }
+
+    private Account createAccount(BarberForm form, OffsetDateTime now) {
+        String name = form.getFullName() == null ? "" : form.getFullName().strip();
+        if (name.length() < 2) {
+            throw new CatalogValidationException("Họ và tên cần từ 2 đến 150 ký tự.");
+        }
+        String phone = PhoneNumbers.normalize(form.getPhoneNumber());
+        if (!PhoneNumbers.isValid(phone)) {
+            throw new CatalogValidationException("Số điện thoại phải gồm 10 chữ số, bắt đầu bằng 0.");
+        }
+        String password = form.getPassword();
+        if (password == null || password.isBlank() || password.length() < 6
+                || password.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new CatalogValidationException("Mật khẩu tối thiểu 6 ký tự và tối đa 72 byte UTF-8.");
+        }
+        if (accounts.existsByPhone(phone)) {
+            throw new CatalogValidationException("Số điện thoại này đã được đăng ký.");
+        }
+
+        var account = new Account();
+        account.setFullName(name);
+        account.setPhone(phone);
+        account.setPasswordHash(passwordEncoder.encode(password));
+        account.setStatus(ACTIVE);
+        account.setCreatedAt(now);
+        account.setUpdatedAt(now);
+        return accounts.saveAndFlush(account);
+    }
+
+    private Account existingAccount(Long id) {
+        var account = accounts.findByIdForUpdate(id)
+                .filter(item -> ACTIVE.equals(item.getStatus()))
+                .orElseThrow(() -> new CatalogValidationException("Tài khoản không hoạt động hoặc không tồn tại."));
+        if (barbers.existsById(id) || accounts.hasAnotherRole(id)) {
+            throw new CatalogValidationException("Tài khoản đã được gán hồ sơ hoặc vai trò khác.");
+        }
+        return account;
     }
 
     @Override

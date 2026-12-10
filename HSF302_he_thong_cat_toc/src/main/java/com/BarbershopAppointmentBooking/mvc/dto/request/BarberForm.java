@@ -2,6 +2,7 @@ package com.BarbershopAppointmentBooking.mvc.dto.request;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -13,6 +14,11 @@ import java.util.Set;
 @Setter
 public class BarberForm {
     private Long accountId;
+    @Size(max = 150, message = "Họ và tên tối đa 150 ký tự.")
+    private String fullName;
+    @Size(max = 32, message = "Số điện thoại quá dài.")
+    private String phoneNumber;
+    private String password;
     @NotNull(message = "Vui lòng chọn chi nhánh.")
     private Long branchId;
     private Long barberLevelId;

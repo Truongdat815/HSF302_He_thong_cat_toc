@@ -18,5 +18,7 @@ public final class CatalogViews {
 
     public record Page<T>(List<T> rows, int number, int totalPages, int totalItems, int start, int end) {}
 
-    public record Home(List<ServiceCard> services, List<BarberCard> barbers) {}
+    public record Home(List<ServiceCard> services, List<BarberCard> barbers,
+                       List<ServiceCard> featuredServices, List<BarberCard> featuredBarbers,
+                       long reviewCount, Double averageRating) {}
 }

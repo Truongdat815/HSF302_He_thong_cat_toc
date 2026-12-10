@@ -60,6 +60,22 @@ class CustomerAndAdminCatalogIntegrationTest {
     }
 
     @Test
+    void redirectsOldPageUrlsAndKeepsSearchFilters() throws Exception {
+        for (String path : new String[]{"/customer/home", "/customer/barbers", "/customer/booking-step3-time",
+                "/admin/barbers", "/admin/services"}) {
+            mvc.perform(get(path + ".html"))
+                    .andExpect(redirectedUrl(path));
+        }
+
+        mvc.perform(get("/customer/services.html?q=cut&page=2"))
+                .andExpect(redirectedUrl("/customer/services?q=cut&page=2"));
+        mvc.perform(get("/customer/services?q=cut&page=2"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("customer/services"))
+                .andExpect(model().attribute("q", "cut"));
+    }
+
+    @Test
     void rendersPublicCatalogAndPaginatesWithoutCountingStagesAsBookings() throws Exception {
         var first = fixture.detail("09:00", "10:00");
         var firstSchedule = first.getAppointmentSchedule();
@@ -150,6 +166,13 @@ class CustomerAndAdminCatalogIntegrationTest {
         mvc.perform(get("/admin/barbers/{id}/edit", account.getId())).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Skin fade")));
 
+        mvc.perform(post("/admin/barbers/{id}/edit", account.getId()).with(csrf())
+                        .param("bio", "Nội dung đang nhập"))
+                .andExpect(view().name("admin/barbers"))
+                .andExpect(model().attributeHasFieldErrors("barberForm", "branchId"))
+                .andExpect(content().string(containsString("Nội dung đang nhập")))
+                .andExpect(content().string(containsString("Skin fade")));
+
         mvc.perform(post("/admin/barbers/{id}/status", account.getId()).with(csrf()).param("active", "false"))
                 .andExpect(redirectedUrl("/admin/barbers"));
         assertThat(barbers.get(account.getId()).barber().getStatus()).isEqualTo("INACTIVE");
@@ -166,6 +189,10 @@ class CustomerAndAdminCatalogIntegrationTest {
                 .andExpect(redirectedUrl("/admin/barbers/" + id + "/certifications"));
         Long certificateId = barbers.certifications(id).getFirst().getId();
         mvc.perform(get("/admin/barbers/{id}/certifications", id)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Chứng nhận cũ")));
+        mvc.perform(post("/admin/barbers/{id}/certifications", id).with(csrf()).param("name", " "))
+                .andExpect(view().name("admin/barber-certifications"))
+                .andExpect(model().attributeHasFieldErrors("certificationForm", "name"))
                 .andExpect(content().string(containsString("Chứng nhận cũ")));
         mvc.perform(post("/admin/barbers/{id}/certifications/{certificateId}/decision", id, certificateId).with(csrf())
                         .param("approve", "true"))

@@ -18,7 +18,7 @@
       body:body===undefined?undefined:multipart?body:JSON.stringify(body)});
     const text=await response.text(); let data=null;
     try {data=text?JSON.parse(text):null;} catch { /* Handle non-JSON errors without rendering server HTML. */ }
-    if(!response.ok) throw new Error(data?.message || (response.status===503?'Chức năng đang chờ tích hợp xác thực.':response.status===413?'Ảnh không được vượt quá 5 MB.':'Không thể lưu thay đổi. Vui lòng thử lại.'));
+    if(!response.ok) throw new Error(data?.message || (response.status===401?'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.':response.status===403?'Phiên làm việc không hợp lệ hoặc bạn không có quyền. Hãy tải lại trang.':response.status===413?'Ảnh không được vượt quá 5 MB.':'Không thể lưu thay đổi. Vui lòng thử lại.'));
     return data;
   }
   async function run(action) {
@@ -39,6 +39,12 @@
     return image;
   }
   function reload(message) {sessionStorage.setItem('barberPortalMessage',message);window.location.reload();}
+  bind($('task-start-form'),async(data,form)=>{
+    await request('/appointments/'+form.dataset.id+'/start','POST');reload('Đã bắt đầu phục vụ.');
+  });
+  bind($('task-complete-form'),async(data,form)=>{
+    await request('/appointments/'+form.dataset.id+'/complete','POST',{note:data.get('note')});reload('Đã hoàn thành công việc.');
+  });
   bind($('profile-form'),async data=>{await request('/profile','PUT',Object.fromEntries(data));notice('Đã lưu hồ sơ.');});
   bind($('avatar-form'),async(data,form)=>{
     checkedImage(data);const result=await request('/avatar','POST',data);
@@ -53,7 +59,7 @@
     const result=await request('/portfolio/'+form.dataset.id,'PUT',Object.fromEntries(data));
     form.closest('.portfolio-item').querySelector('img').alt=result.title;notice('Đã lưu nội dung ảnh.');
   }));
-  $('portfolio-list').addEventListener('click',event=>{
+  $('portfolio-list')?.addEventListener('click',event=>{
     const button=event.target.closest('button[data-action]');if(!button||busy)return;
     const item=button.closest('.portfolio-item');
     if(button.dataset.action==='remove'&&!window.confirm('Gỡ ảnh này khỏi portfolio của bạn?'))return;

@@ -18,17 +18,17 @@ public class BarberPortalPageController {
         model.addAttribute("profile",profile);
         model.addAttribute("timeZone",ZoneId.of(profile.timezone()));
         model.addAttribute("statuses",Map.of("PENDING","Chờ hoàn tất đặt lịch","CONFIRMED","Đã đặt lịch",
-                "IN_PROGRESS","Đang phục vụ","COMPLETED","Hoàn thành","CANCELLED","Đã hủy","REJECTED","Đã từ chối"));
+                "CHECKED_IN","Đã đến tiệm","IN_PROGRESS","Đang phục vụ","COMPLETED","Hoàn thành","CANCELLED","Đã hủy","REJECTED","Đã từ chối"));
         model.addAttribute("paymentStatuses",Map.of("WAITING","Chờ thanh toán cọc","PAID","Đã thu đủ cọc",
                 "EXPIRED","Giữ chỗ đã hết hạn","NONE","Không có giữ chỗ thanh toán"));
     }
-    @GetMapping({"/barber/dashboard","/barber/dashboard.html"})
+    @GetMapping("/barber/dashboard")
     public String dashboard(@RequestAttribute("authenticatedAccountId") Long barberId,
             @RequestParam(required=false) LocalDate date,Model model) {
         model.addAttribute("dashboard",portal.getDashboard(barberId,date));
         return "barber/dashboard";
     }
-    @GetMapping({"/barber/profile","/barber/profile.html"})
+    @GetMapping("/barber/profile")
     public String profile(@RequestAttribute("authenticatedAccountId") Long barberId,Model model) {
         model.addAttribute("portfolio",portal.getPortfolio(barberId));
         return "barber/profile";
@@ -38,7 +38,7 @@ public class BarberPortalPageController {
         model.addAttribute("task",portal.getTask(barberId,id));
         return "barber/appointment-detail";
     }
-    @GetMapping({"/barber/appointment-detail","/barber/appointment-detail.html"})
+    @GetMapping("/barber/appointment-detail")
     public String taskAlias(@RequestAttribute("authenticatedAccountId") Long barberId,@RequestParam Long id,Model model) {
         return task(barberId,id,model);
     }
