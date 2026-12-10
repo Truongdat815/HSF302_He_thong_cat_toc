@@ -35,6 +35,14 @@ public class ScheduleServiceImpl implements ScheduleService {
     @Transactional
     @Override
     public ScheduleAvailabilityDto getAvailableSlots(Long branchId, Long barberId, LocalDate date, int durationMinutes) {
+        return getAvailableSlots(new ScheduleRequests.SlotQuery(branchId,barberId,date,durationMinutes,null));
+    }
+
+    @Transactional
+    @Override
+    public ScheduleAvailabilityDto getAvailableSlots(ScheduleRequests.SlotQuery input) {
+        Long branchId=input.branchId(),barberId=input.barberId();
+        LocalDate date=input.date();int durationMinutes=input.durationMinutes();
         if (date==null || durationMinutes<=0) throw new ScheduleException("Ngày và thời lượng phải hợp lệ.");
         var barber=store.lockBarberDto(barberId);
         var branch=store.getDto(Branch.class,barber.getBranchId(),BranchDto::convertToDto);
@@ -48,7 +56,7 @@ public class ScheduleServiceImpl implements ScheduleService {
         expireBookingHolds(branchId);
         materialize(barber,date,date);
         var day=new TimeRange(date.atStartOfDay(zone).toOffsetDateTime(),date.plusDays(1).atStartOfDay(zone).toOffsetDateTime());
-        var free=free(barber,day,null);
+        var free=free(barber,day,input.excludingDetailId());
         var slots=new ArrayList<ScheduleAvailabilityDto.Slot>();
         // Grid anchored to local midnight: 09:00, 09:30, ...; duration need not be a multiple of 30.
         for (var local=date.atStartOfDay();local.toLocalDate().equals(date);local=local.plusMinutes(SLOT_MINUTES)) {
@@ -62,13 +70,31 @@ public class ScheduleServiceImpl implements ScheduleService {
         return new ScheduleAvailabilityDto(barberId,zone.getId(),reason,List.copyOf(slots));
     }
 
+    @Override
+    @Transactional
+    public boolean isBookingIntervalAvailable(ScheduleRequests.AvailabilityCheck input) {
+        var barber=store.lockBarberDto(input.barberId());
+        if (!barber.getBranchId().equals(input.branchId())) return false;
+        // A normal unavailable slot must not mark the caller's booking transaction rollback-only.
+        try {
+            requireAvailable(input.barberId(),new TimeRange(input.start(),input.end()),input.excludingDetailId());
+            return true;
+        } catch (ScheduleException ex) {
+            return false;
+        }
+    }
+
     private void requireAvailable(Long barberId, TimeRange desired, Long excludingDetailId) {
+        requireAvailable(barberId,desired,excludingDetailId,true);
+    }
+
+    private void requireAvailable(Long barberId, TimeRange desired, Long excludingDetailId, boolean requireGrid) {
         var barber=store.lockBarberDto(barberId);
         var now=OffsetDateTime.now(clock);
         var local=desired.start().atZoneSameInstant(ZoneId.of(store.getDto(Branch.class,barber.getBranchId(),BranchDto::convertToDto).getTimezone()));
         if (!active(barber) || desired.start().isBefore(now) || desired.start().isAfter(now.plusDays(BOOKING_DAYS)))
             throw new ScheduleException("Thợ ngừng hoạt động hoặc thời gian ngoài khoảng đặt trước 14 ngày.");
-        if (local.getMinute()%SLOT_MINUTES!=0 || local.getSecond()!=0 || local.getNano()!=0)
+        if ((requireGrid && local.getMinute()%SLOT_MINUTES!=0) || local.getSecond()!=0 || local.getNano()!=0)
             throw new ScheduleException("Giờ bắt đầu phải theo bước 30 phút.");
         expireBookingHolds(barber.getBranchId());
         materialize(barber,local.toLocalDate(),desired.end().atZoneSameInstant(local.getZone()).toLocalDate());
@@ -77,7 +103,7 @@ public class ScheduleServiceImpl implements ScheduleService {
     }
 
     private List<TimeRange> free(BarberDto barber, TimeRange query, Long excludingDetailId) {
-        var hours=store.branchHoursDtos(barber.getBranchId(),query);
+        var hours=effectiveHours(barber.getBranchId(),query);
         var calendar=store.calendarDtos(barber.getId(),query);
         var open=hours.stream().filter(s -> "OPEN".equals(s.getType())).map(TimeRange::from).toList();
         var working=calendar.stream().filter(s -> "WORKING".equals(s.getType())).map(TimeRange::from).toList();
@@ -126,6 +152,126 @@ public class ScheduleServiceImpl implements ScheduleService {
     }
     @Transactional
     @Override
+    public BranchDto changeBranchStatus(Long id, ScheduleRequests.BranchStatus input) {
+        if (input==null || input.status()==null || !List.of("ACTIVE","INACTIVE").contains(input.status()))
+            throw new ScheduleException("Trạng thái chi nhánh không hợp lệ.");
+        var branch=store.lockBranchDto(id);
+        if ("INACTIVE".equals(input.status())) {
+            expireBookingHolds(id);
+            var affected=store.queryDto(AppointmentDetail.class,AppointmentDetailDto::convertToDto,
+                    "from AppointmentDetail d where d.appointmentSchedule.appointmentService.appointment.branch.id=:branch "
+                    + "and d.status in ('PENDING','CONFIRMED','IN_PROGRESS') and (d.endsAt>:now or d.status='IN_PROGRESS')",
+                    "branch",id,"now",OffsetDateTime.now(clock));
+            if (!affected.isEmpty()) throw new ScheduleException("Cần điều phối các lịch hẹn trước khi ngừng hoạt động chi nhánh.",
+                    affected.stream().map(AppointmentDetailDto::getId).toList());
+        }
+        branch.setStatus(input.status()); branch.setUpdatedAt(OffsetDateTime.now(clock));
+        return store.saveDto(manager->branch.convertToEntity(),BranchDto::convertToDto);
+    }
+
+    @Override
+    public List<BranchOpeningHourDto> getWeeklyHours(Long branchId) {
+        return store.queryDto(BranchOpeningHour.class,BranchOpeningHourDto::convertToDto,
+                "from BranchOpeningHour h where h.branch.id=:id order by h.effectiveFrom desc,h.dayOfWeek,h.opensAt","id",branchId);
+    }
+
+    @Override
+    @Transactional
+    public void saveWeeklyHours(ScheduleRequests.WeeklyHours input) {
+        var branch=store.lockBranchDto(input.branchId());
+        var zone=ZoneId.of(branch.getTimezone());var now=OffsetDateTime.now(clock);
+        var selected=new HashSet<>(input.daysOfWeek());
+        if (selected.isEmpty() || selected.stream().anyMatch(d->d==null || d<1 || d>7)
+                || !input.opensAt().isBefore(input.closesAt()))
+            throw new ScheduleException("Chọn ít nhất một thứ và giờ mở cửa phải trước giờ đóng cửa.");
+        if (input.effectiveFrom().isBefore(now.atZoneSameInstant(zone).toLocalDate())
+                || selected.contains(input.effectiveFrom().getDayOfWeek().getValue())
+                && input.effectiveFrom().atTime(input.opensAt()).atZone(zone).toInstant().isBefore(now.toInstant()))
+            throw new ScheduleException("Không thay giờ đã qua. Hãy chọn ngày hiệu lực trong tương lai.");
+        for (var old:getWeeklyHours(branch.getId())) {
+            if (!"ACTIVE".equals(old.getStatus()) || !selected.contains(old.getDayOfWeek())
+                    || old.getEffectiveTo()!=null && old.getEffectiveTo().isBefore(input.effectiveFrom())) continue;
+            if (!old.getEffectiveFrom().isBefore(input.effectiveFrom())) old.setStatus("CANCELLED");
+            else old.setEffectiveTo(input.effectiveFrom().minusDays(1));
+            store.saveDto(old::convertToEntity,BranchOpeningHourDto::convertToDto);
+        }
+        for (int weekday:selected) {
+            var rule=new BranchOpeningHourDto();rule.setBranchId(branch.getId());rule.setDayOfWeek(weekday);
+            rule.setOpensAt(input.opensAt());rule.setClosesAt(input.closesAt());rule.setEffectiveFrom(input.effectiveFrom());
+            rule.setStatus("ACTIVE");rule.setCreatedAt(now);
+            store.saveDto(rule::convertToEntity,BranchOpeningHourDto::convertToDto);
+        }
+        store.flush();
+        // Weekly patterns are constant between these boundaries; inspect one week at every change.
+        var boundaries=new TreeSet<LocalDate>();boundaries.add(input.effectiveFrom());
+        for (var rule:getWeeklyHours(branch.getId())) if ("ACTIVE".equals(rule.getStatus())) {
+            boundaries.add(rule.getEffectiveFrom());
+            if (rule.getEffectiveTo()!=null) boundaries.add(rule.getEffectiveTo().plusDays(1));
+        }
+        for (var template:store.queryDto(ScheduleTemplate.class,ScheduleTemplateDto::convertToDto,
+                "from ScheduleTemplate t where t.barber.branch.id=:id and t.status='ACTIVE'","id",branch.getId())) {
+            boundaries.add(template.getEffectiveFrom());
+            if (template.getEffectiveTo()!=null) boundaries.add(template.getEffectiveTo().plusDays(1));
+        }
+        var cutoff=input.effectiveFrom().atStartOfDay(zone).toOffsetDateTime();
+        for (var entry:store.queryDto(BranchSchedule.class,BranchScheduleDto::convertToDto,
+                "from BranchSchedule s where s.branch.id=:id and s.status='ACTIVE' and s.endsAt>:cutoff",
+                "id",branch.getId(),"cutoff",cutoff)) {
+            boundaries.add(entry.getStartsAt().atZoneSameInstant(zone).toLocalDate());
+            boundaries.add(entry.getEndsAt().atZoneSameInstant(zone).toLocalDate());
+        }
+        for (var entry:store.queryDto(BarberSchedule.class,BarberScheduleDto::convertToDto,
+                "from BarberSchedule s where s.barber.branch.id=:id and s.status='ACTIVE' "
+                + "and s.type in ('WORKING','BOOKING') and s.endsAt>:cutoff","id",branch.getId(),"cutoff",cutoff)) {
+            boundaries.add(entry.getStartsAt().atZoneSameInstant(zone).toLocalDate());
+            boundaries.add(entry.getEndsAt().atZoneSameInstant(zone).toLocalDate());
+        }
+        var checked=new HashSet<LocalDate>();
+        for (var boundary:boundaries) {
+            var start=boundary.isBefore(input.effectiveFrom())?input.effectiveFrom():boundary;
+            for (int i=0;i<7;i++) {
+                var day=start.plusDays(i);
+                if (selected.contains(day.getDayOfWeek().getValue()) && checked.add(day))
+                    validateHours(branch,new TimeRange(day.atStartOfDay(zone).toOffsetDateTime(),day.plusDays(1).atStartOfDay(zone).toOffsetDateTime()));
+            }
+        }
+    }
+
+    private List<BranchScheduleDto> effectiveHours(Long branchId, TimeRange range) {
+        var manual=store.branchHoursDtos(branchId,range);
+        var zone=ZoneId.of(store.getDto(Branch.class,branchId,BranchDto::convertToDto).getTimezone());
+        var from=range.start().atZoneSameInstant(zone).toLocalDate();
+        var to=range.end().atZoneSameInstant(zone).toLocalDate();
+        var rules=store.queryDto(BranchOpeningHour.class,BranchOpeningHourDto::convertToDto,
+                "from BranchOpeningHour h where h.branch.id=:id and h.status='ACTIVE' and h.effectiveFrom<=:to "
+                + "and (h.effectiveTo is null or h.effectiveTo>=:from)","id",branchId,"from",from,"to",to);
+        if (rules.isEmpty()) return manual;
+        var overrides=new ArrayList<TimeRange>();var result=new ArrayList<BranchScheduleDto>();
+        for (var day=from;!day.isAfter(to);day=day.plusDays(1)) {
+            final var date=day;
+            var applicable=rules.stream().filter(h->h.getDayOfWeek()==date.getDayOfWeek().getValue()
+                    && !date.isBefore(h.getEffectiveFrom()) && (h.getEffectiveTo()==null || !date.isAfter(h.getEffectiveTo()))).toList();
+            if (applicable.isEmpty()) continue;
+            overrides.add(new TimeRange(day.atStartOfDay(zone).toOffsetDateTime(),day.plusDays(1).atStartOfDay(zone).toOffsetDateTime()));
+            for (var rule:applicable) {
+                var entry=new BranchScheduleDto();entry.setBranchId(branchId);entry.setType("OPEN");entry.setStatus("ACTIVE");
+                entry.setStartsAt(day.atTime(rule.getOpensAt()).atZone(zone).toOffsetDateTime());
+                entry.setEndsAt(day.atTime(rule.getClosesAt()).atZone(zone).toOffsetDateTime());result.add(entry);
+            }
+        }
+        for (var entry:manual) {
+            if (!"OPEN".equals(entry.getType())) {result.add(entry);continue;}
+            var original=TimeRange.from(entry);
+            for (var part:TimeRange.available(List.of(original),List.of(original),overrides)) {
+                var copy=new BranchScheduleDto();copy.setId(entry.getId());copy.setBranchId(branchId);copy.setType("OPEN");copy.setStatus("ACTIVE");
+                copy.setStartsAt(part.start());copy.setEndsAt(part.end());result.add(copy);
+            }
+        }
+        return result;
+    }
+
+    @Transactional
+    @Override
     public BranchScheduleDto saveHours(Long id, ScheduleRequests.Hours input) {
         var branch=store.lockBranchDto(input.branchId());
         var zone=ZoneId.of(branch.getTimezone());
@@ -138,7 +284,7 @@ public class ScheduleServiceImpl implements ScheduleService {
             throw new ScheduleException("Không sửa lịch sử hoặc chuyển lịch sang chi nhánh khác.");
         TimeRange affected=id==null ? range : new TimeRange(entry.getStartsAt().isBefore(range.start()) ? entry.getStartsAt() : range.start(),
                 entry.getEndsAt().isAfter(range.end()) ? entry.getEndsAt() : range.end());
-        if (store.branchHoursDtos(branch.getId(),range).stream().anyMatch(s -> !Objects.equals(s.getId(),id) && s.getType().equals(input.type())))
+        if (effectiveHours(branch.getId(),range).stream().anyMatch(s -> !Objects.equals(s.getId(),id) && s.getType().equals(input.type())))
             throw new ScheduleException("Các khoảng cùng loại của chi nhánh không được chồng nhau.");
         entry.setBranchId(branch.getId()); entry.setStartsAt(range.start()); entry.setEndsAt(range.end()); entry.setType(input.type());
         entry.setStatus("ACTIVE"); entry.setNote(input.note()); entry.setUpdatedAt(now);
@@ -159,7 +305,7 @@ public class ScheduleServiceImpl implements ScheduleService {
     }
     private void validateHours(BranchDto branch, TimeRange affected) {
         expireBookingHolds(branch.getId());
-        var hours=store.branchHoursDtos(branch.getId(),affected);
+        var hours=effectiveHours(branch.getId(),affected);
         var open=hours.stream().filter(s -> "OPEN".equals(s.getType())).map(TimeRange::from).toList();
         var closed=hours.stream().filter(s -> "CLOSED".equals(s.getType())).map(TimeRange::from).toList();
         var free=TimeRange.available(open,open,closed);
@@ -227,7 +373,7 @@ public class ScheduleServiceImpl implements ScheduleService {
         expireBookingHolds(barber.getBranchId());
         var candidates=expand(request,zone);
         for (var r:candidates.get("WORKING")) {
-            var hours=store.branchHoursDtos(barber.getBranchId(),r);
+            var hours=effectiveHours(barber.getBranchId(),r);
             var open=hours.stream().filter(s -> "OPEN".equals(s.getType())).map(TimeRange::from).toList();
             var closed=hours.stream().filter(s -> "CLOSED".equals(s.getType())).map(TimeRange::from).toList();
             if (TimeRange.available(open,List.of(r),closed).stream().noneMatch(x -> x.contains(r)))
@@ -342,12 +488,19 @@ public class ScheduleServiceImpl implements ScheduleService {
             throw new ScheduleException("Thợ và lịch hẹn phải cùng chi nhánh.");
         if (!List.of("PENDING","CONFIRMED").contains(detail.getStatus()))
             throw new ScheduleException("Phân công không còn ở trạng thái nhận lịch.");
-        if (!List.of("PENDING","CONFIRMED").contains(appointment.getStatus())
+        if (!List.of("PENDING","CONFIRMED","CHECKED_IN","IN_PROGRESS").contains(appointment.getStatus())
                 || !store.queryDto(BookingHold.class,BookingHoldDto::convertToDto,
                 "from BookingHold h where h.appointment.id=:id and h.status='EXPIRED'","id",appointment.getId()).isEmpty())
             throw new ScheduleException("Lịch hẹn đã hủy hoặc hết hạn giữ chỗ. Hãy tạo lịch hẹn mới.");
         var range=new TimeRange(detail.getStartsAt(),detail.getEndsAt());
-        requireAvailable(detail.getBarberId(),range,detailId);
+        // A sequential service can contain 45-minute stages. Its internal boundary is not a new
+        // customer-selected start: allow it only immediately after an already reserved stage.
+        var previous=store.queryDto(BarberSchedule.class,BarberScheduleDto::convertToDto,
+                "from BarberSchedule s where s.barber.id=:barber and s.type='BOOKING' and s.status='ACTIVE' "
+                + "and s.appointmentDetail.id<>:detail and s.endsAt=:start "
+                + "and s.appointmentDetail.appointmentSchedule.appointmentService.appointment.id=:appointment",
+                "barber",detail.getBarberId(),"detail",detailId,"start",range.start(),"appointment",appointment.getId());
+        requireAvailable(detail.getBarberId(),range,detailId,previous.isEmpty());
         // Availability may have expired this appointment's unpaid hold inside the same transaction.
         var current=store.getDto(AppointmentDetail.class,detailId,AppointmentDetailDto::convertToDto);
         if (!List.of("PENDING","CONFIRMED").contains(current.getStatus()))

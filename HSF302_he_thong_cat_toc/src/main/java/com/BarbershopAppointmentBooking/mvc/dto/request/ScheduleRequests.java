@@ -7,6 +7,8 @@ import java.util.List;
 
 public final class ScheduleRequests {
     private ScheduleRequests() {}
+    public record WeeklyHours(@NotNull Long branchId, @NotEmpty List<@NotNull @Min(1) @Max(7) Integer> daysOfWeek,
+                              @NotNull LocalTime opensAt, @NotNull LocalTime closesAt, @NotNull LocalDate effectiveFrom) {}
     public record Hours(@NotNull Long branchId, @NotNull LocalDateTime start,
                         @NotNull LocalDateTime end, @Pattern(regexp="OPEN|CLOSED") @NotNull String type,
                         @Size(max=1000) String note) {}
@@ -20,6 +22,12 @@ public final class ScheduleRequests {
                            @NotNull LocalDateTime end, @NotBlank @Size(max=1000) String note) {}
     public record Decision(@NotBlank @Pattern(regexp="APPROVED|REJECTED|CANCELLED") String status,
                            @Size(max=1000) String note) {}
+    public record BranchStatus(@NotBlank @Pattern(regexp="ACTIVE|INACTIVE") String status) {}
+    public record AvailabilityCheck(@NotNull Long branchId, @NotNull Long barberId,
+                                    @NotNull OffsetDateTime start, @NotNull OffsetDateTime end,
+                                    Long excludingDetailId) {}
+    public record SlotQuery(@NotNull Long branchId, @NotNull Long barberId, @NotNull LocalDate date,
+                            @Min(1) int durationMinutes, Long excludingDetailId) {}
     public record BranchInput(@NotBlank @Size(max=150) String name, @NotBlank @Size(max=500) String address,
                               @NotBlank @Size(max=20) String phone, @Email @Size(max=254) String email,
                               @NotBlank String timezone, @Min(0) int cancellationNoticeMinutes) {}

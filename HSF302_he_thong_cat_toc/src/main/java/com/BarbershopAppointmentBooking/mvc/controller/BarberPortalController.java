@@ -63,4 +63,15 @@ public class BarberPortalController {
     public BarberPortalViews.Task task(@RequestAttribute("authenticatedAccountId") Long barberId,@PathVariable Long id) {
         return portal.getTask(barberId,id);
     }
+
+    @PostMapping("/appointments/{id}/start")
+    public BarberPortalViews.Task start(@RequestAttribute("authenticatedAccountId") Long barberId,@PathVariable Long id) {
+        return portal.startTask(barberId,id);
+    }
+
+    @PostMapping("/appointments/{id}/complete")
+    public BarberPortalViews.Task complete(@RequestAttribute("authenticatedAccountId") Long barberId,@PathVariable Long id,
+            @Valid @RequestBody BarberPortalRequests.Completion input) {
+        return portal.completeTask(barberId,id,input);
+    }
 }

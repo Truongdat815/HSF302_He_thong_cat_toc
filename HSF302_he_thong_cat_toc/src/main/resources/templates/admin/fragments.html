@@ -4,6 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title th:text="${pageTitle ?: 'Quản trị hệ thống - 4M1W Barbershop'}">Quản trị hệ thống - 4M1W Barbershop</title>
+  <th:block th:if="${schedulePage == true}">
+    <meta name="csrf-token" th:content="${_csrf != null ? _csrf.token : ''}">
+    <meta name="csrf-header" th:content="${_csrf != null ? _csrf.headerName : ''}">
+    <link rel="stylesheet" th:href="@{/css/schedule.css}">
+    <script defer th:src="@{/js/schedule.js}"></script>
+  </th:block>
   <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
