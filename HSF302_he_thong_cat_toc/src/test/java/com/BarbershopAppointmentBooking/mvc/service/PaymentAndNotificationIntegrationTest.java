@@ -1,0 +1,799 @@
+package com.BarbershopAppointmentBooking.mvc.service;
+
+import com.BarbershopAppointmentBooking.mvc.dto.NotificationDto;
+import com.BarbershopAppointmentBooking.mvc.dto.request.PaymentAllocationLineForm;
+import com.BarbershopAppointmentBooking.mvc.dto.request.PaymentCollectionForm;
+import com.BarbershopAppointmentBooking.mvc.dto.request.PaymentRefundForm;
+import com.BarbershopAppointmentBooking.mvc.dto.request.ScheduleRequests;
+import com.BarbershopAppointmentBooking.mvc.dto.response.NotificationViews;
+import com.BarbershopAppointmentBooking.mvc.dto.response.PaymentViews;
+import com.BarbershopAppointmentBooking.mvc.entity.Account;
+import com.BarbershopAppointmentBooking.mvc.entity.Admin;
+import com.BarbershopAppointmentBooking.mvc.entity.Appointment;
+import com.BarbershopAppointmentBooking.mvc.entity.AppointmentDetail;
+import com.BarbershopAppointmentBooking.mvc.entity.AppointmentSchedule;
+import com.BarbershopAppointmentBooking.mvc.entity.AppointmentService;
+import com.BarbershopAppointmentBooking.mvc.entity.Barber;
+import com.BarbershopAppointmentBooking.mvc.entity.BarberService;
+import com.BarbershopAppointmentBooking.mvc.entity.BarberServiceId;
+import com.BarbershopAppointmentBooking.mvc.entity.BookingHold;
+import com.BarbershopAppointmentBooking.mvc.entity.Branch;
+import com.BarbershopAppointmentBooking.mvc.entity.Customer;
+import com.BarbershopAppointmentBooking.mvc.entity.Notification;
+import com.BarbershopAppointmentBooking.mvc.entity.ServiceCategory;
+import com.BarbershopAppointmentBooking.mvc.entity.ServiceStage;
+import com.BarbershopAppointmentBooking.mvc.exception.Tv5ValidationException;
+import com.BarbershopAppointmentBooking.mvc.repository.BookingHoldRepository;
+import com.BarbershopAppointmentBooking.mvc.repository.NotificationRepository;
+import com.BarbershopAppointmentBooking.mvc.repository.PaymentRepository;
+import com.BarbershopAppointmentBooking.mvc.repository.ScheduleRepository;
+import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.BeanWrapperImpl;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:pay-ntf-tests;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;INIT=CREATE SCHEMA IF NOT EXISTS barbershop")
+@ActiveProfiles("test")
+@AutoConfigureMockMvc
+@Transactional
+@Import(PaymentAndNotificationIntegrationTest.MutableClockConfig.class)
+class PaymentAndNotificationIntegrationTest {
+    private static final Instant BASE_INSTANT = Instant.parse("2026-12-09T02:00:00Z");
+
+    @TestConfiguration
+    static class MutableClockConfig {
+        static final AtomicReference<Instant> NOW = new AtomicReference<>(BASE_INSTANT);
+
+        @Bean
+        @Primary
+        Clock testClock() {
+            return new Clock() {
+                @Override
+                public ZoneId getZone() {
+                    return ZoneOffset.UTC;
+                }
+
+                @Override
+                public Clock withZone(ZoneId zone) {
+                    return Clock.fixed(NOW.get(), zone);
+                }
+
+                @Override
+                public Instant instant() {
+                    return NOW.get();
+                }
+            };
+        }
+    }
+
+    @Autowired MockMvc mvc;
+    @Autowired ScheduleRepository store;
+    @Autowired ScheduleService scheduleService;
+    @Autowired PaymentService paymentService;
+    @Autowired NotificationService notificationService;
+    @Autowired PaymentRepository paymentRepository;
+    @Autowired BookingHoldRepository bookingHoldRepository;
+    @Autowired NotificationRepository notificationRepository;
+    @Autowired ObjectMapper objectMapper;
+    @Autowired EntityManager em;
+    @Autowired Clock clock;
+
+    private Branch branch;
+    private Barber barber;
+    private Customer customerWithEmail;
+    private Customer customerPhoneOnly;
+    private com.BarbershopAppointmentBooking.mvc.entity.Service serviceCut;
+    private com.BarbershopAppointmentBooking.mvc.entity.Service serviceWash;
+    private ServiceStage stageCut;
+    private ServiceStage stageWash;
+    private final LocalDate bookingDate = LocalDate.of(2026, 12, 10);
+
+    @BeforeEach
+    void setup() {
+        MutableClockConfig.NOW.set(BASE_INSTANT);
+
+        branch = store.get(Branch.class, scheduleService.saveBranch(null,
+                new ScheduleRequests.BranchInput("4M1W Q1", "123 Lê Lợi", "0901111222", "q1@4m1w.vn", "Asia/Ho_Chi_Minh", 120)).getId());
+
+        Admin admin = stamped(new Admin());
+        admin.setAccount(account("Admin Pay", null));
+        store.save(admin);
+
+        barber = stamped(new Barber());
+        barber.setAccount(account("Thợ Tuấn", null));
+        barber.setBranch(branch);
+        barber.setStatus("ACTIVE");
+        store.save(barber);
+
+        customerWithEmail = stamped(new Customer());
+        customerWithEmail.setAccount(account("Nguyễn Văn A", "khach.a@example.com"));
+        store.save(customerWithEmail);
+
+        customerPhoneOnly = stamped(new Customer());
+        customerPhoneOnly.setAccount(account("Trần Văn B", null));
+        store.save(customerPhoneOnly);
+
+        ServiceCategory category = stamped(new ServiceCategory());
+        category.setName("Cắt & Gội");
+        category.setStatus("ACTIVE");
+        store.save(category);
+
+        serviceCut = createService(category, "Cắt tóc nam", "100000", 30);
+        stageCut = createStage(serviceCut, "Cắt tạo kiểu", 30);
+
+        serviceWash = createService(category, "Gội thư giãn", "50000", 30);
+        stageWash = createStage(serviceWash, "Gội massage", 30);
+
+        store.flush();
+
+        scheduleService.saveHours(null, new ScheduleRequests.Hours(
+                branch.getId(), bookingDate.atTime(8, 0), bookingDate.atTime(20, 0), "OPEN", null));
+        scheduleService.replaceRoster(new ScheduleRequests.Roster(
+                barber.getId(), bookingDate, bookingDate,
+                List.of(new ScheduleRequests.Shift(
+                        bookingDate.getDayOfWeek().getValue(),
+                        LocalTime.of(8, 0),
+                        LocalTime.of(18, 0),
+                        "WORKING"))));
+        store.flush();
+    }
+
+    private <T> T stamped(T entity) {
+        var wrapper = new BeanWrapperImpl(entity);
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        if (wrapper.isWritableProperty("createdAt")) wrapper.setPropertyValue("createdAt", now);
+        if (wrapper.isWritableProperty("updatedAt")) wrapper.setPropertyValue("updatedAt", now);
+        return entity;
+    }
+
+    private Account account(String fullName, String email) {
+        Account a = stamped(new Account());
+        a.setFullName(fullName);
+        a.setPhone("09" + UUID.randomUUID().toString().replace("-", "").substring(0, 8));
+        a.setEmail(email);
+        a.setPasswordHash("test-hash");
+        a.setStatus("ACTIVE");
+        return store.save(a);
+    }
+
+    private com.BarbershopAppointmentBooking.mvc.entity.Service createService(ServiceCategory category,
+                                                                               String name,
+                                                                               String price,
+                                                                               int duration) {
+        var svc = stamped(new com.BarbershopAppointmentBooking.mvc.entity.Service());
+        svc.setBranch(branch);
+        svc.setServiceCategory(category);
+        svc.setName(name);
+        svc.setBasePrice(new BigDecimal(price));
+        svc.setIsCombo(false);
+        svc.setStatus("ACTIVE");
+        return store.save(svc);
+    }
+
+    private ServiceStage createStage(com.BarbershopAppointmentBooking.mvc.entity.Service svc, String name, int minutes) {
+        ServiceStage stage = stamped(new ServiceStage());
+        stage.setService(svc);
+        stage.setName(name);
+        stage.setSequenceOrder(1);
+        stage.setEstimatedDurationMinutes(minutes);
+        stage.setMinimumGapMinutes(0);
+        stage.setIsRequired(true);
+        store.save(stage);
+        store.flush();
+
+        BarberService skill = new BarberService();
+        BarberServiceId id = new BarberServiceId();
+        id.setBarberId(barber.getId());
+        id.setServiceId(svc.getId());
+        skill.setId(id);
+        skill.setBarber(barber);
+        skill.setService(svc);
+        store.save(skill);
+        return stage;
+    }
+
+    private record BookingFixture(
+            Appointment appointment,
+            AppointmentService line1,
+            AppointmentService line2,
+            AppointmentSchedule schedule1,
+            AppointmentSchedule schedule2
+    ) {}
+
+    private OffsetDateTime at(String hhmm) {
+        return bookingDate.atTime(LocalTime.parse(hhmm))
+                .atZone(ZoneId.of(branch.getTimezone()))
+                .toOffsetDateTime();
+    }
+
+    private BookingFixture createTwoLineBooking(Customer customer, String start1, String start2, boolean reserveLocks) {
+        Appointment appt = stamped(new Appointment());
+        appt.setAppointmentCode("BH-TEST-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase());
+        appt.setBranch(branch);
+        appt.setCustomer(customer);
+        appt.setStatus("PENDING");
+        appt.setContactName(customer.getAccount().getFullName());
+        appt.setContactPhone(customer.getAccount().getPhone());
+        appt.setCancelNoticeMinutes(120);
+        appt.setPolicyAcceptedAt(OffsetDateTime.now(clock));
+        store.save(appt);
+
+        AppointmentService line1 = stamped(new AppointmentService());
+        line1.setAppointment(appt);
+        line1.setService(serviceCut);
+        line1.setLineNo(1);
+        line1.setPricingBarber(barber);
+        line1.setAgreedPrice(new BigDecimal("100000.00"));
+        line1.setServiceNameSnapshot("Cắt tóc nam");
+        line1.setStatus("PENDING");
+        store.save(line1);
+
+        AppointmentService line2 = stamped(new AppointmentService());
+        line2.setAppointment(appt);
+        line2.setService(serviceWash);
+        line2.setLineNo(2);
+        line2.setPricingBarber(barber);
+        line2.setAgreedPrice(new BigDecimal("50000.00"));
+        line2.setServiceNameSnapshot("Gội thư giãn");
+        line2.setStatus("PENDING");
+        store.save(line2);
+
+        AppointmentSchedule sch1 = stamped(new AppointmentSchedule());
+        sch1.setAppointmentService(line1);
+        sch1.setServiceStage(stageCut);
+        sch1.setStartsAt(at(start1));
+        sch1.setEndsAt(at(start1).plusMinutes(30));
+        sch1.setStatus("PENDING");
+        store.save(sch1);
+
+        AppointmentDetail det1 = stamped(new AppointmentDetail());
+        det1.setAppointmentSchedule(sch1);
+        det1.setBarber(barber);
+        det1.setTaskDescription("Cắt");
+        det1.setStartsAt(sch1.getStartsAt());
+        det1.setEndsAt(sch1.getEndsAt());
+        det1.setStatus("PENDING");
+        store.save(det1);
+
+        AppointmentSchedule sch2 = stamped(new AppointmentSchedule());
+        sch2.setAppointmentService(line2);
+        sch2.setServiceStage(stageWash);
+        sch2.setStartsAt(at(start2));
+        sch2.setEndsAt(at(start2).plusMinutes(30));
+        sch2.setStatus("PENDING");
+        store.save(sch2);
+
+        AppointmentDetail det2 = stamped(new AppointmentDetail());
+        det2.setAppointmentSchedule(sch2);
+        det2.setBarber(barber);
+        det2.setTaskDescription("Gội");
+        det2.setStartsAt(sch2.getStartsAt());
+        det2.setEndsAt(sch2.getEndsAt());
+        det2.setStatus("PENDING");
+        store.save(det2);
+
+        store.flush();
+        if (reserveLocks) {
+            scheduleService.reserveBooking(det1.getId());
+            scheduleService.reserveBooking(det2.getId());
+        }
+        return new BookingFixture(appt, line1, line2, sch1, sch2);
+    }
+
+    @Test
+    void collectionGreedyAllocationAndF19HoldAutoConfirm() {
+        BookingFixture fx = createTwoLineBooking(customerWithEmail, "09:00", "09:30", true);
+        scheduleService.createBookingHold(fx.appointment().getId(), new BigDecimal("50000"));
+
+        PaymentCollectionForm partial = new PaymentCollectionForm();
+        partial.setAppointmentId(fx.appointment().getId());
+        partial.setAmount(new BigDecimal("30000"));
+        partial.setMethod("CASH");
+        partial.setIdempotencyKey("col-partial-1");
+
+        PaymentViews.RecordedResult firstResult = paymentService.recordCollection(partial);
+        assertFalse(firstResult.idempotentReplay());
+        assertFalse(firstResult.holdConfirmedNow());
+        assertEquals("WAITING", firstResult.holdStatus());
+        assertEquals("PENDING", firstResult.appointmentStatus());
+        assertEquals(1, firstResult.allocations().size());
+        assertEquals(fx.line1().getId(), firstResult.allocations().getFirst().getAppointmentServiceId());
+        assertEquals(0, new BigDecimal("30000").compareTo(firstResult.allocations().getFirst().getAmount()));
+
+        MutableClockConfig.NOW.set(BASE_INSTANT.plusSeconds(120));
+
+        PaymentCollectionForm rest = new PaymentCollectionForm();
+        rest.setAppointmentId(fx.appointment().getId());
+        rest.setAmount(new BigDecimal("120000"));
+        rest.setMethod("BANK_TRANSFER");
+        rest.setTransactionReference("VCB-999");
+        rest.setIdempotencyKey("col-rest-2");
+
+        PaymentViews.RecordedResult secondResult = paymentService.recordCollection(rest);
+        assertFalse(secondResult.idempotentReplay());
+        assertTrue(secondResult.holdConfirmedNow());
+        assertEquals("PAID", secondResult.holdStatus());
+        assertEquals("CONFIRMED", secondResult.appointmentStatus());
+        assertEquals(2, secondResult.allocations().size());
+        assertEquals(0, new BigDecimal("70000").compareTo(secondResult.allocations().get(0).getAmount()));
+        assertEquals(0, new BigDecimal("50000").compareTo(secondResult.allocations().get(1).getAmount()));
+
+        BookingHold refreshedHold = bookingHoldRepository.findByAppointmentId(fx.appointment().getId()).orElseThrow();
+        assertEquals("PAID", refreshedHold.getStatus());
+        assertEquals(OffsetDateTime.now(clock), refreshedHold.getResolvedAt());
+
+        PaymentViews.AppointmentSummary summary = paymentService.getAppointmentSummary(fx.appointment().getId());
+        assertEquals(0, new BigDecimal("150000").compareTo(summary.agreedTotal()));
+        assertEquals(0, new BigDecimal("150000").compareTo(summary.netPaid()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(summary.remaining()));
+    }
+
+    @Test
+    void rejectsBr09MismatchOverpaymentCancelledAndExpiredHold() {
+        BookingFixture fx = createTwoLineBooking(customerWithEmail, "10:00", "10:30", true);
+
+        PaymentCollectionForm br09Mismatch = new PaymentCollectionForm();
+        br09Mismatch.setAppointmentId(fx.appointment().getId());
+        br09Mismatch.setAmount(new BigDecimal("100000"));
+        br09Mismatch.setMethod("CASH");
+        br09Mismatch.setIdempotencyKey("mismatch-1");
+        br09Mismatch.setAllocations(List.of(
+                new PaymentAllocationLineForm(fx.line1().getId(), new BigDecimal("50000")),
+                new PaymentAllocationLineForm(fx.line2().getId(), new BigDecimal("40000"))
+        ));
+        assertThrows(Tv5ValidationException.class, () -> paymentService.recordCollection(br09Mismatch));
+
+        PaymentCollectionForm overpayment = new PaymentCollectionForm();
+        overpayment.setAppointmentId(fx.appointment().getId());
+        overpayment.setAmount(new BigDecimal("60000"));
+        overpayment.setMethod("CARD");
+        overpayment.setIdempotencyKey("overpay-1");
+        overpayment.setAllocations(List.of(
+                new PaymentAllocationLineForm(fx.line2().getId(), new BigDecimal("60000"))
+        ));
+        assertThrows(Tv5ValidationException.class, () -> paymentService.recordCollection(overpayment));
+
+        PaymentCollectionForm duplicateLine = new PaymentCollectionForm();
+        duplicateLine.setAppointmentId(fx.appointment().getId());
+        duplicateLine.setAmount(new BigDecimal("60000"));
+        duplicateLine.setMethod("CASH");
+        duplicateLine.setIdempotencyKey("dup-line-1");
+        duplicateLine.setAllocations(List.of(
+                new PaymentAllocationLineForm(fx.line1().getId(), new BigDecimal("30000")),
+                new PaymentAllocationLineForm(fx.line1().getId(), new BigDecimal("30000"))
+        ));
+        assertThrows(Tv5ValidationException.class, () -> paymentService.recordCollection(duplicateLine));
+
+        Appointment cancelledAppt = createTwoLineBooking(customerWithEmail, "12:00", "12:30", false).appointment();
+        cancelledAppt.setStatus("CANCELLED");
+        store.save(cancelledAppt);
+        store.flush();
+
+        PaymentCollectionForm onCancelled = new PaymentCollectionForm();
+        onCancelled.setAppointmentId(cancelledAppt.getId());
+        onCancelled.setAmount(new BigDecimal("50000"));
+        onCancelled.setMethod("CASH");
+        onCancelled.setIdempotencyKey("cancelled-appt-1");
+        assertThrows(Tv5ValidationException.class, () -> paymentService.recordCollection(onCancelled));
+
+        fx.line2().setStatus("CANCELLED");
+        store.save(fx.line2());
+        store.flush();
+
+        PaymentCollectionForm onCancelledLine = new PaymentCollectionForm();
+        onCancelledLine.setAppointmentId(fx.appointment().getId());
+        onCancelledLine.setAmount(new BigDecimal("10000"));
+        onCancelledLine.setMethod("CASH");
+        onCancelledLine.setIdempotencyKey("cancelled-line-1");
+        onCancelledLine.setAllocations(List.of(
+                new PaymentAllocationLineForm(fx.line2().getId(), new BigDecimal("10000"))
+        ));
+        assertThrows(Tv5ValidationException.class, () -> paymentService.recordCollection(onCancelledLine));
+
+        BookingFixture expiredFx = createTwoLineBooking(customerPhoneOnly, "11:00", "11:30", true);
+        scheduleService.createBookingHold(expiredFx.appointment().getId(), new BigDecimal("50000"));
+        MutableClockConfig.NOW.set(BASE_INSTANT.plusSeconds(16 * 60L));
+        scheduleService.expireBookingHolds(branch.getId());
+
+        PaymentCollectionForm onExpired = new PaymentCollectionForm();
+        onExpired.setAppointmentId(expiredFx.appointment().getId());
+        onExpired.setAmount(new BigDecimal("50000"));
+        onExpired.setMethod("CASH");
+        onExpired.setIdempotencyKey("expired-1");
+        assertThrows(Tv5ValidationException.class, () -> paymentService.recordCollection(onExpired));
+    }
+
+    @Test
+    void idempotentReplayAndKeyConflictDetectionForCollectionAndRefund() {
+        BookingFixture fx = createTwoLineBooking(customerWithEmail, "13:00", "13:30", false);
+
+        PaymentCollectionForm form = new PaymentCollectionForm();
+        form.setAppointmentId(fx.appointment().getId());
+        form.setAmount(new BigDecimal("100000"));
+        form.setMethod("EWALLET");
+        form.setIdempotencyKey("idem-col-key");
+
+        PaymentViews.RecordedResult first = paymentService.recordCollection(form);
+        assertFalse(first.idempotentReplay());
+
+        PaymentViews.RecordedResult replayOmitted = paymentService.recordCollection(form);
+        assertTrue(replayOmitted.idempotentReplay());
+        assertEquals(first.payment().getId(), replayOmitted.payment().getId());
+
+        PaymentCollectionForm replayExplicit = new PaymentCollectionForm();
+        replayExplicit.setAppointmentId(fx.appointment().getId());
+        replayExplicit.setAmount(new BigDecimal("100000"));
+        replayExplicit.setMethod("EWALLET");
+        replayExplicit.setIdempotencyKey("idem-col-key");
+        replayExplicit.setAllocations(List.of(
+                new PaymentAllocationLineForm(fx.line1().getId(), new BigDecimal("100000"))
+        ));
+        PaymentViews.RecordedResult explicitMatch = paymentService.recordCollection(replayExplicit);
+        assertTrue(explicitMatch.idempotentReplay());
+        assertEquals(first.payment().getId(), explicitMatch.payment().getId());
+
+        PaymentCollectionForm conflictAmount = new PaymentCollectionForm();
+        conflictAmount.setAppointmentId(fx.appointment().getId());
+        conflictAmount.setAmount(new BigDecimal("90000"));
+        conflictAmount.setMethod("EWALLET");
+        conflictAmount.setIdempotencyKey("idem-col-key");
+        assertThrows(Tv5ValidationException.class, () -> paymentService.recordCollection(conflictAmount));
+
+        PaymentCollectionForm conflictMethod = new PaymentCollectionForm();
+        conflictMethod.setAppointmentId(fx.appointment().getId());
+        conflictMethod.setAmount(new BigDecimal("100000"));
+        conflictMethod.setMethod("CASH");
+        conflictMethod.setIdempotencyKey("idem-col-key");
+        assertThrows(Tv5ValidationException.class, () -> paymentService.recordCollection(conflictMethod));
+
+        PaymentCollectionForm conflictAlloc = new PaymentCollectionForm();
+        conflictAlloc.setAppointmentId(fx.appointment().getId());
+        conflictAlloc.setAmount(new BigDecimal("100000"));
+        conflictAlloc.setMethod("EWALLET");
+        conflictAlloc.setIdempotencyKey("idem-col-key");
+        conflictAlloc.setAllocations(List.of(
+                new PaymentAllocationLineForm(fx.line1().getId(), new BigDecimal("50000")),
+                new PaymentAllocationLineForm(fx.line2().getId(), new BigDecimal("50000"))
+        ));
+        assertThrows(Tv5ValidationException.class, () -> paymentService.recordCollection(conflictAlloc));
+
+        PaymentRefundForm refundForm = new PaymentRefundForm();
+        refundForm.setAmount(new BigDecimal("40000"));
+        refundForm.setMethod("EWALLET");
+        refundForm.setIdempotencyKey("idem-ref-key");
+
+        PaymentViews.RecordedResult firstRefund = paymentService.recordRefund(first.payment().getId(), refundForm);
+        assertFalse(firstRefund.idempotentReplay());
+        PaymentViews.RecordedResult replayRefund = paymentService.recordRefund(first.payment().getId(), refundForm);
+        assertTrue(replayRefund.idempotentReplay());
+        assertEquals(firstRefund.payment().getId(), replayRefund.payment().getId());
+
+        PaymentRefundForm conflictRefund = new PaymentRefundForm();
+        conflictRefund.setAmount(new BigDecimal("30000"));
+        conflictRefund.setMethod("EWALLET");
+        conflictRefund.setIdempotencyKey("idem-ref-key");
+        assertThrows(Tv5ValidationException.class,
+                () -> paymentService.recordRefund(first.payment().getId(), conflictRefund));
+
+        assertEquals(2, paymentRepository.findByAppointmentIdOrderByCreatedAtDescIdDesc(fx.appointment().getId()).size());
+    }
+
+    @Test
+    void refundRespectsPaymentAndLineCaps() {
+        BookingFixture fx = createTwoLineBooking(customerWithEmail, "14:00", "14:30", false);
+
+        PaymentCollectionForm col1 = new PaymentCollectionForm();
+        col1.setAppointmentId(fx.appointment().getId());
+        col1.setAmount(new BigDecimal("100000"));
+        col1.setMethod("CASH");
+        col1.setIdempotencyKey("cap-col-1");
+        col1.setAllocations(List.of(
+                new PaymentAllocationLineForm(fx.line1().getId(), new BigDecimal("60000")),
+                new PaymentAllocationLineForm(fx.line2().getId(), new BigDecimal("40000"))
+        ));
+        Long pay1Id = paymentService.recordCollection(col1).payment().getId();
+
+        PaymentCollectionForm col2 = new PaymentCollectionForm();
+        col2.setAppointmentId(fx.appointment().getId());
+        col2.setAmount(new BigDecimal("10000"));
+        col2.setMethod("CASH");
+        col2.setIdempotencyKey("cap-col-2");
+        col2.setAllocations(List.of(
+                new PaymentAllocationLineForm(fx.line2().getId(), new BigDecimal("10000"))
+        ));
+        paymentService.recordCollection(col2);
+
+        PaymentRefundForm overOriginalTotal = new PaymentRefundForm();
+        overOriginalTotal.setAmount(new BigDecimal("110000"));
+        overOriginalTotal.setMethod("CASH");
+        overOriginalTotal.setIdempotencyKey("cap-ref-over-total");
+        assertThrows(Tv5ValidationException.class, () -> paymentService.recordRefund(pay1Id, overOriginalTotal));
+
+        PaymentRefundForm overOriginalLine = new PaymentRefundForm();
+        overOriginalLine.setAmount(new BigDecimal("50000"));
+        overOriginalLine.setMethod("CASH");
+        overOriginalLine.setIdempotencyKey("cap-ref-over-line");
+        overOriginalLine.setAllocations(List.of(
+                new PaymentAllocationLineForm(fx.line2().getId(), new BigDecimal("50000"))
+        ));
+        assertThrows(Tv5ValidationException.class, () -> paymentService.recordRefund(pay1Id, overOriginalLine));
+
+        PaymentRefundForm ref1 = new PaymentRefundForm();
+        ref1.setAmount(new BigDecimal("60000"));
+        ref1.setMethod("CASH");
+        ref1.setIdempotencyKey("cap-ref-1");
+        ref1.setAllocations(List.of(
+                new PaymentAllocationLineForm(fx.line1().getId(), new BigDecimal("40000")),
+                new PaymentAllocationLineForm(fx.line2().getId(), new BigDecimal("20000"))
+        ));
+        paymentService.recordRefund(pay1Id, ref1);
+
+        PaymentRefundForm overRemainingOrig = new PaymentRefundForm();
+        overRemainingOrig.setAmount(new BigDecimal("50000"));
+        overRemainingOrig.setMethod("CASH");
+        overRemainingOrig.setIdempotencyKey("cap-ref-over-rem");
+        assertThrows(Tv5ValidationException.class, () -> paymentService.recordRefund(pay1Id, overRemainingOrig));
+
+        PaymentRefundForm ref2 = new PaymentRefundForm();
+        ref2.setAmount(new BigDecimal("40000"));
+        ref2.setMethod("CASH");
+        ref2.setIdempotencyKey("cap-ref-2");
+        paymentService.recordRefund(pay1Id, ref2);
+
+        PaymentViews.AppointmentSummary summary = paymentService.getAppointmentSummary(fx.appointment().getId());
+        assertEquals(0, new BigDecimal("10000").compareTo(summary.netPaid()));
+        assertEquals(0, new BigDecimal("140000").compareTo(summary.remaining()));
+    }
+
+    @Test
+    void notificationEnqueueIdempotencyDispatchAndCancelledScheduleAutoCancel() {
+        BookingFixture fx = createTwoLineBooking(customerWithEmail, "15:00", "15:30", false);
+        BookingFixture phoneFx = createTwoLineBooking(customerPhoneOnly, "16:00", "16:30", false);
+
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        NotificationDto first = notificationService.enqueue(
+                fx.schedule1().getId(), "BOOKED", now, "ntf-idem-1");
+        assertEquals("EMAIL", first.getChannel());
+        assertEquals("khach.a@example.com", first.getDestination());
+        assertEquals("PENDING", first.getStatus());
+
+        JsonNode payloadJson = objectMapper.readTree(first.getPayload());
+        assertEquals(fx.appointment().getAppointmentCode(), payloadJson.get("appointmentCode").asString());
+        assertEquals("BOOKED", payloadJson.get("type").asString());
+
+        NotificationDto duplicate = notificationService.enqueue(
+                fx.schedule1().getId(), "BOOKED", now.plusMinutes(5), "ntf-idem-1");
+        assertEquals(first.getId(), duplicate.getId());
+
+        NotificationDto smsNtf = notificationService.enqueue(
+                phoneFx.schedule1().getId(), "REMINDER", now, "ntf-sms-1");
+        assertEquals("SMS", smsNtf.getChannel());
+        assertEquals(customerPhoneOnly.getAccount().getPhone(), smsNtf.getDestination());
+
+        fx.schedule2().setStatus("CANCELLED");
+        store.save(fx.schedule2());
+        store.flush();
+
+        NotificationDto staleReminder = notificationService.enqueue(
+                fx.schedule2().getId(), "REMINDER", now, "ntf-stale-1");
+        NotificationDto cancelNotice = notificationService.enqueue(
+                fx.schedule2().getId(), "CANCELLED", now, "ntf-cancel-notice-1");
+
+        NotificationViews.DispatchSummary summary = notificationService.processDueNotifications();
+        assertEquals(4, summary.processedCount());
+        assertEquals(3, summary.sentCount());
+        assertEquals(1, summary.cancelledCount());
+        assertEquals(0, summary.failedCount());
+
+        Notification sentFirst = notificationRepository.findById(first.getId()).orElseThrow();
+        assertEquals("SENT", sentFirst.getStatus());
+        assertEquals("LOCAL-" + first.getId() + "-1", sentFirst.getProviderReference());
+        assertNotNull(sentFirst.getSentAt());
+
+        Notification cancelledStale = notificationRepository.findById(staleReminder.getId()).orElseThrow();
+        assertEquals("CANCELLED", cancelledStale.getStatus());
+
+        Notification sentCancelNotice = notificationRepository.findById(cancelNotice.getId()).orElseThrow();
+        assertEquals("SENT", sentCancelNotice.getStatus());
+    }
+
+    @Test
+    void notificationFailureBackoffMaxAttemptsAndRetryCancel() {
+        BookingFixture fx = createTwoLineBooking(customerWithEmail, "16:30", "17:00", false);
+        OffsetDateTime t0 = OffsetDateTime.now(clock);
+
+        Notification broken = new Notification();
+        broken.setAppointmentSchedule(fx.schedule1());
+        broken.setChannel("EMAIL");
+        broken.setType("REMINDER");
+        broken.setDestination("");
+        broken.setPayload("{\"type\":\"REMINDER\"}");
+        broken.setScheduledAt(t0);
+        broken.setStatus("PENDING");
+        broken.setAttemptCount(0);
+        broken.setIdempotencyKey("broken-ntf-1");
+        broken.setCreatedAt(t0);
+        broken.setUpdatedAt(t0);
+        notificationRepository.saveAndFlush(broken);
+
+        NotificationViews.DispatchSummary run1 = notificationService.processDueNotifications();
+        assertEquals(1, run1.requeuedCount());
+        em.flush();
+        em.refresh(broken);
+        assertEquals("PENDING", broken.getStatus());
+        assertEquals(1, broken.getAttemptCount());
+        assertNotNull(broken.getLastError());
+        assertEquals(t0.plusMinutes(5), broken.getScheduledAt());
+
+        MutableClockConfig.NOW.set(BASE_INSTANT.plusSeconds(4 * 60L));
+        NotificationViews.DispatchSummary tooEarly = notificationService.processDueNotifications();
+        assertEquals(0, tooEarly.processedCount());
+
+        MutableClockConfig.NOW.set(BASE_INSTANT.plusSeconds(5 * 60L));
+        NotificationViews.DispatchSummary run2 = notificationService.processDueNotifications();
+        assertEquals(1, run2.requeuedCount());
+
+        MutableClockConfig.NOW.set(BASE_INSTANT.plusSeconds(10 * 60L));
+        NotificationViews.DispatchSummary run3 = notificationService.processDueNotifications();
+        assertEquals(1, run3.failedCount());
+        em.flush();
+        em.refresh(broken);
+        assertEquals("FAILED", broken.getStatus());
+        assertEquals(3, broken.getAttemptCount());
+
+        assertThrows(Tv5ValidationException.class, () -> notificationService.cancel(broken.getId()));
+
+        broken.setDestination("recovered@example.com");
+        notificationRepository.saveAndFlush(broken);
+        NotificationDto retried = notificationService.retry(broken.getId());
+        assertEquals("PENDING", retried.getStatus());
+        assertEquals(0, retried.getAttemptCount());
+        assertNull(retried.getLastError());
+
+        NotificationViews.DispatchSummary afterRetry = notificationService.processDueNotifications();
+        assertEquals(1, afterRetry.sentCount());
+
+        NotificationDto pendingToCancel = notificationService.enqueue(
+                fx.schedule2().getId(), "REMINDER", OffsetDateTime.now(clock), "cancel-me-1");
+        NotificationDto cancelled = notificationService.cancel(pendingToCancel.getId());
+        assertEquals("CANCELLED", cancelled.getStatus());
+        assertThrows(Tv5ValidationException.class, () -> notificationService.retry(cancelled.getId()));
+    }
+
+    @Test
+    void mockMvcEndpointsForPaymentsAndNotifications() throws Exception {
+        BookingFixture fx = createTwoLineBooking(customerWithEmail, "08:00", "08:30", true);
+        scheduleService.createBookingHold(fx.appointment().getId(), new BigDecimal("50000"));
+
+        mvc.perform(get("/admin/payments").param("appointmentId", fx.appointment().getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(fx.appointment().getAppointmentCode())))
+                .andExpect(content().string(containsString("150.000đ")))
+                .andExpect(content().string(containsString("WAITING")));
+
+        mvc.perform(get("/api/admin/payments/appointments/" + fx.appointment().getId() + "/summary"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.appointmentCode").value(fx.appointment().getAppointmentCode()))
+                .andExpect(jsonPath("$.agreedTotal").value(150000));
+
+        mvc.perform(get("/api/admin/payments/appointments/9999999/summary"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").exists());
+
+        mvc.perform(post("/admin/payments")
+                        .param("appointmentId", fx.appointment().getId().toString())
+                        .param("amount", "-50")
+                        .param("method", "CASH")
+                        .param("idempotencyKey", "mvc-bad-amt"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/payments?appointmentId=" + fx.appointment().getId()))
+                .andExpect(flash().attributeExists("failure"));
+
+        mvc.perform(post("/admin/payments")
+                        .param("appointmentId", fx.appointment().getId().toString())
+                        .param("amount", "100000")
+                        .param("method", "CASH")
+                        .param("idempotencyKey", "mvc-col-1")
+                        .param("returnUrl", "https://evil.example/phish"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/payments?appointmentId=" + fx.appointment().getId()))
+                .andExpect(flash().attribute("notice", containsString("F19")));
+
+        Long paymentId = paymentRepository.findByIdempotencyKey("mvc-col-1").orElseThrow().getId();
+
+        mvc.perform(post("/admin/payments/" + paymentId + "/refund")
+                        .param("appointmentId", fx.appointment().getId().toString())
+                        .param("amount", "40000")
+                        .param("method", "CASH")
+                        .param("idempotencyKey", "mvc-ref-1"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/payments?appointmentId=" + fx.appointment().getId()))
+                .andExpect(flash().attributeExists("notice"));
+
+        mvc.perform(get("/admin/payments").param("appointmentId", "999999"))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeExists("failure"));
+
+        mvc.perform(post("/admin/payments")
+                        .param("appointmentId", fx.appointment().getId().toString())
+                        .param("amount", "50000")
+                        .param("method", "CARD")
+                        .param("idempotencyKey", "mvc-col-2")
+                        .param("allocations[0].appointmentServiceId", fx.line1().getId().toString())
+                        .param("allocations[0].amount", "")
+                        .param("allocations[1].appointmentServiceId", fx.line2().getId().toString())
+                        .param("allocations[1].amount", "50000")
+                        .param("returnUrl", "/admin/appointments"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/appointments"))
+                .andExpect(flash().attributeExists("notice"));
+
+        mvc.perform(get("/admin/payments")
+                        .param("appointmentId", fx.appointment().getId().toString())
+                        .param("type", "COLLECTION")
+                        .param("status", "SUCCEEDED")
+                        .param("method", "CARD")
+                        .param("keyword", fx.appointment().getAppointmentCode()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(fx.appointment().getAppointmentCode())))
+                .andExpect(content().string(containsString("CARD")));
+
+        NotificationDto ntf = notificationService.enqueue(
+                fx.schedule1().getId(), "BOOKED", OffsetDateTime.now(clock), "mvc-ntf-1");
+
+        mvc.perform(get("/admin/notifications")
+                        .param("status", "PENDING")
+                        .param("channel", "EMAIL")
+                        .param("type", "BOOKED")
+                        .param("keyword", fx.appointment().getAppointmentCode()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(fx.appointment().getAppointmentCode())))
+                .andExpect(content().string(containsString("Chạy gửi ngay")));
+
+        mvc.perform(post("/admin/notifications/" + ntf.getId() + "/cancel"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/notifications"))
+                .andExpect(flash().attributeExists("notice"));
+
+        mvc.perform(post("/admin/notifications/" + ntf.getId() + "/retry"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/notifications"))
+                .andExpect(flash().attributeExists("failure"));
+
+        notificationService.enqueue(fx.schedule2().getId(), "BOOKED", OffsetDateTime.now(clock), "mvc-ntf-2");
+        mvc.perform(post("/admin/notifications/dispatch"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/notifications"))
+                .andExpect(flash().attribute("notice", containsString("gửi 1")));
+    }
+}
