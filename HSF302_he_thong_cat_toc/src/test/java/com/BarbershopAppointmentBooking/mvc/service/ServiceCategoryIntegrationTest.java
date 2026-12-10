@@ -6,11 +6,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -19,6 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser(roles = "ADMIN") // TV1: các trang /admin/** cần đăng nhập ADMIN
 @ActiveProfiles("test")
 @Transactional
 class ServiceCategoryIntegrationTest {
@@ -33,7 +36,7 @@ class ServiceCategoryIntegrationTest {
         mvc.perform(get(URL))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Thêm danh mục")));
-        mvc.perform(post(URL).param("name", "  Danh mục kiểm thử  "))
+        mvc.perform(post(URL).with(csrf()).param("name", "  Danh mục kiểm thử  "))
                 .andExpect(redirectedUrl(URL));
 
         var category = categories.findAll().stream()
@@ -45,9 +48,9 @@ class ServiceCategoryIntegrationTest {
         mvc.perform(get(URL + "/{id}/edit", id))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(URL + "/" + id + "/edit")));
-        mvc.perform(post(URL + "/{id}/edit", id).param("name", "Tên mới"))
+        mvc.perform(post(URL + "/{id}/edit", id).with(csrf()).param("name", "Tên mới"))
                 .andExpect(redirectedUrl(URL));
-        mvc.perform(post(URL + "/{id}/deactivate", id))
+        mvc.perform(post(URL + "/{id}/deactivate", id).with(csrf()))
                 .andExpect(redirectedUrl(URL));
 
         var saved = categories.findById(id).orElseThrow();
@@ -57,7 +60,7 @@ class ServiceCategoryIntegrationTest {
 
     @Test
     void keepsFormOpenForBlankName() throws Exception {
-        mvc.perform(post(URL).param("name", "   "))
+        mvc.perform(post(URL).with(csrf()).param("name", "   "))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Vui lòng nhập tên danh mục.")));
     }

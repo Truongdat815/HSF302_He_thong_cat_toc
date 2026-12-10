@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,6 +26,7 @@ import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -32,6 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:customer-catalog-tests;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;INIT=CREATE SCHEMA IF NOT EXISTS barbershop")
 @ActiveProfiles("test")
 @AutoConfigureMockMvc
+@WithMockUser(roles = "ADMIN") // TV1: các trang /admin/** cần đăng nhập ADMIN
 @Transactional
 class CustomerAndAdminCatalogIntegrationTest {
     @Autowired MockMvc mvc;
@@ -135,7 +138,7 @@ class CustomerAndAdminCatalogIntegrationTest {
 
         mvc.perform(get("/admin/barbers/new")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Tài khoản thợ")));
-        mvc.perform(post("/admin/barbers").param("accountId", account.getId().toString())
+        mvc.perform(post("/admin/barbers").with(csrf()).param("accountId", account.getId().toString())
                         .param("branchId", fixture.branch.getId().toString()).param("barberLevelId", levelId.toString())
                         .param("specialtyIds", specialtyId.toString()).param("serviceIds", fixture.service.getId().toString()))
                 .andExpect(redirectedUrl("/admin/barbers"));
@@ -147,7 +150,7 @@ class CustomerAndAdminCatalogIntegrationTest {
         mvc.perform(get("/admin/barbers/{id}/edit", account.getId())).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Skin fade")));
 
-        mvc.perform(post("/admin/barbers/{id}/status", account.getId()).param("active", "false"))
+        mvc.perform(post("/admin/barbers/{id}/status", account.getId()).with(csrf()).param("active", "false"))
                 .andExpect(redirectedUrl("/admin/barbers"));
         assertThat(barbers.get(account.getId()).barber().getStatus()).isEqualTo("INACTIVE");
         assertThat(barbers.get(account.getId()).services()).hasSize(1);
@@ -158,13 +161,13 @@ class CustomerAndAdminCatalogIntegrationTest {
     void blocksApprovalOfExpiredCertification() throws Exception {
         Long id = fixture.barber.getId();
         var today = LocalDate.now(clock);
-        mvc.perform(post("/admin/barbers/{id}/certifications", id).param("name", "Chứng nhận cũ")
+        mvc.perform(post("/admin/barbers/{id}/certifications", id).with(csrf()).param("name", "Chứng nhận cũ")
                         .param("issuedOn", today.minusYears(2).toString()).param("expiresOn", today.minusYears(1).toString()))
                 .andExpect(redirectedUrl("/admin/barbers/" + id + "/certifications"));
         Long certificateId = barbers.certifications(id).getFirst().getId();
         mvc.perform(get("/admin/barbers/{id}/certifications", id)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Chứng nhận cũ")));
-        mvc.perform(post("/admin/barbers/{id}/certifications/{certificateId}/decision", id, certificateId)
+        mvc.perform(post("/admin/barbers/{id}/certifications/{certificateId}/decision", id, certificateId).with(csrf())
                         .param("approve", "true"))
                 .andExpect(flash().attribute("failure", containsString("đã hết hạn")));
         assertThat(barbers.certifications(id).getFirst().getVerificationStatus()).isEqualTo("PENDING");
