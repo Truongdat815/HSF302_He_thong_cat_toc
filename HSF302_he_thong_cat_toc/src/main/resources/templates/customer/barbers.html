@@ -6,9 +6,13 @@
 <body class="bg-surface text-on-surface font-body antialiased"
       th:with="isCustomer=${currentUser != null and currentUser.role() == 'CUSTOMER'}">
   <div th:class="${isCustomer} ? 'min-h-screen flex flex-col lg:flex-row' : 'min-h-screen flex flex-col'">
-    <aside th:if="${isCustomer}" th:replace="~{customer/portal-fragments :: portalSidebar('barbers')}"></aside>
-    <header th:if="${isCustomer}" th:replace="~{customer/portal-fragments :: portalMobileHeader('Đội ngũ thợ', 'barbers')}"></header>
-    <div th:unless="${isCustomer}" th:replace="~{customer/catalog-fragments :: appNavigation('barbers')}"></div>
+    <th:block th:if="${isCustomer}">
+      <aside th:replace="~{customer/portal-fragments :: portalSidebar('barbers')}"></aside>
+      <header th:replace="~{customer/portal-fragments :: portalMobileHeader('Đội ngũ thợ', 'barbers')}"></header>
+    </th:block>
+    <th:block th:unless="${isCustomer}">
+      <div th:replace="~{customer/catalog-fragments :: appNavigation('barbers')}"></div>
+    </th:block>
 
     <div class="flex-1 min-w-0 flex flex-col">
       <!-- Page Banner (Guest / Public) -->
@@ -98,7 +102,9 @@
     <div id="barber-modal-body"></div>
   </dialog>
 
-  <footer th:unless="${isCustomer}" th:replace="~{customer/catalog-fragments :: footer}"></footer>
+  <th:block th:unless="${isCustomer}">
+    <footer th:replace="~{customer/catalog-fragments :: footer}"></footer>
+  </th:block>
     </div>
   </div>
 

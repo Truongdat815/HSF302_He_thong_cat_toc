@@ -6,9 +6,13 @@
 <body class="bg-surface text-on-surface font-body antialiased"
       th:with="isCustomer=${currentUser != null and currentUser.role() == 'CUSTOMER'}">
   <div th:class="${isCustomer} ? 'min-h-screen flex flex-col lg:flex-row' : 'min-h-screen flex flex-col'">
-    <aside th:if="${isCustomer}" th:replace="~{customer/portal-fragments :: portalSidebar('articles')}"></aside>
-    <header th:if="${isCustomer}" th:replace="~{customer/portal-fragments :: portalMobileHeader('Cẩm nang tóc', 'articles')}"></header>
-    <div th:unless="${isCustomer}" th:replace="~{customer/catalog-fragments :: appNavigation('articles')}"></div>
+    <th:block th:if="${isCustomer}">
+      <aside th:replace="~{customer/portal-fragments :: portalSidebar('articles')}"></aside>
+      <header th:replace="~{customer/portal-fragments :: portalMobileHeader('Cẩm nang tóc', 'articles')}"></header>
+    </th:block>
+    <th:block th:unless="${isCustomer}">
+      <div th:replace="~{customer/catalog-fragments :: appNavigation('articles')}"></div>
+    </th:block>
 
     <div class="flex-1 min-w-0 flex flex-col">
       <section th:unless="${isCustomer}" class="bg-matte-black text-white py-5 sm:py-6 border-b border-white/10">
@@ -143,7 +147,9 @@
     </nav>
   </main>
 
-  <footer th:unless="${isCustomer}" th:replace="~{customer/catalog-fragments :: footer}"></footer>
+  <th:block th:unless="${isCustomer}">
+    <footer th:replace="~{customer/catalog-fragments :: footer}"></footer>
+  </th:block>
     </div>
   </div>
   <script th:src="@{/js/premium-fx.js}" defer></script>
