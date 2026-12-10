@@ -2,11 +2,11 @@
 .barber-portal {margin:0;background:var(--staff-surface);color:var(--staff-text);font-family:var(--bh-font-body,"Montserrat",system-ui,sans-serif);font-size:14px;line-height:1.5}
 .barber-portal *, .barber-portal *::before, .barber-portal *::after {box-sizing:border-box}
 .barber-portal a {color:inherit}
-.barber-sidebar {display:none;flex-direction:column;width:var(--staff-sidebar-width);padding:24px;background:var(--staff-ink);color:var(--staff-on-ink);border-right:1px solid var(--staff-ink-raised)}
-.barber-brand {display:flex;flex-direction:column;gap:8px;text-decoration:none}
-.barber-brand img {height:44px;width:auto;max-width:150px;object-fit:contain;object-position:left}
+.barber-sidebar {display:none;flex-direction:column;width:var(--staff-sidebar-width);padding:20px;background:var(--staff-ink);color:var(--staff-on-ink);border-right:1px solid var(--staff-ink-raised)}
+.barber-brand {display:flex;flex-direction:column;gap:6px;text-decoration:none}
+.barber-brand img {height:40px;width:auto;max-width:140px;object-fit:contain;object-position:left}
 .barber-brand span {font-size:12px;color:var(--staff-gold);font-weight:600}
-.barber-sidebar .nav-label {margin:24px 0 8px;padding:0 12px;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#b8b6ba}
+.barber-sidebar .nav-label {margin:16px 0 6px;padding:0 12px;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#b8b6ba}
 .barber-nav {display:flex;flex-direction:column;gap:4px}
 .barber-nav a, .barber-nav form button {display:flex;gap:12px;align-items:center;padding:12px;min-height:44px;border-radius:var(--staff-radius);text-decoration:none;font-size:13px;font-weight:600;color:#e4e2e4;border:0;background:transparent;line-height:1.5;text-align:left;width:100%;cursor:pointer;font-family:inherit}
 .barber-nav a:hover, .barber-nav form button:hover {background:var(--staff-ink-raised);color:var(--staff-on-ink)}
@@ -27,11 +27,11 @@
 .barber-mobile-menu > nav {position:fixed;inset:64px 0 auto;background:var(--staff-ink);padding:16px;max-height:calc(100dvh - 64px);overflow-y:auto;overscroll-behavior:contain;border-bottom:1px solid #77767b;box-shadow:0 8px 16px #0002}
 .mobile-account {display:grid;gap:4px;border-top:1px solid var(--staff-ink-raised);padding:16px 12px 8px;font-size:12px;color:#e4e2e4}
 .mobile-account span {font-size:11px;color:#c7c6ca}
-.barber-portal .portal-main, .barber-portal .schedule-main {width:100%;max-width:1408px;margin:0 auto;padding:32px;min-width:0;flex:1}
+.barber-portal .portal-main, .barber-portal .schedule-main {width:100%;max-width:1380px;margin:0 auto;padding:20px 24px;min-width:0;flex:1}
 .barber-portal .detail-main {max-width:1200px}
-.barber-portal .page-heading {display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:24px}
-.barber-portal .eyebrow {font-size:11px;color:var(--staff-muted);font-weight:600;letter-spacing:1px;margin:0 0 8px}
-.barber-portal :is(.portal-main,.schedule-main) h1 {font-family:var(--bh-font-display,"Playfair Display",Georgia,serif);font-size:34px;line-height:1.25;font-weight:700;letter-spacing:-.25px;margin:0 0 8px}
+.barber-portal .page-heading {display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.barber-portal .eyebrow {font-size:11px;color:var(--staff-muted);font-weight:600;letter-spacing:1px;margin:0 0 4px}
+.barber-portal :is(.portal-main,.schedule-main) h1 {font-family:var(--bh-font-display,"Playfair Display",Georgia,serif);font-size:28px;line-height:1.25;font-weight:700;letter-spacing:-.25px;margin:0 0 4px}
 .barber-portal :is(.portal-main,.schedule-main) h2 {font-family:var(--bh-font-display,"Playfair Display",Georgia,serif);font-size:22px;line-height:1.3;font-weight:600;margin:0 0 16px}
 .barber-portal :is(.portal-main,.schedule-main) h3 {font:600 16px/1.4 var(--bh-font-body,"Montserrat",sans-serif);margin:0 0 8px}
 .barber-portal .muted, .barber-portal .hint {color:var(--staff-muted)}
@@ -51,12 +51,12 @@
 .barber-portal :is(a,button,input,textarea,select,summary):focus-visible {outline:3px solid var(--staff-gold);outline-offset:3px}
 .barber-portal .date-filter {display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
 .barber-portal .date-filter input {min-height:44px}
-.barber-portal .card {background:var(--staff-card);border:1px solid var(--staff-border);border-radius:16px;padding:24px;margin-bottom:24px;box-shadow:none}
-.barber-portal .metrics {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;margin-bottom:24px}
-.barber-portal .metrics article {background:var(--staff-card);border:1px solid var(--staff-border);border-radius:16px;padding:20px;min-width:0}
-.barber-portal .metrics span {display:block;font-size:12px;color:var(--staff-muted);line-height:1.6;min-height:38px}
-.barber-portal .metrics strong {display:block;margin-top:8px;font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--staff-ink)}
-.barber-portal .notice {background:var(--staff-gold-soft);color:var(--staff-gold-text);border:1px solid #e4ce8a;border-radius:var(--staff-radius);padding:16px;margin:24px 0;font-size:13px;line-height:1.6}
+.barber-portal .card {background:var(--staff-card);border:1px solid var(--staff-border);border-radius:14px;padding:18px 20px;margin-bottom:16px;box-shadow:none}
+.barber-portal .metrics {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.barber-portal .metrics article {background:var(--staff-card);border:1px solid var(--staff-border);border-radius:14px;padding:12px 14px;min-width:0}
+.barber-portal .metrics span {display:block;font-size:11px;color:var(--staff-muted);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.barber-portal .metrics strong {display:block;margin-top:4px;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--staff-ink)}
+.barber-portal .notice {background:var(--staff-gold-soft);color:var(--staff-gold-text);border:1px solid #e4ce8a;border-radius:var(--staff-radius);padding:10px 14px;margin:12px 0;font-size:13px;line-height:1.5}
 .barber-portal .section-heading {display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px}
 .barber-portal .section-heading p {font-size:12px;margin:0}
 .barber-portal .task-row {display:flex;align-items:center;flex-wrap:wrap;gap:24px;padding:20px 0;border-top:1px solid var(--staff-border)}
@@ -102,7 +102,7 @@
 .barber-portal .weekday-options input[type=checkbox] {width:18px;height:18px;padding:0;accent-color:var(--staff-gold)}
 .barber-portal [hidden] {display:none!important}
 @media(min-width:1024px) {.barber-sidebar{display:flex}}
-@media(max-width:1279px) {.barber-portal .metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.barber-portal .portfolio-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1180px) {.barber-portal .metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.barber-portal .portfolio-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:767px) {
  .barber-portal .portal-main,.barber-portal .schedule-main{padding:24px 16px}
  .barber-portal :is(.portal-main,.schedule-main) h1{font-size:26px}
