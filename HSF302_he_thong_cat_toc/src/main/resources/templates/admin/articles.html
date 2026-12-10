@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth">
+<head th:replace="~{admin/fragments :: adminHead('Quản lý Bài viết - 4M1W Barbershop Admin')}"></head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col lg:flex-row">
+    <aside th:replace="~{admin/fragments :: adminSidebar('articles')}"></aside>
+
+    <div class="flex-1 flex flex-col min-w-0">
+      <header th:replace="~{admin/fragments :: adminMobileHeader('Quản lý Bài viết', 'articles')}"></header>
+
+      <main class="flex-1 p-page-margin md:p-gutter-xl lg:px-8 lg:py-7 min-w-0">
+        <div class="max-w-6xl mx-auto flex flex-col gap-gutter-xl">
+
+          <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <h1 class="font-display text-display-lg-mobile md:text-headline-lg text-on-surface">Quản lý Bài viết</h1>
+              <p class="font-body text-body-md text-on-surface-variant">Biên tập cẩm nang chăm sóc tóc, chuẩn hóa đường dẫn và gắn dịch vụ đặt lịch trực tiếp.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <a th:href="@{/customer/articles}" target="_blank" rel="noopener"
+                 class="inline-flex items-center gap-gutter-xs px-4 py-2.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-lg text-on-surface hover:border-primary transition-colors duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">open_in_new</span>
+                <span>Trang đọc bài</span>
+              </a>
+              <a th:href="@{/admin/articles(showForm=true,status=${page.statusFilter},q=${page.keyword})}"
+                 class="inline-flex items-center gap-gutter-xs px-5 py-2.5 rounded-DEFAULT bg-accent text-on-accent font-label text-label-lg hover:bg-secondary hover:text-on-secondary transition-colors duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">edit_square</span>
+                <span>Viết bài mới</span>
+              </a>
+            </div>
+          </header>
+
+          <p th:if="${notice}" th:text="${notice}" role="status"
+             class="rounded-DEFAULT border border-success/40 bg-success/10 px-gutter-lg py-gutter-md font-label text-label-lg text-success"></p>
+          <p th:if="${failure}" th:text="${failure}" role="alert"
+             class="rounded-DEFAULT border border-error/40 bg-deep-red-soft px-gutter-lg py-gutter-md font-label text-label-lg text-on-deep-red-soft"></p>
+
+          <section th:if="${showArticleForm}" id="article-editor"
+                   class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col gap-gutter-lg">
+            <div class="flex items-center justify-between pb-gutter-sm border-b border-surface-container">
+              <div>
+                <h2 class="font-headline text-headline-md text-on-surface"
+                    th:text="${editingId == null ? 'Tạo bài viết mới' : 'Chỉnh sửa bài viết'}">Tạo bài viết mới</h2>
+                <p class="font-body text-body-md text-on-surface-variant">Slug được tự động chuẩn hóa không dấu từ tiêu đề hoặc từ khóa bạn nhập.</p>
+              </div>
+              <a th:href="@{/admin/articles(status=${page.statusFilter},q=${page.keyword})}"
+                 aria-label="Đóng trình soạn thảo"
+                 class="p-2 rounded-DEFAULT text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">close</span>
+              </a>
+            </div>
+
+            <form method="post" th:object="${articleForm}" class="flex flex-col gap-gutter-lg"
+                  th:action="${editingId == null} ? @{/admin/articles} : @{/admin/articles/{id}/edit(id=${editingId})}">
+              <div th:if="${#fields.hasAnyErrors()}" role="alert"
+                   class="rounded-DEFAULT border border-error/40 bg-deep-red-soft px-gutter-lg py-gutter-md text-on-deep-red-soft font-body text-body-md space-y-1">
+                <p th:each="message : ${#fields.allErrors()}" th:text="${message}"></p>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+                <div class="lg:col-span-8 flex flex-col gap-gutter-md">
+                  <label class="flex flex-col gap-gutter-xs">
+                    <span class="font-label text-label-lg text-on-surface">Tiêu đề bài viết *</span>
+                    <input id="article-title" type="text" th:field="*{title}" maxlength="200" required
+                           placeholder="Ví dụ: Bí quyết giữ nếp tóc Side Part suốt cả ngày"
+                           class="w-full rounded-DEFAULT border-outline-variant bg-surface font-body text-body-md focus:border-primary focus:ring-accent">
+                  </label>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-12 gap-gutter-md items-end">
+                    <label class="sm:col-span-9 flex flex-col gap-gutter-xs">
+                      <span class="font-label text-label-lg text-on-surface">Đường dẫn (Slug)</span>
+                      <input id="article-slug" type="text" th:field="*{slug}" maxlength="220"
+                             placeholder="bi-quyet-giu-nep-toc-side-part"
+                             class="w-full rounded-DEFAULT border-outline-variant bg-surface font-body text-body-md focus:border-primary focus:ring-accent">
+                    </label>
+                    <div class="sm:col-span-3">
+                      <button type="button" id="sync-slug-btn"
+                              class="w-full px-3 py-2.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface hover:border-primary transition-colors">
+                        Tạo từ tiêu đề
+                      </button>
+                    </div>
+                  </div>
+                  <p class="font-body text-label-sm text-on-surface-variant -mt-2">
+                    Xem trước URL: <code class="px-1.5 py-0.5 rounded-sm bg-surface-container text-on-surface">/customer/articles/<span id="slug-preview" th:text="${#strings.isEmpty(articleForm.slug) ? 'bai-viet' : articleForm.slug}">bai-viet</span></code>
+                  </p>
+
+                  <label class="flex flex-col gap-gutter-xs">
+                    <span class="font-label text-label-lg text-on-surface">Tóm tắt ngắn</span>
+                    <textarea th:field="*{summary}" rows="2"
+                              placeholder="Mô tả ngắn hiển thị ở danh sách bài viết và phần mở đầu..."
+                              class="w-full rounded-DEFAULT border-outline-variant bg-surface font-body text-body-md focus:border-primary focus:ring-accent"></textarea>
+                  </label>
+
+                  <label class="flex flex-col gap-gutter-xs">
+                    <span class="font-label text-label-lg text-on-surface">Nội dung bài viết *</span>
+                    <textarea th:field="*{content}" rows="10" required
+                              placeholder="Viết nội dung chi tiết bài viết (hỗ trợ xuống dòng tự nhiên)..."
+                              class="w-full rounded-DEFAULT border-outline-variant bg-surface font-body text-body-md leading-relaxed focus:border-primary focus:ring-accent"></textarea>
+                  </label>
+                </div>
+
+                <div class="lg:col-span-4 flex flex-col gap-gutter-md">
+                  <label class="flex flex-col gap-gutter-xs">
+                    <span class="font-label text-label-lg text-on-surface">Trạng thái xuất bản</span>
+                    <select th:field="*{status}"
+                            class="w-full rounded-DEFAULT border-outline-variant bg-surface font-body text-body-md focus:border-primary focus:ring-accent">
+                      <option value="DRAFT">Bản nháp (DRAFT)</option>
+                      <option value="PUBLISHED">Đã xuất bản (PUBLISHED)</option>
+                      <option value="ARCHIVED">Lưu trữ (ARCHIVED)</option>
+                    </select>
+                  </label>
+
+                  <div class="flex flex-col gap-gutter-xs">
+                    <label class="flex flex-col gap-gutter-xs">
+                      <span class="font-label text-label-lg text-on-surface">Ảnh bìa (URL)</span>
+                      <input id="article-cover-url" type="text" th:field="*{coverImageUrl}" maxlength="2048"
+                             placeholder="https://... hoặc /img/hero-barbershop.jpg"
+                             class="w-full rounded-DEFAULT border-outline-variant bg-surface font-body text-body-md focus:border-primary focus:ring-accent">
+                    </label>
+                    <div id="cover-preview-box"
+                         class="rounded-DEFAULT border border-outline-variant bg-surface-container-low overflow-hidden aspect-[16/10] flex items-center justify-center">
+                      <img id="cover-preview-img"
+                           th:attr="src=${!#strings.isEmpty(articleForm.coverImageUrl) ? articleForm.coverImageUrl : null}"
+                           th:classappend="${#strings.isEmpty(articleForm.coverImageUrl) ? 'hidden' : ''}"
+                           alt="Xem trước ảnh bìa"
+                           class="w-full h-full object-cover">
+                      <span id="cover-preview-placeholder"
+                            th:classappend="${!#strings.isEmpty(articleForm.coverImageUrl) ? 'hidden' : ''}"
+                            class="px-4 text-center font-body text-label-sm text-on-surface-variant">
+                        Nhập URL https://, http:// hoặc /img/... để xem trước ảnh bìa
+                      </span>
+                    </div>
+                  </div>
+
+                  <div class="flex flex-col gap-gutter-xs">
+                    <span class="font-label text-label-lg text-on-surface">Dịch vụ liên kết (Đặt lịch)</span>
+                    <p class="font-body text-label-sm text-on-surface-variant">Chỉ hiển thị dịch vụ đang hoạt động.</p>
+                    <div class="max-h-64 overflow-y-auto rounded-DEFAULT border border-outline-variant bg-surface p-gutter-sm flex flex-col gap-gutter-xs">
+                      <p th:if="${page.availableServices.isEmpty()}" class="p-2 text-body-md text-on-surface-variant">Chưa có dịch vụ đang hoạt động.</p>
+                      <label th:each="svc : ${page.availableServices}"
+                             class="flex items-start gap-gutter-sm p-2 rounded-sm hover:bg-surface-container-low cursor-pointer">
+                        <input type="checkbox" name="serviceIds" th:value="${svc.id}"
+                               th:checked="${articleForm.serviceIds != null and articleForm.serviceIds.contains(svc.id)}"
+                               class="mt-0.5 rounded-sm border-outline-variant text-primary focus:ring-accent">
+                        <span class="flex flex-col min-w-0">
+                          <span class="font-label text-label-sm text-on-surface" th:text="${svc.name}"></span>
+                          <span class="font-body text-label-sm text-on-surface-variant tabular-nums"
+                                th:text="|${svc.branchName} · ${svc.categoryName} · ${#numbers.formatDecimal(svc.basePrice, 1, 'POINT', svc.basePrice.stripTrailingZeros().scale() > 0 ? 2 : 0, 'COMMA')}đ|"></span>
+                        </span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-end gap-gutter-sm pt-gutter-md border-t border-surface-container">
+                <a th:href="@{/admin/articles(status=${page.statusFilter},q=${page.keyword})}"
+                   class="px-4 py-2.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-lg text-on-surface hover:border-primary">Hủy</a>
+                <button type="submit"
+                        class="px-5 py-2.5 rounded-DEFAULT bg-accent text-on-accent font-label text-label-lg hover:bg-secondary hover:text-on-secondary transition-colors">
+                  Lưu bài viết
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <section class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-lg flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-md">
+            <nav aria-label="Lọc trạng thái bài viết" class="flex flex-wrap items-center gap-gutter-sm">
+              <a th:href="@{/admin/articles(q=${page.keyword})}"
+                 th:classappend="${#strings.isEmpty(page.statusFilter) ? 'bg-primary text-on-primary' : 'bg-surface-container-low text-on-surface border border-outline-variant hover:border-primary'}"
+                 class="px-4 py-2 rounded-DEFAULT font-label text-label-sm tabular-nums transition-colors">
+                Tất cả (<span th:text="${page.totalCount}">0</span>)
+              </a>
+              <a th:href="@{/admin/articles(status='DRAFT',q=${page.keyword})}"
+                 th:classappend="${page.statusFilter == 'DRAFT' ? 'bg-primary text-on-primary' : 'bg-surface-container-low text-on-surface border border-outline-variant hover:border-primary'}"
+                 class="px-4 py-2 rounded-DEFAULT font-label text-label-sm tabular-nums transition-colors">
+                Bản nháp (<span th:text="${page.draftCount}">0</span>)
+              </a>
+              <a th:href="@{/admin/articles(status='PUBLISHED',q=${page.keyword})}"
+                 th:classappend="${page.statusFilter == 'PUBLISHED' ? 'bg-primary text-on-primary' : 'bg-surface-container-low text-on-surface border border-outline-variant hover:border-primary'}"
+                 class="px-4 py-2 rounded-DEFAULT font-label text-label-sm tabular-nums transition-colors">
+                Đã xuất bản (<span th:text="${page.publishedCount}">0</span>)
+              </a>
+              <a th:href="@{/admin/articles(status='ARCHIVED',q=${page.keyword})}"
+                 th:classappend="${page.statusFilter == 'ARCHIVED' ? 'bg-primary text-on-primary' : 'bg-surface-container-low text-on-surface border border-outline-variant hover:border-primary'}"
+                 class="px-4 py-2 rounded-DEFAULT font-label text-label-sm tabular-nums transition-colors">
+                Lưu trữ (<span th:text="${page.archivedCount}">0</span>)
+              </a>
+            </nav>
+
+            <form method="get" th:action="@{/admin/articles}" class="flex flex-wrap items-center gap-gutter-sm">
+              <input th:if="${!#strings.isEmpty(page.statusFilter)}" type="hidden" name="status" th:value="${page.statusFilter}">
+              <div class="relative">
+                <span class="material-symbols-outlined text-title-md text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true">search</span>
+                <input type="search" name="q" th:value="${page.keyword}" aria-label="Tìm kiếm bài viết"
+                       placeholder="Tìm tiêu đề, slug, dịch vụ..."
+                       class="pl-9 pr-3 py-2 rounded-DEFAULT border-outline-variant bg-surface font-body text-body-md focus:border-primary focus:ring-accent">
+              </div>
+              <button type="submit"
+                      class="px-4 py-2 rounded-DEFAULT bg-primary text-on-primary font-label text-label-sm hover:bg-primary-container transition-colors">
+                Tìm kiếm
+              </button>
+            </form>
+          </section>
+
+          <section class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-surface-container-low border-b border-outline-variant font-label text-label-sm text-on-surface-variant">
+                    <th class="py-gutter-md px-gutter-lg">Bài viết</th>
+                    <th class="py-gutter-md px-gutter-lg">Dịch vụ liên kết</th>
+                    <th class="py-gutter-md px-gutter-lg">Trạng thái</th>
+                    <th class="py-gutter-md px-gutter-lg">Thời gian &amp; Tác giả</th>
+                    <th class="py-gutter-md px-gutter-lg text-right">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-surface-container font-body text-body-md">
+                  <tr th:if="${page.articles.isEmpty()}">
+                    <td colspan="5" class="py-gutter-xl px-gutter-lg text-center text-on-surface-variant">
+                      Chưa có bài viết phù hợp. Hãy nhấn “Viết bài mới” để tạo nội dung đầu tiên.
+                    </td>
+                  </tr>
+                  <tr th:each="row : ${page.articles}" class="hover:bg-surface-container-low/50 transition-colors">
+                    <td class="py-gutter-md px-gutter-lg">
+                      <div class="flex items-start gap-gutter-md max-w-md">
+                        <img th:if="${!#strings.isEmpty(row.article.coverImageUrl)}"
+                             th:src="${row.article.coverImageUrl}" th:alt="${row.article.title}"
+                             class="w-16 h-12 rounded-sm object-cover shrink-0 border border-outline-variant">
+                        <div th:if="${#strings.isEmpty(row.article.coverImageUrl)}"
+                             class="w-16 h-12 rounded-sm bg-surface-container flex items-center justify-center shrink-0 text-on-surface-variant" aria-hidden="true">
+                          <span class="material-symbols-outlined text-title-lg">article</span>
+                        </div>
+                        <div class="min-w-0">
+                          <p class="font-title text-title-md text-on-surface" th:text="${row.article.title}"></p>
+                          <p class="font-body text-label-sm text-on-surface-variant truncate" th:text="|/${row.article.slug}|"></p>
+                          <p th:if="${!#strings.isEmpty(row.article.summary)}"
+                             class="font-body text-label-sm text-on-surface-variant line-clamp-1 mt-0.5"
+                             th:text="${row.article.summary}"></p>
+                        </div>
+                      </div>
+                    </td>
+
+                    <td class="py-gutter-md px-gutter-lg">
+                      <div th:if="${!row.services.isEmpty()}" class="flex flex-wrap gap-1.5">
+                        <span th:each="svc : ${row.services}"
+                              th:text="${svc.active ? svc.name : svc.name + ' (ngừng)'}"
+                              th:class="${svc.active ? 'px-2.5 py-0.5 rounded-full bg-surface-container-high font-label text-label-sm text-on-surface' : 'px-2.5 py-0.5 rounded-full bg-deep-red-soft font-label text-label-sm text-on-deep-red-soft'}"></span>
+                      </div>
+                      <span th:if="${row.services.isEmpty()}" class="text-label-sm text-on-surface-variant">Chưa gắn dịch vụ</span>
+                    </td>
+
+                    <td class="py-gutter-md px-gutter-lg whitespace-nowrap">
+                      <span th:if="${row.article.status == 'PUBLISHED'}"
+                            class="inline-flex items-center px-2.5 py-1 rounded-full bg-success/15 text-success font-label text-label-sm">
+                        Đã xuất bản
+                      </span>
+                      <span th:if="${row.article.status == 'DRAFT'}"
+                            class="inline-flex items-center px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm">
+                        Bản nháp
+                      </span>
+                      <span th:if="${row.article.status == 'ARCHIVED'}"
+                            class="inline-flex items-center px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label text-label-sm">
+                        Lưu trữ
+                      </span>
+                    </td>
+
+                    <td class="py-gutter-md px-gutter-lg whitespace-nowrap">
+                      <div class="flex flex-col text-label-sm text-on-surface-variant tabular-nums">
+                        <span th:if="${row.article.publishedAt != null}"
+                              th:text="|Xuất bản: ${#temporals.format(row.article.publishedAt, 'dd/MM/yyyy HH:mm')}|"></span>
+                        <span th:text="|Cập nhật: ${#temporals.format(row.article.updatedAt, 'dd/MM/yyyy HH:mm')}|"></span>
+                        <span class="text-on-surface font-medium mt-0.5" th:text="${row.authorName}"></span>
+                      </div>
+                    </td>
+
+                    <td class="py-gutter-md px-gutter-lg text-right whitespace-nowrap">
+                      <div class="inline-flex flex-wrap justify-end items-center gap-gutter-xs">
+                        <a th:if="${row.article.status == 'PUBLISHED'}"
+                           th:href="@{/customer/articles/{slug}(slug=${row.article.slug})}"
+                           target="_blank" rel="noopener"
+                           class="px-3 py-1.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface hover:border-primary">
+                          Xem bài
+                        </a>
+                        <a th:href="@{/admin/articles(editId=${row.article.id},status=${page.statusFilter},q=${page.keyword})}"
+                           class="px-3 py-1.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface hover:border-primary">
+                          Sửa
+                        </a>
+                        <form th:if="${row.article.status != 'PUBLISHED'}" method="post"
+                              th:action="@{/admin/articles/{id}/status(id=${row.article.id})}" class="inline">
+                          <input type="hidden" name="status" value="PUBLISHED">
+                          <button type="submit"
+                                  class="px-3 py-1.5 rounded-DEFAULT bg-accent text-on-accent font-label text-label-sm hover:bg-secondary hover:text-on-secondary transition-colors">
+                            Xuất bản
+                          </button>
+                        </form>
+                        <form th:if="${row.article.status != 'DRAFT'}" method="post"
+                              th:action="@{/admin/articles/{id}/status(id=${row.article.id})}" class="inline">
+                          <input type="hidden" name="status" value="DRAFT">
+                          <button type="submit"
+                                  class="px-3 py-1.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface hover:border-primary">
+                            Về nháp
+                          </button>
+                        </form>
+                        <form th:if="${row.article.status != 'ARCHIVED'}" method="post"
+                              th:action="@{/admin/articles/{id}/status(id=${row.article.id})}" class="inline">
+                          <input type="hidden" name="status" value="ARCHIVED">
+                          <button type="submit"
+                                  class="px-3 py-1.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface-variant hover:border-deep-red hover:text-deep-red">
+                            Lưu trữ
+                          </button>
+                        </form>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const titleInput = document.getElementById('article-title');
+      const slugInput = document.getElementById('article-slug');
+      const slugPreview = document.getElementById('slug-preview');
+      const syncBtn = document.getElementById('sync-slug-btn');
+
+      function toSlug(raw) {
+        if (!raw) return '';
+        const cleaned = raw.replace(/đ/g, 'd').replace(/Đ/g, 'D')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '');
+        return cleaned.slice(0, 200).replace(/-+$/g, '');
+      }
+
+      if (titleInput && slugInput) {
+        let manualSlug = slugInput.value.trim().length > 0 && slugInput.value.trim() !== toSlug(titleInput.value);
+        const refreshPreview = () => {
+          if (slugPreview) {
+            slugPreview.textContent = slugInput.value.trim() || toSlug(titleInput.value) || 'bai-viet';
+          }
+        };
+
+        titleInput.addEventListener('input', () => {
+          if (!manualSlug) {
+            slugInput.value = toSlug(titleInput.value);
+          }
+          refreshPreview();
+        });
+
+        slugInput.addEventListener('input', () => {
+          manualSlug = slugInput.value.trim().length > 0;
+          refreshPreview();
+        });
+
+        if (syncBtn) {
+          syncBtn.addEventListener('click', () => {
+            manualSlug = false;
+            slugInput.value = toSlug(titleInput.value);
+            refreshPreview();
+          });
+        }
+        refreshPreview();
+      }
+
+      const coverInput = document.getElementById('article-cover-url');
+      const previewImg = document.getElementById('cover-preview-img');
+      const previewHint = document.getElementById('cover-preview-placeholder');
+
+      function isSafeCoverUrl(url) {
+        return /^(https?:\/\/\S+|\/img\/[^\s\\]+)$/i.test(url) && !url.includes('..');
+      }
+
+      if (coverInput && previewImg && previewHint) {
+        const updatePreview = () => {
+          const val = coverInput.value.trim();
+          if (val && isSafeCoverUrl(val)) {
+            previewImg.src = val;
+            previewImg.classList.remove('hidden');
+            previewHint.classList.add('hidden');
+          } else {
+            previewImg.removeAttribute('src');
+            previewImg.classList.add('hidden');
+            previewHint.classList.remove('hidden');
+            previewHint.textContent = val
+              ? 'URL không hợp lệ. Chỉ chấp nhận https://, http:// hoặc /img/...'
+              : 'Nhập URL https://, http:// hoặc /img/... để xem trước ảnh bìa';
+          }
+        };
+
+        previewImg.addEventListener('error', () => {
+          previewImg.classList.add('hidden');
+          previewHint.classList.remove('hidden');
+          previewHint.textContent = 'Không tải được ảnh từ đường dẫn đã nhập.';
+        });
+
+        coverInput.addEventListener('input', updatePreview);
+      }
+    })();
+  </script>
+</body>
+</html>
