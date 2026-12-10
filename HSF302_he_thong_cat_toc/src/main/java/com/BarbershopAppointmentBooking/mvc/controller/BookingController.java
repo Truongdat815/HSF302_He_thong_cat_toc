@@ -67,7 +67,17 @@ public class BookingController {
                             Model model) {
         BookingDraftDto draft = getOrInitDraft(session);
         List<Branch> branches = bookingService.getActiveBranches();
-        Long selectedBranchId = branchId != null ? branchId : draft.getBranchId();
+        Long selectedBranchId = branchId;
+        if (selectedBranchId == null && barberId != null) {
+            selectedBranchId = bookingService.getEligibleBarbers(null, null).stream()
+                    .filter(b -> Objects.equals(b.getId(), barberId) && b.getBranch() != null)
+                    .map(b -> b.getBranch().getId())
+                    .findFirst()
+                    .orElse(null);
+        }
+        if (selectedBranchId == null) {
+            selectedBranchId = draft.getBranchId();
+        }
         if (selectedBranchId == null && !branches.isEmpty()) {
             selectedBranchId = branches.get(0).getId();
         }

@@ -262,7 +262,7 @@
             </div>
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs text-white/60">Thời lượng dự kiến</span>
-              <span class="font-semibold tabular-nums" th:text="${totalDuration} + ' phút'"></span>
+              <span id="summary-duration" class="font-semibold tabular-nums" th:text="${totalDuration} + ' phút'"></span>
             </div>
             <div class="pt-4 border-t border-white/15 flex items-baseline justify-between">
               <span class="text-sm font-semibold text-white/80">Tạm tính</span>
@@ -302,7 +302,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label class="block space-y-1.5">
               <span class="text-xs font-bold text-on-surface">Chi nhánh *</span>
-              <select name="branchId" th:disabled="${#lists.isEmpty(branches)}"
+              <select id="multiBranchId" name="branchId" th:disabled="${#lists.isEmpty(branches)}"
                       class="w-full rounded-xl border-outline-variant bg-surface-low text-sm font-semibold focus:border-matte-black focus:ring-muted-gold">
                 <option th:if="${#lists.isEmpty(branches)}" value="" selected>Chưa có chi nhánh hoạt động</option>
                 <option th:each="branch : ${branches}"
@@ -411,6 +411,7 @@
       const startTimeInput = document.getElementById('startTimeInput');
       const summaryTime = document.getElementById('summary-time');
       const summaryDate = document.getElementById('summary-date');
+      const summaryDuration = document.getElementById('summary-duration');
       const summaryPrice = document.getElementById('summary-price');
       const dateInput = document.getElementById('appointmentDate');
       const branchSelect = document.getElementById('branchId');
@@ -437,10 +438,16 @@
 
       function updateEstimatedPrice() {
         let total = 0;
+        let minutes = 0;
         document.querySelectorAll('.svc-checkbox:checked').forEach((cb) => {
           total += Number(cb.getAttribute('data-price') || 0);
+          const stages = STAGE_CATALOG[cb.value] || [];
+          stages.forEach((st) => {
+            minutes += Number(st.estimatedDurationMinutes || 0) + Number(st.minimumGapMinutes || 0);
+          });
         });
         summaryPrice.textContent = total.toLocaleString('vi-VN') + 'đ';
+        if (summaryDuration) summaryDuration.textContent = minutes + ' phút';
       }
 
       async function refreshSlots() {
@@ -494,6 +501,14 @@
             window.location.href = '/booking?branchId=' + encodeURIComponent(branchSelect.value);
           } else {
             refreshSlots();
+          }
+        });
+      }
+      const multiBranchSelect = document.getElementById('multiBranchId');
+      if (multiBranchSelect) {
+        multiBranchSelect.addEventListener('change', () => {
+          if (multiBranchSelect.value) {
+            window.location.href = '/booking?branchId=' + encodeURIComponent(multiBranchSelect.value) + '&mode=multi';
           }
         });
       }
@@ -639,7 +654,8 @@
       if (singleBtn && multiBtn) {
         singleBtn.addEventListener('click', () => setMode('single'));
         multiBtn.addEventListener('click', () => setMode('multi'));
-        if (BOOKING_MODE === 'multi') setMode('multi');
+        const urlMode = new URLSearchParams(window.location.search).get('mode');
+        if (BOOKING_MODE === 'multi' || urlMode === 'multi') setMode('multi');
       }
       if (multiServiceSelect) {
         multiServiceSelect.addEventListener('change', renderMultiStageRows);
