@@ -17,4 +17,6 @@ public interface BarberPortalService {
     void removePortfolio(Long barberId, Long portfolioId);
     BarberPortalViews.Dashboard getDashboard(Long barberId, LocalDate date);
     BarberPortalViews.Task getTask(Long barberId, Long detailId);
+    BarberPortalViews.Task startTask(Long barberId, Long detailId);
+    BarberPortalViews.Task completeTask(Long barberId, Long detailId, BarberPortalRequests.Completion input);
 }

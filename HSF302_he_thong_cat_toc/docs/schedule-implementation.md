@@ -52,21 +52,17 @@ Các ID, ngày và duration vẫn được truyền riêng ở hợp đồng `Sc
 | --- | --- |
 | Admin quản lý lịch | `/admin/schedules` |
 | Barber xem lịch và gửi đơn | `/barber/schedule` hoặc `/barber/calendar` |
-| Khách chọn dịch vụ/thợ/ngày và giờ khả dụng | `/customer/booking-step3-time` |
+| Khách chọn dịch vụ/thợ/ngày và giờ khả dụng | `/booking/step3` (sau bước chọn dịch vụ/thợ) |
 
-Các URL `.html` tương ứng cũng được ánh xạ. Controller render `templates/schedule/workspace.html` theo role, dùng `static/js/schedule.js` và `static/css/schedule.css`, không nạp `demo-mock.js` hoặc `mock-db.js`. Các template prototype cũ vẫn còn để tham khảo các phân hệ khác.
+Trang Admin dùng `templates/admin/schedules.html`, menu chung và nội dung fragment từ `schedule/workspace.html`. Trang lịch thợ dùng workspace và header chung Barber Portal. Cả hai dùng `static/js/schedule.js` và `static/css/schedule.css`, không nạp mock. Khách chọn giờ trong template booking bước 3 của TV4; các URL cũ chuyển hướng về `/booking/step3`.
 
 Để khách có lựa chọn, database cần có branch/barber/account ACTIVE, service/stage ACTIVE qua service, bản ghi `barber_service`, giờ mở cửa và mẫu `WORKING`. Không có ca làm thì trả ngày nghỉ, không tự sinh giờ giả.
 
-## Chờ tích hợp authentication của nhóm
+## Authentication chung của TV1
 
-Đã xóa `AuthController`, `AuthPageController`, `AuthAccess`, `AuthService`/implementation, dependency crypto phục vụ đăng nhập, API `/api/schedule/auth`, form login/logout và chương trình `SchedulePreview` tạo tài khoản demo. Không có tài khoản demo hoặc endpoint đăng nhập riêng của TV3.
+Code nhóm hiện đã có `SecurityConfig`, `AuthenticatedAccountFilter` và `CurrentUserAdvice`. Route Admin/Barber dùng phân quyền ADMIN/BARBER và request attribute `authenticatedAccountId` do backend xác thực cung cấp. Không nhận ID người thao tác từ body/query. Các form Đăng xuất POST `/logout`, các API ghi dữ liệu dùng CSRF của Spring Security. TV3 không triển khai thêm authentication riêng; chặn tạm 503 trước đây đã được thay bằng auth chung của nhóm.
 
-- `/api/schedule/catalog`, `/api/schedule/availability` và trang khách vẫn công khai.
-- `ScheduleWebConfig` tạm trả HTTP 503 cho toàn bộ trang/API Admin–Barber cho đến khi ghép authentication. Đây là chặn tạm để tránh mở dữ liệu và thao tác quản trị cho người chưa xác thực; không phải cơ chế đăng nhập mới.
-- Khi ghép auth, thay chặn tạm bằng phân quyền ADMIN/BARBER và CSRF chung. Controller đang chờ request attribute `authenticatedAccountId` kiểu `Long`, do backend xác thực cung cấp. Có thể đổi adapter này theo hợp đồng cuối cùng của nhóm; tuyệt đối không lấy ID người thao tác từ request body/query do client truyền.
-- Trang barber lấy ID hiện tại từ model backend. FE không gọi `/api/schedule/auth` nữa; token/header CSRF được lấy từ `_csrf` do phần security chung cung cấp khi tích hợp.
-- Trong thời gian chờ, test nghiệp vụ qua `ScheduleService` và bộ integration test H2. Mở trang khách bằng ứng dụng chính; link demo cổng 18080 và các tài khoản demo cũ không còn được cung cấp. Nếu ứng dụng cũ đang chạy, cần dừng và chạy lại để Swagger không còn endpoint auth cũ.
+Trang khách chọn giờ dùng `/booking/step3`; hai URL `/customer/booking-step3-time` và `.html` chỉ là alias chuyển hướng. Các chức năng phân ca/nghỉ vẫn dùng ScheduleService. Chi tiết cập nhật mới nhất: [tv3-completion-plan.md](tv3-completion-plan.md).
 
 ## Tích hợp TV4 và TV5
 
@@ -78,7 +74,7 @@ Các URL `.html` tương ứng cũng được ánh xạ. Controller render `temp
 - Khi hủy/từ chối, lưu trạng thái phân công trước rồi gọi `scheduleService.releaseBooking(detailId)` trong cùng transaction.
 - Khi đặt nhiều buổi, gọi kiểm tra/khóa cho từng detail trong một transaction. Giới hạn 14 ngày áp dụng cho giờ bắt đầu từng buổi.
 
-Trang chọn giờ lưu `{branchId, barberId, stageId, start, end}` vào `sessionStorage.scheduleSelection` và phát event `schedule:selected`. Đây chỉ là lựa chọn để TV4 nhận; chưa tạo appointment, chưa giữ chỗ và không có thông báo đặt lịch thành công giả. Khi người dùng tìm lại giờ, lựa chọn cũ được xóa.
+Trang chọn giờ hiện nằm trong luồng TV4: GET `/booking/step3`, POST `/booking/step3` lưu ngày/giờ vào draft trong session sau khi kiểm tra lại khả dụng. Draft chưa khóa giờ; khóa BOOKING chỉ được lưu cùng transaction tạo lịch hẹn. Không còn luồng sessionStorage.scheduleSelection tách riêng.
 
 ### Giữ chỗ chờ thanh toán — TV4/TV5
 
@@ -89,9 +85,11 @@ Trang chọn giờ lưu `{branchId, barberId, stageId, start, end}` vào `sessio
 - Hết hạn chưa đủ tiền thì chuyển hold `EXPIRED`, hủy các phần PENDING/CONFIRMED và nhả `BOOKING`. Booking đã thu đủ trước hạn vẫn được giữ dù tác vụ dọn chạy sau đó. Không tự khôi phục booking hết hạn khi có thanh toán đến muộn; TV5 phải đối soát/hoàn tiền theo nghiệp vụ thanh toán.
 - Không áp 15 phút cho đơn nghỉ `PENDING` hoặc booking không có hold thanh toán. TV4 không được cho bắt đầu phục vụ khi nghĩa vụ thanh toán của hold chưa được giải quyết.
 
-Luồng tạo appointment hoàn chỉnh, điều phối đổi lịch/thợ và cổng thanh toán vẫn thuộc TV4/TV5 và chưa có trong repository lúc bắt đầu. Phần triển khai này cung cấp service tích hợp và hiển thị xung đột, không thay thế các luồng đó.
+TV4 hiện đã có tạo/đổi/hủy appointment và đã nối kiểm tra giờ trống cùng reserveBooking/releaseBooking của TV3. Admin xem xung đột và chuyển sang trang điều phối của TV4. Phần tích hợp payment mới được tạm hoãn theo yêu cầu; không thay đổi hành vi xác nhận hiện có của TV4.
 
-## Kiểm thử và giới hạn xác minh
+## Kiểm thử mốc trước và giới hạn xác minh
+
+Các con số test dưới đây thuộc mốc 09/12/2026. Đợt 10/12/2026 không tạo/sửa test case; biên dịch Java và kiểm tra tĩnh JavaScript/HTML như ghi trong plan hoàn thiện.
 
 Sau khi bổ sung F19/F32/Barber Portal, lần chạy hoàn tất gần nhất đạt 35 test trên H2: nghiệp vụ lịch/cọc, phân quyền sở hữu, upload với Cloudinary mock và render template qua MockMvc. Bộ hiện có 37 test, gồm kiểm thử callback/dọn hold đồng thời, độ chính xác số tiền cọc và đường dẫn context path. Lần chạy mới biên dịch thành công 96 file nguồn và 5 file test nhưng chưa hoàn tất, nên chưa xác nhận 37 test đạt. Bộ duyệt tự động tiếp tục chặn thu kết quả do HTTPS tới dc.services.visualstudio.com với payload chưa xác minh. Không chạy lại cho đến khi có ủy quyền cụ thể cho kết nối này hoặc xác minh được phương án an toàn hơn.
 
@@ -131,8 +129,20 @@ Plan/checklist: [tv3-f19-f32-portal-plan.md](tv3-f19-f32-portal-plan.md).
 
 API tương ứng nằm dưới `/api/barber`: GET/PUT `/profile`, POST multipart `/avatar`, GET/POST multipart `/portfolio`, PUT/DELETE `/portfolio/{id}`, PUT `/portfolio/order`, GET `/dashboard`, GET `/appointments/{id}`. Multipart portfolio gồm `metadata` (JSON title/caption) và `image`; avatar chỉ có `image`. Sắp xếp nhận `{ids: [...]}` chứa chính xác toàn bộ ID ảnh đang có của Barber, mỗi ID một lần.
 
-- Các trang và API mới vẫn trả 503 ở môi trường ứng dụng đến khi TV1 ghép authentication. Không có login/demo mới. Tất cả controller lấy Barber từ `authenticatedAccountId` do backend cung cấp, không từ client. Bộ test render gọi controller trực tiếp với request attribute kiểm soát trong test, không tạo bypass trong production.
+- Các trang/API hiện dùng authentication chung của TV1. Tất cả controller lấy Barber từ `authenticatedAccountId` do backend cung cấp, không từ client. Nút Đăng xuất sử dụng POST `/logout` có CSRF.
 - Chỉ cập nhật avatar/bio/Instagram; account, chi nhánh, level và trạng thái do quản lý. Instagram phải là URL HTTPS thuộc instagram.com/www.instagram.com, không nhận javascript/data URL.
 - Upload giới hạn 5 MB, kiểm tra MIME và chữ ký JPG/PNG/WebP trước khi gọi Cloudinary. Không nhận image URL tùy ý từ client. Upload thất bại giữ dữ liệu cũ.
 - Ảnh portfolio mới có status DRAFT; API sửa/sắp xếp không đổi status. Công bố và hiển thị công khai phối hợp TV5 sau khi chốt luồng publish. Gỡ ảnh xóa liên kết portfolio trong database; chưa xóa asset Cloudinary do entity không lưu public_id. Nếu upload thành công nhưng transaction database thất bại, asset có thể cần dọn riêng.
-- Ba template dashboard/profile/appointment-detail đã thay dữ liệu mẫu bằng dữ liệu thật, dùng fragments và CSS/JS cục bộ. F22 chưa triển khai trong đợt này: trang chi tiết không có nút bắt đầu/hoàn thành.
+- Ba template dashboard/profile/appointment-detail đã thay dữ liệu mẫu bằng dữ liệu thật, dùng fragments và CSS/JS cục bộ. F22 đã bổ sung ngày 10/12/2026: trang chi tiết có bắt đầu/hoàn thành và ghi chú; service cập nhật trạng thái các cấp cha trong cùng transaction (xem plan hoàn thiện).
+
+
+## Mốc tích hợp 10/12/2026
+
+F05 bổ sung ngừng/kích hoạt chi nhánh, F22 bổ sung cập nhật phục vụ, trang quản lý lịch dùng menu Admin chung và cổng thợ có Đăng xuất. TV4 đã gọi thuật toán giờ trống TV3 và kiểm tra lại khi lưu. Các khoảng nội bộ giữa stage vẫn giữ duration của TV4; không làm tròn thời lượng để ép mọi ranh giới stage về bước 30 phút.
+
+**F19 chưa hoàn tất đầu-cuối:** code TV4 hiện vẫn tạo CONFIRMED ngay, không gọi createBookingHold. Cơ chế cọc TV3/TV5 chỉ áp dụng cho booking có hold. Theo yêu cầu mới nhất, tạm thời chưa nối payment. Không được hiểu rằng luồng khách đã yêu cầu/thanh toán cọc online. Xem checklist hiện hành trong [tv3-completion-plan.md](tv3-completion-plan.md).
+
+
+## Giờ mở cửa lặp theo tuần
+
+Cần chạy thêm migration `003_branch_opening_hour.sql`. Trang Admin có form chọn nhiều thứ, giờ mở–đóng và ngày hiệu lực; chỉ cấu hình một lần cho các tuần về sau. Các thứ không chọn không bị sửa. Lịch sử và ngoại lệ CLOSED được giữ. Nghiệp vụ mở rộng mẫu theo khoảng truy vấn dùng chung cho tìm slot, phân ca và kiểm tra booking. Chi tiết ở plan hoàn thiện.

@@ -34,7 +34,7 @@
     if(mode==='BARBER')return catalog.branches.find(b=>b.id===catalog.barbers.find(x=>x.id===accountId)?.branchId);
     return catalog.branches.find(b=>b.id===Number($('branch-select')?.value));
   }
-  function zone() { return branch()?.timezone || 'Asia/Ho_Chi_Minh'; }
+  function zone() { return branch()?.timezone || document.body.dataset.timezone || 'Asia/Ho_Chi_Minh'; }
   function localDate(date=new Date()) {
     const p=new Intl.DateTimeFormat('en-CA',{timeZone:zone(),year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date);
     return ['year','month','day'].map(k=>p.find(x=>x.type===k).value).join('-');
@@ -52,23 +52,24 @@
     if(entries.some(x=>String(x.id)===previous))select.value=previous;
   }
   function setFilters() {
-    if ($('branch-select')) options($('branch-select'),catalog.branches,'Chưa có chi nhánh');
+    if ($('branch-select')) options($('branch-select'),catalog.branches.map(b=>({...b,name:b.name+(b.status==='INACTIVE'?' (ngừng hoạt động)':'')})),'Chưa có chi nhánh');
     updateBranch();
   }
   function updateBranch() {
     const b=branch();
-    $('zone-label').textContent=b?`Múi giờ: ${b.timezone}`:'Chưa có chi nhánh hoạt động.';
-    if($('stage-select'))options($('stage-select'),catalog.stages.filter(s=>s.branchId===b?.id),'Chưa có dịch vụ');
+    $('zone-label').textContent=b||mode==='BARBER'?`Múi giờ: ${zone()}`:'Chưa có chi nhánh hoạt động.';
     updateBarbers();
     const today=localDate(new Date(catalog.now));
     if(!$('from-date').value)$('from-date').value=today;
     if($('to-date')&&!$('to-date').value)$('to-date').value=localDate(new Date(new Date(catalog.now).getTime()+7*86400000));
-    if(mode==='CUSTOMER') {
-      $('from-date').min=today;
-      $('from-date').max=localDate(new Date(new Date(catalog.now).getTime()+14*86400000));
-    }
     if(mode==='ADMIN') {
       if(b)for(const [key,value] of Object.entries(b))if($('branch-form').elements.namedItem(key))$('branch-form').elements.namedItem(key).value=value??'';
+      $('branch-status').textContent=b?(b.status==='ACTIVE'?'Đang hoạt động':'Ngừng hoạt động'):'';
+      $('toggle-branch').disabled=!b;
+      $('toggle-branch').textContent=b?.status==='INACTIVE'?'Kích hoạt lại':'Ngừng hoạt động';
+      const weekly=$('weekly-hours-form');
+      if(!weekly.elements.effectiveFrom.value)weekly.elements.effectiveFrom.value=localDate(new Date(new Date(catalog.now).getTime()+86400000));
+      weekly.elements.effectiveFrom.min=today;
       const f=$('roster-form');
       if(!f.elements.effectiveFrom.value)f.elements.effectiveFrom.value=today;
       if(!f.elements.effectiveTo.value)f.elements.effectiveTo.value=localDate(new Date(new Date(catalog.now).getTime()+14*86400000));
@@ -77,11 +78,6 @@
   function updateBarbers() {
     if(!$('barber-select'))return;
     let people=catalog.barbers.filter(b=>b.branchId===branch()?.id);
-    if(mode==='CUSTOMER') {
-      const stage=catalog.stages.find(s=>s.id===Number($('stage-select').value));
-      people=people.filter(b=>stage?.barberIds.includes(b.id));
-      $('duration-label').textContent=stage?`${stage.durationMinutes} phút`:'';
-    }
     options($('barber-select'),people,'Chưa có thợ phù hợp');
   }
   function button(text, action) { const b=node('button',text); b.type='button'; b.addEventListener('click',()=>run(action,b)); return b; }
@@ -94,34 +90,13 @@
     const b=branch(), barberId=mode==='BARBER'?accountId:Number($('barber-select').value);
     const from=$('from-date').value, to=$('to-date')?.value||from;
     if(!from||!to||to<from)throw new Error('Chọn khoảng ngày hợp lệ.');
-    if(mode==='CUSTOMER') {
-      sessionStorage.removeItem('scheduleSelection');
-      $('selection').hidden=true;
-      if(!b||!barberId||!$('stage-select').value) {empty($('slots'),'Chưa có dịch vụ và thợ phù hợp để tìm lịch.');return;}
-      empty($('slots'),'Đang kiểm tra giờ trống…');
-      const data=await request(`/availability?branchId=${b.id}&barberId=${barberId}&stageId=${$('stage-select').value}&date=${from}`);
-      if(version!==refreshVersion)return;
-      $('slots').replaceChildren();
-      if(!data.slots.length)empty($('slots'),data.reason==='DAY_OFF'?'Thợ không có ca làm vào ngày này. Hãy chọn ngày hoặc thợ khác.':'Không còn khoảng trống đủ thời lượng. Hãy chọn ngày hoặc thợ khác.');
-      for(const slot of data.slots) {
-        const label=new Intl.DateTimeFormat('vi-VN',{timeZone:data.timezone,hour:'2-digit',minute:'2-digit'}).format(new Date(slot.start));
-        const btn=button(label,async()=>{
-          $('slots').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));btn.setAttribute('aria-pressed','true');
-          const selection={branchId:b.id,barberId,stageId:Number($('stage-select').value),...slot};
-          sessionStorage.setItem('scheduleSelection',JSON.stringify(selection));
-          window.dispatchEvent(new CustomEvent('schedule:selected',{detail:selection}));
-          $('selection').textContent=`Đã chọn ${format(slot.start)} – ${format(slot.end)}. Khung giờ chưa được giữ; hệ thống cần kiểm tra lại khi xác nhận lịch hẹn.`;
-          $('selection').hidden=false;
-        }); btn.setAttribute('aria-pressed','false'); $('slots').append(btn);
-      }
-      return;
-    }
     const base=mode==='ADMIN'?'/admin':'/barber';
     const work=[];
     if(barberId)work.push(request(`${base}/calendar?${mode==='ADMIN'?`barberId=${barberId}&`:''}from=${from}&to=${to}`).then(data=>{if(version===refreshVersion)renderCalendar(data);}));
     else empty($('calendar'),'Chọn thợ để xem lịch.');
     work.push(request(`${base}/leaves`).then(data=>{if(version===refreshVersion)renderLeaves(data);}));
     if(mode==='ADMIN'&&b) {
+      work.push(request(`/admin/weekly-hours?branchId=${b.id}`).then(data=>{if(version===refreshVersion)renderWeeklyHours(data);}));
       work.push(request(`/admin/hours?branchId=${b.id}&from=${from}&to=${to}`).then(data=>{if(version===refreshVersion)renderHours(data);}));
       if(barberId)work.push(request(`/admin/rosters?barberId=${barberId}`).then(data=>{if(version===refreshVersion){templates=data;renderTemplates();}}));
     }
@@ -134,10 +109,41 @@
     for(const e of entries) {
       const r=row(`${format(e.start)} → ${format(e.end)}`,e.customerName?`Khách: ${e.customerName} · Phân công #${e.detailId}`:e.note||'');
       r.prepend(node('span',types[e.type]||e.type,`badge ${e.type==='WORKING'?'working':e.type==='BOOKING'?'booking':'break'}`));
+      if(mode==='BARBER'&&e.type==='BOOKING'&&e.detailId) {
+        const link=node('a','Xem công việc');link.href=document.body.dataset.taskUrl+e.detailId;r.append(link);
+      }
       if(mode==='ADMIN'&&e.type==='PERSONAL')r.append(button('Hủy lịch bận',async()=>{await request(`/admin/personal/${e.id}`,'DELETE');notice('Đã hủy lịch bận.');await refresh();}));
       target.append(r);
     }
   }
+  function renderWeeklyHours(entries) {
+    const target=$('weekly-hours-list');target.replaceChildren();
+    const today=localDate(new Date());
+    const current=entries.filter(e=>e.status==='ACTIVE'&&(!e.effectiveTo||e.effectiveTo>=today));
+    if(!current.length){empty(target,'Chưa có giờ mở cửa định kỳ.');return;}
+    for(const e of current) {
+      const item=row(`${weekdays[e.dayOfWeek]} · ${e.opensAt.slice(0,5)}–${e.closesAt.slice(0,5)}`,
+        `Từ ${e.effectiveFrom}${e.effectiveTo?' đến '+e.effectiveTo:' · Lặp hằng tuần'}`);
+      item.append(button('Dùng để chỉnh',async()=>{
+        const form=$('weekly-hours-form');
+        form.querySelectorAll('[name=daysOfWeek]').forEach(x=>x.checked=Number(x.value)===e.dayOfWeek);
+        form.elements.opensAt.value=e.opensAt;form.elements.closesAt.value=e.closesAt;
+        const tomorrow=localDate(new Date(Date.now()+86400000));
+        form.elements.effectiveFrom.value=e.effectiveFrom>tomorrow?e.effectiveFrom:tomorrow;
+        form.scrollIntoView({block:'center'});
+      }));target.append(item);
+    }
+  }
+  for(const [id,days] of [['opening-all',[1,2,3,4,5,6,7]],['opening-weekdays',[1,2,3,4,5]],['opening-clear',[]]])
+    $(id)?.addEventListener('click',()=>$('opening-days').querySelectorAll('input').forEach(x=>x.checked=days.includes(Number(x.value))));
+  bindForm('weekly-hours-form',async(data,form)=>{
+    if(!branch())throw new Error('Chọn chi nhánh.');
+    const daysOfWeek=new FormData(form).getAll('daysOfWeek').map(Number);
+    if(!daysOfWeek.length)throw new Error('Chọn ít nhất một thứ trong tuần.');
+    if(data.opensAt>=data.closesAt)throw new Error('Giờ mở cửa phải trước giờ đóng cửa.');
+    await request('/admin/weekly-hours','POST',{branchId:branch().id,daysOfWeek,opensAt:data.opensAt,closesAt:data.closesAt,effectiveFrom:data.effectiveFrom});
+    $('conflicts').hidden=true;notice('Đã lưu giờ mở cửa định kỳ cho các thứ đã chọn.');await refresh();
+  });
   function renderHours(entries) {
     const target=$('hours-list');target.replaceChildren();
     if(!entries.length){empty(target,'Chưa cấu hình giờ trong khoảng ngày đang xem.');return;}
@@ -171,7 +177,12 @@
     target.replaceChildren(node('p',`Phân công bị ảnh hưởng: ${ids.join(', ')}`));
     try {
       const data=await request('/admin/conflicts?ids='+ids.join(','));
-      target.replaceChildren(...data.map(d=>row(`${d.code} · ${d.customer}`,`Phân công #${d.detailId} · ${d.barber} · ${format(d.start)} → ${format(d.end)} · ${d.status}`)));
+      target.replaceChildren(...data.map(d=>{
+        const item=row(`${d.code} · ${d.customer}`,`Phân công #${d.detailId} · ${d.barber} · ${format(d.start)} → ${format(d.end)} · ${d.status}`);
+        const link=node('a','Mở điều phối lịch hẹn');
+        const url=new URL(document.body.dataset.appointmentsUrl,location.origin);url.searchParams.set('keyword',d.code);
+        link.href=url.toString();item.append(link);return item;
+      }));
     } catch { /* IDs remain visible if the detail query fails. */ }
     $('conflicts').scrollIntoView({block:'center'});
   }
@@ -192,7 +203,11 @@
     f.addEventListener('submit',event=>{event.preventDefault();run(async()=>{await action(formData(f),f);},event.submitter);});
   }
   bindForm('hours-form',async(data,f)=>{if(!branch())throw new Error('Chọn chi nhánh.');const id=data.id;delete data.id;await request('/admin/hours'+(id?'/'+id:''),id?'PUT':'POST',{...data,branchId:branch().id});f.reset();notice('Đã lưu giờ chi nhánh.');await refresh();});
-  bindForm('branch-form',async(data)=>{const id=data.id;delete data.id;data.cancellationNoticeMinutes=Number(data.cancellationNoticeMinutes);await request('/admin/branches'+(id?'/'+id:''),id?'PUT':'POST',data);catalog=await request('/catalog');setFilters();notice('Đã lưu chi nhánh.');await refresh();});
+  async function loadCatalog() {
+    catalog=await request('/catalog');
+    if(mode==='ADMIN')catalog.branches=await request('/admin/branches');
+  }
+  bindForm('branch-form',async(data)=>{const id=data.id;delete data.id;data.cancellationNoticeMinutes=Number(data.cancellationNoticeMinutes);const saved=await request('/admin/branches'+(id?'/'+id:''),id?'PUT':'POST',data);await loadCatalog();setFilters();$('branch-select').value=saved.id;updateBranch();notice('Đã lưu chi nhánh.');await refresh();});
   bindForm('roster-form',async data=>{
     const barberId=Number($('barber-select').value);if(!barberId)throw new Error('Chọn thợ cần phân ca.');
     const shifts=[...$('shift-rows').children].map(r=>{const result={};r.querySelectorAll('[data-field]').forEach(x=>result[x.dataset.field]=x.value);result.dayOfWeek=Number(result.dayOfWeek);return result;});
@@ -208,13 +223,22 @@
     if(!current.length)notice('Không có mẫu hiệu lực tại ngày đã chọn. Bạn có thể thêm khoảng mới.');
   });
   $('hours-reset')?.addEventListener('click',()=>$('hours-form').reset());
-  $('new-branch')?.addEventListener('click',()=>{$('branch-form').reset();$('branch-form').elements.id.value='';});
+  $('new-branch')?.addEventListener('click',()=>{
+    $('branch-form').reset();$('branch-form').elements.id.value='';
+    $('branch-status').textContent='Đang nhập chi nhánh mới';$('toggle-branch').disabled=true;
+  });
+  $('toggle-branch')?.addEventListener('click',()=>run(async()=>{
+    const selected=branch();if(!selected)return;
+    const status=selected.status==='ACTIVE'?'INACTIVE':'ACTIVE';
+    if(!window.confirm(status==='INACTIVE'?'Ngừng hoạt động chi nhánh này? Hệ thống sẽ kiểm tra các booking bị ảnh hưởng.':'Kích hoạt lại chi nhánh này?'))return;
+    await request(`/admin/branches/${selected.id}/status`,'PUT',{status});
+    await loadCatalog();setFilters();notice('Đã cập nhật trạng thái chi nhánh.');await refresh();
+  },$('toggle-branch')));
   $('branch-select')?.addEventListener('change',()=>{updateBranch();run(refresh);});
-  $('stage-select')?.addEventListener('change',()=>{updateBarbers();run(refresh);});
   $('barber-select')?.addEventListener('change',()=>run(refresh));
   $('reload')?.addEventListener('click',()=>run(refresh,$('reload')));
   run(async()=>{
-    catalog=await request('/catalog');
+    await loadCatalog();
     setFilters();
     if(mode==='ADMIN')addShift();
     await refresh();

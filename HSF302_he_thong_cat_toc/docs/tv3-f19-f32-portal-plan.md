@@ -1,5 +1,7 @@
 # Plan TV3: F19, F32 và Barber Portal
 
+> Mốc triển khai trước đây. Trạng thái hiện hành ngày 10/12/2026 nằm ở [tv3-completion-plan.md](tv3-completion-plan.md): đã nối auth nhóm và bổ sung F22; F19 đầu-cuối còn chờ mức cọc/phương thức thu.
+
 ## Quy tắc đã chốt
 
 - F19 thay bước Barber xác nhận tay bằng xác nhận tự động khi thu đủ khoản cọc yêu cầu, đúng hạn. Không có API/nút Barber nhận hoặc từ chối booking trong phạm vi này.
