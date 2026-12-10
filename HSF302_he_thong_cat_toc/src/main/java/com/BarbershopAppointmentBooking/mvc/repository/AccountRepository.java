@@ -1,0 +1,33 @@
+package com.BarbershopAppointmentBooking.mvc.repository;
+
+import com.BarbershopAppointmentBooking.mvc.entity.Account;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+
+public interface AccountRepository extends JpaRepository<Account, Long> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from Account a where a.id = :id")
+    Optional<Account> findByIdForUpdate(@Param("id") Long id);
+
+    @Query("""
+            select a from Account a where a.status = 'ACTIVE'
+                and not exists (select b.id from Barber b where b.id = a.id)
+                and not exists (select c.id from Customer c where c.id = a.id)
+                and not exists (select d.id from Admin d where d.id = a.id)
+            order by a.fullName, a.id
+            """)
+    List<Account> findAvailableBarberAccounts();
+
+    @Query("""
+            select count(a) > 0 from Account a where a.id = :id and (
+                exists (select c.id from Customer c where c.id = a.id)
+                or exists (select d.id from Admin d where d.id = a.id))
+            """)
+    boolean hasAnotherRole(@Param("id") Long id);
+}
