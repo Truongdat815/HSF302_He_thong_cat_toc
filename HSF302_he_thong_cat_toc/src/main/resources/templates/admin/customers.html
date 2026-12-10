@@ -8,9 +8,9 @@
     <aside th:replace="~{admin/fragments :: adminSidebar('customers')}"></aside>
     <header th:replace="~{admin/fragments :: adminMobileHeader('Khách hàng', 'customers')}"></header>
 
-    <main class="flex-1 min-w-0 p-page-margin md:p-gutter-xl lg:p-section"
+    <main class="flex-1 min-w-0 p-page-margin md:p-gutter-xl lg:px-6 lg:py-6"
           th:with="returnUrl=@{/admin/customers(q=${customers.query()},tierId=${customers.tierId()},status=${customers.status()},page=${customers.page()})}">
-      <div class="max-w-6xl mx-auto flex flex-col gap-gutter-xl">
+      <div class="max-w-7xl mx-auto flex flex-col gap-5">
 
         <header class="flex flex-col lg:flex-row lg:items-end justify-between gap-gutter-md">
           <div class="flex flex-col gap-gutter-xs">

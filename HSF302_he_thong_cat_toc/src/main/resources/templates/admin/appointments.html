@@ -1,72 +1,15 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<head th:replace="~{admin/fragments :: adminHead('Quản lý Lịch hẹn — 4M1W Barbershop Admin')}">
   <title>Quản lý Lịch hẹn — 4M1W Barbershop Admin</title>
-  <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
-  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            'matte-black': '#1C1C1E',
-            'muted-gold': '#C9A227',
-            'muted-gold-soft': '#FFEFCE',
-            'deep-red': '#7A1F1F',
-            'deep-red-soft': '#FFEDEB',
-            'primary': '#1C1C1E',
-            'on-primary': '#FFFFFF',
-            'primary-container': '#303032',
-            'on-primary-container': '#E4E2E4',
-            'accent': '#C9A227',
-            'on-accent': '#1C1C1E',
-            'surface': '#FFF8F2',
-            'surface-low': '#FBF2E7',
-            'surface-container': '#F5EDE1',
-            'on-surface': '#1F1B15',
-            'on-surface-variant': '#46464A',
-            'outline-variant': '#D6D0C8'
-          },
-          borderRadius: {
-            'DEFAULT': '12px'
-          },
-          spacing: {
-            'gutter-xs': '4px',
-            'gutter-sm': '8px',
-            'gutter-md': '12px',
-            'gutter-lg': '16px',
-            'gutter-xl': '24px',
-            'page-margin': '16px'
-          },
-          fontFamily: {
-            serif: ['"Playfair Display"', 'Georgia', 'serif'],
-            headline: ['"Playfair Display"', 'Georgia', 'serif'],
-            sans: ['Montserrat', 'sans-serif'],
-            label: ['Montserrat', 'sans-serif']
-          },
-          fontSize: {
-            'title-lg': ['18px', { lineHeight: '26px', fontWeight: '600' }],
-            'title-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
-            'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
-            'label-sm': ['12px', { lineHeight: '16px', fontWeight: '600' }]
-          }
-        }
-      }
-    };
-  </script>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
-  <style>.material-symbols-outlined { vertical-align: middle; }</style>
 </head>
-<body class="bg-surface text-on-surface font-sans antialiased">
+<body class="bg-surface text-on-surface font-body antialiased">
   <div class="min-h-screen flex flex-col lg:flex-row">
 
     <aside th:replace="~{admin/fragments :: adminSidebar('appointments')}"></aside>
     <header th:replace="~{admin/fragments :: adminMobileHeader('Quản lý Lịch hẹn', 'appointments')}"></header>
 
-    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-10">
+    <main class="flex-1 min-w-0 p-page-margin md:p-gutter-xl lg:px-6 lg:py-6">
       <div class="max-w-7xl mx-auto space-y-6">
 
         <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

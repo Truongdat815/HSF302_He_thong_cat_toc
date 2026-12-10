@@ -122,7 +122,7 @@ class AuthIntegrationTest {
         admins.saveAndFlush(admin);
 
         MvcResult result = mvc.perform(formLogin("/login").user("phoneNumber", "0905555666").password("password", "secret1"))
-                .andExpect(redirectedUrl("/admin/appointments"))
+                .andExpect(redirectedUrl("/admin/dashboard"))
                 .andReturn();
         assertNull(result.getRequest().getSession().getAttribute(AuthSessionKeys.LOGGED_IN_CUSTOMER_ID));
         assertEquals(Roles.ADMIN, result.getRequest().getSession().getAttribute(AuthSessionKeys.CURRENT_USER_ROLE));

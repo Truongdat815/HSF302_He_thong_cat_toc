@@ -12,7 +12,7 @@ public final class Roles {
 
     public static String homePath(String role) {
         if (ADMIN.equals(role)) {
-            return "/admin/appointments";
+            return "/admin/dashboard";
         }
         if (BARBER.equals(role)) {
             return "/barber/dashboard";
