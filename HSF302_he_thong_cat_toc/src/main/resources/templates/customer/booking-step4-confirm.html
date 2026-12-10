@@ -46,8 +46,10 @@
           <a th:href="@{/booking}" class="text-muted-gold">Đặt lịch</a>
           <a th:href="@{/my-appointments}" class="text-white/80 hover:text-muted-gold transition">Lịch hẹn của tôi</a>
         </nav>
-        <th:block th:replace="~{fragments/user-menu :: userMenu}"></th:block>
-    </div>
+        <div class="flex items-center gap-3">
+          <th:block th:replace="~{fragments/user-menu :: userMenu}"></th:block>
+        </div>
+      </div>
     </header>
 
     <main class="flex-1 py-10">

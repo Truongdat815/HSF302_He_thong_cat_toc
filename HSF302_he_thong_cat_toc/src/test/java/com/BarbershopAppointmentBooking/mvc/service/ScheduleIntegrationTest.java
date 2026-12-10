@@ -166,8 +166,8 @@ class ScheduleIntegrationTest {
         mvc.perform(get("/login")).andExpect(status().isOk());
     }
     @Test void publicSlotsUseCatalogDurationAndDoNotExposeCustomerData() throws Exception {
-        mvc.perform(get("/customer/booking-step3-time")).andExpect(status().isOk())
-                .andExpect(view().name("schedule/workspace")).andExpect(model().attribute("mode","CUSTOMER"));
+        mvc.perform(get("/customer/booking-step3-time")).andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/booking/step3"));
         roster(date,"09:00","17:00",false);
         mvc.perform(get("/api/schedule/availability").param("branchId",branch.getId().toString()).param("barberId",barber.getId().toString())
                 .param("stageId",stage.getId().toString()).param("date",date.toString()))
