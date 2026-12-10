@@ -16,6 +16,8 @@ import java.time.OffsetDateTime;
 @Builder
 public class AppointmentScheduleViewDto {
     private Long scheduleId;
+    private Long appointmentDetailId;
+    private String detailStatus;
     private Long appointmentServiceId;
     private Long serviceId;
     private String serviceName;

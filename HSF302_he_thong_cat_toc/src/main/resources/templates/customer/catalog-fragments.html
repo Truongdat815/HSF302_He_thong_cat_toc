@@ -36,6 +36,9 @@
   <a th:href="@{/customer/barbers}" class="px-3.5 py-2 rounded-full text-sm font-semibold"
      th:classappend="${active == 'barbers' ? 'bg-white/10 text-muted-gold' : 'text-white/80 hover:text-white'}"
      th:attr="aria-current=${active == 'barbers' ? 'page' : null}">Thợ cắt tóc</a>
+  <a th:href="@{/customer/articles}" class="px-3.5 py-2 rounded-full text-sm font-semibold"
+     th:classappend="${active == 'articles' ? 'bg-white/10 text-muted-gold' : 'text-white/80 hover:text-white'}"
+     th:attr="aria-current=${active == 'articles' ? 'page' : null}">Cẩm nang</a>
   <a th:href="@{/my-appointments}" class="px-3.5 py-2 rounded-full text-sm font-semibold text-white/80 hover:text-white">Lịch hẹn của tôi</a>
 </th:block>
 
@@ -52,6 +55,7 @@
       <ul class="space-y-2.5 text-sm">
         <li><a th:href="@{/customer/services}" class="hover:text-muted-gold transition">Bảng giá dịch vụ</a></li>
         <li><a th:href="@{/customer/barbers}" class="hover:text-muted-gold transition">Đội ngũ Barber</a></li>
+        <li><a th:href="@{/customer/articles}" class="hover:text-muted-gold transition">Cẩm nang quý ông</a></li>
         <li><a th:href="@{/booking}" class="hover:text-muted-gold transition">Đặt lịch trực tuyến</a></li>
         <li><a th:href="@{/my-appointments}" class="hover:text-muted-gold transition">Tra cứu lịch hẹn</a></li>
       </ul>
@@ -73,7 +77,7 @@
       <div class="flex items-center gap-5">
         <a th:href="@{/}" class="hover:text-muted-gold transition">Demo Hub</a>
         <a th:href="@{/barber/dashboard}" class="hover:text-muted-gold transition">Barber Portal</a>
-        <a th:href="@{/admin/services}" class="hover:text-muted-gold transition">Admin Portal</a>
+        <a th:href="@{/admin/dashboard}" class="hover:text-muted-gold transition">Admin Portal</a>
       </div>
     </div>
   </div>
@@ -107,7 +111,7 @@
 </article>
 
 <article th:fragment="homeBarberCard(item)" class="bh-glow-card group flex flex-col">
-  <div class="relative aspect-[3/3.8] overflow-hidden bg-surface-container">
+  <a th:href="@{/customer/barbers/{id}(id=${item.id})}" class="relative aspect-[3/3.8] overflow-hidden bg-surface-container block">
     <img th:if="${!#strings.isEmpty(item.avatarUrl)}" th:src="${item.avatarUrl}" th:alt="${item.name}" class="w-full h-full object-cover object-top group-hover:scale-105 transition duration-500">
     <div th:if="${#strings.isEmpty(item.avatarUrl)}" class="w-full h-full grid place-items-center bg-matte-black text-muted-gold" aria-hidden="true">
       <span class="material-symbols-outlined text-6xl">person</span>
@@ -115,10 +119,10 @@
     <span th:if="${item.stats.avgRating != null}" class="absolute top-3.5 right-3.5 inline-flex items-center gap-1 px-3 py-1 rounded-full bg-matte-black/85 text-muted-gold text-xs font-bold tabular-nums backdrop-blur-sm">
       <span class="material-symbols-outlined star-filled text-[14px]">star</span><span th:text="${#numbers.formatDecimal(item.stats.avgRating, 1, 1)}"></span>
     </span>
-  </div>
+  </a>
   <div class="p-5 flex-1 flex flex-col">
     <span class="text-[11px] font-extrabold uppercase tracking-wider text-deep-red" th:text="${item.levelName}"></span>
-    <h3 class="font-bold text-lg text-on-surface mt-0.5" th:text="${item.name}"></h3>
+    <h3 class="font-bold text-lg text-on-surface mt-0.5"><a th:href="@{/customer/barbers/{id}(id=${item.id})}" th:text="${item.name}" class="hover:text-deep-red transition"></a></h3>
     <p class="text-xs font-medium text-on-surface-variant mt-1"><span th:if="${item.experienceYears != null}" th:text="|${item.experienceYears} năm kinh nghiệm|"></span>
       <span th:if="${item.experienceYears != null and item.stats.reviewCount > 0}" aria-hidden="true"> • </span>
       <span th:if="${item.stats.reviewCount > 0}" th:text="|${item.stats.reviewCount} đánh giá|"></span></p>
@@ -128,9 +132,14 @@
       <span th:if="${item.stats.badgeName}" th:text="${item.stats.badgeName}"
             class="px-2.5 py-0.5 rounded-full bg-muted-gold-soft text-[11px] font-semibold"></span>
     </div>
-    <a th:href="@{/booking(barberId=${item.id},branchId=${item.branchId})}" class="mt-5 w-full py-2.5 rounded-full bg-matte-black text-white hover:bg-muted-gold hover:text-matte-black text-xs font-bold text-center transition">
-      Đặt lịch với thợ này
-    </a>
+    <div class="mt-5 grid grid-cols-2 gap-2">
+      <a th:href="@{/customer/barbers/{id}(id=${item.id})}" class="py-2.5 rounded-full border border-outline-variant text-on-surface hover:border-matte-black text-xs font-bold text-center transition">
+        Xem hồ sơ
+      </a>
+      <a th:href="@{/booking(barberId=${item.id},branchId=${item.branchId})}" class="py-2.5 rounded-full bg-matte-black text-white hover:bg-muted-gold hover:text-matte-black text-xs font-bold text-center transition">
+        Đặt lịch
+      </a>
+    </div>
   </div>
 </article>
 
@@ -170,7 +179,7 @@
 </article>
 
 <article th:fragment="barberCard(item, details)" class="group bh-glow-card overflow-hidden flex flex-col">
-  <div class="relative aspect-[3/4] overflow-hidden bg-surface-container">
+  <a th:href="@{/customer/barbers/{id}(id=${item.id})}" class="relative aspect-[3/4] overflow-hidden bg-surface-container block">
     <img th:if="${!#strings.isEmpty(item.avatarUrl)}" th:src="${item.avatarUrl}" th:alt="${item.name}"
          class="w-full h-full object-cover object-top group-hover:scale-105 transition duration-300" loading="lazy">
     <div th:if="${#strings.isEmpty(item.avatarUrl)}" class="w-full h-full grid place-items-center bg-matte-black text-muted-gold" aria-hidden="true">
@@ -182,10 +191,10 @@
     </span>
     <span th:if="${item.experienceYears != null}" th:text="|${item.experienceYears} năm KN|"
           class="absolute bottom-3 left-3 px-2.5 py-1 rounded-full bg-white/95 text-matte-black text-[11px] font-bold"></span>
-  </div>
+  </a>
   <div class="p-4 flex-1 flex flex-col">
     <span th:if="${item.levelName}" th:text="${item.levelName}" class="text-[11px] font-bold uppercase tracking-wider text-deep-red"></span>
-    <h3 th:text="${item.name}" class="font-bold text-base text-on-surface mt-0.5"></h3>
+    <h3 class="font-bold text-base text-on-surface mt-0.5"><a th:href="@{/customer/barbers/{id}(id=${item.id})}" th:text="${item.name}" class="hover:text-deep-red transition"></a></h3>
     <p th:text="${item.branchName}" class="text-xs text-on-surface-variant mt-1"></p>
     <p th:if="${item.bio}" th:text="${item.bio}" class="text-xs text-on-surface-variant mt-1.5 line-clamp-2 flex-1"></p>
     <div class="flex flex-wrap gap-1.5 mt-3">
@@ -200,6 +209,11 @@
       <a th:href="@{/booking(barberId=${item.id},branchId=${item.branchId})}"
          class="py-2 rounded-xl bg-matte-black text-muted-gold text-xs font-bold text-center hover:bg-matte-black/90 transition">Đặt lịch</a>
     </div>
+    <a th:href="@{/customer/barbers/{id}(id=${item.id})}"
+       class="mt-2 inline-flex items-center justify-center gap-1 text-xs font-semibold text-secondary hover:underline">
+      <span>Xem hồ sơ &amp; đánh giá</span>
+      <span class="material-symbols-outlined text-[14px]" aria-hidden="true">arrow_forward</span>
+    </a>
     <template th:if="${details}" th:id="|barber-details-${item.id}|">
       <div class="flex flex-col sm:flex-row">
         <div class="sm:w-48 aspect-[4/3] sm:aspect-auto shrink-0 bg-surface-container">
@@ -244,8 +258,10 @@
               </a>
             </div>
           </div>
-          <div class="pt-2 flex items-center justify-end gap-2">
+          <div class="pt-2 flex flex-wrap items-center justify-end gap-2">
             <form method="dialog"><button class="px-4 py-2 rounded-xl border border-outline-variant text-sm font-semibold">Đóng</button></form>
+            <a th:href="@{/customer/barbers/{id}(id=${item.id})}"
+               class="px-4 py-2 rounded-xl border border-matte-black text-matte-black font-semibold text-sm hover:bg-surface-container transition">Xem hồ sơ đầy đủ</a>
             <a th:href="@{/booking(barberId=${item.id},branchId=${item.branchId})}"
                class="px-5 py-2 rounded-xl bg-muted-gold text-matte-black font-bold text-sm hover:brightness-105 transition">Xem giờ đặt lịch</a>
           </div>

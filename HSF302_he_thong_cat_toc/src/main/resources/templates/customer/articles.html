@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cẩm nang &amp; Bài viết - 4M1W Barbershop</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" th:href="@{/css/barberhub-typography.css}">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/barberhub-premium.css}">
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'matte-black': '#1C1C1E',
+            'muted-gold': '#C9A227',
+            'muted-gold-soft': '#FFEFCE',
+            'deep-red': '#7A1F1F',
+            'deep-red-soft': '#FFEDEB',
+            'surface': '#FFF8F2',
+            'surface-low': '#FBF2E7',
+            'surface-container': '#F5EDE1',
+            'on-surface': '#1F1B15',
+            'on-surface-variant': '#46464A',
+            'outline-variant': '#C7C6CA',
+          },
+          fontFamily: {
+            serif: ['var(--bh-font-display)'],
+            sans: ['var(--bh-font-body)'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>.material-symbols-outlined { vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-sans antialiased">
+
+  <div th:replace="~{customer/catalog-fragments :: navigation('articles')}"></div>
+
+  <section class="bg-matte-black text-white pt-24 pb-8 sm:pt-28 sm:pb-9 border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <nav class="text-xs text-white/60 mb-3 flex items-center gap-1.5">
+        <a th:href="@{/customer/home}" class="hover:text-muted-gold">Trang chủ</a>
+        <span>/</span>
+        <span class="text-muted-gold font-semibold">Cẩm nang &amp; Bài viết</span>
+      </nav>
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <h1 class="font-serif text-3xl sm:text-4xl font-bold">Cẩm nang Chăm sóc Tóc</h1>
+          <p class="text-sm text-white/70 mt-2 max-w-2xl">Chia sẻ kinh nghiệm chọn kiểu tóc hợp khuôn mặt, chăm sóc râu và dưỡng tóc chuẩn quý ông từ đội ngũ Barber 4M1W.</p>
+        </div>
+        <a th:href="@{/booking}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-muted-gold text-matte-black font-bold text-sm hover:brightness-105 transition self-start">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">calendar_add_on</span> Đặt lịch ngay
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+    <form method="get" th:action="@{/customer/articles}"
+          class="bg-white rounded-2xl border border-outline-variant/80 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-sm">
+      <div class="relative flex-1">
+        <span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true">search</span>
+        <input name="q" th:value="${q}" type="search" aria-label="Tìm bài viết"
+               placeholder="Tìm theo chủ đề, kiểu tóc, mẹo chăm sóc..."
+               class="w-full pl-9 pr-3 py-2.5 rounded-xl border-outline-variant bg-surface-low text-sm focus:border-matte-black focus:ring-muted-gold">
+      </div>
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+        <select name="serviceId" aria-label="Lọc theo dịch vụ"
+                class="rounded-xl border-outline-variant bg-surface-low text-sm font-medium focus:border-matte-black focus:ring-muted-gold">
+          <option value="">Tất cả dịch vụ liên quan</option>
+          <option th:each="svc : ${page.availableServices}" th:value="${svc.id}"
+                  th:text="|${svc.name} (${svc.branchName})|" th:selected="${svc.id == serviceId}"></option>
+        </select>
+        <button type="submit" class="px-5 py-2.5 rounded-xl bg-matte-black text-white text-sm font-semibold hover:bg-matte-black/90 transition">
+          Tìm bài viết
+        </button>
+        <a th:if="${!#strings.isEmpty(q) or serviceId != null}" th:href="@{/customer/articles}"
+           class="px-4 py-2.5 rounded-xl border border-outline-variant text-sm font-semibold text-on-surface text-center hover:border-matte-black transition">
+          Xóa lọc
+        </a>
+      </div>
+    </form>
+
+    <div th:if="${!page.articles.isEmpty()}" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <article th:each="item : ${page.articles}" class="bh-glow-card group flex flex-col">
+        <a th:href="@{/customer/articles/{slug}(slug=${item.slug})}" class="relative aspect-[16/10] overflow-hidden bg-surface-container block">
+          <img th:src="${#strings.isEmpty(item.coverImageUrl)} ? @{/img/hero-barbershop.jpg} : ${item.coverImageUrl}"
+               th:alt="${item.title}"
+               class="w-full h-full object-cover group-hover:scale-105 transition duration-500" loading="lazy">
+          <div class="absolute top-3.5 left-3.5 flex flex-wrap items-center gap-1.5">
+            <span th:if="${item.publishedAt != null}"
+                  th:text="${#temporals.format(item.publishedAt, 'dd/MM/yyyy')}"
+                  class="px-3 py-1 rounded-full bg-matte-black/85 text-white text-[11px] font-bold tabular-nums"></span>
+            <span th:text="|${item.readingMinutes()} phút đọc|"
+                  class="px-3 py-1 rounded-full bg-muted-gold-soft text-on-surface text-[11px] font-bold tabular-nums"></span>
+          </div>
+        </a>
+
+        <div class="p-6 flex-1 flex flex-col">
+          <div th:if="${!item.services.isEmpty()}" class="flex flex-wrap gap-1.5 mb-3">
+            <span th:each="svc, loop : ${item.services}" th:if="${loop.index < 2}" th:text="${svc.name}"
+                  class="px-2.5 py-0.5 rounded-full bg-surface-container text-[11px] font-semibold text-on-surface-variant"></span>
+            <span th:if="${item.services.size() > 2}" th:text="|+${item.services.size() - 2}|"
+                  class="px-2.5 py-0.5 rounded-full bg-muted-gold-soft text-[11px] font-semibold text-on-surface"></span>
+          </div>
+
+          <h2 class="font-serif font-bold text-xl text-on-surface leading-snug group-hover:text-deep-red transition">
+            <a th:href="@{/customer/articles/{slug}(slug=${item.slug})}" th:text="${item.title}"></a>
+          </h2>
+
+          <p th:if="${!#strings.isEmpty(item.summary)}"
+             class="text-sm text-on-surface-variant leading-relaxed mt-2.5 line-clamp-3 flex-1"
+             th:text="${item.summary}"></p>
+          <p th:if="${#strings.isEmpty(item.summary)}"
+             class="text-sm text-on-surface-variant leading-relaxed mt-2.5 line-clamp-3 flex-1"
+             th:text="${#strings.abbreviate(item.content, 140)}"></p>
+
+          <div class="pt-4 mt-5 border-t border-on-surface/10 flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-on-surface-variant truncate" th:text="${item.authorName}"></span>
+            <a th:href="@{/customer/articles/{slug}(slug=${item.slug})}"
+               class="inline-flex items-center gap-1 px-4 py-2 rounded-full bg-matte-black text-muted-gold text-xs font-bold hover:brightness-110 transition shrink-0">
+              Đọc bài
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>
+            </a>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <div th:if="${page.articles.isEmpty()}" class="bg-white rounded-2xl border border-outline-variant/80 p-8 text-center space-y-3">
+      <span class="material-symbols-outlined text-4xl text-on-surface-variant/60" aria-hidden="true">article</span>
+      <h2 class="font-bold text-lg text-on-surface">Chưa có bài viết phù hợp</h2>
+      <p class="text-sm text-on-surface-variant">Hãy thử từ khóa khác hoặc bỏ bộ lọc dịch vụ để xem toàn bộ cẩm nang.</p>
+      <a th:href="@{/customer/articles}" class="inline-flex px-4 py-2 rounded-xl bg-matte-black text-white text-sm font-semibold">Xem tất cả bài viết</a>
+    </div>
+
+    <nav th:if="${page.totalItems > 0}" aria-label="Phân trang bài viết"
+         class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 border-t border-outline-variant/60">
+      <p class="text-sm text-on-surface-variant">
+        Hiển thị <span class="font-semibold text-on-surface tabular-nums" th:text="|${page.start}-${page.end}|"></span>
+        trong tổng số <span class="font-semibold text-on-surface tabular-nums" th:text="${page.totalItems}"></span> bài viết
+      </p>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <a th:if="${page.number > 1}"
+           th:href="@{/customer/articles(q=${q},serviceId=${serviceId},page=${page.number - 1})}"
+           class="px-3 h-9 rounded-lg text-sm font-semibold border border-outline-variant bg-white text-on-surface hover:border-matte-black transition inline-flex items-center gap-1">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_left</span> Trước
+        </a>
+        <button th:unless="${page.number > 1}" type="button" disabled
+                class="px-3 h-9 rounded-lg text-sm font-semibold border border-outline-variant bg-white text-on-surface opacity-40 cursor-not-allowed inline-flex items-center gap-1">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_left</span> Trước
+        </button>
+        <a th:each="n : ${#numbers.sequence(1, page.totalPages)}"
+           th:href="@{/customer/articles(q=${q},serviceId=${serviceId},page=${n})}"
+           th:text="${n}"
+           th:attr="aria-current=${n == page.number ? 'page' : null}"
+           class="w-9 h-9 rounded-lg text-sm font-semibold transition grid place-items-center border tabular-nums"
+           th:classappend="${n == page.number ? 'bg-matte-black text-muted-gold border-matte-black' : 'bg-white text-on-surface border-outline-variant hover:border-matte-black'}"></a>
+        <a th:if="${page.number < page.totalPages}"
+           th:href="@{/customer/articles(q=${q},serviceId=${serviceId},page=${page.number + 1})}"
+           class="px-3 h-9 rounded-lg text-sm font-semibold border border-outline-variant bg-white text-on-surface hover:border-matte-black transition inline-flex items-center gap-1">
+          Sau <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
+        </a>
+        <button th:unless="${page.number < page.totalPages}" type="button" disabled
+                class="px-3 h-9 rounded-lg text-sm font-semibold border border-outline-variant bg-white text-on-surface opacity-40 cursor-not-allowed inline-flex items-center gap-1">
+          Sau <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
+        </button>
+      </div>
+    </nav>
+  </main>
+
+  <footer th:replace="~{customer/catalog-fragments :: footer}"></footer>
+  <script th:src="@{/js/premium-fx.js}" defer></script>
+</body>
+</html>
