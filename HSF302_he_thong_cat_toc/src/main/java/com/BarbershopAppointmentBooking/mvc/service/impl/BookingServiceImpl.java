@@ -1363,6 +1363,8 @@ public class BookingServiceImpl implements BookingService {
                 }
                 scheduleViews.add(AppointmentScheduleViewDto.builder()
                         .scheduleId(schedule.getId())
+                        .appointmentDetailId(!details.isEmpty() ? details.get(0).getId() : null)
+                        .detailStatus(!details.isEmpty() ? details.get(0).getStatus() : null)
                         .appointmentServiceId(appService.getId())
                         .serviceId(appService.getService().getId())
                         .serviceName(appService.getServiceNameSnapshot())
