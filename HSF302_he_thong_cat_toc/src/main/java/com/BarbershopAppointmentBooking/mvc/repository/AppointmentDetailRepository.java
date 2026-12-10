@@ -8,6 +8,8 @@ import java.util.List;
 
 @Repository
 public interface AppointmentDetailRepository extends JpaRepository<AppointmentDetail, Long> {
+    boolean existsByBarberIdAndEndsAtAfterAndStatusIn(Long barberId, java.time.OffsetDateTime now,
+                                                    java.util.Collection<String> statuses);
     List<AppointmentDetail> findByAppointmentScheduleIdOrderByStartsAtAsc(Long appointmentScheduleId);
 
     List<AppointmentDetail> findByAppointmentScheduleAppointmentServiceAppointmentIdOrderByStartsAtAsc(Long appointmentId);

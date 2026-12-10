@@ -8,6 +8,7 @@ import java.util.List;
 
 @Repository
 public interface AppointmentScheduleRepository extends JpaRepository<AppointmentSchedule, Long> {
+    boolean existsByServiceStageId(Long serviceStageId);
     List<AppointmentSchedule> findByAppointmentServiceIdOrderByStartsAtAsc(Long appointmentServiceId);
 
     List<AppointmentSchedule> findByAppointmentServiceAppointmentIdOrderByStartsAtAsc(Long appointmentId);

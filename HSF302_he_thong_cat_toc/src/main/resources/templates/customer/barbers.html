@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Đội ngũ Thợ cắt tóc — 4M1W Barbershop</title>
-  <link rel="icon" type="image/svg+xml" href="../../static/favicon.svg">
+  <title>Đội ngũ Thợ cắt tóc - 4M1W Barbershop</title>
+  <link rel="icon" type="image/svg+xml" href="../../static/favicon.svg" th:href="@{/favicon.svg}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../static/css/barberhub-typography.css" th:href="@{/css/barberhub-typography.css}">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../static/css/barberhub-premium.css">
+  <link rel="stylesheet" href="../../static/css/barberhub-premium.css" th:href="@{/css/barberhub-premium.css}">
   <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
   <script>
     tailwind.config = {
@@ -29,8 +29,8 @@
             'outline-variant': '#D6D0C8',
           },
           fontFamily: {
-            serif: ['"Playfair Display"', 'Georgia', 'serif'],
-            sans: ['Montserrat', 'sans-serif'],
+            serif: ['var(--bh-font-display)'],
+            sans: ['var(--bh-font-body)'],
           }
         }
       }
@@ -43,13 +43,13 @@
 </head>
 <body class="bg-surface text-on-surface font-sans antialiased">
 
-  <div id="customer-navbar"></div>
+  <div th:replace="~{customer/catalog-fragments :: navigation('barbers')}"></div>
 
   <!-- Page Banner -->
-  <section class="bg-matte-black text-white pt-28 pb-12 border-b border-white/10">
+  <section class="bg-matte-black text-white pt-24 pb-8 sm:pt-28 sm:pb-9 border-b border-white/10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <nav class="text-xs text-white/60 mb-3 flex items-center gap-1.5">
-        <a href="home.html" class="hover:text-muted-gold">Trang chủ</a>
+        <a href="home.html" th:href="@{/customer/home}" class="hover:text-muted-gold">Trang chủ</a>
         <span>/</span>
         <span class="text-muted-gold font-semibold">Đội ngũ Barber</span>
       </nav>
@@ -58,7 +58,7 @@
           <h1 class="font-serif text-3xl sm:text-4xl font-bold">Đội ngũ Thợ cắt tóc</h1>
           <p class="text-sm text-white/70 mt-2 max-w-2xl">Chọn người thợ phù hợp nhất với phong cách tóc của bạn. Xem trước kinh nghiệm, đánh giá và lịch làm việc trong tuần.</p>
         </div>
-        <a href="booking.html" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-muted-gold text-matte-black font-bold text-sm hover:brightness-105 transition self-start">
+        <a href="booking.html" th:href="@{/booking}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-muted-gold text-matte-black font-bold text-sm hover:brightness-105 transition self-start">
           <span class="material-symbols-outlined text-[18px]">calendar_add_on</span> Đặt lịch ngay
         </a>
       </div>
@@ -66,194 +66,76 @@
   </section>
 
   <!-- Main Content -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-    <!-- Filter & Search -->
-    <div class="bg-white rounded-2xl border border-outline-variant/80 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-sm">
-      <div id="level-tabs" class="flex flex-wrap items-center gap-2"></div>
-      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-        <div class="relative flex-1 sm:w-64">
-          <span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2">search</span>
-          <input id="barber-search" type="search" placeholder="Tìm tên thợ, chuyên môn..." class="w-full pl-9 pr-3 py-2 rounded-xl border-outline-variant bg-surface-low text-sm focus:border-matte-black focus:ring-muted-gold">
-        </div>
-        <select id="barber-sort" class="rounded-xl border-outline-variant bg-surface-low text-sm font-medium focus:border-matte-black focus:ring-muted-gold">
-          <option value="rating">Đánh giá cao nhất</option>
-          <option value="exp">Kinh nghiệm nhiều nhất</option>
-          <option value="reviews">Lượt đánh giá nhiều nhất</option>
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+    <!-- Filter & Search Toolbar -->
+    <form method="get" th:action="@{/customer/barbers}" class="bg-white rounded-2xl border border-outline-variant/80 p-4 sm:p-5 space-y-4 shadow-sm">
+      <input th:if="${levelId != null}" type="hidden" name="levelId" th:value="${levelId}">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <nav id="level-tabs" aria-label="Cấp bậc" class="flex flex-wrap items-center gap-2">
+          <a th:href="@{/customer/barbers(branchId=${branchId},categoryId=${categoryId},q=${q},sort=${sort})}"
+             class="px-3.5 py-2 rounded-xl text-xs font-bold transition" th:classappend="${levelId == null ? 'bg-matte-black text-muted-gold' : 'bg-surface-container text-on-surface-variant hover:text-on-surface'}">Tất cả</a>
+          <a th:each="item : ${levels}" th:text="${item.name}"
+             th:href="@{/customer/barbers(branchId=${branchId},levelId=${item.id},categoryId=${categoryId},q=${q},sort=${sort})}"
+             class="px-3.5 py-2 rounded-xl text-xs font-bold transition" th:classappend="${item.id == levelId ? 'bg-matte-black text-muted-gold' : 'bg-surface-container text-on-surface-variant hover:text-on-surface'}"></a>
+        </nav>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div class="relative flex-1 sm:w-64">
+            <span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true">search</span>
+            <input id="barber-search" name="q" th:value="${q}" type="search" aria-label="Tìm kiếm"
+                   placeholder="Tìm tên thợ, chuyên môn..."
+                   class="w-full pl-9 pr-3 py-2 rounded-xl border-outline-variant bg-surface-low text-sm focus:border-matte-black focus:ring-muted-gold">
+          </div>
+          <select aria-label="Sắp xếp" name="sort" id="barber-sort" class="rounded-xl border-outline-variant bg-surface-low text-sm font-medium focus:border-matte-black focus:ring-muted-gold">
+          <option value="">Phổ biến nhất</option>
+            <option value="rating" th:selected="${sort == 'rating'}">Đánh giá cao nhất</option>
+          <option value="experience" th:selected="${sort == 'experience'}">Kinh nghiệm nhiều nhất</option>
+          <option value="reviews" th:selected="${sort == 'reviews'}">Lượt đánh giá nhiều nhất</option>
         </select>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-matte-black text-white text-sm font-semibold">Áp dụng</button>
+        </div>
       </div>
+      <details th:open="${branchId != null or categoryId != null}" class="text-sm">
+        <summary class="w-fit cursor-pointer font-semibold text-on-surface-variant">Bộ lọc</summary>
+        <div class="mt-3 flex flex-wrap gap-2.5">
+          <label class="flex flex-col gap-1 text-xs font-semibold">Chi nhánh
+            <select name="branchId" class="rounded-xl border-outline-variant bg-surface-low text-sm">
+              <option value="">Tất cả</option>
+              <option th:each="item : ${branches}" th:value="${item.id}" th:text="${item.name}" th:selected="${item.id == branchId}"></option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-1 text-xs font-semibold">Danh mục dịch vụ
+            <select name="categoryId" class="rounded-xl border-outline-variant bg-surface-low text-sm">
+              <option value="">Tất cả</option>
+              <option th:each="item : ${categories}" th:value="${item.id}" th:text="${item.name}" th:selected="${item.id == categoryId}"></option>
+            </select>
+          </label>
+        </div>
+      </details>
+    </form>
+
+    <div id="barbers-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <th:block th:each="item : ${page.rows}">
+        <article th:replace="~{customer/catalog-fragments :: barberCard(${item}, true)}"></article>
+      </th:block>
     </div>
-
-    <!-- Barbers Grid -->
-    <div id="barbers-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"></div>
-
-    <!-- Pagination -->
-    <div id="barbers-pagination"></div>
+    <div th:if="${page.rows.isEmpty()}" class="bg-white rounded-2xl border border-outline-variant/80 p-6 sm:p-9 text-center space-y-3">
+      <span class="material-symbols-outlined text-4xl text-on-surface-variant/60" aria-hidden="true">search_off</span>
+      <h2 class="font-bold text-lg">Không tìm thấy thợ cắt tóc phù hợp</h2>
+      <a th:href="@{/customer/barbers}" class="inline-flex px-4 py-2 rounded-xl bg-matte-black text-white text-sm font-semibold">Xóa bộ lọc</a>
+    </div>
+    <div id="barbers-pagination">
+      <nav th:replace="~{customer/catalog-fragments :: pagination('/customer/barbers')}"></nav>
+    </div>
   </main>
 
-  <!-- Barber Quick-View Modal -->
-  <div id="barber-modal" class="hidden fixed inset-0 z-50 bg-matte-black/70 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true">
-    <div class="bg-white rounded-2xl max-w-xl w-full overflow-hidden border border-outline-variant shadow-2xl">
-      <div id="barber-modal-body"></div>
-    </div>
-  </div>
+  <dialog id="barber-modal" aria-label="Hồ sơ thợ" class="bg-white rounded-2xl max-w-xl w-[92%] max-h-[calc(100dvh-2rem)] overflow-y-auto border border-outline-variant shadow-2xl backdrop:bg-matte-black/70 backdrop:backdrop-blur-sm">
+    <div id="barber-modal-body"></div>
+  </dialog>
 
-  <div id="customer-footer"></div>
+  <footer th:replace="~{customer/catalog-fragments :: footer}"></footer>
 
-  <script src="../../static/js/demo-mock.js"></script>
-  <script src="../../static/js/mock-db.js"></script>
-  <script src="../../static/js/customer-layout.js"></script>
-  <script src="../../static/js/premium-fx.js"></script>
-  <script>
-    (function () {
-      window.mountCustomerLayout('barbers');
-      const db = window.BarberDB.loadDB();
-      const levels = ['Tất cả', 'Master Barber', 'Senior Barber', 'Stylist'];
-      let state = { level: 'Tất cả', search: '', sort: 'rating', page: 1, pageSize: 4 };
-
-      const levelWrap = document.getElementById('level-tabs');
-      const grid = document.getElementById('barbers-grid');
-      const pagEl = document.getElementById('barbers-pagination');
-      const modal = document.getElementById('barber-modal');
-      const modalBody = document.getElementById('barber-modal-body');
-
-      function renderLevels() {
-        levelWrap.innerHTML = levels.map((lv) => {
-          const active = lv === state.level;
-          return `<button type="button" data-lv="${lv}" class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${active ? 'bg-matte-black text-muted-gold' : 'bg-surface-container text-on-surface-variant hover:text-on-surface'}">${lv}</button>`;
-        }).join('');
-        levelWrap.querySelectorAll('button').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.level = btn.getAttribute('data-lv');
-            state.page = 1;
-            renderLevels();
-            renderList();
-          });
-        });
-      }
-
-      function openBarberModal(barberId) {
-        const b = db.barbers.find((x) => x.id === barberId);
-        if (!b) return;
-        const schedules = db.workingSchedules.filter((s) => s.barberId === b.id).slice(0, 5);
-        modalBody.innerHTML = `
-          <div class="flex flex-col sm:flex-row">
-            <div class="sm:w-48 aspect-[4/3] sm:aspect-auto shrink-0 bg-surface-container">
-              <img src="${b.image}" alt="${b.fullName}" class="w-full h-full object-cover object-top">
-            </div>
-            <div class="p-6 flex-1 space-y-4">
-              <div class="flex items-start justify-between gap-2">
-                <div>
-                  <span class="text-[11px] font-bold uppercase tracking-wider text-deep-red">${b.level}</span>
-                  <h3 class="font-serif text-2xl font-bold text-on-surface">${b.fullName}</h3>
-                </div>
-                <button type="button" id="close-barber-modal" class="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant">
-                  <span class="material-symbols-outlined">close</span>
-                </button>
-              </div>
-              <div class="flex items-center gap-4 text-xs font-semibold text-on-surface-variant">
-                <span class="inline-flex items-center gap-1 text-matte-black"><span class="material-symbols-outlined star-filled text-[16px] text-muted-gold">star</span> ${b.rating.toFixed(1)} (${b.reviewCount} đánh giá)</span>
-                <span>• ${b.experienceYears} năm kinh nghiệm</span>
-              </div>
-              <p class="text-sm text-on-surface-variant leading-relaxed">${b.bio}</p>
-              <div>
-                <p class="text-xs font-bold uppercase tracking-wider text-on-surface mb-2">Lịch làm việc 5 ngày tới</p>
-                <div class="grid grid-cols-5 gap-1.5 text-center">
-                  ${schedules.map((sch) => `
-                    <div class="rounded-lg p-2 border text-[11px] ${sch.isAvailable ? 'bg-surface-low border-outline-variant/80' : 'bg-deep-red-soft border-deep-red/30 text-deep-red'}">
-                      <div class="font-bold tabular-nums">${sch.workDate.slice(5)}</div>
-                      <div class="mt-0.5 font-medium">${sch.isAvailable ? '09-20h' : 'Nghỉ'}</div>
-                    </div>
-                  `).join('')}
-                </div>
-              </div>
-              <div class="pt-2 flex items-center justify-end gap-2">
-                <button type="button" id="close-barber-modal-2" class="px-4 py-2 rounded-xl border border-outline-variant text-sm font-semibold">Đóng</button>
-                <a href="booking.html?barberId=${b.id}" class="px-5 py-2 rounded-xl bg-muted-gold text-matte-black font-bold text-sm hover:brightness-105 transition">Đặt lịch với ${b.fullName.split(' ').slice(-1)[0]}</a>
-              </div>
-            </div>
-          </div>
-        `;
-        modal.classList.remove('hidden');
-        document.getElementById('close-barber-modal').addEventListener('click', () => modal.classList.add('hidden'));
-        document.getElementById('close-barber-modal-2').addEventListener('click', () => modal.classList.add('hidden'));
-      }
-
-      modal.addEventListener('click', (e) => {
-        if (e.target === modal) modal.classList.add('hidden');
-      });
-
-      function renderList() {
-        const kw = state.search.trim().toLowerCase();
-        let filtered = db.barbers.filter((b) => {
-          const lvOk = state.level === 'Tất cả' || b.level === state.level;
-          const kwOk = !kw || b.fullName.toLowerCase().includes(kw) || b.specialties.some((s) => s.toLowerCase().includes(kw));
-          return lvOk && kwOk;
-        });
-
-        if (state.sort === 'exp') filtered.sort((a, b) => b.experienceYears - a.experienceYears);
-        else if (state.sort === 'reviews') filtered.sort((a, b) => b.reviewCount - a.reviewCount);
-        else filtered.sort((a, b) => b.rating - a.rating);
-
-        const totalItems = filtered.length;
-        const start = (state.page - 1) * state.pageSize;
-        const pageItems = filtered.slice(start, start + state.pageSize);
-
-        grid.innerHTML = pageItems.map((b) => `
-          <article class="group bh-glow-card overflow-hidden flex flex-col">
-            <div class="relative aspect-[3/4] overflow-hidden bg-surface-container">
-              <img src="${b.image}" alt="${b.fullName}" class="w-full h-full object-cover object-top group-hover:scale-105 transition duration-300">
-              <span class="absolute top-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-matte-black/85 text-muted-gold text-xs font-bold tabular-nums">
-                <span class="material-symbols-outlined star-filled text-[14px]">star</span>${b.rating.toFixed(1)}
-              </span>
-              <span class="absolute bottom-3 left-3 px-2.5 py-1 rounded-full bg-white/95 text-matte-black text-[11px] font-bold">
-                ${b.experienceYears} năm KN
-              </span>
-            </div>
-            <div class="p-4 flex-1 flex flex-col">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-deep-red">${b.level}</span>
-              <h3 class="font-bold text-base text-on-surface mt-0.5">${b.fullName}</h3>
-              <p class="text-xs text-on-surface-variant mt-1.5 line-clamp-2 flex-1">${b.bio}</p>
-              <div class="flex flex-wrap gap-1.5 mt-3">
-                ${b.specialties.slice(0, 2).map((sp) => `<span class="px-2 py-0.5 rounded-md bg-surface-container text-[11px] font-medium text-on-surface-variant">${sp}</span>`).join('')}
-              </div>
-              <div class="mt-4 pt-3 border-t border-outline-variant/50 grid grid-cols-2 gap-2">
-                <button type="button" data-view-barber="${b.id}" class="py-2 rounded-xl border border-outline-variant text-xs font-bold text-on-surface hover:border-matte-black transition">Xem lịch</button>
-                <a href="booking.html?barberId=${b.id}" class="py-2 rounded-xl bg-matte-black text-muted-gold text-xs font-bold text-center hover:bg-matte-black/90 transition">Đặt lịch</a>
-              </div>
-            </div>
-          </article>
-        `).join('');
-
-        grid.querySelectorAll('button[data-view-barber]').forEach((btn) => {
-          btn.addEventListener('click', () => openBarberModal(Number(btn.getAttribute('data-view-barber'))));
-        });
-
-        window.BarberDB.renderPagination(pagEl, {
-          page: state.page,
-          pageSize: state.pageSize,
-          totalItems,
-          onPageChange: (p) => {
-            state.page = p;
-            renderList();
-            window.scrollTo({ top: 160, behavior: 'smooth' });
-          }
-        });
-      }
-
-      document.getElementById('barber-search').addEventListener('input', (e) => {
-        state.search = e.target.value;
-        state.page = 1;
-        renderList();
-      });
-      document.getElementById('barber-sort').addEventListener('change', (e) => {
-        state.sort = e.target.value;
-        state.page = 1;
-        renderList();
-      });
-
-      renderLevels();
-      renderList();
-    })();
-  </script>
+  <script th:src="@{/js/premium-fx.js}" defer></script>
+  <script th:src="@{/js/customer-catalog.js}" defer></script>
 </body>
 </html>

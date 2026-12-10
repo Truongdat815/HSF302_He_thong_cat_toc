@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/services :: catalogHead('Chứng nhận nghề nghiệp - 4M1W Barbershop Admin')}"><title>Chứng nhận nghề nghiệp</title></head>
+<body class="bg-surface text-on-surface font-body antialiased">
+<div class="min-h-screen flex flex-col lg:flex-row">
+  <aside th:replace="~{admin/barbers :: barberSidebar}"></aside>
+  <header th:replace="~{admin/services :: catalogMobileHeader('Chứng nhận nghề nghiệp')}"></header>
+  <main class="min-w-0 flex-1 p-page-margin md:p-gutter-xl lg:px-8 lg:py-7">
+    <div class="max-w-6xl mx-auto grid gap-gutter-xl">
+      <header class="grid gap-gutter-sm">
+        <a th:href="@{/admin/barbers}" class="text-secondary text-body-md underline">Quay lại quản lý thợ</a>
+        <h1 class="font-display text-display-lg-mobile md:text-headline-lg">Chứng nhận nghề nghiệp</h1>
+      </header>
+      <p th:if="${notice}" th:text="${notice}" role="status" class="text-success"></p>
+      <p th:if="${failure}" th:text="${failure}" role="alert" class="text-error"></p>
+      <section class="grid gap-gutter-lg rounded-DEFAULT border border-outline-variant bg-surface-container-lowest p-gutter-lg sm:p-gutter-xl">
+        <h2 class="font-headline text-headline-md" th:text="${row.name}"></h2>
+        <ul class="divide-y divide-surface-container">
+          <li th:each="item : ${certifications}" class="flex flex-wrap items-center justify-between gap-gutter-md py-gutter-md">
+            <div>
+              <strong th:text="${item.name}" class="font-title text-title-md"></strong>
+              <p th:if="${item.issuer}" th:text="${item.issuer}" class="text-body-md"></p>
+              <p th:if="${item.expiresOn}" th:text="|Hết hạn ${#temporals.format(item.expiresOn, 'dd/MM/yyyy')}|" class="text-body-md"></p>
+              <a th:if="${item.certificateUrl != null and #strings.startsWith(item.certificateUrl, 'https://')}"
+                 th:href="${item.certificateUrl}" rel="noopener noreferrer" target="_blank" class="underline text-secondary text-body-md">Xem chứng nhận</a>
+            </div>
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <span class="text-body-md" th:text="${item.verificationStatus == 'VERIFIED' ? 'Đã duyệt' : (item.verificationStatus == 'REJECTED' ? 'Đã từ chối' : 'Chờ duyệt')}"></span>
+              <form method="post" th:if="${item.verificationStatus == 'PENDING'}"
+                    th:action="@{/admin/barbers/{id}/certifications/{certificateId}/decision(id=${row.barber.id},certificateId=${item.id})}">
+                <button name="approve" value="true" type="submit" class="rounded-DEFAULT border border-outline-variant px-3 py-1.5 font-label text-label-sm">Duyệt</button>
+                <button name="approve" value="false" type="submit" class="rounded-DEFAULT border border-outline-variant px-3 py-1.5 font-label text-label-sm text-error">Từ chối</button>
+              </form>
+            </div>
+          </li>
+        </ul>
+        <p th:if="${certifications.isEmpty()}" class="text-body-md text-on-surface-variant">Chưa có chứng nhận.</p>
+      </section>
+      <section class="grid gap-gutter-lg rounded-DEFAULT border border-outline-variant bg-surface-container-lowest p-gutter-lg sm:p-gutter-xl">
+        <h2 class="font-headline text-headline-md">Thêm chứng nhận</h2>
+        <form method="post" th:object="${certificationForm}" th:action="@{/admin/barbers/{id}/certifications(id=${row.barber.id})}" class="grid sm:grid-cols-2 gap-gutter-md">
+          <div th:if="${#fields.hasAnyErrors()}" role="alert" class="text-error sm:col-span-2">
+            <p th:each="message : ${#fields.allErrors()}" th:text="${message}"></p>
+          </div>
+          <label class="grid gap-gutter-xs font-label text-label-sm">Tên chứng nhận<input th:field="*{name}" type="text" class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md" maxlength="150" required></label>
+          <label class="grid gap-gutter-xs font-label text-label-sm">Đơn vị cấp<input th:field="*{issuer}" type="text" class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md" maxlength="150"></label>
+          <label class="grid gap-gutter-xs font-label text-label-sm">Ngày cấp<input th:field="*{issuedOn}" type="date" class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md" ></label>
+          <label class="grid gap-gutter-xs font-label text-label-sm">Ngày hết hạn<input th:field="*{expiresOn}" type="date" class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md" ></label>
+          <label class="grid gap-gutter-xs font-label text-label-sm">Đường dẫn chứng nhận<input th:field="*{certificateUrl}" type="url" class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md" maxlength="2048"></label>
+          <button type="submit" class="justify-self-start rounded-DEFAULT bg-accent px-5 py-2.5 font-label text-label-lg text-on-accent self-end">Lưu chứng nhận</button>
+        </form>
+      </section>
+    </div>
+  </main>
+</div>
+</body>
+</html>
