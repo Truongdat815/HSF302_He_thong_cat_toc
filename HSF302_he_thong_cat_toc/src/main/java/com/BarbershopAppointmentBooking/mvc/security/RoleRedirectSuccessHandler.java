@@ -11,10 +11,11 @@ import org.springframework.security.web.savedrequest.RequestCache;
 import org.springframework.security.web.savedrequest.SavedRequest;
 
 import java.io.IOException;
+import java.net.URI;
 
 /**
  * Sau khi đăng nhập: ghi các khóa session dùng chung rồi điều hướng.
- * Ưu tiên trang người dùng đang định mở; khách đang đặt dở thì quay lại bước xác nhận; còn lại về trang theo role.
+ * Ưu tiên trang người dùng đang định mở nếu đúng quyền role; khách đang đặt dở thì quay lại bước xác nhận; còn lại về trang theo role.
  */
 public class RoleRedirectSuccessHandler implements AuthenticationSuccessHandler {
 
@@ -38,15 +39,54 @@ public class RoleRedirectSuccessHandler implements AuthenticationSuccessHandler 
         }
 
         SavedRequest saved = requestCache.getRequest(request, response);
-        String target;
+        String target = null;
         if (saved != null) {
             requestCache.removeRequest(request, response);
-            target = saved.getRedirectUrl();
-        } else if (Roles.CUSTOMER.equals(role) && session.getAttribute(BookingController.SESSION_BOOKING_DRAFT) != null) {
-            target = request.getContextPath() + "/booking/step4";
-        } else {
-            target = request.getContextPath() + Roles.homePath(role);
+            String savedUrl = saved.getRedirectUrl();
+            if (isAllowedForRole(savedUrl, request.getContextPath(), role)) {
+                target = savedUrl;
+            }
+        }
+        if (target == null) {
+            if (Roles.CUSTOMER.equals(role) && session.getAttribute(BookingController.SESSION_BOOKING_DRAFT) != null) {
+                target = request.getContextPath() + "/booking/step4";
+            } else {
+                target = request.getContextPath() + Roles.homePath(role);
+            }
         }
         response.sendRedirect(target);
+    }
+
+    private boolean isAllowedForRole(String savedUrl, String contextPath, String role) {
+        if (savedUrl == null || savedUrl.isBlank()) {
+            return false;
+        }
+        String path;
+        try {
+            path = URI.create(savedUrl).getPath();
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
+        if (path == null) {
+            return false;
+        }
+        if (contextPath != null && !contextPath.isEmpty() && path.startsWith(contextPath)) {
+            path = path.substring(contextPath.length());
+        }
+        if (path.startsWith("/admin") || path.startsWith("/swagger-ui") || path.startsWith("/v3/api-docs")) {
+            return Roles.ADMIN.equals(role);
+        }
+        if (path.startsWith("/barber")) {
+            return Roles.BARBER.equals(role);
+        }
+        if (path.startsWith("/my-appointments") || path.startsWith("/customer/dashboard")
+                || path.startsWith("/customer/profile") || path.startsWith("/booking/step4")
+                || path.startsWith("/booking/confirm") || path.startsWith("/reviews")) {
+            return Roles.CUSTOMER.equals(role);
+        }
+        if (path.startsWith("/booking/success") || path.startsWith("/booking/ics")) {
+            return Roles.CUSTOMER.equals(role) || Roles.ADMIN.equals(role);
+        }
+        return true;
     }
 }

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="|Lỗi ${status ?: ''} — 4M1W Barbershop|">Thông báo hệ thống — 4M1W Barbershop</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+</head>
+<body class="bg-[#FFF8F2] text-[#1F1B15] font-['Montserrat',sans-serif] min-h-screen flex items-center justify-center p-4">
+  <div class="max-w-md w-full bg-white border border-[#D6D0C8] rounded-2xl p-8 text-center space-y-5 shadow-sm">
+    <div class="w-14 h-14 mx-auto rounded-2xl bg-[#1C1C1E] text-[#C9A227] flex items-center justify-center">
+      <span class="material-symbols-outlined text-3xl" aria-hidden="true"
+            th:text="${status == 403 ? 'lock' : (status == 404 ? 'search_off' : 'error')}">error</span>
+    </div>
+    <div class="space-y-2">
+      <p class="text-xs font-bold uppercase tracking-widest text-[#7A1F1F]"
+         th:text="${status != null ? 'Mã lỗi ' + status : 'Thông báo'}">Mã lỗi</p>
+      <h1 class="font-['Playfair_Display',serif] text-2xl font-bold text-[#1C1C1E]"
+          th:text="${status == 403 ? 'Không có quyền truy cập' : (status == 404 ? 'Không tìm thấy trang' : 'Đã có lỗi xảy ra')}">
+        Đã có lỗi xảy ra
+      </h1>
+      <p class="text-sm text-[#46464A]"
+         th:text="${status == 403 ? 'Tài khoản hiện tại không đúng vai trò để mở trang này. Hãy quay về cổng làm việc của bạn hoặc đăng nhập lại đúng tài khoản.' : (status == 404 ? 'Đường dẫn bạn vừa truy cập không tồn tại hoặc đã thay đổi.' : 'Hệ thống gặp sự cố ngoài ý muốn. Vui lòng thử lại.')}">
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+      <a th:href="@{/}" class="px-5 py-2.5 rounded-xl bg-[#C9A227] text-[#1C1C1E] font-bold text-sm hover:brightness-105 transition">
+        Về trang chính của tôi
+      </a>
+      <a th:href="@{/login}" class="px-4 py-2.5 rounded-xl border border-[#D6D0C8] text-sm font-semibold text-[#1F1B15] hover:border-[#1C1C1E] transition">
+        Đăng nhập tài khoản khác
+      </a>
+    </div>
+  </div>
+</body>
+</html>
