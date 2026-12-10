@@ -203,7 +203,9 @@ body {
   position: relative;
   border-radius: 34px;
   overflow: hidden;
-  aspect-ratio: 4 / 4.4;
+  aspect-ratio: 1 / 1;
+  max-height: 460px;
+  width: 100%;
   background: var(--bh-black);
   box-shadow: 0 32px 70px rgba(28, 28, 30, 0.24);
 }

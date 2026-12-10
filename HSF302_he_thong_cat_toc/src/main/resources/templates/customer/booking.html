@@ -40,39 +40,21 @@
 </head>
 <body class="bg-surface text-on-surface font-sans antialiased">
 
-  <header class="sticky top-0 z-40 bg-matte-black text-white border-b border-white/10">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-      <a th:href="@{/}" class="flex items-center gap-2 shrink-0">
-        <img th:src="@{/img/logo-4m1w.svg}" alt="4M1W Barbershop" class="h-10 w-auto rounded-sm object-contain">
-      </a>
-      <nav class="hidden md:flex items-center gap-6 text-sm font-semibold">
-        <a th:href="@{/booking}" class="text-muted-gold">Đặt lịch</a>
-        <a th:href="@{/my-appointments}" class="text-white/80 hover:text-muted-gold transition">Lịch hẹn của tôi</a>
-        <a th:if="${currentUser != null and currentUser.role() == 'ADMIN'}" th:href="@{/admin/appointments}" class="text-white/80 hover:text-muted-gold transition">Quản trị lịch</a>
-      </nav>
-      <div class="flex items-center gap-3">
-        <th:block th:replace="~{fragments/user-menu :: userMenu}"></th:block>
-        <a th:href="@{/my-appointments}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-muted-gold text-matte-black font-bold text-xs hover:brightness-105 transition">
-          <span class="material-symbols-outlined text-[16px]">receipt_long</span>
-          Lịch của tôi
-        </a>
-      </div>
-    </div>
-  </header>
+  <div th:replace="~{customer/catalog-fragments :: appNavigation('booking')}"></div>
 
-  <section class="bg-matte-black text-white pt-10 pb-10 border-b border-white/10">
+  <section class="bg-matte-black text-white py-5 sm:py-6 border-b border-white/10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <nav class="text-xs text-white/60 mb-2 flex items-center gap-1.5">
+      <nav class="text-xs text-white/60 mb-1.5 flex items-center gap-1.5">
         <a th:href="@{/}" class="hover:text-muted-gold">Trang chủ</a>
         <span>/</span>
         <span class="text-muted-gold font-semibold">Đặt lịch hẹn</span>
       </nav>
-      <h1 class="font-serif text-3xl sm:text-4xl font-bold">Đặt lịch trực tuyến</h1>
-      <p class="text-sm text-white/70 mt-1.5">Chọn dịch vụ, thợ cắt tóc và khung giờ trống theo thời gian thực.</p>
+      <h1 class="font-serif text-2xl sm:text-3xl font-bold">Đặt lịch trực tuyến</h1>
+      <p class="text-sm text-white/70 mt-1">Chọn dịch vụ, thợ cắt tóc và khung giờ trống theo thời gian thực.</p>
     </div>
   </section>
 
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-5">
 
     <div th:if="${conflictMessage}" role="alert" class="rounded-2xl p-4 bg-deep-red-soft border border-deep-red text-deep-red text-sm flex items-start gap-3">
       <span class="material-symbols-outlined text-[20px] shrink-0">event_busy</span>

@@ -40,9 +40,9 @@
 </head>
 <body class="bg-surface text-on-surface font-sans antialiased">
 
-  <div th:replace="~{customer/catalog-fragments :: navigation('articles')}"></div>
+  <div th:replace="~{customer/catalog-fragments :: appNavigation('articles')}"></div>
 
-  <section class="bg-matte-black text-white pt-24 pb-10 sm:pt-28 sm:pb-12 border-b border-white/10">
+  <section class="bg-matte-black text-white py-5 sm:py-6 border-b border-white/10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
       <nav class="text-xs text-white/60 flex flex-wrap items-center gap-1.5">
         <a th:href="@{/customer/home}" class="hover:text-muted-gold">Trang chủ</a>
@@ -76,7 +76,7 @@
     </div>
   </section>
 
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-12">
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
 
       <article class="lg:col-span-8 space-y-6">

@@ -127,76 +127,15 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 <body class="bg-surface text-on-surface font-body antialiased">
   <div class="min-h-screen flex flex-col" data-stitch-vh="min-h-screen===min-h-screen">
 
-    <!-- Sticky Top Navbar (Logged-in Customer State) -->
-    <header class="sticky top-0 z-40 bg-primary text-on-primary border-b border-primary-container">
-      <div class="max-w-6xl mx-auto px-page-margin md:px-gutter-xl h-16 flex items-center justify-between gap-gutter-md">
-        <a href="/customer/home" th:href="@{/customer/home}" class="flex items-center gap-gutter-sm shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm">
-          <img src="/img/logo-4m1w.svg" th:src="@{/img/logo-4m1w.svg}" alt="4M1W Barbershop" class="h-11 w-auto object-contain">
-        </a>
+    <div th:replace="~{customer/catalog-fragments :: appNavigation('profile')}"></div>
 
-        <nav aria-label="Điều hướng chính" class="hidden md:flex items-center gap-gutter-xl">
-          <a href="/customer/services" th:href="@{/customer/services}" class="font-label text-label-lg text-on-primary-container hover:text-accent transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Dịch vụ</a>
-          <a href="/customer/barbers" th:href="@{/customer/barbers}" class="font-label text-label-lg text-on-primary-container hover:text-accent transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Thợ cắt tóc</a>
-          <a href="/my-appointments" th:href="@{/my-appointments}" class="font-label text-label-lg text-on-primary-container hover:text-accent transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Lịch hẹn của tôi</a>
-        </nav>
-
-        <!-- Right Actions: Interactive Profile Dropdown + Đặt lịch CTA -->
-        <div class="flex items-center gap-gutter-sm shrink-0">
-          <div class="relative">
-            <button id="profile-menu-btn" type="button" aria-expanded="false" aria-haspopup="true" class="inline-flex items-center gap-gutter-sm px-3 py-1.5 rounded-DEFAULT border border-outline bg-primary text-on-primary hover:border-accent transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-              <span class="w-7 h-7 rounded-full bg-accent text-on-accent flex items-center justify-center font-label text-label-sm" th:text="${profile.initials()}">HN</span>
-              <span class="hidden sm:inline font-label text-label-lg text-on-primary" data-design-text-token="label-lg" th:text="${profile.fullName()}">Anh Hoàng Nam</span>
-              <span class="material-symbols-outlined text-title-md text-on-primary-container" aria-hidden="true">expand_more</span>
-            </button>
-
-            <div id="profile-dropdown" role="menu" class="hidden absolute right-0 mt-2 w-56 bg-surface-container-lowest border border-outline-variant rounded-DEFAULT py-1.5 z-50">
-              <div class="px-4 py-2 border-b border-surface-container">
-                <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md" th:text="${profile.fullName()}">Nguyễn Hoàng Nam</p>
-                <p class="font-label text-label-sm text-on-surface-variant tabular-nums" data-design-text-token="label-sm" th:text="${profile.phone()}">0908 456 789</p>
-              </div>
-              <a href="/customer/profile" th:href="@{/customer/profile}" role="menuitem" class="flex items-center gap-gutter-sm px-4 py-2.5 font-label text-label-sm text-secondary bg-surface-container-low" data-design-text-token="label-sm">
-                <span class="material-symbols-outlined text-title-md" aria-hidden="true">person</span>
-                <span>Hồ sơ cá nhân</span>
-              </a>
-              <a href="/my-appointments" th:href="@{/my-appointments}" role="menuitem" class="flex items-center gap-gutter-sm px-4 py-2.5 font-label text-label-sm text-on-surface hover:bg-surface-container-low" data-design-text-token="label-sm">
-                <span class="material-symbols-outlined text-title-md" aria-hidden="true">calendar_month</span>
-                <span>Lịch hẹn của tôi</span>
-              </a>
-              <div class="my-1 border-t border-surface-container"></div>
-              <button type="submit" form="logout-form" role="menuitem" class="w-full flex items-center gap-gutter-sm px-4 py-2.5 font-label text-label-sm text-deep-red hover:bg-deep-red-soft" data-design-text-token="label-sm">
-                <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
-                <span>Đăng xuất</span>
-              </button>
-            </div>
-          </div>
-
-          <a href="/booking" th:href="@{/booking}" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-xs px-4 py-2 rounded-DEFAULT bg-accent text-on-accent font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-secondary hover:text-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-            <span data-design-text-token="label-lg">Đặt lịch</span>
-          </a>
-
-          <button id="mobile-menu-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Mở menu điều hướng" aria-expanded="false" aria-controls="mobile-nav-drawer" class="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-DEFAULT border border-primary-container bg-primary-container text-on-primary transition-colors duration-state-change ease-state-change hover:border-accent">
-            <span id="mobile-menu-icon" class="material-symbols-outlined text-title-lg" aria-hidden="true">menu</span>
-          </button>
-        </div>
-      </div>
-
-      <nav id="mobile-nav-drawer" aria-label="Menu di động" class="hidden md:hidden bg-primary border-t border-primary-container px-page-margin py-gutter-lg">
-        <div class="flex flex-col gap-gutter-md">
-          <a href="/customer/services" th:href="@{/customer/services}" class="font-label text-label-lg text-on-primary py-gutter-xs hover:text-accent" data-design-text-token="label-lg">Dịch vụ</a>
-          <a href="/customer/barbers" th:href="@{/customer/barbers}" class="font-label text-label-lg text-on-primary py-gutter-xs hover:text-accent" data-design-text-token="label-lg">Thợ cắt tóc</a>
-          <a href="/my-appointments" th:href="@{/my-appointments}" class="font-label text-label-lg text-on-primary py-gutter-xs hover:text-accent" data-design-text-token="label-lg">Lịch hẹn của tôi</a>
-          <a href="/customer/profile" th:href="@{/customer/profile}" aria-current="page" class="font-label text-label-lg text-accent py-gutter-xs" data-design-text-token="label-lg">Hồ sơ cá nhân</a>
-        </div>
-      </nav>
-    </header>
-
-    <main class="flex-1 py-section">
-      <div class="max-w-5xl mx-auto px-page-margin md:px-gutter-xl flex flex-col gap-gutter-xl">
+    <main class="flex-1 py-6 sm:py-8">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-5">
 
         <!-- Page Header -->
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md">
           <div class="flex flex-col gap-gutter-xs">
-            <h1 class="font-display text-display-lg-mobile md:text-display-lg text-on-surface text-balance" data-design-text-token="display-lg">Hồ sơ cá nhân</h1>
+            <h1 class="font-display text-2xl sm:text-3xl font-bold text-on-surface text-balance" data-design-text-token="display-lg">Hồ sơ cá nhân</h1>
             <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Cập nhật thông tin liên hệ, thợ cắt tóc yêu thích và ghi chú kiểu tóc quen thuộc của bạn.</p>
           </div>
           <a href="/my-appointments" th:href="@{/my-appointments}" class="self-start sm:self-auto inline-flex items-center gap-gutter-xs px-4 py-2.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-lg text-on-surface hover:border-primary">
@@ -323,35 +262,5 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </footer>
 
   </div>
-
-  <script>
-    (function () {
-      // Profile dropdown toggle
-      const pBtn = document.getElementById('profile-menu-btn');
-      const pMenu = document.getElementById('profile-dropdown');
-      if (pBtn && pMenu) {
-        pBtn.addEventListener('click', () => {
-          const open = !pMenu.classList.contains('hidden');
-          pMenu.classList.toggle('hidden', open);
-          pBtn.setAttribute('aria-expanded', String(!open));
-        });
-      }
-
-      // Mobile nav
-      const mBtn = document.getElementById('mobile-menu-btn');
-      const mDrawer = document.getElementById('mobile-nav-drawer');
-      const mIcon = document.getElementById('mobile-menu-icon');
-      if (mBtn && mDrawer && mIcon) {
-        mBtn.addEventListener('click', () => {
-          const open = !mDrawer.classList.contains('hidden');
-          mDrawer.classList.toggle('hidden', open);
-          mBtn.setAttribute('aria-expanded', String(!open));
-          mIcon.textContent = open ? 'menu' : 'close';
-        });
-      }
-    })();
-  </script>
-
-
   <form id="logout-form" th:action="@{/logout}" method="post" class="hidden"></form>
 </body></html>

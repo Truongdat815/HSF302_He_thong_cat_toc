@@ -46,7 +46,7 @@
   <div th:replace="~{customer/catalog-fragments :: navigation('home')}"></div>
 
   <!-- EDITORIAL 2-COLUMN HERO (GREENOVA SIGNATURE PROPORTIONS) -->
-  <section class="relative flex items-center pt-24 pb-10 lg:pt-28 lg:pb-12 overflow-hidden">
+  <section class="relative flex items-center pt-20 pb-6 lg:pt-24 lg:pb-8 overflow-hidden">
     <!-- Subtle warm ambient glow -->
     <div class="pointer-events-none absolute -top-24 -right-24 w-[520px] h-[520px] rounded-full bg-muted-gold/15 blur-3xl"></div>
     <div class="pointer-events-none absolute bottom-0 -left-24 w-[420px] h-[420px] rounded-full bg-deep-red/10 blur-3xl"></div>
@@ -55,13 +55,24 @@
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
 
         <!-- Left Editorial Copy -->
-        <div class="lg:col-span-7 space-y-6">
+        <div class="lg:col-span-7 space-y-4">
+          <div th:if="${currentUser != null and currentUser.role() == 'CUSTOMER'}"
+               class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-white/90 border border-outline-variant/80 shadow-sm text-xs">
+            <span class="font-medium text-on-surface">
+              Xin chào, <strong class="font-bold text-matte-black" th:text="${currentUser.fullName()}">Khách hàng</strong>
+            </span>
+            <div class="flex items-center gap-2">
+              <a th:href="@{/my-appointments}" class="px-2.5 py-1 rounded-lg bg-matte-black text-muted-gold font-bold hover:brightness-110 transition">Lịch hẹn của tôi</a>
+              <a th:href="@{/customer/profile}" class="px-2.5 py-1 rounded-lg bg-surface-container text-on-surface font-semibold hover:bg-surface-low transition">Hồ sơ</a>
+            </div>
+          </div>
+
           <div class="bh-eyebrow">
             <span class="bh-eyebrow-dot"></span>
             <span th:text="${branches.isEmpty() ? '4M1W Barbershop' : branches[0].name}">4M1W Barbershop</span>
           </div>
 
-          <h1 class="font-serif font-semibold tracking-[-0.015em] text-matte-black leading-[1.14]" style="font-size: clamp(36px, 5vw, 64px);">
+          <h1 class="font-serif font-semibold tracking-[-0.015em] text-matte-black leading-[1.12]" style="font-size: clamp(32px, 4.2vw, 52px);">
             Nghệ thuật cắt tóc <br class="hidden sm:block">
             <em class="font-medium italic text-muted-gold">chuẩn mực quý ông</em>
           </h1>
@@ -81,7 +92,7 @@
             </a>
           </div>
 
-          <div class="grid grid-cols-3 gap-6 pt-7 mt-4 border-t border-on-surface/10 max-w-lg">
+          <div class="grid grid-cols-3 gap-6 pt-4 mt-2 border-t border-on-surface/10 max-w-lg">
             <div>
               <p class="font-sans text-3xl font-bold text-matte-black tabular-nums">
                 <span th:text="${averageRating == null ? '-' : #numbers.formatDecimal(averageRating, 1, 1)}"></span><span th:if="${averageRating != null}" class="text-muted-gold">★</span>
@@ -136,7 +147,7 @@
       </div>
 
       <!-- Mouse scroll hint -->
-      <div class="hidden lg:flex flex-col items-center gap-2 mt-8 text-xs font-semibold text-on-surface-variant/75">
+      <div class="hidden lg:flex flex-col items-center gap-1.5 mt-4 text-xs font-semibold text-on-surface-variant/75">
         <div class="bh-mouse"></div>
         <span>Cuộn để khám phá</span>
       </div>

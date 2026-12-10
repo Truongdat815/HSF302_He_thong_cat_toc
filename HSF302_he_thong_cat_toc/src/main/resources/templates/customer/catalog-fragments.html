@@ -26,6 +26,38 @@
   </header>
 </div>
 
+<div th:fragment="appNavigation(active)">
+  <header class="sticky top-0 z-40 bg-matte-black text-white border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <a th:href="@{/customer/home}" class="flex items-center shrink-0">
+        <img th:src="@{/img/logo-4m1w.svg}" alt="4M1W Barbershop" class="h-9 w-auto">
+      </a>
+      <nav class="hidden md:flex items-center gap-1" aria-label="Điều hướng chính">
+        <th:block th:replace="~{customer/catalog-fragments :: navLinks(${active})}"></th:block>
+        <a th:if="${active == 'booking'}" th:href="@{/booking}"
+           class="px-3.5 py-2 rounded-full text-sm font-semibold bg-white/10 text-muted-gold"
+           aria-current="page">Đặt lịch</a>
+        <a th:if="${currentUser != null and currentUser.role() == 'ADMIN'}" th:href="@{/admin/appointments}"
+           class="px-3.5 py-2 rounded-full text-sm font-semibold text-white/80 hover:text-white">Quản trị lịch</a>
+      </nav>
+      <div class="flex items-center gap-2.5">
+        <th:block th:replace="~{fragments/user-menu :: userMenu}"></th:block>
+        <a th:if="${active != 'booking'}" th:href="@{/booking}"
+           class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-muted-gold text-matte-black text-xs sm:text-sm font-bold hover:brightness-105 transition shadow-sm">
+          <span class="material-symbols-outlined text-[17px]" aria-hidden="true">calendar_add_on</span> Đặt lịch
+        </a>
+        <details class="md:hidden">
+          <summary class="list-none cursor-pointer p-2 rounded-full text-white hover:bg-white/10"><span class="sr-only">Mở menu</span><span class="material-symbols-outlined" aria-hidden="true">menu</span></summary>
+          <nav class="fixed top-16 left-4 right-4 z-50 rounded-2xl bg-matte-black/95 backdrop-blur border border-white/15 p-3 gap-1 shadow-2xl flex flex-col" aria-label="Điều hướng di động">
+            <th:block th:replace="~{customer/catalog-fragments :: navLinks(${active})}"></th:block>
+            <a th:if="${active != 'booking'}" th:href="@{/booking}" class="px-3.5 py-2 rounded-full text-sm font-semibold text-muted-gold hover:bg-white/10">Đặt lịch</a>
+          </nav>
+        </details>
+      </div>
+    </div>
+  </header>
+</div>
+
 <th:block th:fragment="navLinks(active)">
   <a th:href="@{/customer/home}" class="px-3.5 py-2 rounded-full text-sm font-semibold"
      th:classappend="${active == 'home' ? 'bg-white/10 text-muted-gold' : 'text-white/80 hover:text-white'}"
@@ -39,7 +71,9 @@
   <a th:href="@{/customer/articles}" class="px-3.5 py-2 rounded-full text-sm font-semibold"
      th:classappend="${active == 'articles' ? 'bg-white/10 text-muted-gold' : 'text-white/80 hover:text-white'}"
      th:attr="aria-current=${active == 'articles' ? 'page' : null}">Cẩm nang</a>
-  <a th:href="@{/my-appointments}" class="px-3.5 py-2 rounded-full text-sm font-semibold text-white/80 hover:text-white">Lịch hẹn của tôi</a>
+  <a th:href="@{/my-appointments}" class="px-3.5 py-2 rounded-full text-sm font-semibold"
+     th:classappend="${active == 'appointments' ? 'bg-white/10 text-muted-gold' : 'text-white/80 hover:text-white'}"
+     th:attr="aria-current=${active == 'appointments' ? 'page' : null}">Lịch hẹn của tôi</a>
 </th:block>
 
 <footer th:fragment="footer" class="bg-matte-black text-white/80 mt-12 sm:mt-16 rounded-t-[36px] overflow-hidden">
@@ -75,9 +109,9 @@
     <div class="max-w-7xl mx-auto px-6 sm:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/50">
       <p>© 2026 4M1W Barbershop - HSF302 Group 6.</p>
       <div class="flex items-center gap-5">
-        <a th:href="@{/}" class="hover:text-muted-gold transition">Demo Hub</a>
-        <a th:href="@{/barber/dashboard}" class="hover:text-muted-gold transition">Barber Portal</a>
-        <a th:href="@{/admin/dashboard}" class="hover:text-muted-gold transition">Admin Portal</a>
+        <a th:href="@{/customer/home}" class="hover:text-muted-gold transition">Trang chủ</a>
+        <a th:href="@{/customer/services}" class="hover:text-muted-gold transition">Dịch vụ</a>
+        <a th:href="@{/booking}" class="hover:text-muted-gold transition">Đặt lịch</a>
       </div>
     </div>
   </div>
