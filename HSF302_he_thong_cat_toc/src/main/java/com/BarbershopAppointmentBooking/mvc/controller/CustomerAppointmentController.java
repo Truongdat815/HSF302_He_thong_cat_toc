@@ -1,5 +1,7 @@
 package com.BarbershopAppointmentBooking.mvc.controller;
 
+import com.BarbershopAppointmentBooking.mvc.dto.ReviewDto;
+import com.BarbershopAppointmentBooking.mvc.dto.booking.AppointmentScheduleViewDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.AppointmentViewDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.BookingDraftDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.CancelRequestDto;
@@ -7,6 +9,7 @@ import com.BarbershopAppointmentBooking.mvc.dto.booking.RescheduleRequestDto;
 import com.BarbershopAppointmentBooking.mvc.exception.BookingConflictException;
 import com.BarbershopAppointmentBooking.mvc.exception.BookingException;
 import com.BarbershopAppointmentBooking.mvc.service.BookingService;
+import com.BarbershopAppointmentBooking.mvc.service.ReviewService;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -22,6 +25,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 @Controller
 @RequestMapping("/my-appointments")
@@ -29,21 +34,33 @@ import java.util.List;
 public class CustomerAppointmentController {
 
     private final BookingService bookingService;
+    private final ReviewService reviewService;
 
     @GetMapping
     public String listMyAppointments(@RequestParam(defaultValue = "UPCOMING") String tab,
                                      @RequestParam(required = false) String keyword,
+                                     @RequestParam(required = false) Long reviewDetailId,
                                      HttpSession session,
                                      Model model) {
         Long customerId = resolveSessionCustomerId(session);
         List<AppointmentViewDto> appointments = bookingService.getCustomerAppointments(customerId, tab, keyword);
         List<AppointmentViewDto> all = bookingService.getCustomerAppointments(customerId, "ALL", null);
 
+        List<Long> detailIds = appointments.stream()
+                .flatMap(a -> a.getSchedules().stream())
+                .map(AppointmentScheduleViewDto::getAppointmentDetailId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        Map<Long, ReviewDto> reviewsByDetailId = reviewService.findByAppointmentDetailIds(detailIds);
+
         long upcomingCount = all.stream().filter(a -> isUpcoming(a.getStatus())).count();
         long completedCount = all.stream().filter(a -> "COMPLETED".equalsIgnoreCase(a.getStatus())).count();
         long cancelledCount = all.stream().filter(a -> "CANCELLED".equalsIgnoreCase(a.getStatus()) || "NO_SHOW".equalsIgnoreCase(a.getStatus())).count();
 
         model.addAttribute("appointments", appointments);
+        model.addAttribute("reviewsByDetailId", reviewsByDetailId);
+        model.addAttribute("reviewDetailId", reviewDetailId);
         model.addAttribute("activeTab", tab.toUpperCase());
         model.addAttribute("keyword", keyword != null ? keyword : "");
         model.addAttribute("allCount", all.size());

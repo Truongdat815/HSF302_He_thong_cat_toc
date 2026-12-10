@@ -131,40 +131,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     <!-- Admin Dark Left Sidebar -->
     <aside th:fragment="catalogSidebar" class="hidden lg:flex lg:w-64 lg:shrink-0 bg-primary text-on-primary min-h-screen flex-col justify-between p-gutter-xl border-r border-primary-container" data-stitch-vh="min-h-screen===min-h-screen">
       <div class="flex flex-col gap-gutter-xl">
-        <a href="../customer/home.html" class="flex flex-col items-start gap-gutter-xs">
-          <img src="../../static/img/logo-4m1w.svg" th:src="@{/img/logo-4m1w.svg}" alt="4M1W Barbershop" class="h-12 w-auto rounded-sm object-contain">
+        <a th:href="@{/customer/home}" class="flex flex-col items-start gap-gutter-xs">
+          <img th:src="@{/img/logo-4m1w.svg}" alt="4M1W Barbershop" class="h-12 w-auto rounded-sm object-contain">
           <span class="font-label text-label-sm text-accent" data-design-text-token="label-sm">Quản trị hệ thống</span>
         </a>
 
         <nav aria-label="Điều hướng quản trị" class="flex flex-col gap-gutter-xs">
-          <a href="../admin/dashboard.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
-            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">dashboard</span>
-            <span data-design-text-token="label-lg">Dashboard</span>
-          </a>
-          <a href="../admin/barbers.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
-            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">badge</span>
-            <span data-design-text-token="label-lg">Thợ</span>
-          </a>
-          <a href="../admin/services.html" th:href="@{/admin/services}" aria-current="true" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT bg-primary-container text-accent font-label text-label-lg">
-            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">content_cut</span>
-            <span data-design-text-token="label-lg">Dịch vụ</span>
-          </a>
-          <a href="../admin/appointments.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
-            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">calendar_month</span>
-            <span data-design-text-token="label-lg">Lịch hẹn</span>
-          </a>
-          <a href="../admin/schedules.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
-            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">schedule</span>
-            <span data-design-text-token="label-lg">Lịch làm việc</span>
-          </a>
-          <a href="../admin/customers.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
-            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">group</span>
-            <span data-design-text-token="label-lg">Khách hàng</span>
-          </a>
-          <a href="../admin/reports.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
-            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">bar_chart</span>
-            <span data-design-text-token="label-lg">Báo cáo</span>
-          </a>
+          <th:block th:replace="~{admin/fragments :: adminNavItems('services')}"></th:block>
         </nav>
       </div>
 
@@ -181,8 +154,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     <header th:fragment="catalogMobileHeader(pageHeading)" class="lg:hidden sticky top-0 z-40 bg-primary text-on-primary px-page-margin h-14 flex items-center justify-between gap-gutter-md border-b border-primary-container">
       <span class="font-headline text-title-lg text-on-primary" data-design-text-token="title-lg" th:text="${pageHeading ?: 'Quản lý Dịch vụ'}">Quản lý Dịch vụ</span>
       <div class="flex items-center gap-gutter-sm">
-        <a href="../admin/dashboard.html" class="font-label text-label-sm text-on-primary-container" data-design-text-token="label-sm">Dashboard</a>
-        <a href="../admin/barbers.html" class="font-label text-label-sm text-on-primary-container" data-design-text-token="label-sm">Thợ</a>
+        <a th:href="@{/admin/dashboard}" class="font-label text-label-sm text-on-primary-container" data-design-text-token="label-sm">Tổng quan</a>
+        <a th:href="@{/admin/barbers}" class="font-label text-label-sm text-on-primary-container" data-design-text-token="label-sm">Thợ</a>
       </div>
     </header>
 
