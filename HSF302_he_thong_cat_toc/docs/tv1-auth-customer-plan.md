@@ -7,7 +7,7 @@ Theo dõi tiến độ phần TV1 (F01, F02, F03, F04, F31). Quyết định ngh
 | 1 | Nền xác thực, F01 đăng ký, F02 đăng nhập/đăng xuất, vá lỗ hổng phân quyền | Xong, chờ review |
 | 2 | F04 hồ sơ khách, menu người dùng dùng chung ở header | Xong, chờ review |
 | 3 | F03 quên mật khẩu | Chưa làm, chờ chốt kênh gửi (Q09) |
-| 4 | F31 Admin quản lý khách và hạng | Chưa làm |
+| 4 | F31 Admin quản lý khách và hạng | Xong, chờ review |
 | — | Trang `index` | Xong: giữ làm mục lục giao diện, ứng dụng không dùng |
 | — | Tài khoản test các role (`db/manual/002_seed_test_accounts.sql`) | Xong, chờ chạy trên Supabase |
 
@@ -51,10 +51,19 @@ Theo dõi tiến độ phần TV1 (F01, F02, F03, F04, F31). Quyết định ngh
 - [x] 5 test của TV5 thêm đăng nhập (`@WithMockUser`) và CSRF; `LocalE2eRenderSmokeTest` mở `/my-appointments` với khách cụ thể vì trang không còn hiện lịch của mọi khách.
 - [x] TV5 đã có `CustomerMetricsService` (lượt ghé, chi tiêu): F31 dùng lại.
 
-## Đợt 3, 4: còn lại
+## Đợt 4: F31 Admin quản lý khách và hạng
+
+- [x] `GET /admin/customers`: danh sách khách 20 dòng/trang, tìm theo tên hoặc SĐT (chấp nhận khoảng trắng, +84), lọc theo hạng và trạng thái tài khoản. Cột: khách, thợ quen, số lượt đến, lần gần nhất, tổng chi tiêu ròng (từ `CustomerMetricsService` của TV5), hạng, tài khoản.
+- [x] Gán / bỏ hạng cho từng khách, chỉ hạng đang dùng (Q9). Khóa / mở khóa tài khoản khách (Q11); khách bị khóa đăng nhập thất bại.
+- [x] Thêm, sửa, ngừng dùng / dùng lại hạng, chống trùng tên không phân biệt hoa thường, hiện số khách mỗi hạng (Q10).
+- [x] Dùng khung giao diện admin chung của TV5 (`admin/fragments`). Thêm nút "Đăng xuất" vào sidebar và menu di động của khung này.
+- [x] Sau thao tác quay lại đúng trang và bộ lọc đang xem; chỉ nhận đường dẫn nội bộ `/admin/customers` để tránh chuyển hướng ra ngoài.
+- [x] Thêm 3 hạng mặc định vào `002_seed_test_accounts.sql`.
+- [x] Test: `AdminCustomerIntegrationTest` 7 test (danh sách, tìm kiếm, lọc, gán hạng, khóa/mở khóa và đăng nhập, quản lý hạng, chỉ ADMIN và CSRF, chặn returnUrl ra ngoài).
+
+## Đợt 3: còn lại
 
 - [ ] F03 quên mật khẩu: token ngẫu nhiên, lưu hash SHA-256 vào `password_reset_token`, hạn ngắn, dùng một lần. Chờ chốt kênh gửi (Q09). Chưa có template.
-- [ ] F31 Admin quản lý khách: danh sách, tìm theo tên/SĐT, phân trang, gán `customer_tier`, xem số lượt ghé và chi tiêu ròng (chi tiêu cần TV5).
 - [ ] Thử trên trình duyệt với Supabase: đăng ký, đăng nhập 3 role, hồ sơ, đặt lịch đến bước xác nhận, hủy lịch, trang lịch của TV3.
 
 ## File thay đổi
@@ -64,6 +73,8 @@ Theo dõi tiến độ phần TV1 (F01, F02, F03, F04, F31). Quyết định ngh
 | Mới | `config/SecurityConfig`, `security/` (`AccountPrincipal`, `AuthenticatedAccountFilter`, `RoleRedirectSuccessHandler`, `AuthSessionKeys`, `Roles`), `controller/AuthController`, `controller/CustomerProfileController`, `controller/CurrentUserAdvice`, `service/AuthService`, `service/CustomerService`, `service/AccountUserDetailsService` + `impl/`, `repository/AdminRepository`, `dto/request/RegisterRequest`, `dto/request/ProfileRequest`, `dto/response/CustomerProfileViews`, `exception/AuthException`, `utils/PhoneNumbers`, `templates/fragments/user-menu.html`, test `security/AuthIntegrationTest`, `security/CustomerProfileIntegrationTest` |
 | Sửa (TV1) | `pom.xml`, `repository/CustomerRepository`, `templates/auth/login.html`, `templates/auth/register.html`, `templates/customer/profile.html` |
 | Sửa (TV4) | `BookingController`, `AdminAppointmentController`, `BookingServiceImpl`, `templates/admin/appointments.html`, `templates/customer/my-appointments.html` |
+| Mới (F31) | `controller/AdminCustomerController`, `service/AdminCustomerService` + `impl/`, `repository/CustomerTierRepository`, `dto/request/CustomerTierRequest`, `dto/response/AdminCustomerViews`, `exception/CustomerManagementException`, test `security/AdminCustomerIntegrationTest`; viết lại `templates/admin/customers.html` |
+| Sửa (TV5) | `templates/admin/fragments.html` (thêm nút Đăng xuất) |
 | Sửa (TV2) | `repository/AccountRepository` (thêm 2 hàm), `templates/customer/catalog-fragments.html` (1 dòng), `AdminServiceIntegrationTest`, `CustomerAndAdminCatalogIntegrationTest`, `ServiceCategoryIntegrationTest` |
 | Sửa (TV3) | `ScheduleIntegrationTest`, `BarberPortalIntegrationTest` (2 test chờ 503) |
 | Xóa (TV3) | `config/ScheduleWebConfig` |
@@ -80,6 +91,7 @@ Theo dõi tiến độ phần TV1 (F01, F02, F03, F04, F31). Quyết định ngh
 
 ## Kết quả xác minh ngày 10/12/2026
 
+- [x] Sau F31: Maven `test` **91 test, 0 lỗi** (thêm 7 test `AdminCustomerIntegrationTest`).
 - [x] Maven `clean` + `test` trên máy TV1 (JDK 21, IntelliJ, H2, không đụng Supabase), sau khi ghép PR #11: **84 test, 0 lỗi** — `ScheduleIntegrationTest` 22, `AuthIntegrationTest` 10, `BarberPortalIntegrationTest` 8, `PaymentAndNotificationIntegrationTest` 7, `CustomerProfileIntegrationTest` 5, `ArticleIntegrationTest` 5, `ReportAndMetricsIntegrationTest` 5, `ReviewBadgeProfileIntegrationTest` 5, `CustomerAndAdminCatalogIntegrationTest` 4, `TimeRangeTest` 4, `AdminServiceIntegrationTest` 3, `ServiceCategoryIntegrationTest` 2, `ScheduleDtoContractTest` 2, `LocalE2eRenderSmokeTest` 1, `contextLoads` 1.
 - Lần chạy đầu của đợt 1 có 1 test lỗi: `ScheduleDtoContractTest` yêu cầu mọi `@Service` nằm trong `service.impl`, tên kết thúc `Impl` và có interface cùng tên. Đã tách `AccountUserDetailsService` thành interface + `impl/AccountUserDetailsServiceImpl`.
 - [ ] Chưa thử trên trình duyệt với Supabase.

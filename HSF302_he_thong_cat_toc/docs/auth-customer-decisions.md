@@ -24,6 +24,16 @@ Mục ghi **TV1 đề xuất** là cách TV1 tự chọn khi triển khai vì ch
 | Q7 | TV1 **sửa 1 dòng trong `customer/catalog-fragments.html` của TV2**: thay nút "Đăng nhập" cố định bằng menu người dùng dùng chung. Báo TV2. |
 | Q8 | Danh sách thợ yêu thích gồm **mọi thợ `ACTIVE`, kèm tên chi nhánh**. |
 
+### Bổ sung ngày 10/12/2026: F31 Admin quản lý khách
+
+| Câu | Quyết định |
+| --- | --- |
+| Q9 | **Admin tự chọn hạng** cho từng khách (không tự xếp theo chi tiêu). |
+| Q10 | Admin **thêm, sửa, ngừng dùng hạng** ngay trên trang Quản lý khách hàng. Ngừng dùng thì khách đang giữ hạng vẫn giữ, không gán mới được. File `002_seed_test_accounts.sql` tạo sẵn 3 hạng: Khách mới, Thân thiết, VIP Gold. |
+| Q11 | Admin được **khóa / mở khóa** tài khoản khách (`ACTIVE` / `INACTIVE`). Khách bị khóa không đăng nhập được; phiên đang mở vẫn dùng tới khi hết hạn (giới hạn đã biết). |
+
+Số lượt đến, lần ghé gần nhất và tổng chi tiêu ròng lấy từ `CustomerMetricsService` của TV5, không tự tính lại.
+
 ## 2. Cách hiểu thống nhất để triển khai
 
 ### Tài khoản và role
