@@ -1,12 +1,10 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth">
-<head th:replace="~{admin/services :: catalogHead('Danh mục dịch vụ - 4M1W Barbershop Admin')}">
-  <title>Danh mục dịch vụ - 4M1W Barbershop Admin</title>
-</head>
+<head th:replace="~{admin/fragments :: adminHead('Danh mục dịch vụ - 4M1W Barbershop Admin')}"></head>
 <body class="bg-surface text-on-surface font-body antialiased">
   <div class="min-h-screen flex flex-col lg:flex-row">
-    <aside th:replace="~{admin/services :: catalogSidebar}"></aside>
-    <header th:replace="~{admin/services :: catalogMobileHeader('Danh mục dịch vụ')}"></header>
+    <aside th:replace="~{admin/fragments :: adminSidebar('services')}"></aside>
+    <header th:replace="~{admin/fragments :: adminMobileHeader('Danh mục dịch vụ', 'services')}"></header>
 
     <main class="min-w-0 flex-1 p-page-margin md:p-gutter-xl lg:px-8 lg:py-7">
       <div class="max-w-6xl mx-auto flex flex-col gap-gutter-xl">

@@ -29,7 +29,7 @@ public class AdminBarberController {
     private final AdminBarberService barbers;
     private final CatalogService catalog;
 
-    @GetMapping({"/barbers", "/barbers.html"})
+    @GetMapping("/barbers")
     public String list(@RequestParam(defaultValue = "") String q, Model model) {
         model.addAttribute("query", q);
         model.addAttribute("rows", barbers.list(q));
@@ -70,6 +70,7 @@ public class AdminBarberController {
                 errors.reject("barber.save", "Không thể lưu hồ sơ thợ với dữ liệu đã nhập.");
             }
         }
+        form.setPassword(null);
         return renderForm(model, null);
     }
 
