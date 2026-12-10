@@ -1,8 +1,11 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{barber/fragments :: head('Chi tiết công việc')}"></head>
-<body th:attr="data-api=@{/api/barber}">
-<header th:replace="~{barber/fragments :: header('dashboard')}"></header>
+<body class="barber-portal" th:attr="data-api=@{/api/barber}">
+<div class="staff-shell">
+<aside th:replace="~{barber/fragments :: sidebar('dashboard')}"></aside>
+<div class="staff-content">
+<header th:replace="~{barber/fragments :: mobileHeader('dashboard')}"></header>
 <main class="portal-main detail-main">
   <div id="portal-feedback" role="status" aria-live="polite" hidden></div>
   <a class="back-link" th:href="@{/barber/dashboard(date=${task.start.atZoneSameInstant(timeZone).toLocalDate()})}">← Công việc trong ngày</a>
@@ -32,4 +35,5 @@
   <p class="notice">Lịch được xác nhận tự động sau khi khách thanh toán đủ cọc đúng hạn. Nếu cần thay đổi phân công, vui lòng liên hệ quản lý.</p>
 </main><footer th:replace="~{barber/fragments :: footer}"></footer>
 <script defer th:src="@{/js/barber-portal.js}"></script>
+</div></div>
 </body></html>

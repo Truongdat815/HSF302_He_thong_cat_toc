@@ -1,19 +1,12 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head>
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="csrf-token" th:content="${_csrf != null ? _csrf.token : ''}">
-  <meta name="csrf-header" th:content="${_csrf != null ? _csrf.headerName : ''}">
-  <title>Lịch làm việc · 4M1W Barbershop</title>
-  <link rel="icon" th:href="@{/favicon.svg}">
-  <link rel="stylesheet" th:href="@{/css/barber-portal.css}">
-  <link rel="stylesheet" th:href="@{/css/barberhub-typography.css}">
-  <link rel="stylesheet" th:href="@{/css/schedule.css}">
-  <script defer th:src="@{/js/schedule.js}"></script>
-</head>
-<body th:attr="data-mode=${mode},data-api=@{/api/schedule},data-account-id=${accountId},data-task-url=@{/barber/appointments/},data-timezone=${profile.timezone}">
-<header th:replace="~{barber/fragments :: header('schedule')}"></header>
-<main th:fragment="scheduleContent" class="schedule-main">
+<head th:replace="~{barber/fragments :: head('Lịch làm việc')}"></head>
+<body class="barber-portal" th:attr="data-mode=${mode},data-api=@{/api/schedule},data-account-id=${accountId},data-task-url=@{/barber/appointments/},data-timezone=${profile.timezone}">
+<div class="staff-shell">
+<aside th:replace="~{barber/fragments :: sidebar('schedule')}"></aside>
+<div class="staff-content">
+<header th:replace="~{barber/fragments :: mobileHeader('schedule')}"></header>
+<main th:fragment="scheduleContent" class="schedule-main" th:classappend="${mode == 'ADMIN' ? 'schedule-admin' : ''}">
   <div class="eyebrow">4M1W / SCHEDULE</div>
   <h1 th:text="${mode == 'ADMIN' ? 'Quản lý lịch làm việc' : 'Lịch làm việc của tôi'}"></h1>
   <p class="intro" th:if="${mode == 'ADMIN'}">Phân ca, quản lý giờ mở cửa và duyệt nghỉ cho từng chi nhánh.</p>
@@ -31,9 +24,11 @@
   </section>
 
   <div th:if="${mode == 'ADMIN'}" class="admin-grid">
-    <section class="card">
-      <h2>Giờ mở cửa định kỳ</h2>
+    <div class="schedule-admin-column">
+    <section class="card opening-hours-card">
+      <h2 id="opening-hours-title">Giờ mở cửa định kỳ</h2>
       <p class="hint">Chọn nhiều thứ để áp dụng cùng một giờ mở–đóng. Lặp hằng tuần từ ngày hiệu lực, không cần nhập lại mỗi ngày. Các thứ không chọn giữ nguyên cấu hình.</p>
+      <div class="opening-hours-scroll" role="region" aria-labelledby="opening-hours-title" tabindex="0">
       <form id="weekly-hours-form" class="stack">
         <fieldset class="weekday-picker"><legend>Áp dụng cho các thứ</legend>
           <div class="actions"><button type="button" id="opening-all">Cả tuần</button><button type="button" id="opening-weekdays">Thứ hai – Thứ sáu</button><button type="button" id="opening-clear">Bỏ chọn</button></div>
@@ -51,12 +46,15 @@
         <div><button class="primary">Áp dụng cho các thứ đã chọn</button></div>
       </form>
       <div id="weekly-hours-list" class="list" aria-live="polite"></div>
-      <details><summary>Đóng cửa ngoại lệ / khoảng giờ theo ngày</summary>
+      </div>
+      <details class="opening-hours-exceptions"><summary>Đóng cửa ngoại lệ / khoảng giờ theo ngày</summary>
         <p class="hint">Dùng ngày cụ thể cho nghỉ lễ hoặc đóng cửa đột xuất. Giờ định kỳ có ưu tiên trên khoảng OPEN cũ của cùng ngày; CLOSED luôn khóa giờ.</p>
         <form id="hours-form" class="form-grid"><input name="id" type="hidden"><label>Loại<select name="type"><option value="CLOSED">Đóng cửa ngoại lệ</option><option value="OPEN">Mở cửa theo ngày (khi chưa có mẫu định kỳ)</option></select></label><label>Bắt đầu<input name="start" type="datetime-local" required></label><label>Kết thúc<input name="end" type="datetime-local" required></label><label>Ghi chú<input name="note" maxlength="1000"></label><button class="primary">Lưu ngoại lệ</button><button type="button" id="hours-reset">Nhập mới</button></form>
         <div id="hours-list" class="list"></div>
       </details>
     </section>
+    </div>
+    <div class="schedule-admin-column">
     <section class="card">
       <h2>Mẫu ca theo tuần</h2><p class="hint">Mẫu mới thay toàn bộ lịch mẫu từ ngày hiệu lực. Không chọn ca cho một thứ nghĩa là thợ nghỉ ngày đó. Ca phải nằm trong giờ mở cửa đã cấu hình.</p>
       <form id="roster-form"><div class="form-grid"><label>Ngày hiệu lực<input name="effectiveFrom" type="date" required></label><label>Áp dụng đến ngày<input name="effectiveTo" type="date" required></label></div>
@@ -65,6 +63,7 @@
     </section>
     <section class="card"><h2>Lịch bận cá nhân</h2><form id="personal-form" class="form-grid"><label>Bắt đầu<input name="start" type="datetime-local" required></label><label>Kết thúc<input name="end" type="datetime-local" required></label><label>Lý do<input name="note" maxlength="1000" required></label><button class="primary">Thêm lịch bận</button></form></section>
     <section class="card"><details><summary>Thông tin chi nhánh</summary><form id="branch-form" class="form-grid"><input name="id" type="hidden"><label>Tên<input name="name" maxlength="150" required></label><label>Địa chỉ<input name="address" maxlength="500" required></label><label>Số điện thoại<input name="phone" maxlength="20" required></label><label>Email<input name="email" type="email" maxlength="254"></label><label>Múi giờ<input name="timezone" value="Asia/Ho_Chi_Minh" required></label><label>Thời hạn hủy (phút)<input name="cancellationNoticeMinutes" type="number" min="0" required></label><button class="primary">Lưu chi nhánh</button><button id="new-branch" type="button">Tạo chi nhánh mới</button></form><div class="actions"><span id="branch-status" class="badge"></span><button id="toggle-branch" type="button">Ngừng hoạt động</button></div><p class="hint">Ngừng hoạt động giữ lịch sử. Các booking chưa phục vụ xong phải được điều phối trước.</p></details></section>
+    </div>
   </div>
 
   <section th:if="${mode == 'ADMIN' || mode == 'BARBER'}" class="card">
@@ -75,4 +74,5 @@
   <section th:if="${mode == 'ADMIN' || mode == 'BARBER'}" class="card"><h2 th:text="${mode == 'ADMIN' ? 'Đơn xin nghỉ của nhân viên' : 'Đơn xin nghỉ của tôi'}"></h2><div id="leaves" class="list"></div></section>
 </main>
 <footer class="schedule-footer">4M1W Barbershop · Thời gian hiển thị theo múi giờ chi nhánh</footer>
+</div></div>
 </body></html>
