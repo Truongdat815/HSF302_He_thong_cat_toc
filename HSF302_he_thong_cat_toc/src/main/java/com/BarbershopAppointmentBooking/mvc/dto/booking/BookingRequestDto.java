@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -29,5 +30,6 @@ public class BookingRequestDto {
     private String contactName;
     private String contactPhone;
     private String note;
+    private BigDecimal depositAmount;
     private boolean policyAccepted;
 }
