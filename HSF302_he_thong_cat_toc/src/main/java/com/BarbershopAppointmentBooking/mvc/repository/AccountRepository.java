@@ -11,6 +11,11 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 
 public interface AccountRepository extends JpaRepository<Account, Long> {
+    // TV1: đăng nhập, đăng ký theo số điện thoại đã chuẩn hóa.
+    Optional<Account> findByPhone(String phone);
+
+    boolean existsByPhone(String phone);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select a from Account a where a.id = :id")
     Optional<Account> findByIdForUpdate(@Param("id") Long id);
