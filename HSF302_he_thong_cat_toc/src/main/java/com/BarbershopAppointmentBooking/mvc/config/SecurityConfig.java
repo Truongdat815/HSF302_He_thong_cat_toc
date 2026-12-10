@@ -41,6 +41,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // Hạ tầng và trang xác thực
                 .requestMatchers("/error", "/login", "/register", "/auth/login", "/auth/register",
+                        "/forgot-password", "/reset-password",
                         "/favicon.svg", "/css/**", "/js/**", "/img/**").permitAll()
                 // Trang khám phá công khai của TV2
                 .requestMatchers(HttpMethod.GET, "/customer/home", "/customer/home.html",
