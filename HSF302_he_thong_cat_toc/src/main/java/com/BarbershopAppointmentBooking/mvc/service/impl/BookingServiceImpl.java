@@ -17,7 +17,6 @@ import com.BarbershopAppointmentBooking.mvc.entity.Branch;
 import com.BarbershopAppointmentBooking.mvc.entity.Customer;
 import com.BarbershopAppointmentBooking.mvc.entity.Notification;
 import com.BarbershopAppointmentBooking.mvc.entity.Service;
-import com.BarbershopAppointmentBooking.mvc.entity.ServiceLevelPrice;
 import com.BarbershopAppointmentBooking.mvc.entity.ServiceStage;
 import com.BarbershopAppointmentBooking.mvc.exception.BookingConflictException;
 import com.BarbershopAppointmentBooking.mvc.exception.BookingException;
@@ -31,10 +30,11 @@ import com.BarbershopAppointmentBooking.mvc.repository.BarberServiceRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.BranchRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.CustomerRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.NotificationRepository;
-import com.BarbershopAppointmentBooking.mvc.repository.ServiceLevelPriceRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.ServiceRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.ServiceStageRepository;
 import com.BarbershopAppointmentBooking.mvc.service.BookingService;
+import com.BarbershopAppointmentBooking.mvc.service.NotificationService;
+import com.BarbershopAppointmentBooking.mvc.service.PricingService;
 import com.BarbershopAppointmentBooking.mvc.service.ScheduleService;
 import com.BarbershopAppointmentBooking.mvc.repository.ScheduleRepository;
 import com.BarbershopAppointmentBooking.mvc.dto.AppointmentDto;
@@ -88,8 +88,9 @@ public class BookingServiceImpl implements BookingService {
     protected final CustomerRepository customerRepository;
     protected final ServiceRepository serviceRepository;
     protected final ServiceStageRepository serviceStageRepository;
-    protected final ServiceLevelPriceRepository serviceLevelPriceRepository;
     protected final NotificationRepository notificationRepository;
+    protected final PricingService pricingService;
+    protected final NotificationService notificationService;
     private final ScheduleService scheduleService;
     private final ScheduleRepository scheduleStore;
     private final Clock clock;
@@ -143,16 +144,7 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional(readOnly = true)
     public BigDecimal resolveServicePrice(Long serviceId, Long barberId) {
-        Service service = serviceRepository.findById(serviceId)
-                .orElseThrow(() -> new BookingException("SERVICE_NOT_FOUND", "Service not found: " + serviceId));
-        if (barberId == null) {
-            return service.getBasePrice();
-        }
-        Optional<Barber> barberOpt = barberRepository.findById(barberId);
-        if (barberOpt.isEmpty() || barberOpt.get().getBarberLevel() == null) {
-            return service.getBasePrice();
-        }
-        return resolvePriceForBarber(service, barberOpt.get());
+        return pricingService.resolvePrice(serviceId, barberId);
     }
 
     @Override
@@ -248,7 +240,7 @@ public class BookingServiceImpl implements BookingService {
                 cursor = stageEnd;
 
                 AppointmentSchedule schedule = buildAppointmentSchedule(appointmentService, stage, stageStart, stageEnd, request.getNote(), now);
-                schedule = appointmentScheduleRepository.save(schedule);
+                schedule = appointmentScheduleRepository.saveAndFlush(schedule);
 
                 AppointmentDetail detail = buildAppointmentDetail(schedule, assignedBarber, service.getName() + " - " + stage.getName(), stageStart, stageEnd, request.getNote(), now);
                 detail = appointmentDetailRepository.save(detail);
@@ -403,7 +395,7 @@ public class BookingServiceImpl implements BookingService {
 
             for (StagePlan plan : plans) {
                 AppointmentSchedule schedule = buildAppointmentSchedule(appointmentService, plan.stage, plan.startsAt, plan.endsAt, plan.note, now);
-                schedule = appointmentScheduleRepository.save(schedule);
+                schedule = appointmentScheduleRepository.saveAndFlush(schedule);
 
                 AppointmentDetail detail = buildAppointmentDetail(schedule, plan.assignedBarber, service.getName() + " - " + plan.stage.getName(), plan.startsAt, plan.endsAt, plan.note, now);
                 detail = appointmentDetailRepository.save(detail);
@@ -805,9 +797,7 @@ public class BookingServiceImpl implements BookingService {
     private void cancelPendingNotifications(Long scheduleId, OffsetDateTime now) {
         List<Notification> pending = notificationRepository.findByAppointmentScheduleIdAndStatus(scheduleId, "PENDING");
         for (Notification n : pending) {
-            n.setStatus("CANCELLED");
-            n.setUpdatedAt(now);
-            notificationRepository.save(n);
+            notificationService.cancel(n.getId());
         }
     }
 
@@ -1068,14 +1058,7 @@ public class BookingServiceImpl implements BookingService {
     }
 
     protected BigDecimal resolvePriceForBarber(Service service, Barber barber) {
-        if (barber != null && barber.getBarberLevel() != null) {
-            Optional<ServiceLevelPrice> levelPrice = serviceLevelPriceRepository
-                    .findByServiceIdAndBarberLevelIdAndStatus(service.getId(), barber.getBarberLevel().getId(), "ACTIVE");
-            if (levelPrice.isPresent()) {
-                return levelPrice.get().getPrice();
-            }
-        }
-        return service.getBasePrice();
+        return pricingService.resolvePrice(service.getId(), barber != null ? barber.getId() : null);
     }
 
     protected Appointment buildAppointment(Branch branch, Customer customer, BookingRequestDto request, OffsetDateTime now) {
@@ -1152,29 +1135,7 @@ public class BookingServiceImpl implements BookingService {
     }
 
     protected void enqueueNotification(AppointmentSchedule schedule, Appointment appointment, String type, OffsetDateTime now) {
-        String destination = appointment.getCustomer() != null
-                && appointment.getCustomer().getAccount() != null
-                && appointment.getCustomer().getAccount().getEmail() != null
-                && !appointment.getCustomer().getAccount().getEmail().isBlank()
-                ? appointment.getCustomer().getAccount().getEmail()
-                : appointment.getContactPhone();
-        String channel = destination != null && destination.contains("@") ? "EMAIL" : "SMS";
-
-        Notification notification = new Notification();
-        notification.setAppointmentSchedule(schedule);
-        notification.setChannel(channel);
-        notification.setType(type);
-        notification.setDestination(destination != null ? destination : appointment.getContactPhone());
-        notification.setPayload("{\"appointmentCode\":\"" + appointment.getAppointmentCode()
-                + "\",\"scheduleId\":" + schedule.getId()
-                + ",\"type\":\"" + type + "\"}");
-        notification.setScheduledAt(now);
-        notification.setStatus("PENDING");
-        notification.setAttemptCount(0);
-        notification.setIdempotencyKey(type + "-" + schedule.getId() + "-" + UUID.randomUUID().toString().substring(0, 8));
-        notification.setCreatedAt(now);
-        notification.setUpdatedAt(now);
-        notificationRepository.save(notification);
+        notificationService.enqueue(schedule.getId(), type);
     }
 
     protected String generateUniqueAppointmentCode(OffsetDateTime now) {
