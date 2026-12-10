@@ -1,48 +1,19 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<head th:replace="~{customer/portal-fragments :: portalHead('Bước 4: Xác nhận đặt lịch — 4M1W Barbershop')}">
   <title>Bước 4: Xác nhận đặt lịch — 4M1W Barbershop</title>
-  <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
-  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            'matte-black': '#1C1C1E',
-            'muted-gold': '#C9A227',
-            'muted-gold-soft': '#FFEFCE',
-            'deep-red': '#7A1F1F',
-            'deep-red-soft': '#FFEDEB',
-            'surface': '#FFF8F2',
-            'surface-low': '#FBF2E7',
-            'surface-container': '#F5EDE1',
-            'on-surface': '#1F1B15',
-            'on-surface-variant': '#46464A',
-            'outline-variant': '#D6D0C8'
-          },
-          fontFamily: {
-            serif: ['"Playfair Display"', 'Georgia', 'serif'],
-            sans: ['Montserrat', 'sans-serif']
-          }
-        }
-      }
-    };
-  </script>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
-  <style>.material-symbols-outlined { vertical-align: middle; }</style>
 </head>
-<body class="bg-surface text-on-surface font-sans antialiased">
-  <div class="min-h-screen flex flex-col">
-    <div th:replace="~{customer/catalog-fragments :: appNavigation('booking')}"></div>
+<body class="bg-surface text-on-surface font-body antialiased"
+      th:with="isCustomer=${currentUser != null and currentUser.role() == 'CUSTOMER'}">
+  <div th:class="${isCustomer} ? 'min-h-screen flex flex-col lg:flex-row' : 'min-h-screen flex flex-col'">
+    <aside th:if="${isCustomer}" th:replace="~{customer/portal-fragments :: portalSidebar('booking')}"></aside>
+    <header th:if="${isCustomer}" th:replace="~{customer/portal-fragments :: portalMobileHeader('Xác nhận đặt lịch', 'booking')}"></header>
+    <div th:unless="${isCustomer}" th:replace="~{customer/catalog-fragments :: appNavigation('booking')}"></div>
 
-    <main class="flex-1 py-6">
-      <div class="max-w-5xl mx-auto px-4 sm:px-6 space-y-5">
+    <main class="flex-1 min-w-0 p-4 sm:p-5 lg:p-6">
+      <div class="max-w-5xl mx-auto space-y-5">
         <div>
-          <h1 class="font-serif text-2xl sm:text-3xl font-bold">Xác nhận đặt lịch</h1>
+          <h1 class="font-display text-2xl sm:text-3xl font-bold">Xác nhận đặt lịch</h1>
           <p class="text-sm text-on-surface-variant mt-1">Kiểm tra thông tin lịch hẹn và xác nhận chính sách hủy lịch trước khi hoàn tất.</p>
         </div>
 

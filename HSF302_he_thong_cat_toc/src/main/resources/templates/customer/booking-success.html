@@ -1,44 +1,16 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Xác nhận đặt lịch — 4M1W Barbershop</title>
-  <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
-  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            'matte-black': '#1C1C1E',
-            'muted-gold': '#C9A227',
-            'muted-gold-soft': '#FFEFCE',
-            'deep-red': '#7A1F1F',
-            'surface': '#FFF8F2',
-            'surface-low': '#FBF2E7',
-            'on-surface': '#1F1B15',
-            'on-surface-variant': '#46464A',
-            'outline-variant': '#D6D0C8',
-            'success': '#2E6B40'
-          },
-          fontFamily: {
-            serif: ['"Playfair Display"', 'Georgia', 'serif'],
-            sans: ['Montserrat', 'sans-serif']
-          }
-        }
-      }
-    };
-  </script>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
-  <style>.material-symbols-outlined { vertical-align: middle; }</style>
+<head th:replace="~{customer/portal-fragments :: portalHead('Đặt lịch thành công — 4M1W Barbershop')}">
+  <title>Đặt lịch thành công — 4M1W Barbershop</title>
 </head>
-<body class="bg-surface text-on-surface font-sans antialiased">
-  <div class="min-h-screen flex flex-col">
-    <div th:replace="~{customer/catalog-fragments :: appNavigation('appointments')}"></div>
+<body class="bg-surface text-on-surface font-body antialiased"
+      th:with="isCustomer=${currentUser != null and currentUser.role() == 'CUSTOMER'}">
+  <div th:class="${isCustomer} ? 'min-h-screen flex flex-col lg:flex-row' : 'min-h-screen flex flex-col'">
+    <aside th:if="${isCustomer}" th:replace="~{customer/portal-fragments :: portalSidebar('appointments')}"></aside>
+    <header th:if="${isCustomer}" th:replace="~{customer/portal-fragments :: portalMobileHeader('Đặt lịch thành công', 'appointments')}"></header>
+    <div th:unless="${isCustomer}" th:replace="~{customer/catalog-fragments :: appNavigation('appointments')}"></div>
 
-    <main class="flex-1 py-8">
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 flex items-start justify-center">
       <div class="max-w-2xl mx-auto px-4 sm:px-6">
         <section class="bg-white border border-outline-variant rounded-2xl p-6 sm:p-10 flex flex-col items-center text-center gap-6 shadow-sm">
           <span class="w-16 h-16 rounded-full bg-success text-white flex items-center justify-center">

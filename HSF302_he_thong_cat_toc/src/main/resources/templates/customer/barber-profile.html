@@ -1,50 +1,16 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<head th:replace="~{customer/portal-fragments :: portalHead(|${profile.barber.name} — Hồ sơ Thợ cắt tóc — 4M1W Barbershop|)}">
   <title th:text="|${profile.barber.name} — Hồ sơ Thợ cắt tóc — 4M1W Barbershop|">Hồ sơ Thợ cắt tóc — 4M1W Barbershop</title>
-  <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" th:href="@{/css/barberhub-typography.css}">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" th:href="@{/css/barberhub-premium.css}">
-  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            'matte-black': '#1C1C1E',
-            'muted-gold': '#C9A227',
-            'muted-gold-soft': '#FFEFCE',
-            'deep-red': '#7A1F1F',
-            'deep-red-soft': '#FFEDEB',
-            'surface': '#FFF8F2',
-            'surface-low': '#FBF2E7',
-            'surface-container': '#F5EDE1',
-            'on-surface': '#1F1B15',
-            'on-surface-variant': '#46464A',
-            'outline-variant': '#D6D0C8'
-          },
-          fontFamily: {
-            serif: ['var(--bh-font-display)', '"Playfair Display"', 'Georgia', 'serif'],
-            sans: ['var(--bh-font-body)', '"Montserrat"', 'sans-serif']
-          }
-        }
-      }
-    };
-  </script>
-  <style>
-    .material-symbols-outlined { vertical-align: middle; }
-    .star-filled { font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 20; }
-  </style>
 </head>
-<body class="bg-surface text-on-surface font-sans antialiased">
+<body class="bg-surface text-on-surface font-body antialiased"
+      th:with="isCustomer=${currentUser != null and currentUser.role() == 'CUSTOMER'}">
+  <div th:class="${isCustomer} ? 'min-h-screen flex flex-col lg:flex-row' : 'min-h-screen flex flex-col'">
+    <aside th:if="${isCustomer}" th:replace="~{customer/portal-fragments :: portalSidebar('barbers')}"></aside>
+    <header th:if="${isCustomer}" th:replace="~{customer/portal-fragments :: portalMobileHeader('Hồ sơ thợ', 'barbers')}"></header>
+    <div th:unless="${isCustomer}" th:replace="~{customer/catalog-fragments :: appNavigation('barbers')}"></div>
 
-  <div th:replace="~{customer/catalog-fragments :: appNavigation('barbers')}"></div>
-
+    <div class="flex-1 min-w-0 flex flex-col">
   <section class="bg-matte-black text-white py-5 sm:py-6 border-b border-white/10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
       <nav aria-label="Đường dẫn" class="text-xs text-white/65 flex flex-wrap items-center gap-1.5">
@@ -397,7 +363,9 @@
     <p id="lightbox-caption" class="px-5 py-4 text-sm text-on-surface-variant whitespace-pre-line hidden"></p>
   </dialog>
 
-  <footer th:replace="~{customer/catalog-fragments :: footer}"></footer>
+  <footer th:unless="${isCustomer}" th:replace="~{customer/catalog-fragments :: footer}"></footer>
+    </div>
+  </div>
 
   <script th:src="@{/js/premium-fx.js}" defer></script>
   <script>

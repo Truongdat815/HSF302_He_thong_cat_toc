@@ -1,60 +1,27 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<head th:replace="~{customer/portal-fragments :: portalHead('Lịch hẹn của tôi — 4M1W Barbershop')}">
   <title>Lịch hẹn của tôi — 4M1W Barbershop</title>
-  <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" th:href="@{/css/barberhub-premium.css}">
-  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            'matte-black': '#1C1C1E',
-            'muted-gold': '#C9A227',
-            'muted-gold-soft': '#FFEFCE',
-            'deep-red': '#7A1F1F',
-            'deep-red-soft': '#FFEDEB',
-            'surface': '#FFF8F2',
-            'surface-low': '#FBF2E7',
-            'surface-container': '#F5EDE1',
-            'on-surface': '#1F1B15',
-            'on-surface-variant': '#46464A',
-            'outline-variant': '#D6D0C8'
-          },
-          fontFamily: {
-            serif: ['"Playfair Display"', 'Georgia', 'serif'],
-            sans: ['Montserrat', 'sans-serif']
-          }
-        }
-      }
-    };
-  </script>
-  <style>.material-symbols-outlined { vertical-align: middle; }</style>
 </head>
-<body class="bg-surface text-on-surface font-sans antialiased">
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col lg:flex-row">
+    <aside th:replace="~{customer/portal-fragments :: portalSidebar('appointments')}"></aside>
+    <header th:replace="~{customer/portal-fragments :: portalMobileHeader('Lịch hẹn của tôi', 'appointments')}"></header>
 
-  <div th:replace="~{customer/catalog-fragments :: appNavigation('appointments')}"></div>
+    <main class="flex-1 min-w-0 p-4 sm:p-5 lg:p-6">
+      <div class="max-w-7xl mx-auto space-y-5">
 
-  <section class="bg-matte-black text-white py-5 sm:py-6 border-b border-white/10">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <nav class="text-xs text-white/60 mb-1.5 flex items-center gap-1.5">
-        <a th:href="@{/}" class="hover:text-muted-gold">Trang chủ</a>
-        <span>/</span>
-        <span class="text-muted-gold font-semibold">Lịch hẹn của tôi</span>
-      </nav>
-      <h1 class="font-serif text-2xl sm:text-3xl font-bold">Lịch hẹn của tôi</h1>
-      <p class="text-sm text-white/70 mt-1">Quản lý lịch hẹn sắp tới, dời lịch, hủy lịch, tải file lịch (.ics) và đặt lại nhanh.</p>
-    </div>
-  </section>
-
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-5">
+        <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div class="space-y-1">
+            <h1 class="font-display text-2xl sm:text-3xl font-bold text-on-surface">Lịch hẹn của tôi</h1>
+            <p class="font-body text-body-md text-on-surface-variant">Quản lý lịch hẹn sắp tới, dời lịch, hủy lịch, tải file lịch (.ics) và đặt lại nhanh.</p>
+          </div>
+          <a th:unless="${#lists.isEmpty(appointments)}" th:href="@{/booking}"
+             class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-DEFAULT bg-accent text-on-accent font-label text-label-sm hover:bg-secondary hover:text-on-secondary transition self-start shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">calendar_add_on</span>
+            <span>Đặt lịch mới</span>
+          </a>
+        </header>
 
     <div th:if="${successMessage}" class="rounded-2xl p-4 bg-[#E6F4EA] border border-[#1E6B38]/30 text-[#1E6B38] text-sm font-semibold" th:text="${successMessage}"></div>
     <div th:if="${conflictMessage}" class="rounded-2xl p-4 bg-deep-red-soft border border-deep-red text-deep-red text-sm font-semibold" th:text="${conflictMessage}"></div>
@@ -189,7 +156,9 @@
         </div>
       </article>
     </div>
-  </main>
+      </div>
+    </main>
+  </div>
 
   <div id="cancel-modal" class="hidden fixed inset-0 z-50 bg-matte-black/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true">
     <form id="cancel-form" th:action="@{/my-appointments}" method="post" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 border border-outline-variant shadow-2xl">
