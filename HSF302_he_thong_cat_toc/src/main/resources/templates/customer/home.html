@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>4M1W Barbershop — Chuẩn mực quý ông</title>
-  <link rel="icon" type="image/svg+xml" href="../../static/favicon.svg">
+  <title>4M1W Barbershop - Chuẩn mực quý ông</title>
+  <link rel="icon" type="image/svg+xml" href="../../static/favicon.svg" th:href="@{/favicon.svg}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../static/css/barberhub-typography.css" th:href="@{/css/barberhub-typography.css}">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../static/css/barberhub-premium.css">
+  <link rel="stylesheet" href="../../static/css/barberhub-premium.css" th:href="@{/css/barberhub-premium.css}">
   <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
   <script>
     tailwind.config = {
@@ -29,8 +29,8 @@
             'outline-variant': '#D6D0C8',
           },
           fontFamily: {
-            serif: ['"Playfair Display"', 'Georgia', 'serif'],
-            sans: ['Montserrat', 'sans-serif'],
+            serif: ['var(--bh-font-display)'],
+            sans: ['var(--bh-font-body)'],
           }
         }
       }
@@ -43,39 +43,39 @@
 </head>
 <body class="bg-surface text-on-surface font-sans antialiased">
 
-  <div id="customer-navbar"></div>
+  <div th:replace="~{customer/catalog-fragments :: navigation('home')}"></div>
 
   <!-- EDITORIAL 2-COLUMN HERO (GREENOVA SIGNATURE PROPORTIONS) -->
-  <section class="relative min-h-screen flex items-center pt-28 pb-16 lg:pt-32 lg:pb-20 overflow-hidden">
+  <section class="relative flex items-center pt-24 pb-10 lg:pt-28 lg:pb-12 overflow-hidden">
     <!-- Subtle warm ambient glow -->
     <div class="pointer-events-none absolute -top-24 -right-24 w-[520px] h-[520px] rounded-full bg-muted-gold/15 blur-3xl"></div>
     <div class="pointer-events-none absolute bottom-0 -left-24 w-[420px] h-[420px] rounded-full bg-deep-red/10 blur-3xl"></div>
 
     <div class="relative max-w-7xl mx-auto px-5 sm:px-8 w-full">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
 
         <!-- Left Editorial Copy -->
         <div class="lg:col-span-7 space-y-6">
           <div class="bh-eyebrow">
             <span class="bh-eyebrow-dot"></span>
-            <span>142 Lý Tự Trọng, Quận 1 • Mở cửa 09:00 – 20:00</span>
+            <span th:text="${branches.isEmpty() ? '4M1W Barbershop' : branches[0].name}">4M1W Barbershop</span>
           </div>
 
-          <h1 class="font-serif font-bold tracking-tight text-matte-black leading-[1.06]" style="font-size: clamp(40px, 5.2vw, 68px);">
+          <h1 class="font-serif font-semibold tracking-[-0.015em] text-matte-black leading-[1.14]" style="font-size: clamp(36px, 5vw, 64px);">
             Nghệ thuật cắt tóc <br class="hidden sm:block">
-            <em class="not-italic text-muted-gold">chuẩn mực quý ông</em>
+            <em class="font-medium italic text-muted-gold">chuẩn mực quý ông</em>
           </h1>
 
           <p class="text-base sm:text-lg text-on-surface-variant leading-relaxed max-w-xl font-medium">
-            Không gian barbershop cổ điển giữa lòng Sài Gòn. Chọn đúng thợ tay nghề cao, xem khung giờ trống thực tế và ngồi ghế đúng hẹn — không chờ đợi.
+            Không gian barbershop cổ điển giữa lòng Sài Gòn. Chọn đúng thợ tay nghề cao, xem khung giờ trống thực tế và ngồi ghế đúng hẹn - không chờ đợi.
           </p>
 
           <div class="flex flex-wrap items-center gap-3.5 pt-2">
-            <a href="booking.html" class="bh-btn bh-btn-gold">
+            <a href="booking.html" th:href="@{/booking}" class="bh-btn bh-btn-gold">
               <span class="material-symbols-outlined text-[20px]">calendar_add_on</span>
               <span>Đặt lịch cắt tóc ngay</span>
             </a>
-            <a href="services.html" class="bh-btn bh-btn-outline">
+            <a href="services.html" th:href="@{/customer/services}" class="bh-btn bh-btn-outline">
               <span>Xem bảng giá dịch vụ</span>
               <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
             </a>
@@ -83,16 +83,19 @@
 
           <div class="grid grid-cols-3 gap-6 pt-7 mt-4 border-t border-on-surface/10 max-w-lg">
             <div>
-              <p class="font-serif text-3xl font-bold text-matte-black tabular-nums">4.9<span class="text-muted-gold">★</span></p>
-              <p class="text-xs font-semibold text-on-surface-variant mt-1">850+ đánh giá thật</p>
+              <p class="font-sans text-3xl font-bold text-matte-black tabular-nums">
+                <span th:text="${averageRating == null ? '-' : #numbers.formatDecimal(averageRating, 1, 1)}"></span><span th:if="${averageRating != null}" class="text-muted-gold">★</span>
+              </p>
+              <p class="text-xs font-semibold text-on-surface-variant mt-1"
+                 th:text="${reviewCount > 0 ? reviewCount + ' đánh giá' : 'Chưa có đánh giá'}"></p>
             </div>
             <div>
-              <p class="font-serif text-3xl font-bold text-matte-black tabular-nums">06</p>
-              <p class="text-xs font-semibold text-on-surface-variant mt-1">Master &amp; Senior</p>
+              <p class="font-sans text-3xl font-bold text-matte-black tabular-nums" th:text="${bookingBarbers.size()}"></p>
+              <p class="text-xs font-semibold text-on-surface-variant mt-1">Thợ đang hoạt động</p>
             </div>
             <div>
-              <p class="font-serif text-3xl font-bold text-matte-black tabular-nums">30s</p>
-              <p class="text-xs font-semibold text-on-surface-variant mt-1">Đặt lịch không chờ</p>
+              <p class="font-sans text-3xl font-bold text-matte-black tabular-nums" th:text="${bookingServices.size()}"></p>
+              <p class="text-xs font-semibold text-on-surface-variant mt-1">Dịch vụ đang mở</p>
             </div>
           </div>
         </div>
@@ -100,9 +103,9 @@
         <!-- Right Cinematic Crossfade Photo Frame -->
         <div class="lg:col-span-5 relative">
           <div class="bh-hero-frame">
-            <div class="bh-hero-slide"><img src="../../static/img/hero-barbershop.jpg" alt="Không gian 4M1W Barbershop"></div>
-            <div class="bh-hero-slide"><img src="../../static/img/barber-tuan.jpg" alt="Master Barber Nguyễn Minh Tuấn"></div>
-            <div class="bh-hero-slide"><img src="../../static/img/work-pompadour.jpg" alt="Classic Pompadour 4M1W"></div>
+            <div class="bh-hero-slide"><img src="../../static/img/hero-barbershop.jpg" th:src="@{/img/hero-barbershop.jpg}" alt="Không gian 4M1W Barbershop"></div>
+            <div class="bh-hero-slide"><img src="../../static/img/barber-tuan.jpg" th:src="@{/img/barber-tuan.jpg}" alt="Master Barber Nguyễn Minh Tuấn"></div>
+            <div class="bh-hero-slide"><img src="../../static/img/work-pompadour.jpg" th:src="@{/img/work-pompadour.jpg}" alt="Classic Pompadour 4M1W"></div>
             <div class="absolute inset-0 bg-gradient-to-t from-matte-black/70 via-transparent to-transparent"></div>
           </div>
 
@@ -112,27 +115,28 @@
               <span class="material-symbols-outlined star-filled text-[20px]">workspace_premium</span>
             </span>
             <div>
-              <p class="text-xs font-extrabold text-matte-black">Top Barbershop Q.1</p>
-              <p class="text-[11px] font-semibold text-on-surface-variant">Khách quay lại 94%</p>
+              <p class="text-xs font-extrabold text-matte-black">4M1W Barbershop</p>
+              <p class="text-[11px] font-semibold text-on-surface-variant"
+                 th:text="${branches.isEmpty() ? 'Đặt lịch trực tuyến' : branches[0].name}"></p>
             </div>
           </div>
 
           <!-- Floating Bottom-Left Live Slot Card -->
-          <div class="absolute -bottom-5 left-4 right-4 sm:right-auto sm:w-72 bg-matte-black/95 backdrop-blur text-white p-4 rounded-2xl shadow-2xl border border-muted-gold/35 flex items-center gap-3.5">
+          <a th:href="@{/booking}" class="absolute -bottom-5 left-4 right-4 sm:right-auto sm:w-72 bg-matte-black/95 backdrop-blur text-white p-4 rounded-2xl shadow-2xl border border-muted-gold/35 flex items-center gap-3.5">
             <span class="w-11 h-11 rounded-xl bg-muted-gold text-matte-black flex items-center justify-center shrink-0">
               <span class="material-symbols-outlined text-[22px]">event_available</span>
             </span>
             <div class="min-w-0">
-              <p class="text-xs font-bold text-muted-gold">Lịch trống hôm nay</p>
-              <p class="text-xs text-white/80 mt-0.5 truncate">Còn khung 11:00 · 15:00 · 17:30</p>
+              <p class="text-xs font-bold text-muted-gold">Xem lịch trống</p>
+              <p class="text-xs text-white/80 mt-0.5 truncate">Chọn dịch vụ, thợ và ngày hẹn</p>
             </div>
-          </div>
+          </a>
         </div>
 
       </div>
 
       <!-- Mouse scroll hint -->
-      <div class="hidden lg:flex flex-col items-center gap-2 mt-12 text-xs font-semibold text-on-surface-variant/75">
+      <div class="hidden lg:flex flex-col items-center gap-2 mt-8 text-xs font-semibold text-on-surface-variant/75">
         <div class="bh-mouse"></div>
         <span>Cuộn để khám phá</span>
       </div>
@@ -140,41 +144,41 @@
   </section>
 
   <!-- TILTED EDITORIAL MARQUEE (GREENOVA SIGNATURE) -->
-  <div class="bh-marquee" aria-hidden="true">
-    <div class="bh-marquee-track">
-      <div class="flex">
-        <span class="bh-marquee-item">Skin Fade Chuyên Sâu <span class="text-muted-gold">✦</span></span>
-        <span class="bh-marquee-item">Classic Pompadour <span class="text-muted-gold">✦</span></span>
-        <span class="bh-marquee-item">Cạo Râu Khăn Nóng <span class="text-muted-gold">✦</span></span>
-        <span class="bh-marquee-item">Combo Quý Ông 7 Bước <span class="text-muted-gold">✦</span></span>
-        <span class="bh-marquee-item">Textured Crop Hiện Đại <span class="text-muted-gold">✦</span></span>
-        <span class="bh-marquee-item">Đặt Lịch Không Chờ Đợi <span class="text-muted-gold">✦</span></span>
-      </div>
-      <div class="flex">
-        <span class="bh-marquee-item">Skin Fade Chuyên Sâu <span class="text-muted-gold">✦</span></span>
-        <span class="bh-marquee-item">Classic Pompadour <span class="text-muted-gold">✦</span></span>
-        <span class="bh-marquee-item">Cạo Râu Khăn Nóng <span class="text-muted-gold">✦</span></span>
-        <span class="bh-marquee-item">Combo Quý Ông 7 Bước <span class="text-muted-gold">✦</span></span>
-        <span class="bh-marquee-item">Textured Crop Hiện Đại <span class="text-muted-gold">✦</span></span>
-        <span class="bh-marquee-item">Đặt Lịch Không Chờ Đợi <span class="text-muted-gold">✦</span></span>
+  <div class="overflow-hidden py-2" aria-hidden="true">
+    <div class="bh-marquee">
+      <div class="bh-marquee-track">
+        <div class="flex" th:each="copy : ${#numbers.sequence(1, 2)}">
+          <span class="bh-marquee-item" th:each="item, loop : ${bookingServices}" th:if="${loop.index < 5}">
+            <span th:text="${item.name}"></span> <span class="text-muted-gold">✦</span>
+          </span>
+          <span class="bh-marquee-item">Đặt Lịch Không Chờ Đợi <span class="text-muted-gold">✦</span></span>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- QUICK BOOKING BAR -->
-  <section class="max-w-7xl mx-auto px-5 sm:px-8 pt-14 pb-6 bh-reveal">
-    <form id="quick-book-form" class="bg-white rounded-[28px] border border-on-surface/10 shadow-[0_18px_45px_rgba(28,28,30,0.08)] p-5 sm:p-7 grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+  <section class="max-w-7xl mx-auto px-5 sm:px-8 pt-8 sm:pt-10 bh-reveal">
+    <form id="quick-book-form" th:action="@{/booking}" method="get" class="bg-white rounded-[28px] border border-on-surface/10 shadow-[0_18px_45px_rgba(28,28,30,0.08)] p-5 sm:p-7 grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+      <input type="hidden" name="branchId" id="qb-branch">
       <div class="md:col-span-4">
         <label class="block text-[11px] font-extrabold uppercase tracking-wider text-on-surface-variant mb-2">1. Dịch vụ muốn làm</label>
-        <select id="qb-service" class="w-full h-12 rounded-2xl border-outline-variant bg-surface-low text-sm font-semibold focus:border-matte-black focus:ring-muted-gold"></select>
+        <select id="qb-service" name="serviceId" required class="w-full h-12 rounded-2xl border-outline-variant bg-surface-low text-sm font-semibold focus:border-matte-black focus:ring-muted-gold">
+          <option value="">Chọn dịch vụ</option>
+          <option th:each="item : ${bookingServices}" th:value="${item.id}" th:attr="data-branch=${item.branchId}" th:text="|${item.name} · ${item.branchName}|"></option>
+        </select>
       </div>
       <div class="md:col-span-3">
         <label class="block text-[11px] font-extrabold uppercase tracking-wider text-on-surface-variant mb-2">2. Chọn thợ cắt tóc</label>
-        <select id="qb-barber" class="w-full h-12 rounded-2xl border-outline-variant bg-surface-low text-sm font-semibold focus:border-matte-black focus:ring-muted-gold"></select>
+        <select id="qb-barber" name="barberId" class="w-full h-12 rounded-2xl border-outline-variant bg-surface-low text-sm font-semibold focus:border-matte-black focus:ring-muted-gold">
+          <option value="">Bất kỳ thợ nào</option>
+          <option th:each="item : ${bookingBarbers}" th:value="${item.id}" th:text="${item.name}" disabled hidden
+                  th:attr="data-branch=${item.branchId},data-services=${#strings.listJoin(item.serviceIds, ',')}"></option>
+        </select>
       </div>
       <div class="md:col-span-3">
         <label class="block text-[11px] font-extrabold uppercase tracking-wider text-on-surface-variant mb-2">3. Ngày hẹn</label>
-        <input id="qb-date" type="date" class="w-full h-12 rounded-2xl border-outline-variant bg-surface-low text-sm font-semibold tabular-nums focus:border-matte-black focus:ring-muted-gold">
+        <input id="qb-date" name="date" type="date" required class="w-full h-12 rounded-2xl border-outline-variant bg-surface-low text-sm font-semibold tabular-nums focus:border-matte-black focus:ring-muted-gold">
       </div>
       <div class="md:col-span-2">
         <button type="submit" class="w-full h-12 rounded-2xl bg-matte-black text-muted-gold font-bold text-sm hover:bg-matte-black/90 transition inline-flex items-center justify-center gap-1.5 shadow-md">
@@ -186,45 +190,51 @@
   </section>
 
   <!-- FEATURED SERVICES -->
-  <section class="max-w-7xl mx-auto px-5 sm:px-8 py-20 bh-reveal">
-    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
+  <section class="max-w-7xl mx-auto px-5 sm:px-8 py-8 sm:py-12 bh-reveal">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6 sm:mb-8">
       <div class="max-w-2xl">
         <span class="text-xs font-extrabold uppercase tracking-widest text-deep-red">Bảng giá minh bạch</span>
         <h2 class="font-serif text-3xl sm:text-5xl font-bold mt-2 leading-tight">Dịch vụ nổi bật</h2>
         <p class="text-base text-on-surface-variant mt-3">Mỗi dịch vụ đều niêm yết rõ giá và thời lượng thực hiện để bạn chủ động sắp xếp lịch trình.</p>
       </div>
-      <a href="services.html" class="bh-btn bh-btn-outline !min-h-[44px] !px-5 !text-sm self-start">
-        <span>Xem đủ 12 dịch vụ</span>
+      <a href="services.html" th:href="@{/customer/services}" class="bh-btn bh-btn-outline !min-h-[44px] !px-5 !text-sm self-start">
+        <span>Xem bảng giá</span>
         <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
       </a>
     </div>
 
-    <div id="home-services-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7"></div>
+    <div id="home-services-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+      <p th:if="${featuredServices.isEmpty()}" class="text-on-surface-variant">Chưa có dịch vụ đang hoạt động.</p>
+      <th:block th:each="item : ${featuredServices}"><article th:replace="~{customer/catalog-fragments :: homeServiceCard(${item})}"></article></th:block>
+    </div>
   </section>
 
   <!-- TOP BARBERS (TONAL PARCHMENT BAND) -->
   <section class="max-w-[1360px] mx-auto px-3 sm:px-6 bh-reveal">
-    <div class="bg-surface-container rounded-[40px] px-5 sm:px-10 py-16 lg:py-20">
+    <div class="bg-surface-container rounded-[40px] px-5 sm:px-10 py-8 sm:py-12">
       <div class="max-w-7xl mx-auto">
-        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6 sm:mb-8">
           <div class="max-w-2xl">
             <span class="text-xs font-extrabold uppercase tracking-widest text-deep-red">Tay nghề bậc thầy</span>
             <h2 class="font-serif text-3xl sm:text-5xl font-bold mt-2 leading-tight">Thợ cắt tóc hàng đầu</h2>
-            <p class="text-base text-on-surface-variant mt-3">Đội ngũ Master &amp; Senior Barber được khách hàng đánh giá cao nhất tháng này.</p>
+            <p class="text-base text-on-surface-variant mt-3">Đội ngũ có nhiều lượt đặt tại 4M1W trong 30 ngày gần đây.</p>
           </div>
-          <a href="barbers.html" class="bh-btn bh-btn-dark !min-h-[44px] !px-5 !text-sm self-start">
+          <a href="barbers.html" th:href="@{/customer/barbers}" class="bh-btn bh-btn-dark !min-h-[44px] !px-5 !text-sm self-start">
             <span>Xem toàn bộ đội ngũ</span>
             <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
           </a>
         </div>
 
-        <div id="home-barbers-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"></div>
+        <div id="home-barbers-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <p th:if="${featuredBarbers.isEmpty()}" class="text-on-surface-variant">Chưa có thợ đang hoạt động.</p>
+          <th:block th:each="item : ${featuredBarbers}"><article th:replace="~{customer/catalog-fragments :: homeBarberCard(${item})}"></article></th:block>
+        </div>
       </div>
     </div>
   </section>
 
   <!-- STAGGERED EDITORIAL LOOKBOOK (GREENOVA GALLERY VIBE) -->
-  <section class="max-w-7xl mx-auto px-5 sm:px-8 py-24 bh-reveal">
+  <section class="max-w-7xl mx-auto px-5 sm:px-8 py-8 sm:py-12 bh-reveal">
     <div class="text-center max-w-2xl mx-auto mb-14">
       <span class="text-xs font-extrabold uppercase tracking-widest text-deep-red">Lookbook thực tế</span>
       <h2 class="font-serif text-3xl sm:text-5xl font-bold mt-2">Tác phẩm gần đây</h2>
@@ -234,7 +244,7 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pb-8">
       <figure class="bh-glow-card group">
         <div class="aspect-[4/4.6] overflow-hidden">
-          <img src="../../static/img/work-skin-fade.jpg" alt="High Skin Fade" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+          <img src="../../static/img/work-skin-fade.jpg" th:src="@{/img/work-skin-fade.jpg}" alt="High Skin Fade" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
         </div>
         <figcaption class="p-4 flex items-center justify-between">
           <div>
@@ -247,7 +257,7 @@
 
       <figure class="bh-glow-card group lg:translate-y-8">
         <div class="aspect-[4/4.6] overflow-hidden">
-          <img src="../../static/img/work-pompadour.jpg" alt="Classic Pompadour" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+          <img src="../../static/img/work-pompadour.jpg" th:src="@{/img/work-pompadour.jpg}" alt="Classic Pompadour" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
         </div>
         <figcaption class="p-4 flex items-center justify-between">
           <div>
@@ -260,7 +270,7 @@
 
       <figure class="bh-glow-card group">
         <div class="aspect-[4/4.6] overflow-hidden">
-          <img src="../../static/img/work-beard-shave.jpg" alt="Cạo râu khăn nóng" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+          <img src="../../static/img/work-beard-shave.jpg" th:src="@{/img/work-beard-shave.jpg}" alt="Cạo râu khăn nóng" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
         </div>
         <figcaption class="p-4 flex items-center justify-between">
           <div>
@@ -273,7 +283,7 @@
 
       <figure class="bh-glow-card group lg:translate-y-8">
         <div class="aspect-[4/4.6] overflow-hidden">
-          <img src="../../static/img/work-textured-crop.jpg" alt="Textured Crop" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+          <img src="../../static/img/work-textured-crop.jpg" th:src="@{/img/work-textured-crop.jpg}" alt="Textured Crop" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
         </div>
         <figcaption class="p-4 flex items-center justify-between">
           <div>
@@ -288,7 +298,7 @@
 
   <!-- DARK EDITORIAL CTA BANNER -->
   <section class="max-w-7xl mx-auto px-5 sm:px-8 bh-reveal">
-    <div class="relative rounded-[36px] bg-matte-black text-white overflow-hidden px-7 py-14 sm:px-14 sm:py-16 flex flex-col lg:flex-row lg:items-center justify-between gap-8 shadow-2xl">
+    <div class="relative rounded-[36px] bg-matte-black text-white overflow-hidden px-5 py-8 sm:px-10 sm:py-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8 shadow-2xl">
       <div class="pointer-events-none absolute -right-16 -top-16 w-80 h-80 rounded-full bg-muted-gold/20 blur-3xl"></div>
       <div class="relative max-w-xl space-y-3">
         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-deep-red text-white text-xs font-bold">Sẵn sàng nâng tầm diện mạo?</span>
@@ -296,103 +306,20 @@
         <p class="text-sm sm:text-base text-white/70">Miễn phí hủy hoặc đổi lịch trước 2 giờ. Thanh toán trực tiếp tại tiệm sau khi hài lòng.</p>
       </div>
       <div class="relative flex flex-wrap gap-3 shrink-0">
-        <a href="booking.html" class="bh-btn bh-btn-gold">
+        <a href="booking.html" th:href="@{/booking}" class="bh-btn bh-btn-gold">
           <span class="material-symbols-outlined text-[20px]">calendar_add_on</span>
           <span>Đặt lịch ngay</span>
         </a>
-        <a href="../auth/login.html" class="bh-btn !bg-white/10 !text-white hover:!bg-white/20">
+        <a href="../auth/login.html" th:href="@{/auth/login}" class="bh-btn !bg-white/10 !text-white hover:!bg-white/20">
           <span>Đăng nhập thành viên</span>
         </a>
       </div>
     </div>
   </section>
 
-  <div id="customer-footer"></div>
+  <footer th:replace="~{customer/catalog-fragments :: footer}"></footer>
 
-  <script src="../../static/js/demo-mock.js"></script>
-  <script src="../../static/js/mock-db.js"></script>
-  <script src="../../static/js/customer-layout.js"></script>
-  <script src="../../static/js/premium-fx.js"></script>
-  <script>
-    (function () {
-      window.mountCustomerLayout('home');
-      const db = window.BarberDB.loadDB();
-
-      const qbService = document.getElementById('qb-service');
-      const qbBarber = document.getElementById('qb-barber');
-      const qbDate = document.getElementById('qb-date');
-      qbDate.value = window.BarberDB.formatDateISO(0);
-      qbDate.min = window.BarberDB.formatDateISO(0);
-
-      qbService.innerHTML = db.services.filter((s) => s.isActive).map((s) =>
-        `<option value="${s.id}">${s.name} (${window.BarberDB.formatVnd(s.price)} • ${s.durationMinutes}p)</option>`
-      ).join('');
-      qbBarber.innerHTML = `<option value="">Bất kỳ thợ nào trống</option>` + db.barbers.filter((b) => b.status === 'ACTIVE').map((b) =>
-        `<option value="${b.id}">${b.fullName} (${b.level})</option>`
-      ).join('');
-
-      document.getElementById('quick-book-form').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const params = new URLSearchParams();
-        if (qbService.value) params.set('serviceId', qbService.value);
-        if (qbBarber.value) params.set('barberId', qbBarber.value);
-        if (qbDate.value) params.set('date', qbDate.value);
-        window.location.href = 'booking.html?' + params.toString();
-      });
-
-      const featured = db.services.filter((s) => s.isActive).slice(0, 6);
-      document.getElementById('home-services-grid').innerHTML = featured.map((s) => `
-        <article class="bh-glow-card group flex flex-col">
-          <div class="relative aspect-[16/10] overflow-hidden bg-surface-container">
-            <img src="${s.image}" alt="${s.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
-            <div class="absolute top-3.5 left-3.5 flex items-center gap-1.5">
-              <span class="px-3 py-1 rounded-full bg-matte-black/85 text-white text-[11px] font-bold backdrop-blur-sm">${s.category}</span>
-              ${s.popular ? '<span class="px-3 py-1 rounded-full bg-deep-red text-white text-[11px] font-bold">Phổ biến</span>' : ''}
-            </div>
-          </div>
-          <div class="p-6 flex-1 flex flex-col">
-            <div class="flex items-start justify-between gap-3">
-              <h3 class="font-bold text-lg text-on-surface leading-snug">${s.name}</h3>
-              <span class="font-serif font-bold text-xl text-deep-red tabular-nums shrink-0">${window.BarberDB.formatVnd(s.price)}</span>
-            </div>
-            <p class="text-sm text-on-surface-variant leading-relaxed mt-2.5 flex-1">${s.description}</p>
-            <div class="pt-4 mt-5 border-t border-on-surface/10 flex items-center justify-between">
-              <span class="inline-flex items-center gap-1.5 text-xs font-bold text-on-surface-variant tabular-nums">
-                <span class="material-symbols-outlined text-[17px] text-muted-gold">schedule</span>
-                ${s.durationMinutes} phút
-              </span>
-              <a href="booking.html?serviceId=${s.id}" class="inline-flex items-center gap-1 px-4 py-2 rounded-full bg-matte-black text-muted-gold text-xs font-bold hover:brightness-110 transition">
-                Chọn đặt
-                <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
-              </a>
-            </div>
-          </div>
-        </article>
-      `).join('');
-
-      const topBarbers = db.barbers.filter((b) => b.status === 'ACTIVE').slice(0, 4);
-      document.getElementById('home-barbers-grid').innerHTML = topBarbers.map((b) => `
-        <article class="bh-glow-card group flex flex-col">
-          <div class="relative aspect-[3/3.8] overflow-hidden bg-surface-container">
-            <img src="${b.image}" alt="${b.fullName}" class="w-full h-full object-cover object-top group-hover:scale-105 transition duration-500">
-            <span class="absolute top-3.5 right-3.5 inline-flex items-center gap-1 px-3 py-1 rounded-full bg-matte-black/85 text-muted-gold text-xs font-bold tabular-nums backdrop-blur-sm">
-              <span class="material-symbols-outlined star-filled text-[14px]">star</span>${b.rating.toFixed(1)}
-            </span>
-          </div>
-          <div class="p-5 flex-1 flex flex-col">
-            <span class="text-[11px] font-extrabold uppercase tracking-wider text-deep-red">${b.level}</span>
-            <h3 class="font-bold text-lg text-on-surface mt-0.5">${b.fullName}</h3>
-            <p class="text-xs font-medium text-on-surface-variant mt-1">${b.experienceYears} năm kinh nghiệm • ${b.reviewCount} đánh giá</p>
-            <div class="flex flex-wrap gap-1.5 mt-3">
-              ${b.specialties.slice(0, 2).map((sp) => `<span class="px-2.5 py-0.5 rounded-full bg-surface-low text-[11px] font-semibold text-on-surface-variant">${sp}</span>`).join('')}
-            </div>
-            <a href="booking.html?barberId=${b.id}" class="mt-5 w-full py-2.5 rounded-full bg-matte-black text-white hover:bg-muted-gold hover:text-matte-black text-xs font-bold text-center transition">
-              Đặt lịch với thợ này
-            </a>
-          </div>
-        </article>
-      `).join('');
-    })();
-  </script>
+  <script th:src="@{/js/premium-fx.js}" defer></script>
+  <script th:src="@{/js/customer-catalog.js}" defer></script>
 </body>
 </html>
