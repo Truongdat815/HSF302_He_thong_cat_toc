@@ -14,11 +14,11 @@
 body {
   background-color: var(--surface);
   color: var(--on-surface);
-  font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--bh-font-body, "Montserrat", system-ui, sans-serif);
 }
 
 .font-serif-display {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--bh-font-display, "Playfair Display", Georgia, serif);
 }
 
 .tabular-nums {

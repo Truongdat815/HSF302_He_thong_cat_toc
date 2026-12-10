@@ -2,7 +2,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Đăng nhập &amp; Đăng ký — 4M1W Barbershop</title>
-  <link rel="icon" type="image/svg+xml" href="../../static/favicon.svg">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" th:href="@{/favicon.svg}">
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
 globalThis.tailwind = globalThis.tailwind || {};
@@ -124,20 +124,20 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     }
   </style>
 </head>
-<body class="bg-surface text-on-surface font-body antialiased">
+<body class="bg-surface text-on-surface font-body antialiased" th:data-auth-mode="${mode}">
   <div class="min-h-screen grid grid-cols-1 lg:grid-cols-12" data-stitch-vh="min-h-screen===min-h-screen">
 
     <!-- Left Column: Full-bleed Barbershop Photography -->
     <div class="relative lg:col-span-6 min-h-[260px] lg:min-h-screen bg-primary text-on-primary flex flex-col justify-between p-gutter-xl md:p-section overflow-hidden" data-stitch-vh="lg:min-h-screen===lg:min-h-screen">
-      <img src="../../static/img/hero-barbershop.jpg" alt="Không gian tiệm cắt tóc cổ điển 4M1W Barbershop" class="absolute inset-0 w-full h-full object-cover">
+      <img src="/img/hero-barbershop.jpg" th:src="@{/img/hero-barbershop.jpg}" alt="Không gian tiệm cắt tóc cổ điển 4M1W Barbershop" class="absolute inset-0 w-full h-full object-cover">
       <div class="absolute inset-0 bg-primary/70" aria-hidden="true"></div>
 
       <!-- Top Brand Mark -->
       <div class="relative z-10 flex items-center justify-between">
-        <a href="../customer/home.html" class="inline-flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm">
-          <img src="../../static/img/logo-4m1w.svg" alt="4M1W Barbershop" class="w-40 h-auto object-contain">
+        <a href="/" th:href="@{/}" class="inline-flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm">
+          <img src="/img/logo-4m1w.svg" th:src="@{/img/logo-4m1w.svg}" alt="4M1W Barbershop" class="w-40 h-auto object-contain">
         </a>
-        <a href="../customer/home.html" class="font-label text-label-sm text-on-primary-container hover:text-accent" data-design-text-token="label-sm">Về trang chủ</a>
+        <a href="/" th:href="@{/}" class="font-label text-label-sm text-on-primary-container hover:text-accent" data-design-text-token="label-sm">Về trang chủ</a>
       </div>
 
       <!-- Bottom Editorial Copy -->
@@ -174,10 +174,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <div id="auth-alert" class="hidden rounded-DEFAULT border px-4 py-3 text-body-md font-medium"></div>
 
         <!-- Login Form -->
-        <form id="form-login" novalidate class="auth-panel flex flex-col gap-gutter-lg">
+        <form id="form-login" th:action="@{/login}" method="post" novalidate class="auth-panel flex flex-col gap-gutter-lg">
+          <div th:if="${param.error}" role="alert" class="rounded-DEFAULT border px-4 py-3 text-body-md font-medium bg-deep-red-soft border-error/40 text-deep-red">Số điện thoại hoặc mật khẩu không đúng, hoặc tài khoản đang bị khóa.</div>
+          <div th:if="${param.logout}" role="status" class="rounded-DEFAULT border px-4 py-3 text-body-md font-medium bg-muted-gold-soft border-accent text-on-surface">Bạn đã đăng xuất.</div>
+          <div th:if="${param.registered}" role="status" class="rounded-DEFAULT border px-4 py-3 text-body-md font-medium bg-muted-gold-soft border-accent text-on-surface">Tạo tài khoản thành công. Mời bạn đăng nhập.</div>
+          <div th:if="${param.reset}" role="status" class="rounded-DEFAULT border px-4 py-3 text-body-md font-medium bg-muted-gold-soft border-accent text-on-surface">Đổi mật khẩu thành công. Mời bạn đăng nhập bằng mật khẩu mới.</div>
           <label class="flex flex-col gap-gutter-xs">
             <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Số điện thoại *</span>
-            <input id="login-phone" name="phoneNumber" type="tel" value="0901234567" placeholder="Ví dụ: 0901234567" class="w-full rounded-DEFAULT border border-outline-variant bg-surface-container-lowest text-on-surface font-body text-body-md tabular-nums focus:border-primary focus:ring-accent">
+            <input id="login-phone" name="phoneNumber" type="tel" autocomplete="username" placeholder="Ví dụ: 0901234567" class="w-full rounded-DEFAULT border border-outline-variant bg-surface-container-lowest text-on-surface font-body text-body-md tabular-nums focus:border-primary focus:ring-accent">
             <span id="login-phone-error" class="hidden inline-flex items-center gap-1 font-label text-label-sm text-error" data-design-text-token="label-sm">
               <span class="material-symbols-outlined text-title-md" aria-hidden="true">error</span>
               Số điện thoại chưa đúng định dạng (cần đủ 10 chữ số, bắt đầu bằng 0).
@@ -187,9 +191,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <label class="flex flex-col gap-gutter-xs">
             <div class="flex items-center justify-between">
               <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Mật khẩu *</span>
-              <a href="#" class="font-label text-label-sm text-secondary hover:underline" data-design-text-token="label-sm">Quên mật khẩu?</a>
+              <a href="/forgot-password" th:href="@{/forgot-password}" class="font-label text-label-sm text-secondary hover:underline" data-design-text-token="label-sm">Quên mật khẩu?</a>
             </div>
-            <input id="login-password" name="password" type="password" value="123456" placeholder="Nhập mật khẩu" class="w-full rounded-DEFAULT border border-outline-variant bg-surface-container-lowest text-on-surface font-body text-body-md focus:border-primary focus:ring-accent">
+            <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu" class="w-full rounded-DEFAULT border border-outline-variant bg-surface-container-lowest text-on-surface font-body text-body-md focus:border-primary focus:ring-accent">
             <span id="login-pass-error" class="hidden inline-flex items-center gap-1 font-label text-label-sm text-error" data-design-text-token="label-sm">
               <span class="material-symbols-outlined text-title-md" aria-hidden="true">error</span>
               Mật khẩu phải có ít nhất 6 ký tự.
@@ -200,51 +204,35 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <span data-design-text-token="label-lg">Đăng nhập</span>
           </button>
 
-          <!-- Quick Mock Role Login -->
-          <div class="rounded-DEFAULT bg-surface-container-low border border-outline-variant/70 p-3.5 flex flex-col gap-2.5">
-            <div class="flex items-center justify-between">
-              <span class="font-label text-label-sm text-on-surface">Tài khoản Demo 1-click (mật khẩu: 123456)</span>
-            </div>
-            <div class="grid grid-cols-3 gap-2">
-              <button type="button" data-demo-login="0901234567" class="px-2.5 py-2 rounded-sm bg-surface-container-lowest border border-outline-variant hover:border-accent text-left transition">
-                <div class="font-label text-label-sm text-on-surface">Customer</div>
-                <div class="text-[11px] text-on-surface-variant tabular-nums">0901234567</div>
-              </button>
-              <button type="button" data-demo-login="0902345678" class="px-2.5 py-2 rounded-sm bg-surface-container-lowest border border-outline-variant hover:border-accent text-left transition">
-                <div class="font-label text-label-sm text-on-surface">Barber</div>
-                <div class="text-[11px] text-on-surface-variant tabular-nums">0902345678</div>
-              </button>
-              <button type="button" data-demo-login="0909999999" class="px-2.5 py-2 rounded-sm bg-surface-container-lowest border border-outline-variant hover:border-accent text-left transition">
-                <div class="font-label text-label-sm text-on-surface">Admin</div>
-                <div class="text-[11px] text-on-surface-variant tabular-nums">0909999999</div>
-              </button>
-            </div>
-          </div>
         </form>
 
         <!-- Register Form -->
-        <form id="form-register" novalidate class="auth-panel hidden flex flex-col gap-4">
+        <form id="form-register" th:action="@{/register}" th:object="${registerForm}" method="post" novalidate class="auth-panel hidden flex flex-col gap-4">
           <label class="flex flex-col gap-gutter-xs">
             <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Họ và tên *</span>
-            <input id="reg-name" name="fullName" type="text" placeholder="Nguyễn Hoàng Nam" class="w-full rounded-DEFAULT border border-outline-variant bg-surface-container-lowest text-on-surface font-body text-body-md focus:border-primary focus:ring-accent">
+            <input id="reg-name" name="fullName" th:value="*{fullName}" autocomplete="name" type="text" placeholder="Nguyễn Hoàng Nam" class="w-full rounded-DEFAULT border border-outline-variant bg-surface-container-lowest text-on-surface font-body text-body-md focus:border-primary focus:ring-accent">
             <span id="reg-name-error" class="hidden inline-flex items-center gap-1 font-label text-label-sm text-error" data-design-text-token="label-sm">Vui lòng nhập họ và tên (tối thiểu 2 ký tự).</span>
+            <span th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}" role="alert" class="inline-flex items-center gap-1 font-label text-label-sm text-error"></span>
           </label>
 
           <label class="flex flex-col gap-gutter-xs">
             <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Số điện thoại *</span>
-            <input id="reg-phone" name="phoneNumber" type="tel" placeholder="0901234567" class="w-full rounded-DEFAULT border border-outline-variant bg-surface-container-lowest text-on-surface font-body text-body-md tabular-nums focus:border-primary focus:ring-accent">
+            <input id="reg-phone" name="phoneNumber" th:value="*{phoneNumber}" autocomplete="tel" type="tel" placeholder="0901234567" class="w-full rounded-DEFAULT border border-outline-variant bg-surface-container-lowest text-on-surface font-body text-body-md tabular-nums focus:border-primary focus:ring-accent">
             <span id="reg-phone-error" class="hidden inline-flex items-center gap-1 font-label text-label-sm text-error" data-design-text-token="label-sm">Số điện thoại phải gồm 10 chữ số (bắt đầu bằng 0).</span>
+            <span th:if="${#fields.hasErrors('phoneNumber')}" th:errors="*{phoneNumber}" role="alert" class="inline-flex items-center gap-1 font-label text-label-sm text-error"></span>
           </label>
 
           <label class="flex flex-col gap-gutter-xs">
-            <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Email</span>
-            <input id="reg-email" name="email" type="email" placeholder="nam.nguyen@gmail.com" class="w-full rounded-DEFAULT border border-outline-variant bg-surface-container-lowest text-on-surface font-body text-body-md focus:border-primary focus:ring-accent">
+            <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Email *</span>
+            <input id="reg-email" name="email" th:value="*{email}" autocomplete="email" type="email" placeholder="nam.nguyen@gmail.com" class="w-full rounded-DEFAULT border border-outline-variant bg-surface-container-lowest text-on-surface font-body text-body-md focus:border-primary focus:ring-accent">
+            <span th:if="${#fields.hasErrors('email')}" th:errors="*{email}" role="alert" class="inline-flex items-center gap-1 font-label text-label-sm text-error"></span>
           </label>
 
           <label class="flex flex-col gap-gutter-xs">
             <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Mật khẩu *</span>
-            <input id="reg-password" name="password" type="password" placeholder="Tối thiểu 6 ký tự" class="w-full rounded-DEFAULT border border-outline-variant bg-surface-container-lowest text-on-surface font-body text-body-md focus:border-primary focus:ring-accent">
+            <input id="reg-password" name="password" autocomplete="new-password" type="password" placeholder="Tối thiểu 6 ký tự" class="w-full rounded-DEFAULT border border-outline-variant bg-surface-container-lowest text-on-surface font-body text-body-md focus:border-primary focus:ring-accent">
             <span id="reg-pass-error" class="hidden inline-flex items-center gap-1 font-label text-label-sm text-error" data-design-text-token="label-sm">Mật khẩu phải có ít nhất 6 ký tự.</span>
+            <span th:if="${#fields.hasErrors('password')}" th:errors="*{password}" role="alert" class="inline-flex items-center gap-1 font-label text-label-sm text-error"></span>
           </label>
 
           <button type="submit" class="w-full py-3 rounded-DEFAULT bg-accent text-on-accent font-label text-label-lg hover:bg-secondary hover:text-on-secondary transition-colors duration-state-change ease-state-change">
@@ -253,7 +241,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </form>
 
         <p class="font-body text-body-md text-on-surface-variant text-center" data-design-text-token="body-md">
-          Bạn vẫn có thể <a href="../customer/services.html" class="font-label text-label-lg text-primary hover:underline">xem dịch vụ &amp; giờ trống</a> mà không cần đăng nhập.
+          Bạn vẫn có thể <a href="/booking" th:href="@{/booking}" class="font-label text-label-lg text-primary hover:underline">xem dịch vụ &amp; giờ trống</a> mà không cần đăng nhập.
         </p>
 
       </div>
@@ -261,7 +249,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
   </div>
 
-  <script src="../../static/js/demo-mock.js"></script>
   <script>
     (function () {
       const tabs = document.querySelectorAll('.auth-tab');
@@ -271,14 +258,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       const subheading = document.getElementById('auth-subheading');
       const alertBox = document.getElementById('auth-alert');
 
-      function showAlert(msg, isError) {
-        alertBox.textContent = msg;
-        alertBox.className = 'rounded-DEFAULT border px-4 py-3 text-body-md font-medium ' + (
-          isError
-            ? 'bg-deep-red-soft border-error/40 text-deep-red'
-            : 'bg-muted-gold-soft border-accent text-on-surface'
-        );
-      }
       function hideAlert() {
         alertBox.className = 'hidden rounded-DEFAULT border px-4 py-3 text-body-md font-medium';
       }
@@ -305,13 +284,21 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         tab.addEventListener('click', () => switchTab(tab.getAttribute('data-auth-tab')));
       });
 
+      // Chuẩn hóa giống server: bỏ khoảng trắng, dấu chấm, gạch ngang; +84 thành 0.
+      function normalizePhone(value) {
+        return value.replace(/[\s.\-()]/g, '').replace(/^\+84/, '0');
+      }
+      function phoneValid(value) {
+        return /^0\d{9}$/.test(normalizePhone(value));
+      }
+
       const lPhone = document.getElementById('login-phone');
       const lPhoneErr = document.getElementById('login-phone-error');
       const lPass = document.getElementById('login-password');
       const lPassErr = document.getElementById('login-pass-error');
 
       function validateLogin() {
-        const phoneOk = /^0\d{9}$/.test(lPhone.value.replace(/\s+/g, ''));
+        const phoneOk = phoneValid(lPhone.value);
         lPhoneErr.classList.toggle('hidden', phoneOk);
         lPhone.classList.toggle('border-error', !phoneOk);
         lPhone.classList.toggle('border-outline-variant', phoneOk);
@@ -323,58 +310,26 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         return phoneOk && passOk;
       }
 
+      // Kiểm tra nhanh ở trình duyệt; hợp lệ thì form gửi thật lên server (có token CSRF).
       loginForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        hideAlert();
-        if (!validateLogin()) return;
-        const user = window.BarberMockAuth.login(lPhone.value, lPass.value);
-        if (!user) {
-          showAlert('Sai số điện thoại hoặc mật khẩu! Thử tài khoản demo bên dưới nhé.', true);
-          return;
-        }
-        showAlert('Đăng nhập thành công với vai trò ' + user.roleLabel + '! Đang chuyển trang...', false);
-        setTimeout(() => { window.location.href = user.homeUrl; }, 450);
-      });
-
-      document.querySelectorAll('[data-demo-login]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const phone = btn.getAttribute('data-demo-login');
-          lPhone.value = phone;
-          lPass.value = '123456';
-          const user = window.BarberMockAuth.login(phone, '123456');
-          if (user) {
-            showAlert('Đăng nhập nhanh thành công: ' + user.fullName + ' (' + user.roleLabel + ')', false);
-            setTimeout(() => { window.location.href = user.homeUrl; }, 350);
-          }
-        });
+        if (!validateLogin()) e.preventDefault();
       });
 
       regForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        hideAlert();
         const name = document.getElementById('reg-name').value.trim();
-        const phone = document.getElementById('reg-phone').value.replace(/\s+/g, '');
-        const email = document.getElementById('reg-email').value.trim();
+        const phone = document.getElementById('reg-phone').value;
         const password = document.getElementById('reg-password').value;
 
         const nameOk = name.length >= 2;
-        const phoneOk = /^0\d{9}$/.test(phone);
+        const phoneOk = phoneValid(phone);
         const passOk = password.length >= 6;
         document.getElementById('reg-name-error').classList.toggle('hidden', nameOk);
         document.getElementById('reg-phone-error').classList.toggle('hidden', phoneOk);
         document.getElementById('reg-pass-error').classList.toggle('hidden', passOk);
-        if (!nameOk || !phoneOk || !passOk) return;
-
-        const res = window.BarberMockAuth.register({ fullName: name, phone, email, password });
-        if (!res.ok) {
-          showAlert(res.message, true);
-          return;
-        }
-        showAlert('Tạo tài khoản thành công cho ' + res.user.fullName + '! Đang chuyển trang...', false);
-        setTimeout(() => { window.location.href = res.user.homeUrl; }, 450);
+        if (!nameOk || !phoneOk || !passOk) e.preventDefault();
       });
 
-      if (window.location.pathname.endsWith('register.html') || window.location.hash === '#register') {
+      if (document.body.dataset.authMode === 'register' || window.location.hash === '#register') {
         switchTab('register');
       }
     })();

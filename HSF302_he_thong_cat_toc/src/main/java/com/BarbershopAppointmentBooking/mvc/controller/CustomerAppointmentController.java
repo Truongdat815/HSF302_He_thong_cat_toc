@@ -1,0 +1,156 @@
+package com.BarbershopAppointmentBooking.mvc.controller;
+
+import com.BarbershopAppointmentBooking.mvc.dto.ReviewDto;
+import com.BarbershopAppointmentBooking.mvc.dto.booking.AppointmentScheduleViewDto;
+import com.BarbershopAppointmentBooking.mvc.dto.booking.AppointmentViewDto;
+import com.BarbershopAppointmentBooking.mvc.dto.booking.BookingDraftDto;
+import com.BarbershopAppointmentBooking.mvc.dto.booking.CancelRequestDto;
+import com.BarbershopAppointmentBooking.mvc.dto.booking.RescheduleRequestDto;
+import com.BarbershopAppointmentBooking.mvc.exception.BookingConflictException;
+import com.BarbershopAppointmentBooking.mvc.exception.BookingException;
+import com.BarbershopAppointmentBooking.mvc.service.BookingService;
+import com.BarbershopAppointmentBooking.mvc.service.ReviewService;
+import jakarta.servlet.http.HttpSession;
+import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+@Controller
+@RequestMapping("/my-appointments")
+@RequiredArgsConstructor
+public class CustomerAppointmentController {
+
+    private final BookingService bookingService;
+    private final ReviewService reviewService;
+
+    @GetMapping
+    public String listMyAppointments(@RequestParam(defaultValue = "UPCOMING") String tab,
+                                     @RequestParam(required = false) String keyword,
+                                     @RequestParam(required = false) Long reviewDetailId,
+                                     HttpSession session,
+                                     Model model) {
+        Long customerId = resolveSessionCustomerId(session);
+        List<AppointmentViewDto> appointments = bookingService.getCustomerAppointments(customerId, tab, keyword);
+        List<AppointmentViewDto> all = bookingService.getCustomerAppointments(customerId, "ALL", null);
+
+        List<Long> detailIds = appointments.stream()
+                .flatMap(a -> a.getSchedules().stream())
+                .map(AppointmentScheduleViewDto::getAppointmentDetailId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        Map<Long, ReviewDto> reviewsByDetailId = reviewService.findByAppointmentDetailIds(detailIds);
+
+        long upcomingCount = all.stream().filter(a -> isUpcoming(a.getStatus())).count();
+        long completedCount = all.stream().filter(a -> "COMPLETED".equalsIgnoreCase(a.getStatus())).count();
+        long cancelledCount = all.stream().filter(a -> "CANCELLED".equalsIgnoreCase(a.getStatus()) || "NO_SHOW".equalsIgnoreCase(a.getStatus())).count();
+
+        model.addAttribute("appointments", appointments);
+        model.addAttribute("reviewsByDetailId", reviewsByDetailId);
+        model.addAttribute("reviewDetailId", reviewDetailId);
+        model.addAttribute("activeTab", tab.toUpperCase());
+        model.addAttribute("keyword", keyword != null ? keyword : "");
+        model.addAttribute("allCount", all.size());
+        model.addAttribute("upcomingCount", upcomingCount);
+        model.addAttribute("completedCount", completedCount);
+        model.addAttribute("cancelledCount", cancelledCount);
+        model.addAttribute("barbers", bookingService.getEligibleBarbers(null, null));
+        return "customer/my-appointments";
+    }
+
+    @PostMapping("/{id}/cancel")
+    public String cancelMyAppointment(@PathVariable Long id,
+                                      @RequestParam(required = false) String reason,
+                                      HttpSession session,
+                                      RedirectAttributes redirectAttributes) {
+        Long customerId = resolveSessionCustomerId(session);
+        try {
+            bookingService.cancelAppointment(CancelRequestDto.builder()
+                    .appointmentId(id)
+                    .reason(reason)
+                    .adminOverride(false)
+                    .build(), customerId, false);
+            redirectAttributes.addFlashAttribute("successMessage", "Appointment cancelled successfully.");
+        } catch (BookingException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/my-appointments";
+    }
+
+    @PostMapping("/reschedule")
+    public String rescheduleMyAppointment(@RequestParam Long appointmentScheduleId,
+                                          @RequestParam(required = false) Long newBarberId,
+                                          @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate newDate,
+                                          @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime newStartTime,
+                                          @RequestParam(required = false) String reason,
+                                          HttpSession session,
+                                          RedirectAttributes redirectAttributes) {
+        Long customerId = resolveSessionCustomerId(session);
+        try {
+            bookingService.rescheduleSchedule(RescheduleRequestDto.builder()
+                    .appointmentScheduleId(appointmentScheduleId)
+                    .newBarberId(newBarberId)
+                    .newDate(newDate)
+                    .newStartTime(newStartTime)
+                    .reason(reason)
+                    .build(), customerId, false);
+            redirectAttributes.addFlashAttribute("successMessage", "Appointment rescheduled successfully.");
+        } catch (BookingConflictException ex) {
+            redirectAttributes.addFlashAttribute("conflictMessage", ex.getMessage());
+            redirectAttributes.addFlashAttribute("refreshedSlots", ex.getRefreshedSlots());
+        } catch (BookingException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/my-appointments";
+    }
+
+    @GetMapping("/{id}/rebook")
+    public String rebookAppointment(@PathVariable Long id,
+                                    HttpSession session,
+                                    RedirectAttributes redirectAttributes) {
+        Long customerId = resolveSessionCustomerId(session);
+        try {
+            BookingDraftDto draft = bookingService.prepareRebookDraft(id, customerId);
+            session.setAttribute(BookingController.SESSION_BOOKING_DRAFT, draft);
+            return "redirect:/booking";
+        } catch (BookingException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            return "redirect:/my-appointments";
+        }
+    }
+
+    private boolean isUpcoming(String status) {
+        if (status == null) {
+            return false;
+        }
+        return "PENDING".equalsIgnoreCase(status)
+                || "CONFIRMED".equalsIgnoreCase(status)
+                || "CHECKED_IN".equalsIgnoreCase(status)
+                || "IN_PROGRESS".equalsIgnoreCase(status);
+    }
+
+    private Long resolveSessionCustomerId(HttpSession session) {
+        Object id = session.getAttribute("loggedInCustomerId");
+        if (id instanceof Long customerId) {
+            return customerId;
+        }
+        Object userId = session.getAttribute("currentUserId");
+        if (userId instanceof Long customerId) {
+            return customerId;
+        }
+        return null;
+    }
+}

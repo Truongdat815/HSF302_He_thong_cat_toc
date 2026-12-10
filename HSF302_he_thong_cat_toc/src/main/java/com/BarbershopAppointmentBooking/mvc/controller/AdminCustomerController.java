@@ -1,0 +1,112 @@
+package com.BarbershopAppointmentBooking.mvc.controller;
+
+import com.BarbershopAppointmentBooking.mvc.dto.request.CustomerTierRequest;
+import com.BarbershopAppointmentBooking.mvc.exception.CustomerManagementException;
+import com.BarbershopAppointmentBooking.mvc.service.AdminCustomerService;
+import com.BarbershopAppointmentBooking.mvc.utils.CurrentActorResolver;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+/** F31: Admin xem danh sách khách, gán hạng, khóa/mở khóa tài khoản và quản lý danh sách hạng. Chỉ ADMIN (SecurityConfig). */
+@Controller
+@RequestMapping("/admin/customers")
+@RequiredArgsConstructor
+public class AdminCustomerController {
+
+    private final AdminCustomerService adminCustomerService;
+    private final CurrentActorResolver currentActorResolver;
+
+    @ModelAttribute("adminDisplayName")
+    public String adminDisplayName(HttpServletRequest request, HttpSession session) {
+        return currentActorResolver.resolveAdminDisplayName(request, session);
+    }
+
+    @GetMapping({"", ".html"})
+    public String list(@RequestParam(required = false) String q,
+                       @RequestParam(required = false) Long tierId,
+                       @RequestParam(required = false) String status,
+                       @RequestParam(defaultValue = "0") int page,
+                       Model model) {
+        model.addAttribute("customers", adminCustomerService.searchCustomers(q, tierId, status, page));
+        model.addAttribute("tiers", adminCustomerService.getTiers());
+        if (!model.containsAttribute("tierForm")) {
+            model.addAttribute("tierForm", new CustomerTierRequest());
+        }
+        return "admin/customers";
+    }
+
+    @PostMapping("/{id}/tier")
+    public String assignTier(@PathVariable Long id, @RequestParam(required = false) Long tierId,
+                             @RequestParam(required = false) String returnUrl, RedirectAttributes redirect) {
+        run(redirect, "Đã cập nhật hạng của khách.", () -> adminCustomerService.assignTier(id, tierId));
+        return back(returnUrl);
+    }
+
+    @PostMapping("/{id}/status")
+    public String setStatus(@PathVariable Long id, @RequestParam boolean active,
+                            @RequestParam(required = false) String returnUrl, RedirectAttributes redirect) {
+        run(redirect, active ? "Đã mở khóa tài khoản khách." : "Đã khóa tài khoản khách. Khách không đăng nhập được nữa.",
+                () -> adminCustomerService.setCustomerActive(id, active));
+        return back(returnUrl);
+    }
+
+    @PostMapping("/tiers")
+    public String createTier(@Valid @ModelAttribute("tierForm") CustomerTierRequest form, BindingResult result,
+                             RedirectAttributes redirect) {
+        if (result.hasErrors()) {
+            redirect.addFlashAttribute("errorMessage", result.getFieldErrors().getFirst().getDefaultMessage());
+            redirect.addFlashAttribute("tierForm", form);
+            return "redirect:/admin/customers#tiers";
+        }
+        run(redirect, "Đã thêm hạng mới.", () -> adminCustomerService.createTier(form));
+        return "redirect:/admin/customers#tiers";
+    }
+
+    @PostMapping("/tiers/{id}/edit")
+    public String updateTier(@PathVariable Long id, @Valid @ModelAttribute("tierEditForm") CustomerTierRequest form,
+                             BindingResult result, RedirectAttributes redirect) {
+        if (result.hasErrors()) {
+            redirect.addFlashAttribute("errorMessage", result.getFieldErrors().getFirst().getDefaultMessage());
+            return "redirect:/admin/customers#tiers";
+        }
+        run(redirect, "Đã lưu hạng.", () -> adminCustomerService.updateTier(id, form));
+        return "redirect:/admin/customers#tiers";
+    }
+
+    @PostMapping("/tiers/{id}/status")
+    public String setTierStatus(@PathVariable Long id, @RequestParam boolean active, RedirectAttributes redirect) {
+        run(redirect, active ? "Đã dùng lại hạng." : "Đã ngừng dùng hạng. Khách đang giữ hạng này vẫn giữ.",
+                () -> adminCustomerService.setTierActive(id, active));
+        return "redirect:/admin/customers#tiers";
+    }
+
+    private void run(RedirectAttributes redirect, String success, Runnable action) {
+        try {
+            action.run();
+            redirect.addFlashAttribute("successMessage", success);
+        } catch (CustomerManagementException ex) {
+            redirect.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+    }
+
+    /** Quay lại đúng trang/bộ lọc đang xem; chỉ nhận đường dẫn nội bộ của trang này để tránh chuyển hướng ra ngoài. */
+    private String back(String returnUrl) {
+        if (returnUrl != null && returnUrl.startsWith("/admin/customers") && !returnUrl.contains("//")
+                && !returnUrl.contains("\\") && !returnUrl.contains("\r") && !returnUrl.contains("\n")) {
+            return "redirect:" + returnUrl;
+        }
+        return "redirect:/admin/customers";
+    }
+}

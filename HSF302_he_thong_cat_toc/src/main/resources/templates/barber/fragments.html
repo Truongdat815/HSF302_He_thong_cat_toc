@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)" th:replace="~{admin/fragments :: adminHead(${title + ' · 4M1W Barbershop'})}"></head>
+<body>
+<th:block th:fragment="barberNavigationItems(active)">
+  <a th:href="@{/barber/dashboard}" th:classappend="${active == 'dashboard' ? 'is-active' : ''}" th:attr="aria-current=${active == 'dashboard' ? 'page' : null}"><span class="material-symbols-outlined" aria-hidden="true">dashboard</span><span>Tổng quan</span></a>
+  <a th:href="@{/barber/schedule}" th:classappend="${active == 'schedule' ? 'is-active' : ''}" th:attr="aria-current=${active == 'schedule' ? 'page' : null}"><span class="material-symbols-outlined" aria-hidden="true">calendar_month</span><span>Lịch làm &amp; nghỉ phép</span></a>
+  <a th:href="@{/barber/profile}" th:classappend="${active == 'profile' ? 'is-active' : ''}" th:attr="aria-current=${active == 'profile' ? 'page' : null}"><span class="material-symbols-outlined" aria-hidden="true">person</span><span>Hồ sơ &amp; portfolio</span></a>
+</th:block>
+<aside th:fragment="sidebar(active)" class="staff-sidebar barber-sidebar" aria-label="Cổng làm việc của thợ">
+  <div>
+    <a class="barber-brand" th:href="@{/barber/dashboard}"><img th:src="@{/img/logo-4m1w.svg}" alt="4M1W Barbershop"><span>Cổng làm việc của thợ</span></a>
+    <p class="nav-label">Không gian làm việc</p>
+    <nav class="barber-nav" aria-label="Điều hướng thợ"><th:block th:replace="~{barber/fragments :: barberNavigationItems(${active})}"></th:block></nav>
+  </div>
+  <div class="sidebar-account">
+    <span class="account-avatar" aria-hidden="true">TH</span>
+    <div><strong th:text="${profile.name}"></strong><span class="account-branch" th:text="${profile.branchName}"></span>
+      <a th:href="@{/customer/home}">Xem trang khách →</a>
+      <form th:action="@{/logout}" method="post"><button type="submit">Đăng xuất</button></form>
+    </div>
+  </div>
+</aside>
+<header th:fragment="mobileHeader(active)" class="staff-mobile-header barber-mobile-header">
+  <a class="mobile-brand" th:href="@{/barber/dashboard}"><img th:src="@{/img/logo-4m1w.svg}" alt="4M1W"><span>Cổng thợ</span></a>
+  <details class="barber-mobile-menu"><summary><span class="material-symbols-outlined" aria-hidden="true">menu</span> Menu</summary>
+    <nav class="barber-nav" aria-label="Điều hướng thợ di động"><th:block th:replace="~{barber/fragments :: barberNavigationItems(${active})}"></th:block>
+      <div class="mobile-account"><strong th:text="${profile.name}"></strong><span th:text="${profile.branchName}"></span></div>
+      <a th:href="@{/customer/home}"><span class="material-symbols-outlined" aria-hidden="true">storefront</span>Xem trang khách</a>
+      <form th:action="@{/logout}" method="post"><button type="submit"><span class="material-symbols-outlined" aria-hidden="true">logout</span>Đăng xuất</button></form>
+    </nav>
+  </details>
+</header>
+<footer th:fragment="footer" class="portal-footer">4M1W Barbershop · Chăm chút từng đường kéo</footer>
+</body></html>

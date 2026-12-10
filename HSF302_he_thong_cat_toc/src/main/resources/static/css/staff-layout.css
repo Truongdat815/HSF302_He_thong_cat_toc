@@ -1,0 +1,25 @@
+/* Shared Admin/Barber navigation geometry and design tokens. */
+:root {
+  --staff-ink:#1c1c1e; --staff-on-ink:#fff; --staff-ink-raised:#303032;
+  --staff-surface:#fff8f2; --staff-card:#fff; --staff-surface-low:#fbf2e7;
+  --staff-border:#c7c6ca; --staff-text:#1f1b15; --staff-muted:#46464a;
+  --staff-gold:#c9a227; --staff-gold-soft:#ffefce; --staff-gold-text:#3d2e00;
+  --staff-danger:#7a1f1f; --staff-danger-soft:#ffedeb;
+  --staff-radius:12px; --staff-sidebar-width:16rem;
+}
+.staff-sidebar {
+  position:sticky; top:0; align-self:flex-start; flex-shrink:0;
+  height:100vh; height:100dvh; max-height:100dvh; min-height:0; overflow:hidden;
+}
+.staff-sidebar > div:first-child {display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
+.staff-sidebar > div:first-child > a {flex-shrink:0}
+.staff-sidebar nav {flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#77767b transparent;padding-block:4px}
+.staff-sidebar > div:last-child {flex-shrink:0;margin-top:24px}
+.staff-shell {display:flex;align-items:flex-start;min-height:100vh;min-height:100dvh}
+.staff-content {flex:1;min-width:0;align-self:stretch;display:flex;flex-direction:column}
+.staff-mobile-header {display:none}
+@media(max-width:1023px) {
+  .staff-shell {display:block}
+  .staff-mobile-header {display:flex;position:sticky;top:0;z-index:40}
+}
+@media(prefers-reduced-motion:reduce) {html{scroll-behavior:auto!important}}

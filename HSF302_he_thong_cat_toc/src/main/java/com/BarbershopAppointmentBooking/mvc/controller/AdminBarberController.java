@@ -1,0 +1,139 @@
+package com.BarbershopAppointmentBooking.mvc.controller;
+
+import com.BarbershopAppointmentBooking.mvc.dto.request.BarberForm;
+import com.BarbershopAppointmentBooking.mvc.dto.request.CertificationForm;
+import com.BarbershopAppointmentBooking.mvc.exception.CatalogValidationException;
+import com.BarbershopAppointmentBooking.mvc.service.AdminBarberService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+@Controller
+@RequiredArgsConstructor
+@RequestMapping("/admin")
+public class AdminBarberController {
+
+    private final AdminBarberService barbers;
+
+    @GetMapping("/barbers")
+    public String list(@RequestParam(defaultValue = "") String q, Model model) {
+        model.addAttribute("query", q);
+        model.addAttribute("rows", barbers.list(q));
+        return "admin/barbers";
+    }
+
+    @GetMapping("/barbers/new")
+    public String add(Model model) {
+        model.addAttribute("barberForm", new BarberForm());
+        model.addAttribute("query", "");
+        model.addAttribute("rows", barbers.list(""));
+        model.addAttribute("formOptions", barbers.getFormOptions(null));
+        return "admin/barbers";
+    }
+
+    @GetMapping("/barbers/{id}/edit")
+    public String edit(@PathVariable Long id, Model model) {
+        model.addAttribute("barberForm", barbers.getEditForm(id));
+        model.addAttribute("query", "");
+        model.addAttribute("rows", barbers.list(""));
+        model.addAttribute("editingId", id);
+        model.addAttribute("formOptions", barbers.getFormOptions(id));
+        return "admin/barbers";
+    }
+
+    @PostMapping("/barbers")
+    public String create(@Valid @ModelAttribute("barberForm") BarberForm form, BindingResult errors,
+                         Model model, RedirectAttributes redirect) {
+        if (!errors.hasErrors()) {
+            try {
+                barbers.create(form);
+                redirect.addFlashAttribute("notice", "Đã thêm hồ sơ thợ.");
+                return "redirect:/admin/barbers";
+            } catch (CatalogValidationException ex) {
+                errors.reject("barber.save", ex.getMessage());
+            } catch (DataIntegrityViolationException ex) {
+                errors.reject("barber.save", "Không thể lưu hồ sơ thợ với dữ liệu đã nhập.");
+            }
+        }
+        form.setPassword(null);
+        model.addAttribute("query", "");
+        model.addAttribute("rows", barbers.list(""));
+        model.addAttribute("formOptions", barbers.getFormOptions(null));
+        return "admin/barbers";
+    }
+
+    @PostMapping("/barbers/{id}/edit")
+    public String update(@PathVariable Long id, @Valid @ModelAttribute("barberForm") BarberForm form,
+                         BindingResult errors, Model model, RedirectAttributes redirect) {
+        if (!errors.hasErrors()) {
+            try {
+                barbers.update(id, form);
+                redirect.addFlashAttribute("notice", "Đã cập nhật hồ sơ thợ.");
+                return "redirect:/admin/barbers";
+            } catch (CatalogValidationException ex) {
+                errors.reject("barber.save", ex.getMessage());
+            } catch (DataIntegrityViolationException ex) {
+                errors.reject("barber.save", "Không thể lưu hồ sơ thợ với dữ liệu đã nhập.");
+            }
+        }
+        model.addAttribute("query", "");
+        model.addAttribute("rows", barbers.list(""));
+        model.addAttribute("editingId", id);
+        model.addAttribute("formOptions", barbers.getFormOptions(id));
+        return "admin/barbers";
+    }
+
+    @PostMapping("/barbers/{id}/status")
+    public String status(@PathVariable Long id, @RequestParam boolean active, RedirectAttributes redirect) {
+        try {
+            barbers.setActive(id, active);
+            redirect.addFlashAttribute("notice", active ? "Đã kích hoạt thợ." : "Đã ngừng hoạt động hồ sơ thợ.");
+        } catch (CatalogValidationException ex) {
+            redirect.addFlashAttribute("failure", ex.getMessage());
+        }
+        return "redirect:/admin/barbers";
+    }
+
+    @GetMapping("/barbers/{id}/certifications")
+    public String certifications(@PathVariable Long id, Model model) {
+        model.addAttribute("certificationForm", new CertificationForm());
+        model.addAttribute("row", barbers.get(id));
+        model.addAttribute("certifications", barbers.certifications(id));
+        return "admin/barber-certifications";
+    }
+
+    @PostMapping("/barbers/{id}/certifications")
+    public String addCertification(@PathVariable Long id,
+                                   @Valid @ModelAttribute("certificationForm") CertificationForm form,
+                                   BindingResult errors, Model model, RedirectAttributes redirect) {
+        if (!errors.hasErrors()) {
+            try {
+                barbers.addCertification(id, form);
+                redirect.addFlashAttribute("notice", "Đã thêm chứng nhận chờ duyệt.");
+                return "redirect:/admin/barbers/{id}/certifications";
+            } catch (CatalogValidationException ex) {
+                errors.reject("certificate.save", ex.getMessage());
+            }
+        }
+        model.addAttribute("row", barbers.get(id));
+        model.addAttribute("certifications", barbers.certifications(id));
+        return "admin/barber-certifications";
+    }
+
+    @PostMapping("/barbers/{id}/certifications/{certificateId}/decision")
+    public String decide(@PathVariable Long id, @PathVariable Long certificateId,
+                         @RequestParam boolean approve, RedirectAttributes redirect) {
+        try {
+            barbers.decideCertification(id, certificateId, approve);
+            redirect.addFlashAttribute("notice", approve ? "Đã duyệt chứng nhận." : "Đã từ chối chứng nhận.");
+        } catch (CatalogValidationException ex) {
+            redirect.addFlashAttribute("failure", ex.getMessage());
+        }
+        return "redirect:/admin/barbers/{id}/certifications";
+    }
+}

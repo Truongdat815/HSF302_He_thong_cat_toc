@@ -1,275 +1,46 @@
-<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth"><head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Hồ sơ Thợ cắt tóc — 4M1W Barbershop</title>
-  <link rel="icon" type="image/svg+xml" href="../../static/favicon.svg">
-  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
-globalThis.tailwind = globalThis.tailwind || {};
-globalThis.tailwind.config = {
-  darkMode: 'class',
-  theme: {
-    extend: {
-      colors: {
-        'matte-black': '#1C1C1E',
-        'on-matte-black': '#FFFFFF',
-        'muted-gold': '#C9A227',
-        'on-muted-gold': '#1C1C1E',
-        'muted-gold-soft': '#FFEFCE',
-        'on-muted-gold-soft': '#3D2E00',
-        'deep-red': '#7A1F1F',
-        'on-deep-red': '#FFFFFF',
-        'deep-red-soft': '#FFEDEB',
-        'on-deep-red-soft': '#630D11',
-        'primary': '#1C1C1E',
-        'on-primary': '#FFFFFF',
-        'primary-container': '#303032',
-        'on-primary-container': '#E4E2E4',
-        'secondary': '#755B00',
-        'on-secondary': '#FFFFFF',
-        'secondary-container': '#FFEFCE',
-        'on-secondary-container': '#3D2E00',
-        'accent': '#C9A227',
-        'on-accent': '#1C1C1E',
-        'surface': '#FFF8F2',
-        'surface-dim': '#E1D9CE',
-        'surface-bright': '#FFF8F2',
-        'surface-container-lowest': '#FFFFFF',
-        'surface-container-low': '#FBF2E7',
-        'surface-container': '#F5EDE1',
-        'surface-container-high': '#F0E7DC',
-        'surface-container-highest': '#EAE1D6',
-        'on-surface': '#1F1B15',
-        'on-surface-variant': '#46464A',
-        'outline': '#77767B',
-        'outline-variant': '#C7C6CA',
-        'inverse-surface': '#1C1C1E',
-        'inverse-on-surface': '#F8EFE4',
-        'success': '#2E6B40',
-        'on-success': '#FFFFFF',
-        'warning': '#9A6700',
-        'on-warning': '#FFFFFF',
-        'error': '#A23C39',
-        'on-error': '#FFFFFF',
-      },
-      borderRadius: {
-        'sm': '8px',
-        'DEFAULT': '12px',
-        'md': '12px',
-        'lg': '16px',
-        'full': '9999px',
-      },
-      spacing: {
-        'gutter-xs': '4px',
-        'gutter-sm': '8px',
-        'gutter-md': '12px',
-        'gutter-lg': '16px',
-        'gutter-xl': '24px',
-        'section': '48px',
-        'page-margin': '16px',
-      },
-      fontFamily: {
-        'display': ['"Playfair Display"', 'sans-serif'],
-        'headline': ['"Playfair Display"', 'sans-serif'],
-        'title': ['"Montserrat"', 'sans-serif'],
-        'body': ['"Montserrat"', 'sans-serif'],
-        'label': ['"Montserrat"', 'sans-serif'],
-      },
-      fontSize: {
-        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '700' }],
-        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
-        'headline-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '700' }],
-        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '700' }],
-        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
-        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
-        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
-        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
-        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0.1px', fontWeight: '400' }],
-        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '600' }],
-        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
-      },
-      transitionDuration: {
-        'state-change': '120ms',
-        'surface-enter': '220ms',
-        'surface-exit': '150ms',
-      },
-      transitionDelay: {
-        'state-change': '0ms',
-        'surface-enter': '0ms',
-        'surface-exit': '0ms',
-      },
-      transitionTimingFunction: {
-        'state-change': 'ease-out',
-        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
-        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
-      },
-    },
-  },
-};
-if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
-</script>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&amp;family=Playfair+Display:wght@600;700&amp;display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
-  <style>
-    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
-      display: inline-block;
-      width: 1em;
-      height: 1em;
-      line-height: 1 !important;
-      box-sizing: content-box;
-      overflow: hidden;
-      white-space: nowrap;
-      direction: ltr;
-      vertical-align: middle;
-    }
-  </style>
-</head>
-<body class="bg-surface text-on-surface font-body antialiased">
-  <div class="min-h-screen flex flex-col lg:flex-row" data-stitch-vh="min-h-screen===min-h-screen">
-
-    <!-- Staff Left Sidebar (Desktop) -->
-    <aside class="hidden lg:flex lg:w-64 lg:shrink-0 bg-primary text-on-primary min-h-screen flex-col justify-between p-gutter-xl border-r border-primary-container" data-stitch-vh="min-h-screen===min-h-screen">
-      <div class="flex flex-col gap-gutter-xl">
-        <a href="../customer/home.html" class="flex flex-col items-start gap-gutter-xs">
-          <img src="../../static/img/logo-4m1w.svg" alt="4M1W Barbershop" class="w-40 h-auto object-contain">
-          <span class="font-label text-label-sm text-accent" data-design-text-token="label-sm">Cổng Thợ cắt tóc</span>
-        </a>
-
-        <nav aria-label="Điều hướng nhân viên" class="flex flex-col gap-gutter-xs">
-          <a href="../barber/dashboard.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
-            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">dashboard</span>
-            <span data-design-text-token="label-lg">Tổng quan</span>
-          </a>
-          <a href="../barber/calendar.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
-            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">calendar_month</span>
-            <span data-design-text-token="label-lg">Lịch hẹn</span>
-          </a>
-          <a href="../barber/schedule.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
-            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">schedule</span>
-            <span data-design-text-token="label-lg">Lịch làm việc</span>
-          </a>
-          <a href="#" aria-current="page" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT bg-primary-container text-accent font-label text-label-lg">
-            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">person</span>
-            <span data-design-text-token="label-lg">Hồ sơ</span>
-          </a>
-        </nav>
-      </div>
-
-      <div class="pt-gutter-lg border-t border-primary-container flex items-center gap-gutter-sm">
-        <img src="../../static/img/barber-tuan.jpg" alt="Nguyễn Minh Tuấn" class="w-10 h-10 rounded-full object-cover shrink-0">
-        <div class="flex flex-col min-w-0">
-          <span class="font-label text-label-sm text-on-primary truncate" data-design-text-token="label-sm">Nguyễn Minh Tuấn</span>
-          <span class="font-label text-label-sm text-on-primary-container" data-design-text-token="label-sm">Master Barber</span>
-        </div>
-      </div>
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{barber/fragments :: head('Hồ sơ và portfolio')}"></head>
+<body class="barber-portal" th:attr="data-api=@{/api/barber}">
+<div class="staff-shell">
+<aside th:replace="~{barber/fragments :: sidebar('profile')}"></aside>
+<div class="staff-content">
+<header th:replace="~{barber/fragments :: mobileHeader('profile')}"></header>
+<main class="portal-main">
+  <div class="page-heading"><div><p class="eyebrow">BARBER / HỒ SƠ</p><h1>Hồ sơ cá nhân</h1><p class="muted">Cập nhật giới thiệu và lưu lại những tác phẩm bạn đã thực hiện.</p></div></div>
+  <div id="portal-feedback" role="status" aria-live="polite" hidden></div>
+  <div class="profile-layout">
+    <aside class="card profile-summary">
+      <img id="avatar-image" class="avatar" th:src="${#strings.isEmpty(profile.avatarUrl)} ? @{/img/logo-4m1w.svg} : ${profile.avatarUrl}" th:alt="${'Ảnh đại diện của ' + profile.name}">
+      <h2 th:text="${profile.name}"></h2><p th:text="${profile.branchName}"></p><p class="muted" th:text="${profile.levelName ?: 'Chưa có cấp bậc'}"></p>
+      <form id="avatar-form" class="stack"><label>Ảnh đại diện<input type="file" name="image" accept="image/jpeg,image/png,image/webp" required></label><button>Đổi ảnh đại diện</button></form>
+      <p class="hint">JPG, PNG hoặc WebP · tối đa 5 MB.</p><p class="hint">Tên, chi nhánh và cấp bậc do quản lý cập nhật.</p>
     </aside>
-
-    <!-- Main Content -->
-    <main class="flex-1 pb-24 lg:pb-section p-page-margin md:p-gutter-xl lg:p-section">
-      <div class="max-w-4xl mx-auto flex flex-col gap-gutter-xl">
-
-        <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
-          <div class="flex flex-col gap-gutter-xs">
-            <h1 class="font-display text-display-lg-mobile md:text-headline-lg text-on-surface" data-design-text-token="headline-lg">Chỉnh sửa hồ sơ cá nhân</h1>
-            <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Thông tin này hiển thị trực tiếp trên trang hồ sơ khách hàng xem.</p>
-          </div>
-          <a href="../customer/barber-profile.html" class="self-start sm:self-auto px-4 py-2 rounded-DEFAULT border border-outline-variant bg-surface-container-lowest font-label text-label-sm text-on-surface hover:border-primary">
-            <span data-design-text-token="label-sm">Xem trang công khai</span>
-          </a>
-        </header>
-
-        <form class="flex flex-col gap-gutter-xl">
-          <!-- Photo & Basic Info -->
-          <section class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col sm:flex-row items-start sm:items-center gap-gutter-xl">
-            <img src="../../static/img/barber-tuan.jpg" alt="Ảnh đại diện Nguyễn Minh Tuấn" class="w-28 h-36 rounded-DEFAULT object-cover shrink-0">
-            <div class="flex flex-col gap-gutter-sm">
-              <h2 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Ảnh chân dung thợ cắt tóc</h2>
-              <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Khuyên dùng ảnh chân dung tỷ lệ 3:4, ánh sáng tự nhiên rõ nét.</p>
-              <button type="button" class="self-start inline-flex items-center gap-gutter-xs px-4 py-2 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface hover:border-primary">
-                <span class="material-symbols-outlined text-title-md" aria-hidden="true">upload</span>
-                <span data-design-text-token="label-sm">Đổi ảnh đại diện</span>
-              </button>
-            </div>
-          </section>
-
-          <!-- Bio, Specialties, Instagram -->
-          <section class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col gap-gutter-lg">
-            <label class="flex flex-col gap-gutter-xs">
-              <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Giới thiệu bản thân &amp; Sở thích</span>
-              <textarea rows="3" class="w-full rounded-DEFAULT border-outline-variant bg-surface text-on-surface font-body text-body-md focus:border-primary focus:ring-accent">Chuyên gia các kiểu tóc cổ điển và chuyển tông mượt (Skin Fade, Classic Pompadour, Low Taper). Ngoài giờ cầm kéo, thích pha cà phê pour-over buổi sáng, chạy bộ và sưu tầm kéo Nhật.</textarea>
-            </label>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-              <label class="flex flex-col gap-gutter-xs">
-                <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Chuyên môn nổi bật (cách nhau dấu phẩy)</span>
-                <input type="text" value="Skin Fade, Classic Pompadour, Taper Fade, Cạo râu" class="w-full rounded-DEFAULT border-outline-variant bg-surface text-on-surface font-body text-body-md focus:border-primary focus:ring-accent">
-              </label>
-
-              <label class="flex flex-col gap-gutter-xs">
-                <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Liên kết Instagram</span>
-                <input type="text" value="@tuan.barberhub" class="w-full rounded-DEFAULT border-outline-variant bg-surface text-on-surface font-body text-body-md focus:border-primary focus:ring-accent">
-              </label>
-            </div>
-          </section>
-
-          <!-- Work Gallery Management -->
-          <section class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col gap-gutter-md">
-            <div class="flex items-center justify-between gap-gutter-md">
-              <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Bộ sưu tập tác phẩm</h2>
-              <button type="button" class="inline-flex items-center gap-gutter-xs px-3.5 py-2 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface hover:border-primary">
-                <span class="material-symbols-outlined text-title-md" aria-hidden="true">add_photo_alternate</span>
-                <span data-design-text-token="label-sm">Thêm ảnh mới</span>
-              </button>
-            </div>
-
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-gutter-md">
-              <div class="relative aspect-square rounded-DEFAULT overflow-hidden bg-surface-container">
-                <img src="../../static/img/work-skin-fade.jpg" alt="Skin Fade" class="w-full h-full object-cover">
-              </div>
-              <div class="relative aspect-square rounded-DEFAULT overflow-hidden bg-surface-container">
-                <img src="../../static/img/work-pompadour.jpg" alt="Classic Pompadour" class="w-full h-full object-cover">
-              </div>
-              <div class="relative aspect-square rounded-DEFAULT overflow-hidden bg-surface-container">
-                <img src="../../static/img/work-beard-shave.jpg" alt="Tỉa râu" class="w-full h-full object-cover">
-              </div>
-              <div class="relative aspect-square rounded-DEFAULT overflow-hidden bg-surface-container">
-                <img src="../../static/img/work-textured-crop.jpg" alt="Textured Crop" class="w-full h-full object-cover">
-              </div>
-            </div>
-          </section>
-
-          <div class="flex justify-end">
-            <button type="button" class="px-6 py-3 rounded-DEFAULT bg-accent text-on-accent font-label text-label-lg hover:bg-secondary hover:text-on-secondary transition-colors duration-state-change ease-state-change">
-              <span data-design-text-token="label-lg">Lưu hồ sơ</span>
-            </button>
-          </div>
-        </form>
-
-      </div>
-    </main>
-
-    <!-- Mobile Bottom Tab Bar -->
-    <nav aria-label="Điều hướng di động" class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-primary text-on-primary border-t border-primary-container grid grid-cols-4">
-      <a href="../barber/dashboard.html" class="flex flex-col items-center justify-center py-2.5 gap-0.5 text-on-primary-container">
-        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">dashboard</span>
-        <span class="font-label text-label-sm" data-design-text-token="label-sm">Tổng quan</span>
-      </a>
-      <a href="../barber/calendar.html" class="flex flex-col items-center justify-center py-2.5 gap-0.5 text-on-primary-container">
-        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">calendar_month</span>
-        <span class="font-label text-label-sm" data-design-text-token="label-sm">Lịch hẹn</span>
-      </a>
-      <a href="../barber/schedule.html" class="flex flex-col items-center justify-center py-2.5 gap-0.5 text-on-primary-container">
-        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">schedule</span>
-        <span class="font-label text-label-sm" data-design-text-token="label-sm">Lịch làm</span>
-      </a>
-      <a href="#" aria-current="page" class="flex flex-col items-center justify-center py-2.5 gap-0.5 text-accent">
-        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">person</span>
-        <span class="font-label text-label-sm" data-design-text-token="label-sm">Hồ sơ</span>
-      </a>
-    </nav>
-
+    <section class="card"><h2>Giới thiệu cá nhân</h2><form id="profile-form" class="stack">
+      <label>Giới thiệu<textarea name="bio" rows="7" maxlength="3000" placeholder="Chuyên môn, phong cách và điều bạn muốn chia sẻ với khách hàng…" th:text="${profile.bio}"></textarea></label>
+      <label>Instagram<input name="instagramUrl" type="url" maxlength="2048" placeholder="https://www.instagram.com/ten_cua_ban" th:value="${profile.instagramUrl}"></label>
+      <div><button class="primary">Lưu hồ sơ</button></div>
+    </form></section>
   </div>
-
-
-  <script src="../../static/js/demo-mock.js"></script>
+  <section class="card"><div class="section-heading"><div><h2>Portfolio</h2><p class="muted">Ảnh mới được lưu ở trạng thái nháp. Dùng nút lên/xuống để thay đổi thứ tự.</p></div><span class="badge" th:text="${#lists.size(portfolio) + ' ảnh'}"></span></div>
+    <form id="portfolio-upload-form" class="upload-form">
+      <label>Tác phẩm<input name="title" maxlength="150" required placeholder="Tên kiểu tóc hoặc tác phẩm"></label>
+      <label>Chú thích<textarea name="caption" maxlength="2000" rows="2"></textarea></label>
+      <label>Ảnh<input type="file" name="image" accept="image/jpeg,image/png,image/webp" required></label>
+      <button class="primary">Thêm ảnh</button>
+    </form>
+    <p class="empty" th:if="${#lists.isEmpty(portfolio)}">Chưa có ảnh. Thêm tác phẩm đầu tiên của bạn.</p>
+    <div id="portfolio-list" class="portfolio-grid">
+      <article class="portfolio-item" th:each="photo, position : ${portfolio}" th:attr="data-id=${photo.id}">
+        <img th:src="${photo.imageUrl}" th:alt="${photo.title}" loading="lazy">
+        <div class="portfolio-content"><span class="badge" th:text="${photo.status == 'DRAFT' ? 'Nháp' : photo.status == 'PUBLISHED' ? 'Đã công bố' : photo.status}"></span>
+          <form class="portfolio-edit stack" th:attr="data-id=${photo.id}"><label>Tên tác phẩm<input name="title" maxlength="150" required th:value="${photo.title}"></label><label>Chú thích<textarea name="caption" maxlength="2000" rows="3" th:text="${photo.caption}"></textarea></label><button>Lưu nội dung</button></form>
+          <div class="photo-actions"><button type="button" data-action="up" th:disabled="${position.first}" aria-label="Chuyển ảnh lên trước">↑ Lên</button><button type="button" data-action="down" th:disabled="${position.last}" aria-label="Chuyển ảnh xuống sau">↓ Xuống</button><button type="button" data-action="remove" class="danger">Gỡ ảnh</button></div>
+        </div>
+      </article>
+    </div>
+  </section>
+</main><footer th:replace="~{barber/fragments :: footer}"></footer>
+<script defer th:src="@{/js/barber-portal.js}"></script>
+</div></div>
 </body></html>

@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="adminHead(pageTitle)">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="${pageTitle ?: 'Quản trị hệ thống - 4M1W Barbershop'}">Quản trị hệ thống - 4M1W Barbershop</title>
+  <meta name="csrf-token" th:content="${_csrf != null ? _csrf.token : ''}">
+  <meta name="csrf-header" th:content="${_csrf != null ? _csrf.headerName : ''}">
+  <link rel="stylesheet" th:href="@{/css/staff-layout.css}">
+  <link rel="stylesheet" th:href="@{/css/barber-portal.css}">
+  <th:block th:if="${schedulePage == true}">
+    <link rel="stylesheet" th:href="@{/css/schedule.css}">
+    <script defer th:src="@{/js/schedule.js}"></script>
+  </th:block>
+  <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'matte-black': '#1C1C1E',
+        'on-matte-black': '#FFFFFF',
+        'muted-gold': '#C9A227',
+        'on-muted-gold': '#1C1C1E',
+        'muted-gold-soft': '#FFEFCE',
+        'on-muted-gold-soft': '#3D2E00',
+        'deep-red': '#7A1F1F',
+        'on-deep-red': '#FFFFFF',
+        'deep-red-soft': '#FFEDEB',
+        'on-deep-red-soft': '#630D11',
+        'primary': '#1C1C1E',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#303032',
+        'on-primary-container': '#E4E2E4',
+        'secondary': '#755B00',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#FFEFCE',
+        'on-secondary-container': '#3D2E00',
+        'accent': '#C9A227',
+        'on-accent': '#1C1C1E',
+        'surface': '#FFF8F2',
+        'surface-low': '#FBF2E7',
+        'surface-dim': '#E1D9CE',
+        'surface-bright': '#FFF8F2',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#FBF2E7',
+        'surface-container': '#F5EDE1',
+        'surface-container-high': '#F0E7DC',
+        'surface-container-highest': '#EAE1D6',
+        'on-surface': '#1F1B15',
+        'on-surface-variant': '#46464A',
+        'outline': '#77767B',
+        'outline-variant': '#C7C6CA',
+        'inverse-surface': '#1C1C1E',
+        'inverse-on-surface': '#F8EFE4',
+        'success': '#2E6B40',
+        'on-success': '#FFFFFF',
+        'warning': '#9A6700',
+        'on-warning': '#FFFFFF',
+        'error': '#A23C39',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '48px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'sans': ['var(--bh-font-body)'],
+        'serif': ['var(--bh-font-display)'],
+        'display': ['var(--bh-font-display)', '"Playfair Display"', 'serif'],
+        'headline': ['var(--bh-font-display)', '"Playfair Display"', 'serif'],
+        'title': ['var(--bh-font-body)', '"Montserrat"', 'sans-serif'],
+        'body': ['var(--bh-font-body)', '"Montserrat"', 'sans-serif'],
+        'label': ['var(--bh-font-body)', '"Montserrat"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" th:href="@{/css/barberhub-typography.css}">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body>
+
+<th:block th:fragment="adminNavItems(active)">
+  <p class="px-gutter-md pt-gutter-sm pb-gutter-xs font-label text-label-sm uppercase tracking-wider text-on-primary-container/60">Vận hành</p>
+  <a th:href="@{/admin/dashboard}"
+     th:class="${active == 'dashboard' ? 'flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT bg-primary-container text-accent font-label text-label-lg' : 'flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change'}"
+     th:attr="aria-current=${active == 'dashboard' ? 'page' : null}">
+    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">dashboard</span>
+    <span>Tổng quan</span>
+  </a>
+  <a th:href="@{/admin/appointments}"
+     th:class="${active == 'appointments' ? 'flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT bg-primary-container text-accent font-label text-label-lg' : 'flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change'}"
+     th:attr="aria-current=${active == 'appointments' ? 'page' : null}">
+    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">calendar_month</span>
+    <span>Lịch hẹn</span>
+  </a>
+  <a th:href="@{/admin/payments}"
+     th:class="${active == 'payments' ? 'flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT bg-primary-container text-accent font-label text-label-lg' : 'flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change'}"
+     th:attr="aria-current=${active == 'payments' ? 'page' : null}">
+    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">payments</span>
+    <span>Thanh toán</span>
+  </a>
+  <a th:href="@{/admin/schedules}"
+     th:class="${active == 'schedules' ? 'flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT bg-primary-container text-accent font-label text-label-lg' : 'flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change'}"
+     th:attr="aria-current=${active == 'schedules' ? 'page' : null}">
+    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">schedule</span>
+    <span>Lịch làm việc</span>
+  </a>
+
+  <p class="px-gutter-md pt-gutter-md pb-gutter-xs font-label text-label-sm uppercase tracking-wider text-on-primary-container/60">Danh mục &amp; Nhân sự</p>
+  <a th:href="@{/admin/barbers}"
+     th:class="${active == 'barbers' ? 'flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT bg-primary-container text-accent font-label text-label-lg' : 'flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change'}"
+     th:attr="aria-current=${active == 'barbers' ? 'page' : null}">
+    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">badge</span>
+    <span>Thợ cắt tóc</span>
+  </a>
+  <a th:href="@{/admin/services}"
+     th:class="${active == 'services' ? 'flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT bg-primary-container text-accent font-label text-label-lg' : 'flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change'}"
+     th:attr="aria-current=${active == 'services' ? 'page' : null}">
+    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">content_cut</span>
+    <span>Dịch vụ &amp; Combo</span>
+  </a>
+  <a th:href="@{/admin/customers}"
+     th:class="${active == 'customers' ? 'flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT bg-primary-container text-accent font-label text-label-lg' : 'flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change'}"
+     th:attr="aria-current=${active == 'customers' ? 'page' : null}">
+    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">group</span>
+    <span>Khách hàng</span>
+  </a>
+
+  <p class="px-gutter-md pt-gutter-md pb-gutter-xs font-label text-label-sm uppercase tracking-wider text-on-primary-container/60">Chất lượng &amp; Nội dung</p>
+  <a th:href="@{/admin/reviews}"
+     th:class="${active == 'reviews' ? 'flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT bg-primary-container text-accent font-label text-label-lg' : 'flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change'}"
+     th:attr="aria-current=${active == 'reviews' ? 'page' : null}">
+    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">reviews</span>
+    <span>Đánh giá &amp; Portfolio</span>
+  </a>
+  <a th:href="@{/admin/badges}"
+     th:class="${active == 'badges' ? 'flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT bg-primary-container text-accent font-label text-label-lg' : 'flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change'}"
+     th:attr="aria-current=${active == 'badges' ? 'page' : null}">
+    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">workspace_premium</span>
+    <span>Danh hiệu</span>
+  </a>
+  <a th:href="@{/admin/articles}"
+     th:class="${active == 'articles' ? 'flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT bg-primary-container text-accent font-label text-label-lg' : 'flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change'}"
+     th:attr="aria-current=${active == 'articles' ? 'page' : null}">
+    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">article</span>
+    <span>Bài viết</span>
+  </a>
+
+  <p class="px-gutter-md pt-gutter-md pb-gutter-xs font-label text-label-sm uppercase tracking-wider text-on-primary-container/60">Báo cáo &amp; Hệ thống</p>
+  <a th:href="@{/admin/reports}"
+     th:class="${active == 'reports' ? 'flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT bg-primary-container text-accent font-label text-label-lg' : 'flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change'}"
+     th:attr="aria-current=${active == 'reports' ? 'page' : null}">
+    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">bar_chart</span>
+    <span>Báo cáo</span>
+  </a>
+  <a th:href="@{/admin/notifications}"
+     th:class="${active == 'notifications' ? 'flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT bg-primary-container text-accent font-label text-label-lg' : 'flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change'}"
+     th:attr="aria-current=${active == 'notifications' ? 'page' : null}">
+    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">notifications</span>
+    <span>Thông báo</span>
+  </a>
+</th:block>
+
+<aside th:fragment="adminSidebar(active)"
+       class="staff-sidebar hidden lg:flex lg:w-64 lg:shrink-0 bg-primary text-on-primary flex-col justify-between p-gutter-xl border-r border-primary-container">
+  <div class="flex flex-col gap-gutter-lg">
+    <a th:href="@{/customer/home}" class="flex flex-col items-start gap-gutter-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-DEFAULT">
+      <img th:src="@{/img/logo-4m1w.svg}" alt="4M1W Barbershop" class="h-11 w-auto rounded-sm object-contain">
+      <span class="font-label text-label-sm text-accent">Quản trị hệ thống</span>
+    </a>
+
+    <nav aria-label="Điều hướng quản trị" class="flex flex-col gap-gutter-xs">
+      <th:block th:replace="~{admin/fragments :: adminNavItems(${active})}"></th:block>
+    </nav>
+  </div>
+
+  <div class="pt-gutter-lg border-t border-primary-container flex items-center gap-gutter-sm">
+    <span class="w-10 h-10 rounded-full bg-accent text-on-accent flex items-center justify-center font-label text-label-lg shrink-0">AD</span>
+    <div class="flex flex-col min-w-0">
+      <span class="font-label text-label-sm text-on-primary truncate"
+            th:text="${adminDisplayName ?: (session.currentUserName ?: 'Quản trị viên')}">Quản trị viên</span>
+      <a th:href="@{/customer/home}" class="font-label text-label-sm text-on-primary-container hover:text-accent">Xem trang khách →</a>
+      <form th:action="@{/logout}" method="post">
+        <button type="submit" class="font-label text-label-sm text-on-primary-container hover:text-accent">Đăng xuất</button>
+      </form>
+    </div>
+  </div>
+</aside>
+
+<header th:fragment="adminMobileHeader(pageHeading, active)"
+        class="lg:hidden sticky top-0 z-40 bg-primary text-on-primary px-page-margin h-14 flex items-center justify-between gap-gutter-md border-b border-primary-container">
+  <span class="font-headline text-title-lg text-on-primary truncate" th:text="${pageHeading ?: 'Quản trị hệ thống'}">Quản trị hệ thống</span>
+  <details class="relative">
+    <summary class="list-none cursor-pointer inline-flex items-center gap-gutter-xs px-3 py-2 rounded-DEFAULT border border-primary-container text-on-primary font-label text-label-sm hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+      <span class="material-symbols-outlined text-title-md" aria-hidden="true">menu</span>
+      <span>Menu</span>
+    </summary>
+    <nav aria-label="Điều hướng quản trị di động"
+         class="fixed top-14 left-0 right-0 z-50 max-h-[80vh] overflow-y-auto bg-primary text-on-primary border-b border-primary-container p-gutter-lg flex flex-col gap-gutter-xs shadow-lg">
+      <th:block th:replace="~{admin/fragments :: adminNavItems(${active})}"></th:block>
+      <a th:href="@{/customer/home}" class="mt-gutter-sm pt-gutter-sm border-t border-primary-container px-gutter-md py-gutter-sm font-label text-label-sm text-accent">← Về trang khách hàng</a>
+      <form th:action="@{/logout}" method="post">
+        <button type="submit" class="w-full text-left px-gutter-md py-gutter-sm font-label text-label-lg text-on-primary-container hover:text-accent">Đăng xuất</button>
+      </form>
+    </nav>
+  </details>
+</header>
+
+</body>
+</html>
