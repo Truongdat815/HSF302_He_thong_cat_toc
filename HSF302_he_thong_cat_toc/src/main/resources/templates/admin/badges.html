@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/fragments :: adminHead('Cấu hình Danh hiệu Barber - 4M1W Barbershop Admin')}">
+  <title>Cấu hình Danh hiệu Barber</title>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+<div class="min-h-screen flex flex-col lg:flex-row">
+  <aside th:replace="~{admin/fragments :: adminSidebar('badges')}"></aside>
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header th:replace="~{admin/fragments :: adminMobileHeader('Cấu hình Danh hiệu Barber', 'badges')}"></header>
+
+    <main class="flex-1 p-page-margin md:p-gutter-xl lg:px-8 lg:py-7">
+      <div class="max-w-6xl mx-auto flex flex-col gap-gutter-xl">
+
+        <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 class="font-display text-display-lg-mobile md:text-headline-lg text-on-surface">Quy tắc Danh hiệu Barber</h1>
+            <p class="font-body text-body-md text-on-surface-variant">Thiết lập ngưỡng đánh giá tự động tính danh hiệu động dựa trên đánh giá công khai (PUBLISHED).</p>
+          </div>
+          <a th:href="@{/admin/reviews}" class="inline-flex items-center gap-gutter-xs px-4 py-2.5 rounded-DEFAULT border border-outline-variant bg-surface-container-lowest font-label text-label-lg text-on-surface hover:border-primary self-start">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">reviews</span>
+            <span>Kiểm duyệt đánh giá</span>
+          </a>
+        </header>
+
+        <div th:if="${notice}" role="status" class="rounded-DEFAULT border border-success/30 bg-[#E6F4EA] px-gutter-lg py-gutter-md font-label text-label-lg text-success" th:text="${notice}"></div>
+        <div th:if="${failure}" role="alert" class="rounded-DEFAULT border border-error/40 bg-deep-red-soft px-gutter-lg py-gutter-md font-label text-label-lg text-error" th:text="${failure}"></div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-lg">
+            <p class="font-label text-label-sm text-on-surface-variant">Tổng quy tắc</p>
+            <p class="font-display text-headline-lg text-on-surface tabular-nums mt-1" th:text="${pageData.rules.size()}"></p>
+          </div>
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-lg">
+            <p class="font-label text-label-sm text-on-surface-variant">Đang kích hoạt</p>
+            <p class="font-display text-headline-lg text-success tabular-nums mt-1" th:text="${pageData.activeRuleCount}"></p>
+          </div>
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-lg">
+            <p class="font-label text-label-sm text-on-surface-variant">Thợ đạt danh hiệu</p>
+            <p class="font-display text-headline-lg text-secondary tabular-nums mt-1" th:text="${pageData.qualifiedBarberCount}"></p>
+          </div>
+        </div>
+
+        <section class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-lg sm:p-gutter-xl space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="font-headline text-headline-md text-on-surface"
+                th:text="${editingRuleId == null ? 'Thêm quy tắc danh hiệu' : 'Chỉnh sửa quy tắc danh hiệu'}"></h2>
+            <a th:if="${editingRuleId != null}" th:href="@{/admin/badges}" class="font-label text-label-sm text-secondary underline">Hủy sửa</a>
+          </div>
+
+          <form method="post" th:object="${badgeRuleForm}"
+                th:action="${editingRuleId == null} ? @{/admin/badges} : @{/admin/badges/{id}/edit(id=${editingRuleId})}"
+                class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+            <div th:if="${#fields.hasAnyErrors()}" role="alert" class="sm:col-span-2 lg:col-span-3 rounded-DEFAULT border border-error/40 bg-deep-red-soft p-gutter-md text-error text-body-md space-y-1">
+              <p th:each="message : ${#fields.allErrors()}" th:text="${message}"></p>
+            </div>
+
+            <label class="grid gap-gutter-xs font-label text-label-sm">Tên danh hiệu *
+              <input th:field="*{name}" type="text" maxlength="100" required placeholder="VD: Kéo Vàng"
+                     class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md">
+            </label>
+
+            <label class="grid gap-gutter-xs font-label text-label-sm">Thứ hạng (1 = cao nhất) *
+              <input th:field="*{rankOrder}" type="number" min="1" required placeholder="1"
+                     class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md tabular-nums">
+            </label>
+
+            <label class="grid gap-gutter-xs font-label text-label-sm">Số đánh giá tối thiểu *
+              <input th:field="*{minimumReviewCount}" type="number" min="1" required placeholder="10"
+                     class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md tabular-nums">
+            </label>
+
+            <label class="grid gap-gutter-xs font-label text-label-sm">Điểm trung bình tối thiểu (1.00 – 5.00) *
+              <input th:field="*{minimumAverageRating}" type="number" min="1.00" max="5.00" step="0.01" required placeholder="4.80"
+                     class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md tabular-nums">
+            </label>
+
+            <label class="grid gap-gutter-xs font-label text-label-sm">Trạng thái *
+              <select th:field="*{status}" class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md">
+                <option value="ACTIVE">Đang áp dụng (ACTIVE)</option>
+                <option value="INACTIVE">Tạm tắt (INACTIVE)</option>
+              </select>
+            </label>
+
+            <label class="grid gap-gutter-xs font-label text-label-sm">Biểu tượng (https:// hoặc /img/...)
+              <input th:field="*{iconUrl}" type="text" maxlength="2048" placeholder="https://... hoặc /img/badge.svg"
+                     class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md">
+            </label>
+
+            <div class="sm:col-span-2 lg:col-span-3 flex items-center gap-gutter-sm pt-gutter-xs">
+              <button type="submit" class="rounded-DEFAULT bg-accent px-5 py-2.5 font-label text-label-lg text-on-accent"
+                      th:text="${editingRuleId == null ? 'Tạo danh hiệu' : 'Lưu thay đổi'}"></button>
+              <a th:if="${editingRuleId != null}" th:href="@{/admin/badges}" class="px-4 py-2.5 rounded-DEFAULT border border-outline-variant font-label text-label-lg">Hủy</a>
+            </div>
+          </form>
+        </section>
+
+        <section class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT overflow-hidden">
+          <div class="px-gutter-lg py-gutter-md border-b border-outline-variant bg-surface-container-low flex items-center justify-between">
+            <h2 class="font-headline text-headline-md text-on-surface">Danh sách quy tắc danh hiệu</h2>
+            <span class="font-label text-label-sm text-on-surface-variant">Ưu tiên theo Thứ hạng (1 = cao nhất)</span>
+          </div>
+
+          <div th:if="${pageData.rules.isEmpty()}" class="p-gutter-xl text-center text-body-md text-on-surface-variant">
+            Chưa có quy tắc danh hiệu nào. Hãy tạo quy tắc đầu tiên ở trên.
+          </div>
+
+          <div th:unless="${pageData.rules.isEmpty()}" class="overflow-x-auto">
+            <table class="w-full min-w-[760px] text-left border-collapse">
+              <thead>
+                <tr class="bg-surface-container-low border-b border-outline-variant font-label text-label-sm text-on-surface-variant">
+                  <th class="py-gutter-md px-gutter-md">Thứ hạng</th>
+                  <th class="py-gutter-md px-gutter-md">Tên danh hiệu</th>
+                  <th class="py-gutter-md px-gutter-md">Số đánh giá tối thiểu</th>
+                  <th class="py-gutter-md px-gutter-md">Điểm TB tối thiểu</th>
+                  <th class="py-gutter-md px-gutter-md">Trạng thái</th>
+                  <th class="py-gutter-md px-gutter-md text-right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-surface-container font-body text-body-md">
+                <tr th:each="rule : ${pageData.rules}">
+                  <td class="py-gutter-md px-gutter-md font-bold tabular-nums" th:text="|#${rule.rankOrder}|"></td>
+                  <td class="py-gutter-md px-gutter-md">
+                    <div class="flex items-center gap-gutter-sm">
+                      <img th:if="${!#strings.isEmpty(rule.iconUrl)}" th:src="${rule.iconUrl}" alt="" class="w-6 h-6 rounded-full object-cover">
+                      <span class="font-title text-title-md text-on-surface" th:text="${rule.name}"></span>
+                    </div>
+                  </td>
+                  <td class="py-gutter-md px-gutter-md tabular-nums" th:text="|>= ${rule.minimumReviewCount} đánh giá|"></td>
+                  <td class="py-gutter-md px-gutter-md tabular-nums" th:text="|>= ${#numbers.formatDecimal(rule.minimumAverageRating, 1, 2)}★|"></td>
+                  <td class="py-gutter-md px-gutter-md">
+                    <span th:text="${rule.status == 'ACTIVE' ? 'Đang áp dụng' : 'Tạm tắt'}"
+                          th:class="${rule.status == 'ACTIVE' ? 'px-2.5 py-1 rounded-full bg-[#E6F4EA] text-success font-label text-label-sm' : 'px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm'}"></span>
+                  </td>
+                  <td class="py-gutter-md px-gutter-md text-right">
+                    <div class="inline-flex items-center gap-gutter-xs">
+                      <a th:href="@{/admin/badges(editId=${rule.id})}"
+                         class="px-3 py-1.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface hover:border-primary">Sửa</a>
+                      <form method="post" th:action="@{/admin/badges/{id}/status(id=${rule.id})}">
+                        <input type="hidden" name="active" th:value="${rule.status != 'ACTIVE'}">
+                        <button type="submit"
+                                th:text="${rule.status == 'ACTIVE' ? 'Tạm tắt' : 'Kích hoạt'}"
+                                class="px-3 py-1.5 rounded-DEFAULT border border-outline-variant font-label text-label-sm hover:border-primary"></button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT overflow-hidden">
+          <div class="px-gutter-lg py-gutter-md border-b border-outline-variant bg-surface-container-low flex items-center justify-between">
+            <h2 class="font-headline text-headline-md text-on-surface">Xem trước thợ đạt danh hiệu hiện tại</h2>
+            <span class="font-label text-label-sm text-on-surface-variant">Tính trực tiếp trên các thợ đang hoạt động</span>
+          </div>
+
+          <div th:if="${pageData.previews.isEmpty()}" class="p-gutter-xl text-center text-body-md text-on-surface-variant">
+            Chưa có thợ cắt tóc đang hoạt động.
+          </div>
+
+          <div th:unless="${pageData.previews.isEmpty()}" class="overflow-x-auto">
+            <table class="w-full min-w-[760px] text-left border-collapse">
+              <thead>
+                <tr class="bg-surface-container-low border-b border-outline-variant font-label text-label-sm text-on-surface-variant">
+                  <th class="py-gutter-md px-gutter-md">Thợ cắt tóc</th>
+                  <th class="py-gutter-md px-gutter-md">Chi nhánh</th>
+                  <th class="py-gutter-md px-gutter-md">Cấp bậc</th>
+                  <th class="py-gutter-md px-gutter-md">Số đánh giá</th>
+                  <th class="py-gutter-md px-gutter-md">Điểm TB</th>
+                  <th class="py-gutter-md px-gutter-md">Danh hiệu đạt được</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-surface-container font-body text-body-md">
+                <tr th:each="p : ${pageData.previews}">
+                  <td class="py-gutter-md px-gutter-md font-title text-title-md text-on-surface" th:text="${p.barberName}"></td>
+                  <td class="py-gutter-md px-gutter-md text-on-surface-variant" th:text="${p.branchName}"></td>
+                  <td class="py-gutter-md px-gutter-md text-on-surface-variant" th:text="${p.levelName ?: '—'}"></td>
+                  <td class="py-gutter-md px-gutter-md tabular-nums" th:text="${p.reviewCount}"></td>
+                  <td class="py-gutter-md px-gutter-md tabular-nums"
+                      th:text="${p.avgRating != null ? #numbers.formatDecimal(p.avgRating, 1, 2) + '★' : '—'}"></td>
+                  <td class="py-gutter-md px-gutter-md">
+                    <span th:if="${!#strings.isEmpty(p.qualifiedBadgeName)}"
+                          th:text="${p.qualifiedBadgeName}"
+                          class="px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm"></span>
+                    <span th:if="${#strings.isEmpty(p.qualifiedBadgeName)}" class="text-label-sm text-on-surface-variant">Chưa đạt</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

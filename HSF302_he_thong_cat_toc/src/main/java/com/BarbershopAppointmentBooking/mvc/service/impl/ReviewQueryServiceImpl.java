@@ -1,12 +1,15 @@
 package com.BarbershopAppointmentBooking.mvc.service.impl;
 
 import com.BarbershopAppointmentBooking.mvc.dto.response.BarberStatsDto;
+import com.BarbershopAppointmentBooking.mvc.entity.BadgeRule;
+import com.BarbershopAppointmentBooking.mvc.repository.BadgeRuleRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.ReviewRepository;
 import com.BarbershopAppointmentBooking.mvc.service.ReviewQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -16,27 +19,61 @@ import java.util.Map;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class ReviewQueryServiceImpl implements ReviewQueryService {
+    private static final String ACTIVE = "ACTIVE";
     private static final BarberStatsDto NO_REVIEWS = new BarberStatsDto(null, 0L, null);
 
     private final ReviewRepository reviews;
+    private final BadgeRuleRepository badgeRules;
 
     @Override
     public BarberStatsDto getBarberStats(Long barberId) {
-        return getStatsForBarbers(List.of(barberId)).get(barberId);
+        if (barberId == null) {
+            return NO_REVIEWS;
+        }
+        return getStatsForBarbers(List.of(barberId)).getOrDefault(barberId, NO_REVIEWS);
     }
 
     @Override
     public Map<Long, BarberStatsDto> getStatsForBarbers(Collection<Long> barberIds) {
-        if (barberIds.isEmpty()) {
+        if (barberIds == null || barberIds.isEmpty()) {
             return Map.of();
         }
 
+        List<BadgeRule> activeRules = badgeRules.findByStatusOrderByRankOrderAscIdAsc(ACTIVE);
         Map<Long, BarberStatsDto> statsByBarber = new HashMap<>();
-        barberIds.forEach(id -> statsByBarber.put(id, NO_REVIEWS));
-        for (var summary : reviews.summarizePublishedReviews(barberIds)) {
+        for (Long id : barberIds) {
+            if (id != null) {
+                statsByBarber.put(id, NO_REVIEWS);
+            }
+        }
+        if (statsByBarber.isEmpty()) {
+            return Map.of();
+        }
+
+        for (var summary : reviews.summarizePublishedReviews(statsByBarber.keySet())) {
+            long reviewCount = summary.getReviewCount();
+            Long ratingSum = summary.getRatingSum();
+            String badgeName = (reviewCount > 0 && ratingSum != null)
+                    ? resolveBadgeName(activeRules, reviewCount, ratingSum)
+                    : null;
             statsByBarber.put(summary.getBarberId(),
-                    new BarberStatsDto(summary.getAvgRating(), summary.getReviewCount(), null));
+                    new BarberStatsDto(summary.getAvgRating(), reviewCount, badgeName));
         }
         return Map.copyOf(statsByBarber);
+    }
+
+    private static String resolveBadgeName(List<BadgeRule> activeRules, long reviewCount, long ratingSum) {
+        BigDecimal totalRating = BigDecimal.valueOf(ratingSum);
+        BigDecimal count = BigDecimal.valueOf(reviewCount);
+        for (BadgeRule rule : activeRules) {
+            if (rule.getMinimumReviewCount() == null || rule.getMinimumAverageRating() == null) {
+                continue;
+            }
+            if (reviewCount >= rule.getMinimumReviewCount()
+                    && totalRating.compareTo(rule.getMinimumAverageRating().multiply(count)) >= 0) {
+                return rule.getName();
+            }
+        }
+        return null;
     }
 }

@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/fragments :: adminHead('Kiểm duyệt Đánh giá & Portfolio - 4M1W Barbershop Admin')}">
+  <title>Kiểm duyệt Đánh giá &amp; Portfolio</title>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+<div class="min-h-screen flex flex-col lg:flex-row">
+  <aside th:replace="~{admin/fragments :: adminSidebar('reviews')}"></aside>
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header th:replace="~{admin/fragments :: adminMobileHeader('Kiểm duyệt Đánh giá & Portfolio', 'reviews')}"></header>
+
+    <main class="flex-1 p-page-margin md:p-gutter-xl lg:px-8 lg:py-7">
+      <div class="max-w-6xl mx-auto flex flex-col gap-gutter-xl">
+
+        <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 class="font-display text-display-lg-mobile md:text-headline-lg text-on-surface">Kiểm duyệt Đánh giá &amp; Portfolio</h1>
+            <p class="font-body text-body-md text-on-surface-variant">Quản lý hiển thị đánh giá khách hàng và duyệt công bố tác phẩm của thợ cắt tóc.</p>
+          </div>
+          <a th:href="@{/admin/badges}" class="inline-flex items-center gap-gutter-xs px-4 py-2.5 rounded-DEFAULT border border-outline-variant bg-surface-container-lowest font-label text-label-lg text-on-surface hover:border-primary self-start">
+            <span class="material-symbols-outlined text-title-md text-accent" aria-hidden="true">workspace_premium</span>
+            <span>Quy tắc danh hiệu</span>
+          </a>
+        </header>
+
+        <div th:if="${notice}" role="status" class="rounded-DEFAULT border border-success/30 bg-[#E6F4EA] px-gutter-lg py-gutter-md font-label text-label-lg text-success" th:text="${notice}"></div>
+        <div th:if="${failure}" role="alert" class="rounded-DEFAULT border border-error/40 bg-deep-red-soft px-gutter-lg py-gutter-md font-label text-label-lg text-error" th:text="${failure}"></div>
+
+        <nav aria-label="Phân mục kiểm duyệt" class="flex flex-wrap gap-gutter-sm">
+          <a th:href="@{/admin/reviews(tab='reviews')}"
+             th:classappend="${pageData.activeTab == 'reviews' ? 'bg-primary text-accent border-primary' : 'bg-surface-container-lowest text-on-surface border-outline-variant hover:border-primary'}"
+             class="inline-flex items-center gap-gutter-sm px-4 py-2.5 rounded-DEFAULT border font-label text-label-lg transition-colors">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">reviews</span>
+            <span>Đánh giá khách hàng</span>
+            <span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-label-sm tabular-nums"
+                  th:text="|${pageData.publishedReviewCount} hiển thị · ${pageData.hiddenReviewCount} ẩn|"></span>
+          </a>
+          <a th:href="@{/admin/reviews(tab='portfolios')}"
+             th:classappend="${pageData.activeTab == 'portfolios' ? 'bg-primary text-accent border-primary' : 'bg-surface-container-lowest text-on-surface border-outline-variant hover:border-primary'}"
+             class="inline-flex items-center gap-gutter-sm px-4 py-2.5 rounded-DEFAULT border font-label text-label-lg transition-colors">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">photo_library</span>
+            <span>Portfolio thợ cắt tóc</span>
+            <span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-label-sm tabular-nums"
+                  th:text="|${pageData.draftPortfolioCount} nháp · ${pageData.publishedPortfolioCount} công bố|"></span>
+          </a>
+        </nav>
+
+        <form method="get" th:action="@{/admin/reviews}" class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-lg grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-gutter-md items-end">
+          <input type="hidden" name="tab" th:value="${pageData.activeTab}">
+
+          <label class="grid gap-gutter-xs font-label text-label-sm">Trạng thái
+            <select name="statusFilter" class="rounded-DEFAULT border-outline-variant bg-surface text-body-md">
+              <option value="">Tất cả trạng thái</option>
+              <option th:if="${pageData.activeTab == 'reviews'}" value="PUBLISHED" th:selected="${pageData.statusFilter == 'PUBLISHED'}">Đang hiển thị (PUBLISHED)</option>
+              <option th:if="${pageData.activeTab == 'reviews'}" value="HIDDEN" th:selected="${pageData.statusFilter == 'HIDDEN'}">Đã ẩn (HIDDEN)</option>
+              <option th:if="${pageData.activeTab == 'portfolios'}" value="DRAFT" th:selected="${pageData.statusFilter == 'DRAFT'}">Bản nháp (DRAFT)</option>
+              <option th:if="${pageData.activeTab == 'portfolios'}" value="PUBLISHED" th:selected="${pageData.statusFilter == 'PUBLISHED'}">Đã công bố (PUBLISHED)</option>
+              <option th:if="${pageData.activeTab == 'portfolios'}" value="ARCHIVED" th:selected="${pageData.statusFilter == 'ARCHIVED'}">Đã lưu trữ (ARCHIVED)</option>
+            </select>
+          </label>
+
+          <label class="grid gap-gutter-xs font-label text-label-sm">Thợ cắt tóc
+            <select name="barberId" class="rounded-DEFAULT border-outline-variant bg-surface text-body-md">
+              <option value="">Tất cả thợ</option>
+              <option th:each="b : ${pageData.barbers}" th:value="${b.id}" th:text="${b.name}" th:selected="${b.id == pageData.barberId}"></option>
+            </select>
+          </label>
+
+          <label th:if="${pageData.activeTab == 'reviews'}" class="grid gap-gutter-xs font-label text-label-sm">Số sao
+            <select name="ratingFilter" class="rounded-DEFAULT border-outline-variant bg-surface text-body-md">
+              <option value="">Tất cả</option>
+              <option th:each="s : ${#numbers.sequence(5, 1, -1)}" th:value="${s}" th:text="|${s} sao|" th:selected="${pageData.ratingFilter != null and pageData.ratingFilter == s}"></option>
+            </select>
+          </label>
+
+          <label class="grid gap-gutter-xs font-label text-label-sm" th:classappend="${pageData.activeTab == 'portfolios' ? 'lg:col-span-2' : ''}">Từ khóa
+            <input type="search" name="keyword" th:value="${pageData.keyword}" placeholder="Tìm tên thợ, khách, mã lịch, nội dung..."
+                   class="rounded-DEFAULT border-outline-variant bg-surface text-body-md">
+          </label>
+
+          <div class="flex items-center gap-gutter-sm">
+            <button type="submit" class="px-4 py-2.5 rounded-DEFAULT bg-primary text-accent font-label text-label-lg">Lọc</button>
+            <a th:href="@{/admin/reviews(tab=${pageData.activeTab})}" class="px-3 py-2.5 rounded-DEFAULT border border-outline-variant font-label text-label-sm text-on-surface-variant hover:text-on-surface">Đặt lại</a>
+          </div>
+        </form>
+
+        <section th:if="${pageData.activeTab == 'reviews'}" class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT overflow-hidden">
+          <div th:if="${pageData.reviews.isEmpty()}" class="p-gutter-xl text-center space-y-2">
+            <span class="material-symbols-outlined text-4xl text-on-surface-variant/60" aria-hidden="true">rate_review</span>
+            <p class="font-title text-title-md">Không có đánh giá nào khớp bộ lọc</p>
+          </div>
+
+          <div th:unless="${pageData.reviews.isEmpty()}" class="overflow-x-auto">
+            <table class="w-full min-w-[860px] text-left border-collapse">
+              <thead>
+                <tr class="bg-surface-container-low border-b border-outline-variant font-label text-label-sm text-on-surface-variant">
+                  <th class="py-gutter-md px-gutter-md">Khách hàng &amp; Lịch hẹn</th>
+                  <th class="py-gutter-md px-gutter-md">Thợ thực hiện</th>
+                  <th class="py-gutter-md px-gutter-md">Đánh giá</th>
+                  <th class="py-gutter-md px-gutter-md">Trạng thái</th>
+                  <th class="py-gutter-md px-gutter-md text-right">Kiểm duyệt</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-surface-container font-body text-body-md">
+                <tr th:each="row : ${pageData.reviews}">
+                  <td class="py-gutter-md px-gutter-md align-top">
+                    <p class="font-title text-title-md text-on-surface" th:text="${row.customerName}"></p>
+                    <p class="text-label-sm text-on-surface-variant tabular-nums" th:text="|${row.appointmentCode} • ${row.serviceName} (${row.stageName})|"></p>
+                    <p class="text-label-sm text-on-surface-variant tabular-nums" th:text="${#temporals.format(row.createdAt, 'dd/MM/yyyy HH:mm')}"></p>
+                  </td>
+                  <td class="py-gutter-md px-gutter-md align-top font-semibold" th:text="${row.barberName}"></td>
+                  <td class="py-gutter-md px-gutter-md align-top max-w-md">
+                    <div class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm tabular-nums mb-1.5">
+                      <span class="material-symbols-outlined text-label-lg text-accent" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">star</span>
+                      <span th:text="|${row.rating}/5|"></span>
+                    </div>
+                    <p th:if="${!#strings.isEmpty(row.comment)}" class="text-body-md text-on-surface whitespace-pre-line" th:text="${row.comment}"></p>
+                    <p th:if="${#strings.isEmpty(row.comment)}" class="text-label-sm italic text-on-surface-variant">Không có nhận xét văn bản</p>
+                  </td>
+                  <td class="py-gutter-md px-gutter-md align-top">
+                    <span th:text="${row.status == 'PUBLISHED' ? 'Đang hiển thị' : 'Đã ẩn'}"
+                          th:class="${row.status == 'PUBLISHED' ? 'px-2.5 py-1 rounded-full bg-[#E6F4EA] text-success font-label text-label-sm' : 'px-2.5 py-1 rounded-full bg-deep-red-soft text-deep-red font-label text-label-sm'}"></span>
+                  </td>
+                  <td class="py-gutter-md px-gutter-md align-top text-right">
+                    <form method="post" th:action="@{/admin/reviews/{id}/status(id=${row.reviewId})}">
+                      <input type="hidden" name="status" th:value="${row.status == 'PUBLISHED' ? 'HIDDEN' : 'PUBLISHED'}">
+                      <input type="hidden" name="statusFilter" th:value="${pageData.statusFilter}">
+                      <input type="hidden" name="barberId" th:value="${pageData.barberId}">
+                      <input type="hidden" name="ratingFilter" th:value="${pageData.ratingFilter}">
+                      <input type="hidden" name="keyword" th:value="${pageData.keyword}">
+                      <button type="submit"
+                              th:text="${row.status == 'PUBLISHED' ? 'Ẩn đánh giá' : 'Hiện lại'}"
+                              th:class="${row.status == 'PUBLISHED' ? 'px-3 py-1.5 rounded-DEFAULT border border-error/40 text-error font-label text-label-sm hover:bg-deep-red-soft' : 'px-3 py-1.5 rounded-DEFAULT border border-success/40 text-success font-label text-label-sm hover:bg-[#E6F4EA]'}"></button>
+                    </form>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section th:if="${pageData.activeTab == 'portfolios'}" class="space-y-4">
+          <div th:if="${pageData.portfolios.isEmpty()}" class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-xl text-center space-y-2">
+            <span class="material-symbols-outlined text-4xl text-on-surface-variant/60" aria-hidden="true">photo_library</span>
+            <p class="font-title text-title-md">Không có tác phẩm portfolio nào khớp bộ lọc</p>
+          </div>
+
+          <div th:unless="${pageData.portfolios.isEmpty()}" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg">
+            <article th:each="item : ${pageData.portfolios}" class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT overflow-hidden flex flex-col">
+              <div class="aspect-[4/3] bg-surface-container overflow-hidden">
+                <img th:src="${item.imageUrl}" th:alt="${item.title}" class="w-full h-full object-cover" loading="lazy">
+              </div>
+              <div class="p-gutter-lg flex-1 flex flex-col justify-between gap-gutter-md">
+                <div class="space-y-1.5">
+                  <div class="flex items-start justify-between gap-2">
+                    <h2 class="font-title text-title-md text-on-surface" th:text="${item.title}"></h2>
+                    <span th:text="${item.status == 'PUBLISHED' ? 'Đã công bố' : (item.status == 'ARCHIVED' ? 'Đã lưu trữ' : 'Nháp')}"
+                          th:class="${item.status == 'PUBLISHED' ? 'px-2.5 py-0.5 rounded-full bg-[#E6F4EA] text-success font-label text-label-sm shrink-0' : (item.status == 'ARCHIVED' ? 'px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm shrink-0' : 'px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm shrink-0')}"></span>
+                  </div>
+                  <p class="text-label-sm text-on-surface-variant" th:text="|${item.barberName} • ${item.branchName}|"></p>
+                  <p th:if="${!#strings.isEmpty(item.caption)}" class="text-body-md text-on-surface-variant whitespace-pre-line" th:text="${item.caption}"></p>
+                </div>
+
+                <div class="pt-gutter-sm border-t border-surface-container flex flex-wrap gap-gutter-xs">
+                  <form th:if="${item.status != 'PUBLISHED'}" method="post" th:action="@{/admin/portfolios/{id}/status(id=${item.portfolioId})}">
+                    <input type="hidden" name="status" value="PUBLISHED">
+                    <input type="hidden" name="statusFilter" th:value="${pageData.statusFilter}">
+                    <input type="hidden" name="barberId" th:value="${pageData.barberId}">
+                    <input type="hidden" name="keyword" th:value="${pageData.keyword}">
+                    <button type="submit" class="px-3 py-1.5 rounded-DEFAULT bg-accent text-on-accent font-label text-label-sm">Công bố</button>
+                  </form>
+                  <form th:if="${item.status != 'ARCHIVED'}" method="post" th:action="@{/admin/portfolios/{id}/status(id=${item.portfolioId})}">
+                    <input type="hidden" name="status" value="ARCHIVED">
+                    <input type="hidden" name="statusFilter" th:value="${pageData.statusFilter}">
+                    <input type="hidden" name="barberId" th:value="${pageData.barberId}">
+                    <input type="hidden" name="keyword" th:value="${pageData.keyword}">
+                    <button type="submit" class="px-3 py-1.5 rounded-DEFAULT border border-outline-variant font-label text-label-sm text-on-surface">Lưu trữ</button>
+                  </form>
+                  <form th:if="${item.status != 'DRAFT'}" method="post" th:action="@{/admin/portfolios/{id}/status(id=${item.portfolioId})}">
+                    <input type="hidden" name="status" value="DRAFT">
+                    <input type="hidden" name="statusFilter" th:value="${pageData.statusFilter}">
+                    <input type="hidden" name="barberId" th:value="${pageData.barberId}">
+                    <input type="hidden" name="keyword" th:value="${pageData.keyword}">
+                    <button type="submit" class="px-3 py-1.5 rounded-DEFAULT border border-outline-variant font-label text-label-sm text-on-surface-variant">Về nháp</button>
+                  </form>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>
