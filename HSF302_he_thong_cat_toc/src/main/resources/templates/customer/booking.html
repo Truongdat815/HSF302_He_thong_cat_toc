@@ -234,6 +234,10 @@
                    class="mt-0.5 rounded border-outline-variant text-matte-black focus:ring-muted-gold">
             <span>Tôi đồng ý với chính sách hủy/dời lịch trước giờ hẹn theo quy định của chi nhánh.</span>
           </label>
+          <p th:if="${currentUser == null}"
+             class="rounded-xl bg-muted-gold-soft/70 border border-muted-gold/50 px-3.5 py-2.5 text-xs text-matte-black font-medium">
+            Bạn chưa đăng nhập. Sau khi bấm <strong>Xác nhận đặt lịch</strong>, hệ thống sẽ chuyển tới trang đăng nhập để hoàn tất giữ chỗ.
+          </p>
         </section>
 
       </div>
@@ -366,6 +370,10 @@
                    class="mt-0.5 rounded border-outline-variant text-matte-black focus:ring-muted-gold">
             <span>Tôi đồng ý với chính sách hủy/dời lịch trước giờ hẹn theo quy định của chi nhánh.</span>
           </label>
+          <p th:if="${currentUser == null}"
+             class="rounded-xl bg-muted-gold-soft/70 border border-muted-gold/50 px-3.5 py-2.5 text-xs text-matte-black font-medium">
+            Bạn chưa đăng nhập. Sau khi bấm <strong>Xác nhận đặt lịch</strong>, hệ thống sẽ chuyển tới trang đăng nhập để hoàn tất giữ chỗ.
+          </p>
         </section>
       </div>
 
@@ -395,6 +403,7 @@
     const BARBER_OPTIONS = /*[[${barberOptions}]]*/ [];
     const BOOKING_MIN_DATE = /*[[${minDate != null ? minDate.toString() : ''}]]*/ '';
     const BOOKING_MAX_DATE = /*[[${maxDate != null ? maxDate.toString() : ''}]]*/ '';
+    const BOOKING_MODE = /*[[${bookingMode}]]*/ 'single';
   </script>
 
   <script>
@@ -479,7 +488,15 @@
       }));
       document.querySelectorAll('.barber-radio').forEach((r) => r.addEventListener('change', refreshSlots));
       if (dateInput) dateInput.addEventListener('change', refreshSlots);
-      if (branchSelect) branchSelect.addEventListener('change', refreshSlots);
+      if (branchSelect) {
+        branchSelect.addEventListener('change', () => {
+          if (branchSelect.value) {
+            window.location.href = '/booking?branchId=' + encodeURIComponent(branchSelect.value);
+          } else {
+            refreshSlots();
+          }
+        });
+      }
 
       const singleBtn = document.getElementById('mode-single-btn');
       const multiBtn = document.getElementById('mode-multistage-btn');
@@ -622,6 +639,7 @@
       if (singleBtn && multiBtn) {
         singleBtn.addEventListener('click', () => setMode('single'));
         multiBtn.addEventListener('click', () => setMode('multi'));
+        if (BOOKING_MODE === 'multi') setMode('multi');
       }
       if (multiServiceSelect) {
         multiServiceSelect.addEventListener('change', renderMultiStageRows);

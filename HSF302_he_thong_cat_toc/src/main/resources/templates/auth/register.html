@@ -179,6 +179,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <div th:if="${param.logout}" role="status" class="rounded-DEFAULT border px-4 py-3 text-body-md font-medium bg-muted-gold-soft border-accent text-on-surface">Bạn đã đăng xuất.</div>
           <div th:if="${param.registered}" role="status" class="rounded-DEFAULT border px-4 py-3 text-body-md font-medium bg-muted-gold-soft border-accent text-on-surface">Tạo tài khoản thành công. Mời bạn đăng nhập.</div>
           <div th:if="${param.reset}" role="status" class="rounded-DEFAULT border px-4 py-3 text-body-md font-medium bg-muted-gold-soft border-accent text-on-surface">Đổi mật khẩu thành công. Mời bạn đăng nhập bằng mật khẩu mới.</div>
+          <div th:if="${param.loginRequired}" role="status" class="rounded-DEFAULT border px-4 py-3 text-body-md font-medium bg-muted-gold-soft border-accent text-on-surface">Vui lòng đăng nhập để hoàn tất đặt lịch. Lựa chọn của bạn đã được lưu tạm.</div>
           <label class="flex flex-col gap-gutter-xs">
             <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Số điện thoại *</span>
             <input id="login-phone" name="phoneNumber" type="tel" autocomplete="username" placeholder="Ví dụ: 0901234567" class="w-full rounded-DEFAULT border border-outline-variant bg-surface-container-lowest text-on-surface font-body text-body-md tabular-nums focus:border-primary focus:ring-accent">

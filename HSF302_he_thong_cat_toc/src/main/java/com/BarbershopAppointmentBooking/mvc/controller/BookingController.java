@@ -14,6 +14,7 @@ import com.BarbershopAppointmentBooking.mvc.exception.BookingException;
 import com.BarbershopAppointmentBooking.mvc.service.BookingService;
 import com.BarbershopAppointmentBooking.mvc.service.CustomerService;
 import com.BarbershopAppointmentBooking.mvc.service.ScheduleService;
+import com.BarbershopAppointmentBooking.mvc.utils.BookingMessages;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -61,6 +62,7 @@ public class BookingController {
                             @RequestParam(required = false) Long serviceId,
                             @RequestParam(required = false) Long barberId,
                             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime time,
                             HttpSession session,
                             Model model) {
         BookingDraftDto draft = getOrInitDraft(session);
@@ -69,9 +71,15 @@ public class BookingController {
         if (selectedBranchId == null && !branches.isEmpty()) {
             selectedBranchId = branches.get(0).getId();
         }
+        boolean branchChanged = selectedBranchId != null && !Objects.equals(selectedBranchId, draft.getBranchId());
         draft.setBranchId(selectedBranchId);
+        if (branchChanged) {
+            draft.setServiceIds(new ArrayList<>());
+            draft.setBarberId(null);
+            draft.setStartTime(null);
+        }
 
-        if (serviceId != null && !draft.getServiceIds().contains(serviceId)) {
+        if (serviceId != null) {
             draft.setServiceIds(new ArrayList<>(List.of(serviceId)));
         }
         if (barberId != null) {
@@ -81,6 +89,9 @@ public class BookingController {
         LocalDate selectedDate = date != null ? date : (draft.getAppointmentDate() != null ? draft.getAppointmentDate() : branchToday);
         if (!selectedDate.equals(draft.getAppointmentDate())) draft.setStartTime(null);
         draft.setAppointmentDate(selectedDate);
+        if (time != null) {
+            draft.setStartTime(time);
+        }
         prefillCustomerDefaults(draft, session);
         session.setAttribute(SESSION_BOOKING_DRAFT, draft);
 
@@ -144,7 +155,7 @@ public class BookingController {
             return "redirect:/booking";
         }
         if (serviceIds == null || serviceIds.isEmpty()) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Please select at least one service to continue.");
+            redirectAttributes.addFlashAttribute("errorMessage", "Vui lòng chọn ít nhất một dịch vụ để tiếp tục.");
             return "redirect:/booking";
         }
         BookingDraftDto draft = getOrInitDraft(session);
@@ -159,7 +170,7 @@ public class BookingController {
     public String showStep2(HttpSession session, Model model, RedirectAttributes redirectAttributes) {
         BookingDraftDto draft = getOrInitDraft(session);
         if (draft.getServiceIds() == null || draft.getServiceIds().isEmpty()) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Please select at least one service first.");
+            redirectAttributes.addFlashAttribute("errorMessage", "Vui lòng chọn ít nhất một dịch vụ trước.");
             return "redirect:/booking";
         }
         List<Barber> barbers = bookingService.getEligibleBarbers(draft.getBranchId(), draft.getServiceIds());
@@ -193,7 +204,7 @@ public class BookingController {
                             RedirectAttributes redirectAttributes) {
         BookingDraftDto draft = getOrInitDraft(session);
         if (draft.getServiceIds() == null || draft.getServiceIds().isEmpty()) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Please select services first.");
+            redirectAttributes.addFlashAttribute("errorMessage", "Vui lòng chọn dịch vụ trước.");
             return "redirect:/booking";
         }
 
@@ -261,7 +272,7 @@ public class BookingController {
         BookingDraftDto draft = getOrInitDraft(session);
         if (draft.getServiceIds() == null || draft.getServiceIds().isEmpty()
                 || draft.getAppointmentDate() == null || draft.getStartTime() == null) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Please complete service and time selection first.");
+            redirectAttributes.addFlashAttribute("errorMessage", "Vui lòng chọn dịch vụ, ngày và khung giờ trước.");
             return "redirect:/booking/step3";
         }
         List<Branch> branches = bookingService.getActiveBranches();
@@ -291,23 +302,25 @@ public class BookingController {
         if (request.getServiceIds() == null || request.getServiceIds().isEmpty()) {
             request.setServiceIds(draft.getServiceIds());
         }
-        if (request.getBarberId() == null && "step4".equalsIgnoreCase(source)) {
-            request.setBarberId(draft.getBarberId());
+        if ("step4".equalsIgnoreCase(source)) {
+            if (request.getBarberId() == null) {
+                request.setBarberId(draft.getBarberId());
+            }
+            if (request.getAppointmentDate() == null) {
+                request.setAppointmentDate(draft.getAppointmentDate());
+            }
+            if (request.getStartTime() == null) {
+                request.setStartTime(draft.getStartTime());
+            }
         }
-        if (request.getAppointmentDate() == null) {
-            request.setAppointmentDate(draft.getAppointmentDate());
-        }
-        if (request.getStartTime() == null) {
-            request.setStartTime(draft.getStartTime());
-        }
+        syncDraftFromRequest(draft, request);
+        session.setAttribute(SESSION_BOOKING_DRAFT, draft);
         // TV1: chủ lịch hẹn luôn lấy từ session do backend xác thực, bỏ qua customerId client gửi lên.
         Long sessionCustomerId = resolveSessionCustomerId(session);
         if (sessionCustomerId == null) {
-            return "redirect:/login";
+            return "redirect:/login?loginRequired";
         }
         request.setCustomerId(sessionCustomerId);
-        syncDraftFromRequest(draft, request);
-        session.setAttribute(SESSION_BOOKING_DRAFT, draft);
 
         try {
             AppointmentViewDto created = bookingService.createBooking(request);
@@ -318,7 +331,7 @@ public class BookingController {
             redirectAttributes.addFlashAttribute("refreshedSlots", ex.getRefreshedSlots());
             return "single".equalsIgnoreCase(source) ? "redirect:/booking" : "redirect:/booking/step3";
         } catch (BookingException ex) {
-            redirectAttributes.addFlashAttribute("errorMessage", localizeBookingError(ex));
+            redirectAttributes.addFlashAttribute("errorMessage", BookingMessages.localize(ex));
             return "single".equalsIgnoreCase(source) ? "redirect:/booking" : "redirect:/booking/step4";
         }
     }
@@ -327,25 +340,27 @@ public class BookingController {
     public String confirmMultiStageBooking(@ModelAttribute BookingRequestDto request,
                                            HttpSession session,
                                            RedirectAttributes redirectAttributes) {
-        // TV1: chủ lịch hẹn luôn lấy từ session do backend xác thực, bỏ qua customerId client gửi lên.
-        Long sessionCustomerId = resolveSessionCustomerId(session);
-        if (sessionCustomerId == null) {
-            return "redirect:/login";
-        }
-        request.setCustomerId(sessionCustomerId);
         BookingDraftDto draft = getOrInitDraft(session);
         syncDraftFromRequest(draft, request);
         session.setAttribute(SESSION_BOOKING_DRAFT, draft);
+        // TV1: chủ lịch hẹn luôn lấy từ session do backend xác thực, bỏ qua customerId client gửi lên.
+        Long sessionCustomerId = resolveSessionCustomerId(session);
+        if (sessionCustomerId == null) {
+            return "redirect:/login?loginRequired";
+        }
+        request.setCustomerId(sessionCustomerId);
         try {
             AppointmentViewDto created = bookingService.createMultiStageBooking(request);
             session.removeAttribute(SESSION_BOOKING_DRAFT);
             return "redirect:/booking/success/" + created.getAppointmentCode();
         } catch (BookingConflictException ex) {
+            redirectAttributes.addFlashAttribute("bookingMode", "multi");
             redirectAttributes.addFlashAttribute("conflictMessage", ex.getMessage());
             redirectAttributes.addFlashAttribute("refreshedSlots", ex.getRefreshedSlots());
             return "redirect:/booking";
         } catch (BookingException ex) {
-            redirectAttributes.addFlashAttribute("errorMessage", localizeBookingError(ex));
+            redirectAttributes.addFlashAttribute("bookingMode", "multi");
+            redirectAttributes.addFlashAttribute("errorMessage", BookingMessages.localize(ex));
             return "redirect:/booking";
         }
     }
@@ -451,22 +466,6 @@ public class BookingController {
         if (request.getNote() != null) {
             draft.setNote(request.getNote());
         }
-    }
-
-    private String localizeBookingError(BookingException ex) {
-        if (ex == null || ex.getCode() == null) {
-            return ex != null ? ex.getMessage() : "Không thể hoàn tất đặt lịch.";
-        }
-        return switch (ex.getCode()) {
-            case "SERVICES_REQUIRED" -> "Vui lòng chọn ít nhất một dịch vụ.";
-            case "TIME_REQUIRED" -> "Vui lòng chọn ngày và khung giờ hẹn trước khi xác nhận.";
-            case "PAST_TIME" -> "Không thể đặt khung giờ đã qua. Vui lòng chọn khung giờ khác.";
-            case "BOOKING_WINDOW_EXCEEDED" -> "Chỉ có thể đặt lịch trước tối đa 14 ngày.";
-            case "CONTACT_NAME_REQUIRED" -> "Vui lòng nhập họ và tên khách hàng.";
-            case "CONTACT_PHONE_REQUIRED" -> "Vui lòng nhập số điện thoại liên hệ.";
-            case "POLICY_REQUIRED" -> "Vui lòng đồng ý với chính sách hủy/dời lịch trước khi xác nhận.";
-            default -> ex.getMessage();
-        };
     }
 
     private BigDecimal computeEstimatedTotal(List<Long> serviceIds, Long barberId) {

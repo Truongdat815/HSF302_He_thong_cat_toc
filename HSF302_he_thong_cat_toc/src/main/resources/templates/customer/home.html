@@ -321,8 +321,17 @@
           <span class="material-symbols-outlined text-[20px]">calendar_add_on</span>
           <span>Đặt lịch ngay</span>
         </a>
-        <a href="../auth/login.html" th:href="@{/auth/login}" class="bh-btn !bg-white/10 !text-white hover:!bg-white/20">
+        <a th:if="${currentUser == null}" href="/login" th:href="@{/login}" class="bh-btn !bg-white/10 !text-white hover:!bg-white/20">
           <span>Đăng nhập thành viên</span>
+        </a>
+        <a th:if="${currentUser != null and currentUser.role() == 'ADMIN'}" th:href="@{/admin/dashboard}" class="bh-btn !bg-white/10 !text-white hover:!bg-white/20">
+          <span>Về trang quản trị</span>
+        </a>
+        <a th:if="${currentUser != null and currentUser.role() == 'BARBER'}" th:href="@{/barber/dashboard}" class="bh-btn !bg-white/10 !text-white hover:!bg-white/20">
+          <span>Về cổng thợ</span>
+        </a>
+        <a th:if="${currentUser != null and currentUser.role() == 'CUSTOMER'}" th:href="@{/my-appointments}" class="bh-btn !bg-white/10 !text-white hover:!bg-white/20">
+          <span>Lịch hẹn của tôi</span>
         </a>
       </div>
     </div>

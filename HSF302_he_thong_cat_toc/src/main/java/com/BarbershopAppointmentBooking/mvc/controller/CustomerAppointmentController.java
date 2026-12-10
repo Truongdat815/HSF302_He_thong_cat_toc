@@ -10,6 +10,7 @@ import com.BarbershopAppointmentBooking.mvc.exception.BookingConflictException;
 import com.BarbershopAppointmentBooking.mvc.exception.BookingException;
 import com.BarbershopAppointmentBooking.mvc.service.BookingService;
 import com.BarbershopAppointmentBooking.mvc.service.ReviewService;
+import com.BarbershopAppointmentBooking.mvc.utils.BookingMessages;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -83,9 +84,9 @@ public class CustomerAppointmentController {
                     .reason(reason)
                     .adminOverride(false)
                     .build(), customerId, false);
-            redirectAttributes.addFlashAttribute("successMessage", "Appointment cancelled successfully.");
+            redirectAttributes.addFlashAttribute("successMessage", "Đã hủy lịch hẹn thành công.");
         } catch (BookingException ex) {
-            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            redirectAttributes.addFlashAttribute("errorMessage", BookingMessages.localize(ex));
         }
         return "redirect:/my-appointments";
     }
@@ -107,12 +108,12 @@ public class CustomerAppointmentController {
                     .newStartTime(newStartTime)
                     .reason(reason)
                     .build(), customerId, false);
-            redirectAttributes.addFlashAttribute("successMessage", "Appointment rescheduled successfully.");
+            redirectAttributes.addFlashAttribute("successMessage", "Đã dời lịch hẹn thành công.");
         } catch (BookingConflictException ex) {
             redirectAttributes.addFlashAttribute("conflictMessage", ex.getMessage());
             redirectAttributes.addFlashAttribute("refreshedSlots", ex.getRefreshedSlots());
         } catch (BookingException ex) {
-            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            redirectAttributes.addFlashAttribute("errorMessage", BookingMessages.localize(ex));
         }
         return "redirect:/my-appointments";
     }
@@ -127,7 +128,7 @@ public class CustomerAppointmentController {
             session.setAttribute(BookingController.SESSION_BOOKING_DRAFT, draft);
             return "redirect:/booking";
         } catch (BookingException ex) {
-            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            redirectAttributes.addFlashAttribute("errorMessage", BookingMessages.localize(ex));
             return "redirect:/my-appointments";
         }
     }
