@@ -15,6 +15,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
+import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.AnyRequestMatcher;
 
@@ -34,6 +35,9 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
+            // Tạo token CSRF ngay đầu request (không trì hoãn). Nếu để Thymeleaf tạo giữa lúc render trang dài,
+            // response đã gửi một phần nên không tạo được session: "Cannot create a session after the response has been committed".
+            .csrf(csrf -> csrf.csrfTokenRequestHandler(eagerCsrfTokenHandler()))
             .authorizeHttpRequests(auth -> auth
                 // Hạ tầng và trang xác thực
                 .requestMatchers("/error", "/login", "/register", "/auth/login", "/auth/register",
@@ -50,7 +54,8 @@ public class SecurityConfig {
                         "/api/booking/slots").permitAll()
                 .requestMatchers(HttpMethod.POST, "/booking/step1", "/booking/step2", "/booking/step3").permitAll()
                 .requestMatchers("/booking/step4", "/booking/confirm", "/booking/confirm-multi-stage",
-                        "/my-appointments", "/my-appointments/**").hasRole(Roles.CUSTOMER)
+                        "/my-appointments", "/my-appointments/**",
+                        "/customer/profile", "/customer/profile.html").hasRole(Roles.CUSTOMER)
                 .requestMatchers("/booking/success/**", "/booking/ics/**").hasAnyRole(Roles.CUSTOMER, Roles.ADMIN)
                 // Quản trị
                 .requestMatchers("/admin/**", "/api/schedule/admin/**",
@@ -78,5 +83,12 @@ public class SecurityConfig {
                         AnyRequestMatcher.INSTANCE))
             .addFilterAfter(new AuthenticatedAccountFilter(), AnonymousAuthenticationFilter.class);
         return http.build();
+    }
+
+    private static XorCsrfTokenRequestAttributeHandler eagerCsrfTokenHandler() {
+        XorCsrfTokenRequestAttributeHandler handler = new XorCsrfTokenRequestAttributeHandler();
+        // null: nạp token ở mọi request; token vẫn có trong request attribute "_csrf" cho Thymeleaf và meta tag.
+        handler.setCsrfRequestAttributeName(null);
+        return handler;
     }
 }
