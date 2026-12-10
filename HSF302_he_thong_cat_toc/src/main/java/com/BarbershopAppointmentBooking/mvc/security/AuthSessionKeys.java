@@ -7,6 +7,8 @@ public final class AuthSessionKeys {
     public static final String LOGGED_IN_CUSTOMER_ID = "loggedInCustomerId";
     /** ADMIN / BARBER / CUSTOMER. */
     public static final String CURRENT_USER_ROLE = "currentUserRole";
+    /** Họ tên hiển thị ở header; cập nhật khi khách sửa hồ sơ. */
+    public static final String CURRENT_USER_NAME = "currentUserName";
     /** Long, account đang đăng nhập (mọi role). */
     public static final String CURRENT_ACCOUNT_ID = "currentAccountId";
     /** Request attribute kiểu Long mà controller của TV3 đọc qua @RequestAttribute. */

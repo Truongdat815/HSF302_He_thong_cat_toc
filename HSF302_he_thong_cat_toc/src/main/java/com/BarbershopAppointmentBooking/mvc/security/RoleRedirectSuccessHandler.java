@@ -29,6 +29,7 @@ public class RoleRedirectSuccessHandler implements AuthenticationSuccessHandler 
             role = principal.getRole();
             session.setAttribute(AuthSessionKeys.CURRENT_ACCOUNT_ID, principal.getAccountId());
             session.setAttribute(AuthSessionKeys.CURRENT_USER_ROLE, role);
+            session.setAttribute(AuthSessionKeys.CURRENT_USER_NAME, principal.getFullName());
             if (Roles.CUSTOMER.equals(role)) {
                 session.setAttribute(AuthSessionKeys.LOGGED_IN_CUSTOMER_ID, principal.getAccountId());
             } else {
