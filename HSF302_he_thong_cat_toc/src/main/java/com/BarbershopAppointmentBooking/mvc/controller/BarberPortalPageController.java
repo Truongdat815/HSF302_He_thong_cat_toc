@@ -22,6 +22,10 @@ public class BarberPortalPageController {
         model.addAttribute("paymentStatuses",Map.of("WAITING","Chờ thanh toán cọc","PAID","Đã thu đủ cọc",
                 "EXPIRED","Giữ chỗ đã hết hạn","NONE","Không có giữ chỗ thanh toán"));
     }
+    @GetMapping({"/barber", "/barber/"})
+    public String barberRoot() {
+        return "redirect:/barber/dashboard";
+    }
     @GetMapping("/barber/dashboard")
     public String dashboard(@RequestAttribute("authenticatedAccountId") Long barberId,
             @RequestParam(required=false) LocalDate date,Model model) {

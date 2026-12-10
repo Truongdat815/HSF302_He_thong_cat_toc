@@ -19,6 +19,11 @@ public class AdminDashboardController {
     private final ReportService reportService;
     private final CurrentActorResolver currentActorResolver;
 
+    @GetMapping({"/admin", "/admin/"})
+    public String adminRoot() {
+        return "redirect:/admin/dashboard";
+    }
+
     @GetMapping({"/admin/dashboard", "/admin/dashboard.html"})
     public String dashboard(@RequestParam(required = false) Long branchId,
                             HttpServletRequest request,

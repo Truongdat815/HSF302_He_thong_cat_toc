@@ -12,6 +12,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 public class CustomerCatalogController {
     private final CatalogService catalog;
 
+    @GetMapping({"/customer", "/customer/"})
+    public String customerRoot() {
+        return "redirect:/customer/home";
+    }
+
     @GetMapping("/customer/home")
     public String home(Model model) {
         var home = catalog.home();

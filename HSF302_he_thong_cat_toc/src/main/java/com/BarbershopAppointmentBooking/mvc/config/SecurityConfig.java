@@ -44,7 +44,7 @@ public class SecurityConfig {
                         "/forgot-password", "/reset-password",
                         "/favicon.svg", "/css/**", "/js/**", "/img/**").permitAll()
                 // Trang khám phá công khai của TV2
-                .requestMatchers(HttpMethod.GET, "/customer/home", "/customer/home.html",
+                .requestMatchers(HttpMethod.GET, "/customer", "/customer/", "/customer/home", "/customer/home.html",
                         "/customer/services", "/customer/services.html",
                         "/customer/barbers", "/customer/barbers.html").permitAll()
                 // Trang công khai của TV5: hồ sơ thợ, bài viết, giờ trống của thợ
