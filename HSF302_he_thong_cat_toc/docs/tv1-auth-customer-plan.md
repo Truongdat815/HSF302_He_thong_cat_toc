@@ -8,6 +8,8 @@ Theo dõi tiến độ phần TV1 (F01, F02, F03, F04, F31). Quyết định ngh
 | 2 | F04 hồ sơ khách, menu người dùng dùng chung ở header | Xong, chờ review |
 | 3 | F03 quên mật khẩu | Chưa làm, chờ chốt kênh gửi (Q09) |
 | 4 | F31 Admin quản lý khách và hạng | Chưa làm |
+| — | Trang `index` | Xong: giữ làm mục lục giao diện, ứng dụng không dùng |
+| — | Tài khoản test các role (`db/manual/002_seed_test_accounts.sql`) | Xong, chờ chạy trên Supabase |
 
 ## Quy tắc chung
 
@@ -69,7 +71,7 @@ Theo dõi tiến độ phần TV1 (F01, F02, F03, F04, F31). Quyết định ngh
 ## Giới hạn hiện tại
 
 - Trang Admin, Barber chưa có menu người dùng; các bạn gắn `~{fragments/user-menu :: userMenu}` vào header của mình (menu giả định nền header tối).
-- `index.html` (trang demo cũ) chưa nối; `GET /` chuyển theo role, chưa đăng nhập thì về `/customer/home`.
+- `templates/index.html` là trang mục lục giao diện từ giai đoạn thiết kế (dùng cho bản xem thử tĩnh trên Vercel). Ứng dụng không hiện trang này: `GET /` chuyển theo role, chưa đăng nhập thì về `/customer/home` của TV2. Nhóm chốt giữ nguyên, không nối dữ liệu.
 - Link "Quên mật khẩu?" chưa hoạt động (F03).
 - Tài khoản bị khóa khi đang đăng nhập vẫn dùng được tới khi đăng xuất hoặc hết hạn session.
 - Đổi tên ở hồ sơ chỉ cập nhật header của phiên hiện tại; phiên ở máy khác thấy tên mới sau khi đăng nhập lại.
