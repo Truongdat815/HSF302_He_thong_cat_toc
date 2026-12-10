@@ -14,6 +14,7 @@
 <header class="schedule-header">
   <a th:href="@{/customer/booking-step3-time}" class="brand"><img th:src="@{/img/logo-4m1w.svg}" alt="4M1W"> <span>BARBERSHOP<small>Lịch hẹn &amp; lịch làm việc</small></span></a>
   <nav aria-label="Điều hướng"><a th:href="@{/customer/booking-step3-time}">Tìm giờ trống</a><a th:if="${mode == 'BARBER'}" th:href="@{/barber/dashboard}">Tổng quan</a><a th:if="${mode == 'BARBER'}" th:href="@{/barber/profile}">Hồ sơ &amp; portfolio</a></nav>
+  <form th:if="${mode == 'BARBER' or mode == 'ADMIN'}" th:action="@{/logout}" method="post" class="logout-form"><button type="submit">Đăng xuất</button></form>
 </header>
 <main class="schedule-main">
   <div class="eyebrow">4M1W / SCHEDULE</div>
