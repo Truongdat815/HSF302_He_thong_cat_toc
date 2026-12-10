@@ -16,9 +16,8 @@
     <a th:href="@{/barber/schedule}" th:attr="aria-current=${active == 'schedule' ? 'page' : null}">Lịch làm &amp; nghỉ phép</a>
     <a th:href="@{/barber/profile}" th:attr="aria-current=${active == 'profile' ? 'page' : null}">Hồ sơ &amp; portfolio</a>
   </nav>
-  <div class="account-menu">
-    <span class="account-name" th:text="${profile.name}">Barber</span>
-    <form th:action="@{/logout}" method="post"><button type="submit" class="logout-button">Đăng xuất</button></form>
+  <div class="portal-account"><span class="account-name" th:text="${profile.name}">Barber</span>
+    <form th:action="@{/logout}" method="post"><button class="logout-button" type="submit">Đăng xuất</button></form>
   </div>
 </header>
 <footer th:fragment="footer" class="portal-footer">4M1W Barbershop · Chăm chút từng đường kéo</footer>

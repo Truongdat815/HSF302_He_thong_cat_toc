@@ -10,6 +10,7 @@ import com.BarbershopAppointmentBooking.mvc.entity.Service;
 import com.BarbershopAppointmentBooking.mvc.exception.BookingConflictException;
 import com.BarbershopAppointmentBooking.mvc.exception.BookingException;
 import com.BarbershopAppointmentBooking.mvc.service.BookingService;
+import com.BarbershopAppointmentBooking.mvc.service.ScheduleService;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -33,6 +34,8 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.Clock;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -46,6 +49,8 @@ public class BookingController {
     public static final String SESSION_BOOKING_DRAFT = "BOOKING_DRAFT";
 
     private final BookingService bookingService;
+    private final ScheduleService scheduleService;
+    private final Clock clock;
 
     @GetMapping("/booking")
     public String showStep1(@RequestParam(required = false) Long branchId,
@@ -68,7 +73,8 @@ public class BookingController {
         if (barberId != null) {
             draft.setBarberId(barberId);
         }
-        LocalDate selectedDate = date != null ? date : (draft.getAppointmentDate() != null ? draft.getAppointmentDate() : LocalDate.now());
+        LocalDate selectedDate = date != null ? date : (draft.getAppointmentDate() != null ? draft.getAppointmentDate() : bookingToday(draft.getBranchId()));
+        if (!selectedDate.equals(draft.getAppointmentDate())) draft.setStartTime(null);
         draft.setAppointmentDate(selectedDate);
         session.setAttribute(SESSION_BOOKING_DRAFT, draft);
 
@@ -99,6 +105,7 @@ public class BookingController {
         BookingDraftDto draft = getOrInitDraft(session);
         draft.setBranchId(branchId);
         draft.setServiceIds(new ArrayList<>(serviceIds));
+        draft.setStartTime(null);
         session.setAttribute(SESSION_BOOKING_DRAFT, draft);
         return "redirect:/booking/step2";
     }
@@ -129,6 +136,7 @@ public class BookingController {
     public String submitStep2(@RequestParam(required = false) Long barberId, HttpSession session) {
         BookingDraftDto draft = getOrInitDraft(session);
         draft.setBarberId(barberId);
+        draft.setStartTime(null);
         session.setAttribute(SESSION_BOOKING_DRAFT, draft);
         return "redirect:/booking/step3";
     }
@@ -144,13 +152,18 @@ public class BookingController {
             return "redirect:/booking";
         }
 
-        LocalDate selectedDate = date != null ? date : (draft.getAppointmentDate() != null ? draft.getAppointmentDate() : LocalDate.now());
+        LocalDate selectedDate = date != null ? date : (draft.getAppointmentDate() != null ? draft.getAppointmentDate() : bookingToday(draft.getBranchId()));
+        if (!selectedDate.equals(draft.getAppointmentDate())) draft.setStartTime(null);
         draft.setAppointmentDate(selectedDate);
         session.setAttribute(SESSION_BOOKING_DRAFT, draft);
 
         List<LocalDate> dateOptions = new ArrayList<>();
-        LocalDate today = LocalDate.now();
-        for (int i = 0; i < 14; i++) {
+        LocalDate today = bookingToday(draft.getBranchId());
+        if (selectedDate.isBefore(today) || selectedDate.isAfter(today.plusDays(14))) {
+            selectedDate=today;draft.setAppointmentDate(today);draft.setStartTime(null);
+            model.addAttribute("errorMessage","Chỉ được chọn ngày trong khoảng đặt trước 14 ngày.");
+        }
+        for (int i = 0; i <= 14; i++) {
             dateOptions.add(today.plusDays(i));
         }
 
@@ -162,6 +175,14 @@ public class BookingController {
         model.addAttribute("dateOptions", dateOptions);
         model.addAttribute("slots", slots);
         model.addAttribute("hasAvailableSlot", hasAvailableSlot);
+        boolean barberDayOff=false;
+        if (!hasAvailableSlot && draft.getBarberId()!=null
+                && resolveSelectedBarber(draft.getBranchId(),draft.getServiceIds(),draft.getBarberId())!=null) {
+            var result=scheduleService.getAvailableSlots(draft.getBranchId(),draft.getBarberId(),selectedDate,
+                    bookingService.calculateTotalDurationMinutes(draft.getServiceIds()));
+            barberDayOff="DAY_OFF".equals(result.reason());
+        }
+        model.addAttribute("barberDayOff",barberDayOff);
         model.addAttribute("selectedServices", resolveSelectedServices(draft.getBranchId(), draft.getServiceIds()));
         model.addAttribute("selectedBarber", resolveSelectedBarber(draft.getBranchId(), draft.getServiceIds(), draft.getBarberId()));
         model.addAttribute("totalDuration", bookingService.calculateTotalDurationMinutes(draft.getServiceIds()));
@@ -172,8 +193,17 @@ public class BookingController {
     @PostMapping("/booking/step3")
     public String submitStep3(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate appointmentDate,
                               @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime startTime,
-                              HttpSession session) {
+                              HttpSession session, RedirectAttributes redirectAttributes) {
         BookingDraftDto draft = getOrInitDraft(session);
+        LocalDate today=bookingToday(draft.getBranchId());
+        if (draft.getServiceIds()==null || draft.getServiceIds().isEmpty()) return "redirect:/booking";
+        if (appointmentDate.isBefore(today) || appointmentDate.isAfter(today.plusDays(14))
+                || bookingService.getAvailableSlots(draft.getBranchId(),draft.getServiceIds(),draft.getBarberId(),appointmentDate)
+                    .stream().noneMatch(slot->slot.isAvailable() && startTime.equals(slot.getStartTime()))) {
+            draft.setStartTime(null);
+            redirectAttributes.addFlashAttribute("errorMessage","Giờ đã chọn không còn khả dụng. Vui lòng chọn lại.");
+            return "redirect:/booking/step3";
+        }
         draft.setAppointmentDate(appointmentDate);
         draft.setStartTime(startTime);
         session.setAttribute(SESSION_BOOKING_DRAFT, draft);
@@ -303,6 +333,12 @@ public class BookingController {
                                                  @RequestParam(required = false) Long barberId,
                                                  @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         return bookingService.getAvailableSlots(branchId, serviceIds, barberId, date);
+    }
+
+    private LocalDate bookingToday(Long branchId) {
+        var timezone=scheduleService.getBranches().stream().filter(b->b.getId().equals(branchId))
+                .map(b->b.getTimezone()).findFirst().orElse("Asia/Ho_Chi_Minh");
+        return LocalDate.now(clock.withZone(ZoneId.of(timezone)));
     }
 
     private BookingDraftDto getOrInitDraft(HttpSession session) {

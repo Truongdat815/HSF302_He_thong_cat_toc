@@ -11,7 +11,12 @@ import java.util.List;
 /** DTO contract for branch hours, rosters, leave, availability and booking holds. */
 public interface ScheduleService {
     ScheduleAvailabilityDto getAvailableSlots(Long branchId, Long barberId, LocalDate date, int durationMinutes);
+    ScheduleAvailabilityDto getAvailableSlots(ScheduleRequests.SlotQuery input);
+    boolean isBookingIntervalAvailable(ScheduleRequests.AvailabilityCheck input);
     BranchDto saveBranch(Long id, ScheduleRequests.BranchInput input);
+    BranchDto changeBranchStatus(Long id, ScheduleRequests.BranchStatus input);
+    void saveWeeklyHours(ScheduleRequests.WeeklyHours input);
+    List<BranchOpeningHourDto> getWeeklyHours(Long branchId);
     BranchScheduleDto saveHours(Long id, ScheduleRequests.Hours input);
     void cancelHours(Long id);
     void addPersonal(ScheduleRequests.Personal input);

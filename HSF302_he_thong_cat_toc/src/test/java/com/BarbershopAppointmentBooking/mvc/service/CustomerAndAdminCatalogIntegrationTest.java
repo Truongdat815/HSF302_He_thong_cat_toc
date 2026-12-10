@@ -60,6 +60,21 @@ class CustomerAndAdminCatalogIntegrationTest {
     }
 
     @Test
+    void redirectsOldPageUrlsAndKeepsSearchFilters() throws Exception {
+        for (String path : new String[]{"/customer/home", "/customer/barbers", "/customer/booking-step3-time",
+                "/admin/barbers", "/admin/services"}) {
+            mvc.perform(get(path + ".html"))
+                    .andExpect(redirectedUrl(path));
+        }
+
+        mvc.perform(get("/customer/services.html?q=cut&page=2"))
+                .andExpect(redirectedUrl("/customer/services?q=cut&page=2"));
+        mvc.perform(get("/customer/services?q=cut&page=2"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("customer/services"));
+    }
+
+    @Test
     void rendersPublicCatalogAndPaginatesWithoutCountingStagesAsBookings() throws Exception {
         var first = fixture.detail("09:00", "10:00");
         var firstSchedule = first.getAppointmentSchedule();

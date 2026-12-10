@@ -4,6 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title th:text="${pageTitle ?: 'Quản trị hệ thống - 4M1W Barbershop'}">Quản trị hệ thống - 4M1W Barbershop</title>
+  <th:block th:if="${schedulePage == true}">
+    <meta name="csrf-token" th:content="${_csrf != null ? _csrf.token : ''}">
+    <meta name="csrf-header" th:content="${_csrf != null ? _csrf.headerName : ''}">
+    <link rel="stylesheet" th:href="@{/css/schedule.css}">
+    <script defer th:src="@{/js/schedule.js}"></script>
+  </th:block>
   <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
@@ -34,6 +40,7 @@ globalThis.tailwind.config = {
         'accent': '#C9A227',
         'on-accent': '#1C1C1E',
         'surface': '#FFF8F2',
+        'surface-low': '#FBF2E7',
         'surface-dim': '#E1D9CE',
         'surface-bright': '#FFF8F2',
         'surface-container-lowest': '#FFFFFF',
@@ -71,6 +78,8 @@ globalThis.tailwind.config = {
         'page-margin': '16px',
       },
       fontFamily: {
+        'sans': ['var(--bh-font-body)'],
+        'serif': ['var(--bh-font-display)'],
         'display': ['var(--bh-font-display)', '"Playfair Display"', 'serif'],
         'headline': ['var(--bh-font-display)', '"Playfair Display"', 'serif'],
         'title': ['var(--bh-font-body)', '"Montserrat"', 'sans-serif'],
@@ -223,7 +232,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <div class="pt-gutter-lg border-t border-primary-container flex items-center gap-gutter-sm">
     <span class="w-10 h-10 rounded-full bg-accent text-on-accent flex items-center justify-center font-label text-label-lg shrink-0">AD</span>
     <div class="flex flex-col min-w-0">
-      <span class="font-label text-label-sm text-on-primary truncate" th:text="${adminDisplayName ?: 'Quản trị viên'}">Quản trị viên</span>
+      <span class="font-label text-label-sm text-on-primary truncate"
+            th:text="${adminDisplayName ?: (session.currentUserName ?: 'Quản trị viên')}">Quản trị viên</span>
       <a th:href="@{/customer/home}" class="font-label text-label-sm text-on-primary-container hover:text-accent">Xem trang khách →</a>
       <form th:action="@{/logout}" method="post">
         <button type="submit" class="font-label text-label-sm text-on-primary-container hover:text-accent">Đăng xuất</button>

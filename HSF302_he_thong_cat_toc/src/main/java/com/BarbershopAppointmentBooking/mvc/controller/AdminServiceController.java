@@ -21,7 +21,7 @@ public class AdminServiceController {
 
     private final ServiceManagementService services;
 
-    @GetMapping({"/services", "/services.html"})
+    @GetMapping("/services")
     public String list(Model model) {
         return render(model, false, null);
     }

@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{admin/services :: catalogHead('Chứng nhận nghề nghiệp - 4M1W Barbershop Admin')}"><title>Chứng nhận nghề nghiệp</title></head>
+<head th:replace="~{admin/fragments :: adminHead('Chứng nhận nghề nghiệp - 4M1W Barbershop Admin')}"></head>
 <body class="bg-surface text-on-surface font-body antialiased">
 <div class="min-h-screen flex flex-col lg:flex-row">
-  <aside th:replace="~{admin/barbers :: barberSidebar}"></aside>
-  <header th:replace="~{admin/services :: catalogMobileHeader('Chứng nhận nghề nghiệp')}"></header>
+  <aside th:replace="~{admin/fragments :: adminSidebar('barbers')}"></aside>
+  <header th:replace="~{admin/fragments :: adminMobileHeader('Chứng nhận nghề nghiệp', 'barbers')}"></header>
   <main class="min-w-0 flex-1 p-page-margin md:p-gutter-xl lg:px-8 lg:py-7">
     <div class="max-w-6xl mx-auto grid gap-gutter-xl">
       <header class="grid gap-gutter-sm">
