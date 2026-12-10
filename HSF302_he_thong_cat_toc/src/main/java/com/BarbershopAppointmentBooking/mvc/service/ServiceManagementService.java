@@ -16,6 +16,8 @@ public interface ServiceManagementService {
     List<Option> categories();
     ServiceDto get(Long id);
     ServiceStageDto getStage(Long id, Long stageId);
+    ServiceForm getEditForm(Long id);
+    ServiceStageForm getStageEditForm(Long id, Long stageId);
     Long create(@Valid ServiceForm form);
     void update(Long id, @Valid ServiceForm form);
     void setActive(Long id, boolean active);

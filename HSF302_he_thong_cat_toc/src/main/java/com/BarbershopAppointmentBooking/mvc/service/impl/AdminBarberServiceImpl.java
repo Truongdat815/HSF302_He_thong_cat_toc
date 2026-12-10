@@ -4,6 +4,7 @@ import com.BarbershopAppointmentBooking.mvc.dto.BarberDto;
 import com.BarbershopAppointmentBooking.mvc.dto.CertificationDto;
 import com.BarbershopAppointmentBooking.mvc.dto.request.BarberForm;
 import com.BarbershopAppointmentBooking.mvc.dto.request.CertificationForm;
+import com.BarbershopAppointmentBooking.mvc.dto.response.AdminBarberViews.FormOptions;
 import com.BarbershopAppointmentBooking.mvc.dto.response.AdminBarberViews.Row;
 import com.BarbershopAppointmentBooking.mvc.dto.response.AdminBarberViews.Skill;
 import com.BarbershopAppointmentBooking.mvc.dto.response.CatalogViews.Option;
@@ -11,6 +12,7 @@ import com.BarbershopAppointmentBooking.mvc.entity.*;
 import com.BarbershopAppointmentBooking.mvc.exception.CatalogValidationException;
 import com.BarbershopAppointmentBooking.mvc.repository.*;
 import com.BarbershopAppointmentBooking.mvc.service.AdminBarberService;
+import com.BarbershopAppointmentBooking.mvc.service.CatalogService;
 import com.BarbershopAppointmentBooking.mvc.utils.PhoneNumbers;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -45,6 +47,7 @@ public class AdminBarberServiceImpl implements AdminBarberService {
     private final BarberServiceRepository barberServices;
     private final CertificationRepository certificates;
     private final AppointmentDetailRepository assignments;
+    private final CatalogService catalog;
     private final Clock clock;
     private final PasswordEncoder passwordEncoder;
 
@@ -71,6 +74,48 @@ public class AdminBarberServiceImpl implements AdminBarberService {
     @Override
     public Row get(Long id) {
         return row(requireBarber(id), barberSpecialties.findByIdBarberId(id), barberServices.findByIdBarberId(id));
+    }
+
+    @Override
+    public BarberForm getEditForm(Long id) {
+        Row row = get(id);
+        BarberForm form = new BarberForm();
+        form.setBranchId(row.barber().getBranchId());
+        form.setBarberLevelId(row.barber().getBarberLevelId());
+        form.setCareerStartedOn(row.barber().getCareerStartedOn());
+        form.setBio(row.barber().getBio());
+        form.setSpecialtyIds(row.specialties().stream().map(Option::id).collect(Collectors.toSet()));
+        form.setServiceIds(row.services().stream().map(Skill::id).collect(Collectors.toSet()));
+        return form;
+    }
+
+    @Override
+    public FormOptions getFormOptions(Long id) {
+        List<Option> branchOptions = catalog.branches();
+        List<Option> levelOptions = new ArrayList<>(catalog.levels());
+        List<Option> specialtyOptions = new ArrayList<>(specialties());
+        List<Skill> serviceOptions = new ArrayList<>(skills());
+
+        if (id == null) {
+            return new FormOptions(branchOptions, levelOptions, specialtyOptions, serviceOptions, accounts());
+        }
+
+        Row row = get(id);
+        Long assignedLevelId = row.barber().getBarberLevelId();
+        if (assignedLevelId != null && levelOptions.stream().noneMatch(option -> option.id().equals(assignedLevelId))) {
+            levelOptions.add(new Option(assignedLevelId, row.level() + " (ngừng sử dụng)"));
+        }
+        for (Option assignedSpecialty : row.specialties()) {
+            if (specialtyOptions.stream().noneMatch(option -> option.id().equals(assignedSpecialty.id()))) {
+                specialtyOptions.add(assignedSpecialty);
+            }
+        }
+        for (Skill assignedService : row.services()) {
+            if (serviceOptions.stream().noneMatch(option -> option.id().equals(assignedService.id()))) {
+                serviceOptions.add(assignedService);
+            }
+        }
+        return new FormOptions(branchOptions, levelOptions, specialtyOptions, serviceOptions, List.of());
     }
 
     @Override

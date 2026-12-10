@@ -110,7 +110,7 @@
     </main>
 
     <!-- Add/Edit Barber Modal -->
-    <div th:if="${showForm}" id="barber-modal" role="dialog" aria-modal="true" aria-labelledby="barber-modal-title"
+    <div th:if="${formOptions != null}" id="barber-modal" role="dialog" aria-modal="true" aria-labelledby="barber-modal-title"
          class="fixed inset-0 z-50 flex items-center justify-center p-page-margin bg-primary/70">
       <div class="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col gap-gutter-lg">
         <header class="flex items-center justify-between pb-gutter-sm border-b border-surface-container">
@@ -128,7 +128,7 @@
           <label th:if="${editingId == null}" class="grid gap-gutter-xs font-label text-label-sm">Tài khoản thợ *
             <select th:field="*{accountId}" class="rounded-DEFAULT border-outline-variant bg-surface text-body-md">
               <option value="">Tạo tài khoản mới</option>
-              <option th:each="item : ${accounts}" th:value="${item.id}" th:text="${item.name}"></option>
+              <option th:each="item : ${formOptions.accounts}" th:value="${item.id}" th:text="${item.name}"></option>
             </select>
           </label>
           <fieldset th:if="${editingId == null}" id="new-barber-account" class="grid gap-gutter-md">
@@ -150,13 +150,13 @@
             <label class="grid gap-gutter-xs font-label text-label-sm">Chi nhánh *
               <select th:field="*{branchId}" required class="rounded-DEFAULT border-outline-variant bg-surface text-body-md">
                 <option value="">Chọn chi nhánh</option>
-                <option th:each="item : ${branches}" th:value="${item.id}" th:text="${item.name}"></option>
+                <option th:each="item : ${formOptions.branches}" th:value="${item.id}" th:text="${item.name}"></option>
               </select>
             </label>
             <label class="grid gap-gutter-xs font-label text-label-sm">Cấp bậc
               <select th:field="*{barberLevelId}" class="rounded-DEFAULT border-outline-variant bg-surface text-body-md">
                 <option value="">Chưa xếp cấp bậc</option>
-                <option th:each="item : ${levels}" th:value="${item.id}" th:text="${item.name}"></option>
+                <option th:each="item : ${formOptions.levels}" th:value="${item.id}" th:text="${item.name}"></option>
               </select>
             </label>
           </div>
@@ -168,8 +168,8 @@
           </label>
           <fieldset>
             <legend class="font-label text-label-lg">Chuyên môn</legend>
-            <p th:if="${specialties.isEmpty()}" class="text-body-md text-on-surface-variant">Chưa có chuyên môn đang hoạt động.</p>
-            <label th:each="item : ${specialties}" class="flex items-center gap-gutter-sm py-1 text-body-md">
+            <p th:if="${formOptions.specialties.isEmpty()}" class="text-body-md text-on-surface-variant">Chưa có chuyên môn đang hoạt động.</p>
+            <label th:each="item : ${formOptions.specialties}" class="flex items-center gap-gutter-sm py-1 text-body-md">
               <input type="checkbox" th:field="*{specialtyIds}" th:value="${item.id}"><span th:text="${item.name}"></span>
             </label>
           </fieldset>
@@ -177,7 +177,7 @@
             <legend class="font-label text-label-lg">Dịch vụ đảm nhận</legend>
             <p class="text-body-md text-on-surface-variant">Chọn dịch vụ cùng chi nhánh.</p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-xs bg-surface-container-low p-gutter-md rounded-DEFAULT border border-outline-variant">
-              <label th:each="item : ${skills}" th:attr="data-skill-branch=${item.branchId}" class="inline-flex items-center gap-gutter-xs cursor-pointer">
+              <label th:each="item : ${formOptions.skills}" th:attr="data-skill-branch=${item.branchId}" class="inline-flex items-center gap-gutter-xs cursor-pointer">
                 <input type="checkbox" th:field="*{serviceIds}" th:value="${item.id}" class="rounded-sm border-outline-variant text-primary focus:ring-accent">
                 <span th:text="${item.name}" class="font-body text-body-md text-on-surface"></span>
               </label>
