@@ -7,6 +7,7 @@ import com.BarbershopAppointmentBooking.mvc.dto.booking.TimeSlotDto;
 import com.BarbershopAppointmentBooking.mvc.entity.Barber;
 import com.BarbershopAppointmentBooking.mvc.entity.Branch;
 import com.BarbershopAppointmentBooking.mvc.entity.Service;
+import com.BarbershopAppointmentBooking.mvc.entity.ServiceStage;
 import com.BarbershopAppointmentBooking.mvc.exception.BookingConflictException;
 import com.BarbershopAppointmentBooking.mvc.exception.BookingException;
 import com.BarbershopAppointmentBooking.mvc.service.BookingService;
@@ -31,8 +32,10 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -46,6 +49,7 @@ public class BookingController {
     public static final String SESSION_BOOKING_DRAFT = "BOOKING_DRAFT";
 
     private final BookingService bookingService;
+    private final Clock clock;
 
     @GetMapping("/booking")
     public String showStep1(@RequestParam(required = false) Long branchId,
@@ -68,7 +72,8 @@ public class BookingController {
         if (barberId != null) {
             draft.setBarberId(barberId);
         }
-        LocalDate selectedDate = date != null ? date : (draft.getAppointmentDate() != null ? draft.getAppointmentDate() : LocalDate.now());
+        LocalDate branchToday = resolveBranchToday(branches, selectedBranchId);
+        LocalDate selectedDate = date != null ? date : (draft.getAppointmentDate() != null ? draft.getAppointmentDate() : branchToday);
         draft.setAppointmentDate(selectedDate);
         session.setAttribute(SESSION_BOOKING_DRAFT, draft);
 
@@ -81,6 +86,31 @@ public class BookingController {
         List<TimeSlotDto> slots = selectedBranchId == null
                 ? List.of()
                 : bookingService.getAvailableSlots(selectedBranchId, draft.getServiceIds(), draft.getBarberId(), selectedDate);
+        List<Barber> allBranchBarbers = selectedBranchId == null
+                ? List.of()
+                : bookingService.getEligibleBarbers(selectedBranchId, null);
+
+        Map<Long, List<StageOptionView>> stagesByService = new LinkedHashMap<>();
+        for (Service svc : services) {
+            List<StageOptionView> stageViews = new ArrayList<>();
+            for (ServiceStage stage : bookingService.getServiceStages(svc.getId())) {
+                stageViews.add(new StageOptionView(
+                        stage.getId(),
+                        svc.getId(),
+                        stage.getName(),
+                        stage.getSequenceOrder() != null ? stage.getSequenceOrder() : 1,
+                        stage.getEstimatedDurationMinutes() != null ? stage.getEstimatedDurationMinutes() : 30,
+                        stage.getMinimumGapMinutes() != null ? stage.getMinimumGapMinutes() : 0,
+                        Boolean.TRUE.equals(stage.getIsRequired())));
+            }
+            stagesByService.put(svc.getId(), stageViews);
+        }
+        List<BarberOptionView> barberOptions = new ArrayList<>();
+        for (Barber b : allBranchBarbers) {
+            String fullName = b.getAccount() != null ? b.getAccount().getFullName() : "Barber #" + b.getId();
+            String level = b.getBarberLevel() != null ? b.getBarberLevel().getName() : "Barber";
+            barberOptions.add(new BarberOptionView(b.getId(), fullName, level));
+        }
 
         model.addAttribute("branches", branches);
         model.addAttribute("services", services);
@@ -88,6 +118,10 @@ public class BookingController {
         model.addAttribute("slots", slots);
         model.addAttribute("draft", draft);
         model.addAttribute("selectedDate", selectedDate);
+        model.addAttribute("minDate", branchToday);
+        model.addAttribute("maxDate", branchToday.plusDays(14));
+        model.addAttribute("stagesByService", stagesByService);
+        model.addAttribute("barberOptions", barberOptions);
         model.addAttribute("totalDuration", bookingService.calculateTotalDurationMinutes(draft.getServiceIds()));
         model.addAttribute("estimatedTotal", computeEstimatedTotal(draft.getServiceIds(), draft.getBarberId()));
         return "customer/booking";
@@ -154,12 +188,12 @@ public class BookingController {
             return "redirect:/booking";
         }
 
-        LocalDate selectedDate = date != null ? date : (draft.getAppointmentDate() != null ? draft.getAppointmentDate() : LocalDate.now());
+        List<LocalDate> dateOptions = new ArrayList<>();
+        LocalDate today = resolveBranchToday(bookingService.getActiveBranches(), draft.getBranchId());
+        LocalDate selectedDate = date != null ? date : (draft.getAppointmentDate() != null ? draft.getAppointmentDate() : today);
         draft.setAppointmentDate(selectedDate);
         session.setAttribute(SESSION_BOOKING_DRAFT, draft);
 
-        List<LocalDate> dateOptions = new ArrayList<>();
-        LocalDate today = LocalDate.now();
         for (int i = 0; i < 14; i++) {
             dateOptions.add(today.plusDays(i));
         }
@@ -372,6 +406,31 @@ public class BookingController {
             return customerId;
         }
         return null;
+    }
+
+    private LocalDate resolveBranchToday(List<Branch> branches, Long branchId) {
+        String tz = "Asia/Ho_Chi_Minh";
+        if (branches != null && branchId != null) {
+            for (Branch b : branches) {
+                if (Objects.equals(b.getId(), branchId) && b.getTimezone() != null && !b.getTimezone().isBlank()) {
+                    tz = b.getTimezone();
+                    break;
+                }
+            }
+        }
+        return LocalDate.now(clock.withZone(ZoneId.of(tz)));
+    }
+
+    public record StageOptionView(Long id,
+                                  Long serviceId,
+                                  String name,
+                                  int sequenceOrder,
+                                  int estimatedDurationMinutes,
+                                  int minimumGapMinutes,
+                                  boolean required) {
+    }
+
+    public record BarberOptionView(Long id, String name, String level) {
     }
 
     private boolean isSessionAdmin(HttpSession session) {

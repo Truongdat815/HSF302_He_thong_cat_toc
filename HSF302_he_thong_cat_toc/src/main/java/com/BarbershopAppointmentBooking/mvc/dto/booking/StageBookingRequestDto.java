@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -18,7 +19,9 @@ public class StageBookingRequestDto {
     private Long serviceId;
     private Long serviceStageId;
     private Long barberId;
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate appointmentDate;
+    @DateTimeFormat(iso = DateTimeFormat.ISO.TIME)
     private LocalTime startTime;
     private String note;
 }

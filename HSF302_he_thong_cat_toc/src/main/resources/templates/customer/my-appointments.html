@@ -53,10 +53,13 @@
         <a th:href="@{/my-appointments}" class="text-muted-gold">Lịch hẹn của tôi</a>
         <a th:href="@{/admin/appointments}" class="text-white/80 hover:text-muted-gold transition">Quản trị lịch</a>
       </nav>
-      <a th:href="@{/booking}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-muted-gold text-matte-black font-bold text-xs hover:brightness-105 transition">
-        <span class="material-symbols-outlined text-[16px]">calendar_add_on</span>
-        Đặt lịch mới
-      </a>
+      <div class="flex items-center gap-3">
+        <th:block th:replace="~{fragments/user-menu :: userMenu}"></th:block>
+        <a th:href="@{/booking}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-muted-gold text-matte-black font-bold text-xs hover:brightness-105 transition">
+          <span class="material-symbols-outlined text-[16px]">calendar_add_on</span>
+          Đặt lịch mới
+        </a>
+      </div>
     </div>
   </header>
 
