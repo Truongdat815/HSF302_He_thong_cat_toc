@@ -7,6 +7,7 @@ import com.BarbershopAppointmentBooking.mvc.dto.booking.RescheduleRequestDto;
 import com.BarbershopAppointmentBooking.mvc.exception.BookingConflictException;
 import com.BarbershopAppointmentBooking.mvc.exception.BookingException;
 import com.BarbershopAppointmentBooking.mvc.service.BookingService;
+import com.BarbershopAppointmentBooking.mvc.service.CustomerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
@@ -29,6 +30,7 @@ import java.util.List;
 public class AdminAppointmentController {
 
     private final BookingService bookingService;
+    private final CustomerService customerService;
 
     @GetMapping
     public String listAdminAppointments(@RequestParam(required = false) Long branchId,
@@ -106,6 +108,14 @@ public class AdminAppointmentController {
     public String adminCreateBooking(@ModelAttribute BookingRequestDto request,
                                      RedirectAttributes redirectAttributes) {
         request.setPolicyAccepted(true);
+        // TV1: chỉ đặt hộ khách đã có tài khoản, tìm theo SĐT; không nhận customerId từ form.
+        Long customerId = customerService.findCustomerIdByPhone(request.getContactPhone()).orElse(null);
+        if (customerId == null) {
+            redirectAttributes.addFlashAttribute("errorMessage",
+                    "Không tìm thấy khách hàng có số điện thoại này. Khách cần đăng ký tài khoản trước.");
+            return "redirect:/admin/appointments";
+        }
+        request.setCustomerId(customerId);
         try {
             AppointmentViewDto created = bookingService.createBooking(request);
             redirectAttributes.addFlashAttribute("successMessage", "Created appointment " + created.getAppointmentCode());
