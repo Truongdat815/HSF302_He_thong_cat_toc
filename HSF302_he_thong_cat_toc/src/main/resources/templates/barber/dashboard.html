@@ -1,10 +1,13 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{barber/fragments :: head('Công việc trong ngày')}"></head>
-<body>
-<header th:replace="~{barber/fragments :: header('dashboard')}"></header>
+<body class="barber-portal">
+<div class="staff-shell">
+<aside th:replace="~{barber/fragments :: sidebar('dashboard')}"></aside>
+<div class="staff-content">
+<header th:replace="~{barber/fragments :: mobileHeader('dashboard')}"></header>
 <main class="portal-main">
-  <div class="page-heading"><div><p class="eyebrow">BARBER / TỔNG QUAN</p><h1>Một ngày tại ghế cắt.</h1><p class="muted"><span th:text="${profile.branchName}"></span> · <span th:text="${dashboard.timezone}"></span></p></div>
+  <div class="page-heading"><div><p class="eyebrow">BARBER / TỔNG QUAN</p><h1>Tổng quan công việc</h1><p class="muted"><span th:text="${profile.branchName}"></span> · <span th:text="${dashboard.timezone}"></span></p></div>
     <form class="date-filter" th:action="@{/barber/dashboard}" method="get"><label>Ngày làm việc<input type="date" name="date" th:value="${dashboard.date}" required></label><button class="primary">Xem công việc</button></form>
   </div>
   <section class="metrics" aria-label="Tổng quan công việc">
@@ -28,4 +31,5 @@
     </div>
   </section>
 </main><footer th:replace="~{barber/fragments :: footer}"></footer>
+</div></div>
 </body></html>

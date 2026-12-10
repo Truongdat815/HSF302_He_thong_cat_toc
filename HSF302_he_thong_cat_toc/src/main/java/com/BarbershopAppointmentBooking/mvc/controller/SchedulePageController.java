@@ -18,8 +18,8 @@ public class SchedulePageController {
     public String customer() { return "redirect:/booking/step3"; }
     private String page(String mode,Model model,HttpServletRequest request) {
         model.addAttribute("mode",mode); model.addAttribute("accountId",request.getAttribute("authenticatedAccountId"));
+        model.addAttribute("schedulePage",true);
         if ("ADMIN".equals(mode)) {
-            model.addAttribute("schedulePage",true);
             return "admin/schedules";
         }
         model.addAttribute("profile",portal.getProfile((Long)request.getAttribute("authenticatedAccountId")));
