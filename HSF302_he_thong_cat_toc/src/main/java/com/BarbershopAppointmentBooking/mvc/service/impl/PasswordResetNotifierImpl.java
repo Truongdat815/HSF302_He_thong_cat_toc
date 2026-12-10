@@ -57,6 +57,7 @@ public class PasswordResetNotifierImpl implements PasswordResetNotifier {
                 4M1W Barbershop
                 """.formatted(fullName, expiryMinutes, resetLink));
         sender.send(message);
+        log.info("Đã gửi email đặt lại mật khẩu tới {}", mask(email));
     }
 
     private static String mask(String email) {

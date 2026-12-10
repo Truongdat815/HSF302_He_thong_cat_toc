@@ -58,16 +58,27 @@ public class PasswordResetServiceImpl implements PasswordResetService {
     @Transactional
     public void requestReset(String rawPhone) {
         String phone = PhoneNumbers.normalize(rawPhone);
+        // Người dùng luôn thấy cùng một thông báo; lý do bỏ qua chỉ ghi log để nhóm kiểm tra.
         if (!PhoneNumbers.isValid(phone)) {
+            log.info("Bỏ qua yêu cầu đặt lại mật khẩu: SĐT không hợp lệ");
             return;
         }
         Account account = accountRepository.findByPhone(phone).orElse(null);
-        if (account == null || !"ACTIVE".equalsIgnoreCase(account.getStatus())
-                || account.getEmail() == null || account.getEmail().isBlank()) {
+        if (account == null) {
+            log.info("Bỏ qua yêu cầu đặt lại mật khẩu: không có tài khoản với SĐT này");
+            return;
+        }
+        if (!"ACTIVE".equalsIgnoreCase(account.getStatus())) {
+            log.info("Bỏ qua yêu cầu đặt lại mật khẩu: account {} không ACTIVE", account.getId());
+            return;
+        }
+        if (account.getEmail() == null || account.getEmail().isBlank()) {
+            log.info("Bỏ qua yêu cầu đặt lại mật khẩu: account {} chưa có email", account.getId());
             return;
         }
         OffsetDateTime now = OffsetDateTime.now();
         if (tokenRepository.existsByAccountIdAndCreatedAtAfter(account.getId(), now.minusSeconds(resendCooldownSeconds))) {
+            log.info("Bỏ qua yêu cầu đặt lại mật khẩu: account {} vừa yêu cầu trong {} giây", account.getId(), resendCooldownSeconds);
             return;
         }
 

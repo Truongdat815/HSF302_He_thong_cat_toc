@@ -71,7 +71,9 @@ Lead review PR #10 (đã merge) báo thiếu F03 và nút đăng xuất `POST` �
 - [x] Bắt buộc email khi đăng ký và khi lưu hồ sơ; trang đăng nhập có link "Quên mật khẩu?" và thông báo sau khi đổi mật khẩu.
 - [x] Cổng thợ: nút "Đăng xuất" (form `POST /logout`) ở header `barber/fragments.html` và trang lịch `schedule/workspace.html` (Q14).
 - [x] Test: `PasswordResetIntegrationTest` 6 test (trang công khai, link lấy từ `APP_BASE_URL` dù đổi Host, chỉ lưu hash, cùng thông báo cho SĐT lạ / tài khoản khóa / không email, chống gửi dồn, đổi mật khẩu một lần và mật khẩu cũ hết dùng, token hết hạn, thiếu CSRF). Cập nhật test đăng ký, hồ sơ cho email bắt buộc; test cổng thợ kiểm tra có form đăng xuất.
-- [ ] Đăng ký Brevo, xác minh email người gửi, điền `.env`, thử gửi mail thật.
+- [x] Đăng ký Brevo, xác minh email người gửi, điền `.env`, thử gửi mail thật: Brevo báo Delivered và khách đã mở thư (10/12/2026). Brevo tự đổi người gửi `@gmail.com` sang tên miền `brevosend.com`. Lưu ý: gửi tới email không tồn tại sẽ bị hard bounce và Brevo chặn địa chỉ đó cho các lần sau.
+- [x] Ghi log lý do bỏ qua yêu cầu đặt lại mật khẩu (SĐT lạ, tài khoản khóa, chưa có email, gửi dồn) và log khi gửi thành công; người dùng vẫn chỉ thấy một thông báo chung.
+- [x] Header 6 trang đặt lịch của TV4 (`my-appointments`, `booking`, các bước 2–4, `booking-success`): gắn menu người dùng; link "Quản trị lịch" chỉ hiện với ADMIN (khách bấm vào bị 403).
 
 ## Còn lại
 
