@@ -1,0 +1,29 @@
+package com.BarbershopAppointmentBooking.mvc.service;
+
+import com.BarbershopAppointmentBooking.mvc.dto.request.CustomerTierRequest;
+import com.BarbershopAppointmentBooking.mvc.dto.response.AdminCustomerViews;
+
+import java.util.List;
+
+/** F31: Admin quản lý khách hàng và hạng khách. Lỗi nghiệp vụ ném CustomerManagementException. */
+public interface AdminCustomerService {
+
+    int PAGE_SIZE = 20;
+
+    AdminCustomerViews.CustomerPage searchCustomers(String query, Long tierId, String status, int page);
+
+    List<AdminCustomerViews.Tier> getTiers();
+
+    /** tierId null nghĩa là bỏ hạng. Chỉ gán được hạng đang dùng. */
+    void assignTier(Long customerId, Long tierId);
+
+    /** Khóa (INACTIVE) hoặc mở khóa (ACTIVE) tài khoản khách; khách bị khóa không đăng nhập được. */
+    void setCustomerActive(Long customerId, boolean active);
+
+    AdminCustomerViews.Tier createTier(CustomerTierRequest request);
+
+    AdminCustomerViews.Tier updateTier(Long tierId, CustomerTierRequest request);
+
+    /** Ngừng dùng hạng: khách đang giữ hạng vẫn giữ, nhưng không gán mới được. */
+    void setTierActive(Long tierId, boolean active);
+}

@@ -26,6 +26,8 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -106,11 +108,17 @@ class BarberPortalIntegrationTest {
         assertThrows(ScheduleException.class,()->portal.getTask(fixture.barber.getId(),other.getId()));
         assertEquals("Customer",portal.getTask(fixture.barber.getId(),own.getId()).customerName());
     }
-    @Test void newRoutesRemainUnavailableUntilSharedAuthIsIntegrated() throws Exception {
-        for(String path:List.of("/barber/dashboard","/barber/profile","/barber/appointments/1","/api/barber/profile","/api/barber/dashboard","/api/barber/portfolio"))
-            mvc.perform(get(path)).andExpect(status().isServiceUnavailable());
-        mvc.perform(put("/api/barber/profile").requestAttr("authenticatedAccountId",fixture.barber.getId())
-                .contentType("application/json").content("{}")) .andExpect(status().isServiceUnavailable());
+    @Test void newRoutesRequireBarberLogin() throws Exception {
+        // TV1 đã ghép Spring Security: trang chuyển về /login, API trả 401, role khác trả 403.
+        for(String path:List.of("/barber/dashboard","/barber/profile","/barber/appointments/1"))
+            mvc.perform(get(path)).andExpect(status().is3xxRedirection())
+                    .andExpect(header().string("Location",org.hamcrest.Matchers.containsString("/login")));
+        for(String path:List.of("/api/barber/profile","/api/barber/dashboard","/api/barber/portfolio"))
+            mvc.perform(get(path)).andExpect(status().isUnauthorized());
+        // Request attribute do client tự đặt không vượt qua được xác thực.
+        mvc.perform(put("/api/barber/profile").with(csrf()).requestAttr("authenticatedAccountId",fixture.barber.getId())
+                .contentType("application/json").content("{}")) .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/barber/profile").with(user("customer").roles("CUSTOMER"))).andExpect(status().isForbidden());
     }
     @Test void portalTemplatesRenderRealDataWithoutManualConfirmationControls() throws Exception {
         fixture.roster(fixture.date,"09:00","17:00",false);var task=fixture.detail("10:00","11:00");schedules.reserveBooking(task.getId());photo("Test portfolio");

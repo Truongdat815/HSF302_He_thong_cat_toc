@@ -31,6 +31,7 @@ import com.BarbershopAppointmentBooking.mvc.repository.ReviewRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.ScheduleRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.beans.BeanWrapperImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -54,6 +55,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -67,6 +69,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:report-metrics-tests;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;INIT=CREATE SCHEMA IF NOT EXISTS barbershop")
 @ActiveProfiles("test")
 @AutoConfigureMockMvc
+@WithMockUser(roles = "ADMIN") // TV1: trang quản trị/khách cần đăng nhập đúng role
 @Transactional
 @Import(ReportAndMetricsIntegrationTest.FixedClockConfig.class)
 class ReportAndMetricsIntegrationTest {

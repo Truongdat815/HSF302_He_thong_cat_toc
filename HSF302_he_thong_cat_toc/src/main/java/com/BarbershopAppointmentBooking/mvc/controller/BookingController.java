@@ -15,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
@@ -35,6 +37,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Controller
 @RequiredArgsConstructor
@@ -221,9 +224,12 @@ public class BookingController {
         if (request.getStartTime() == null) {
             request.setStartTime(draft.getStartTime());
         }
-        if (request.getCustomerId() == null) {
-            request.setCustomerId(resolveSessionCustomerId(session));
+        // TV1: chủ lịch hẹn luôn lấy từ session do backend xác thực, bỏ qua customerId client gửi lên.
+        Long sessionCustomerId = resolveSessionCustomerId(session);
+        if (sessionCustomerId == null) {
+            return "redirect:/login";
         }
+        request.setCustomerId(sessionCustomerId);
 
         try {
             AppointmentViewDto created = bookingService.createBooking(request);
@@ -243,9 +249,12 @@ public class BookingController {
     public String confirmMultiStageBooking(@ModelAttribute BookingRequestDto request,
                                            HttpSession session,
                                            RedirectAttributes redirectAttributes) {
-        if (request.getCustomerId() == null) {
-            request.setCustomerId(resolveSessionCustomerId(session));
+        // TV1: chủ lịch hẹn luôn lấy từ session do backend xác thực, bỏ qua customerId client gửi lên.
+        Long sessionCustomerId = resolveSessionCustomerId(session);
+        if (sessionCustomerId == null) {
+            return "redirect:/login";
         }
+        request.setCustomerId(sessionCustomerId);
         try {
             AppointmentViewDto created = bookingService.createMultiStageBooking(request);
             session.removeAttribute(SESSION_BOOKING_DRAFT);
@@ -261,8 +270,13 @@ public class BookingController {
     }
 
     @GetMapping("/booking/success/{appointmentCode}")
-    public String showBookingSuccess(@PathVariable String appointmentCode, Model model) {
+    public String showBookingSuccess(@PathVariable String appointmentCode, HttpSession session, Model model) {
         AppointmentViewDto appointment = bookingService.getAppointmentViewByCode(appointmentCode);
+        // TV1: chỉ chủ lịch hẹn hoặc Admin xem được; người khác nhận 404 để không lộ mã có tồn tại.
+        Long customerId = resolveSessionCustomerId(session);
+        if (!isSessionAdmin(session) && (customerId == null || !Objects.equals(customerId, appointment.getCustomerId()))) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
         model.addAttribute("appointment", appointment);
         return "customer/booking-success";
     }

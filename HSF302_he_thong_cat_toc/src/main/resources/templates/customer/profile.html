@@ -2,7 +2,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Hồ sơ cá nhân — 4M1W Barbershop</title>
-  <link rel="icon" type="image/svg+xml" href="../../static/favicon.svg">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" th:href="@{/favicon.svg}">
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
 globalThis.tailwind = globalThis.tailwind || {};
@@ -130,47 +130,47 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     <!-- Sticky Top Navbar (Logged-in Customer State) -->
     <header class="sticky top-0 z-40 bg-primary text-on-primary border-b border-primary-container">
       <div class="max-w-6xl mx-auto px-page-margin md:px-gutter-xl h-16 flex items-center justify-between gap-gutter-md">
-        <a href="../customer/home.html" class="flex items-center gap-gutter-sm shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm">
-          <img src="../../static/img/logo-4m1w.svg" alt="4M1W Barbershop" class="h-11 w-auto object-contain">
+        <a href="/customer/home" th:href="@{/customer/home}" class="flex items-center gap-gutter-sm shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm">
+          <img src="/img/logo-4m1w.svg" th:src="@{/img/logo-4m1w.svg}" alt="4M1W Barbershop" class="h-11 w-auto object-contain">
         </a>
 
         <nav aria-label="Điều hướng chính" class="hidden md:flex items-center gap-gutter-xl">
-          <a href="../customer/services.html" class="font-label text-label-lg text-on-primary-container hover:text-accent transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Dịch vụ</a>
-          <a href="../customer/barbers.html" class="font-label text-label-lg text-on-primary-container hover:text-accent transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Thợ cắt tóc</a>
-          <a href="../customer/my-appointments.html" class="font-label text-label-lg text-on-primary-container hover:text-accent transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Lịch hẹn của tôi</a>
+          <a href="/customer/services" th:href="@{/customer/services}" class="font-label text-label-lg text-on-primary-container hover:text-accent transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Dịch vụ</a>
+          <a href="/customer/barbers" th:href="@{/customer/barbers}" class="font-label text-label-lg text-on-primary-container hover:text-accent transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Thợ cắt tóc</a>
+          <a href="/my-appointments" th:href="@{/my-appointments}" class="font-label text-label-lg text-on-primary-container hover:text-accent transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Lịch hẹn của tôi</a>
         </nav>
 
         <!-- Right Actions: Interactive Profile Dropdown + Đặt lịch CTA -->
         <div class="flex items-center gap-gutter-sm shrink-0">
           <div class="relative">
             <button id="profile-menu-btn" type="button" aria-expanded="false" aria-haspopup="true" class="inline-flex items-center gap-gutter-sm px-3 py-1.5 rounded-DEFAULT border border-outline bg-primary text-on-primary hover:border-accent transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-              <span class="w-7 h-7 rounded-full bg-accent text-on-accent flex items-center justify-center font-label text-label-sm">HN</span>
-              <span class="hidden sm:inline font-label text-label-lg text-on-primary" data-design-text-token="label-lg">Anh Hoàng Nam</span>
+              <span class="w-7 h-7 rounded-full bg-accent text-on-accent flex items-center justify-center font-label text-label-sm" th:text="${profile.initials()}">HN</span>
+              <span class="hidden sm:inline font-label text-label-lg text-on-primary" data-design-text-token="label-lg" th:text="${profile.fullName()}">Anh Hoàng Nam</span>
               <span class="material-symbols-outlined text-title-md text-on-primary-container" aria-hidden="true">expand_more</span>
             </button>
 
             <div id="profile-dropdown" role="menu" class="hidden absolute right-0 mt-2 w-56 bg-surface-container-lowest border border-outline-variant rounded-DEFAULT py-1.5 z-50">
               <div class="px-4 py-2 border-b border-surface-container">
-                <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Nguyễn Hoàng Nam</p>
-                <p class="font-label text-label-sm text-on-surface-variant tabular-nums" data-design-text-token="label-sm">0908 456 789</p>
+                <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md" th:text="${profile.fullName()}">Nguyễn Hoàng Nam</p>
+                <p class="font-label text-label-sm text-on-surface-variant tabular-nums" data-design-text-token="label-sm" th:text="${profile.phone()}">0908 456 789</p>
               </div>
-              <a href="#" role="menuitem" class="flex items-center gap-gutter-sm px-4 py-2.5 font-label text-label-sm text-secondary bg-surface-container-low" data-design-text-token="label-sm">
+              <a href="/customer/profile" th:href="@{/customer/profile}" role="menuitem" class="flex items-center gap-gutter-sm px-4 py-2.5 font-label text-label-sm text-secondary bg-surface-container-low" data-design-text-token="label-sm">
                 <span class="material-symbols-outlined text-title-md" aria-hidden="true">person</span>
                 <span>Hồ sơ cá nhân</span>
               </a>
-              <a href="../customer/my-appointments.html" role="menuitem" class="flex items-center gap-gutter-sm px-4 py-2.5 font-label text-label-sm text-on-surface hover:bg-surface-container-low" data-design-text-token="label-sm">
+              <a href="/my-appointments" th:href="@{/my-appointments}" role="menuitem" class="flex items-center gap-gutter-sm px-4 py-2.5 font-label text-label-sm text-on-surface hover:bg-surface-container-low" data-design-text-token="label-sm">
                 <span class="material-symbols-outlined text-title-md" aria-hidden="true">calendar_month</span>
                 <span>Lịch hẹn của tôi</span>
               </a>
               <div class="my-1 border-t border-surface-container"></div>
-              <a href="../auth/login.html" role="menuitem" class="flex items-center gap-gutter-sm px-4 py-2.5 font-label text-label-sm text-deep-red hover:bg-deep-red-soft" data-design-text-token="label-sm">
+              <button type="submit" form="logout-form" role="menuitem" class="w-full flex items-center gap-gutter-sm px-4 py-2.5 font-label text-label-sm text-deep-red hover:bg-deep-red-soft" data-design-text-token="label-sm">
                 <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
                 <span>Đăng xuất</span>
-              </a>
+              </button>
             </div>
           </div>
 
-          <a href="../customer/booking.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-xs px-4 py-2 rounded-DEFAULT bg-accent text-on-accent font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-secondary hover:text-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+          <a href="/booking" th:href="@{/booking}" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-xs px-4 py-2 rounded-DEFAULT bg-accent text-on-accent font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-secondary hover:text-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
             <span data-design-text-token="label-lg">Đặt lịch</span>
           </a>
 
@@ -182,10 +182,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       <nav id="mobile-nav-drawer" aria-label="Menu di động" class="hidden md:hidden bg-primary border-t border-primary-container px-page-margin py-gutter-lg">
         <div class="flex flex-col gap-gutter-md">
-          <a href="../customer/services.html" class="font-label text-label-lg text-on-primary py-gutter-xs hover:text-accent" data-design-text-token="label-lg">Dịch vụ</a>
-          <a href="../customer/barbers.html" class="font-label text-label-lg text-on-primary py-gutter-xs hover:text-accent" data-design-text-token="label-lg">Thợ cắt tóc</a>
-          <a href="../customer/my-appointments.html" class="font-label text-label-lg text-on-primary py-gutter-xs hover:text-accent" data-design-text-token="label-lg">Lịch hẹn của tôi</a>
-          <a href="#" aria-current="page" class="font-label text-label-lg text-accent py-gutter-xs" data-design-text-token="label-lg">Hồ sơ cá nhân</a>
+          <a href="/customer/services" th:href="@{/customer/services}" class="font-label text-label-lg text-on-primary py-gutter-xs hover:text-accent" data-design-text-token="label-lg">Dịch vụ</a>
+          <a href="/customer/barbers" th:href="@{/customer/barbers}" class="font-label text-label-lg text-on-primary py-gutter-xs hover:text-accent" data-design-text-token="label-lg">Thợ cắt tóc</a>
+          <a href="/my-appointments" th:href="@{/my-appointments}" class="font-label text-label-lg text-on-primary py-gutter-xs hover:text-accent" data-design-text-token="label-lg">Lịch hẹn của tôi</a>
+          <a href="/customer/profile" th:href="@{/customer/profile}" aria-current="page" class="font-label text-label-lg text-accent py-gutter-xs" data-design-text-token="label-lg">Hồ sơ cá nhân</a>
         </div>
       </nav>
     </header>
@@ -199,7 +199,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <h1 class="font-display text-display-lg-mobile md:text-display-lg text-on-surface text-balance" data-design-text-token="display-lg">Hồ sơ cá nhân</h1>
             <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Cập nhật thông tin liên hệ, thợ cắt tóc yêu thích và ghi chú kiểu tóc quen thuộc của bạn.</p>
           </div>
-          <a href="../customer/my-appointments.html" class="self-start sm:self-auto inline-flex items-center gap-gutter-xs px-4 py-2.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-lg text-on-surface hover:border-primary">
+          <a href="/my-appointments" th:href="@{/my-appointments}" class="self-start sm:self-auto inline-flex items-center gap-gutter-xs px-4 py-2.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-lg text-on-surface hover:border-primary">
             <span class="material-symbols-outlined text-title-md text-secondary" aria-hidden="true">calendar_month</span>
             <span data-design-text-token="label-lg">Lịch hẹn của tôi</span>
           </a>
@@ -210,31 +210,31 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <!-- Left Column: Member Summary Card -->
           <aside class="lg:col-span-4 bg-primary text-on-primary rounded-DEFAULT p-gutter-xl flex flex-col gap-gutter-lg">
             <div class="flex items-center gap-gutter-md">
-              <span class="w-16 h-16 rounded-full bg-accent text-on-accent flex items-center justify-center font-display text-headline-md shrink-0">HN</span>
+              <span class="w-16 h-16 rounded-full bg-accent text-on-accent flex items-center justify-center font-display text-headline-md shrink-0" th:text="${profile.initials()}">HN</span>
               <div class="flex flex-col gap-gutter-xs">
-                <span class="inline-flex items-center self-start px-2.5 py-0.5 rounded-full bg-deep-red text-on-deep-red font-label text-label-sm" data-design-text-token="label-sm">Khách thân thiết</span>
-                <h2 id="card-customer-name" class="font-headline text-headline-md text-on-primary" data-design-text-token="headline-md">Nguyễn Hoàng Nam</h2>
-                <span id="card-customer-phone" class="font-label text-label-sm text-on-primary-container tabular-nums" data-design-text-token="label-sm">0908 456 789</span>
+                <span class="inline-flex items-center self-start px-2.5 py-0.5 rounded-full bg-deep-red text-on-deep-red font-label text-label-sm" data-design-text-token="label-sm" th:if="${profile.tierName() != null}" th:text="${profile.tierName()}">Khách thân thiết</span>
+                <h2 id="card-customer-name" class="font-headline text-headline-md text-on-primary" data-design-text-token="headline-md" th:text="${profile.fullName()}">Nguyễn Hoàng Nam</h2>
+                <span id="card-customer-phone" class="font-label text-label-sm text-on-primary-container tabular-nums" data-design-text-token="label-sm" th:text="${profile.phone()}">0908 456 789</span>
               </div>
             </div>
 
             <div class="grid grid-cols-2 gap-gutter-sm pt-gutter-md border-t border-primary-container">
               <div class="bg-primary-container rounded-DEFAULT p-gutter-md flex flex-col gap-0.5">
-                <span class="font-display text-headline-md text-accent tabular-nums" data-design-text-token="headline-md">6</span>
+                <span class="font-display text-headline-md text-accent tabular-nums" data-design-text-token="headline-md" th:text="${profile.visitCount()}">6</span>
                 <span class="font-label text-label-sm text-on-primary-container" data-design-text-token="label-sm">Lần ghé tiệm</span>
               </div>
               <div class="bg-primary-container rounded-DEFAULT p-gutter-md flex flex-col gap-0.5">
-                <span class="font-display text-headline-md text-accent tabular-nums" data-design-text-token="headline-md">2</span>
+                <span class="font-display text-headline-md text-accent tabular-nums" data-design-text-token="headline-md" th:text="${profile.upcomingCount()}">2</span>
                 <span class="font-label text-label-sm text-on-primary-container" data-design-text-token="label-sm">Lịch sắp tới</span>
               </div>
             </div>
 
             <div class="flex flex-col gap-gutter-xs pt-gutter-sm border-t border-primary-container">
               <span class="font-label text-label-sm text-on-primary-container" data-design-text-token="label-sm">Thợ yêu thích hiện tại</span>
-              <span id="card-fav-barber" class="font-title text-title-md text-on-primary" data-design-text-token="title-md">Nguyễn Minh Tuấn</span>
+              <span id="card-fav-barber" class="font-title text-title-md text-on-primary" data-design-text-token="title-md" th:text="${profile.favoriteBarberName() != null ? profile.favoriteBarberName() : 'Chưa chọn'}">Nguyễn Minh Tuấn</span>
             </div>
 
-            <a href="../customer/booking.html" class="w-full py-2.5 px-4 rounded-DEFAULT bg-accent text-on-accent font-label text-label-lg text-center hover:bg-secondary hover:text-on-secondary transition-colors duration-state-change ease-state-change">
+            <a href="/booking" th:href="${profile.favoriteBarberId() != null} ? @{/booking(barberId=${profile.favoriteBarberId()})} : @{/booking}" class="w-full py-2.5 px-4 rounded-DEFAULT bg-accent text-on-accent font-label text-label-lg text-center hover:bg-secondary hover:text-on-secondary transition-colors duration-state-change ease-state-change">
               <span data-design-text-token="label-lg">Đặt lịch nhanh với thợ quen</span>
             </a>
           </aside>
@@ -246,49 +246,52 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Cập nhật tự động khi đặt lịch</span>
             </div>
 
-            <div id="profile-save-banner" role="status" class="hidden bg-surface-container-low border border-success rounded-DEFAULT p-gutter-md flex items-center gap-gutter-sm">
+            <div id="profile-save-banner" role="status" th:if="${profileSaved}" class="bg-surface-container-low border border-success rounded-DEFAULT p-gutter-md flex items-center gap-gutter-sm">
               <span class="material-symbols-outlined text-title-lg text-success" aria-hidden="true">check_circle</span>
               <span class="font-label text-label-lg text-success" data-design-text-token="label-lg">Đã lưu thay đổi hồ sơ thành công.</span>
             </div>
 
-            <form id="customer-profile-form" class="flex flex-col gap-gutter-md">
+            <form id="customer-profile-form" th:action="@{/customer/profile}" th:object="${profileForm}" method="post" novalidate class="flex flex-col gap-gutter-md">
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
                 <label class="flex flex-col gap-gutter-xs">
                   <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Họ và tên</span>
-                  <input id="prof-name" type="text" value="Nguyễn Hoàng Nam" class="w-full rounded-DEFAULT border-outline-variant bg-surface text-on-surface font-body text-body-md focus:border-primary focus:ring-accent">
+                  <input id="prof-name" name="fullName" th:value="*{fullName}" autocomplete="name" type="text" value="Nguyễn Hoàng Nam" class="w-full rounded-DEFAULT border-outline-variant bg-surface text-on-surface font-body text-body-md focus:border-primary focus:ring-accent">
+                  <span th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}" role="alert" class="font-label text-label-sm text-error"></span>
                 </label>
                 <label class="flex flex-col gap-gutter-xs">
                   <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Số điện thoại</span>
-                  <input id="prof-phone" type="tel" value="0908 456 789" class="w-full rounded-DEFAULT border-outline-variant bg-surface text-on-surface font-body text-body-md tabular-nums focus:border-primary focus:ring-accent">
+                  <input id="prof-phone" type="tel" th:value="${profile.phone()}" readonly aria-readonly="true" title="Số điện thoại là tên đăng nhập, không đổi được" value="0908 456 789" class="w-full rounded-DEFAULT border-outline-variant bg-surface-container-low cursor-not-allowed text-on-surface font-body text-body-md tabular-nums focus:border-primary focus:ring-accent">
                 </label>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
                 <label class="flex flex-col gap-gutter-xs">
                   <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Email (nhận hóa đơn)</span>
-                  <input id="prof-email" type="email" value="hoangnam@gmail.com" class="w-full rounded-DEFAULT border-outline-variant bg-surface text-on-surface font-body text-body-md focus:border-primary focus:ring-accent">
+                  <input id="prof-email" name="email" th:value="*{email}" autocomplete="email" type="email" value="hoangnam@gmail.com" class="w-full rounded-DEFAULT border-outline-variant bg-surface text-on-surface font-body text-body-md focus:border-primary focus:ring-accent">
+                  <span th:if="${#fields.hasErrors('email')}" th:errors="*{email}" role="alert" class="font-label text-label-sm text-error"></span>
                 </label>
                 <label class="flex flex-col gap-gutter-xs">
                   <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Thợ cắt tóc yêu thích</span>
-                  <select id="prof-barber" class="w-full rounded-DEFAULT border-outline-variant bg-surface text-on-surface font-body text-body-md focus:border-primary focus:ring-accent">
-                    <option selected>Nguyễn Minh Tuấn</option>
-                    <option>Trần Đức Hoàng</option>
-                    <option>Lê Quang Minh</option>
-                    <option>Phạm Gia Khang</option>
+                  <select id="prof-barber" name="favoriteBarberId" class="w-full rounded-DEFAULT border-outline-variant bg-surface text-on-surface font-body text-body-md focus:border-primary focus:ring-accent">
+                    <option value="" th:selected="*{favoriteBarberId == null}">Chưa chọn</option>
+                    <option th:each="barber : ${barbers}" th:value="${barber.id()}" th:text="${barber.label()}"
+                            th:selected="*{favoriteBarberId} == ${barber.id()}">Nguyễn Minh Tuấn</option>
                   </select>
+                  <span th:if="${#fields.hasErrors('favoriteBarberId')}" th:errors="*{favoriteBarberId}" role="alert" class="font-label text-label-sm text-error"></span>
                 </label>
               </div>
 
               <label class="flex flex-col gap-gutter-xs">
                 <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Ghi chú kiểu tóc mặc định</span>
-                <textarea id="prof-note" rows="3" class="w-full rounded-DEFAULT border-outline-variant bg-surface text-on-surface font-body text-body-md focus:border-primary focus:ring-accent">Cắt sát hai bên mid fade, giữ mái vuốt pompadour.</textarea>
+                <textarea id="prof-note" name="defaultHairNote" th:text="*{defaultHairNote}" maxlength="1000" rows="3" class="w-full rounded-DEFAULT border-outline-variant bg-surface text-on-surface font-body text-body-md focus:border-primary focus:ring-accent">Cắt sát hai bên mid fade, giữ mái vuốt pompadour.</textarea>
+                  <span th:if="${#fields.hasErrors('defaultHairNote')}" th:errors="*{defaultHairNote}" role="alert" class="font-label text-label-sm text-error"></span>
               </label>
 
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md pt-gutter-md border-t border-surface-container">
-                <a href="../auth/login.html" class="inline-flex items-center gap-1.5 font-label text-label-lg text-deep-red hover:underline">
+                <button type="submit" form="logout-form" class="inline-flex items-center gap-1.5 font-label text-label-lg text-deep-red hover:underline">
                   <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
                   <span data-design-text-token="label-lg">Đăng xuất tài khoản</span>
-                </a>
+                </button>
                 <button type="submit" class="px-6 py-2.5 rounded-DEFAULT bg-accent text-on-accent font-label text-label-lg hover:bg-secondary hover:text-on-secondary transition-colors duration-state-change ease-state-change">
                   <span data-design-text-token="label-lg">Lưu thay đổi</span>
                 </button>
@@ -305,7 +308,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <div class="max-w-6xl mx-auto px-page-margin md:px-gutter-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-lg">
         <div class="flex flex-col gap-gutter-xs">
           <div class="flex items-center gap-gutter-sm">
-            <img src="../../static/img/logo-4m1w.svg" alt="4M1W Barbershop" class="h-11 w-auto object-contain">
+            <img src="/img/logo-4m1w.svg" th:src="@{/img/logo-4m1w.svg}" alt="4M1W Barbershop" class="h-11 w-auto object-contain">
           </div>
           <p class="font-body text-body-md text-on-primary-container" data-design-text-token="body-md">142 Lý Tự Trọng, P. Bến Thành, Quận 1, TP.HCM • Mở cửa 8:00 - 20:00</p>
         </div>
@@ -334,17 +337,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         });
       }
 
-      // Save profile
-      const form = document.getElementById('customer-profile-form');
-      const banner = document.getElementById('profile-save-banner');
-      form.addEventListener('submit', (e) => {
-        e.preventDefault();
-        document.getElementById('card-customer-name').textContent = document.getElementById('prof-name').value;
-        document.getElementById('card-customer-phone').textContent = document.getElementById('prof-phone').value;
-        document.getElementById('card-fav-barber').textContent = document.getElementById('prof-barber').value;
-        banner.classList.remove('hidden');
-      });
-
       // Mobile nav
       const mBtn = document.getElementById('mobile-menu-btn');
       const mDrawer = document.getElementById('mobile-nav-drawer');
@@ -361,5 +353,5 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   </script>
 
 
-  <script src="../../static/js/demo-mock.js"></script>
+  <form id="logout-form" th:action="@{/logout}" method="post" class="hidden"></form>
 </body></html>

@@ -20,6 +20,8 @@ import java.time.*;
 import java.math.BigDecimal;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -145,16 +147,23 @@ class ScheduleIntegrationTest {
         var other=detail("14:00","15:00");scheduleService.reserveBooking(other.getId());
         var slots=starts(date,60);assertFalse(slots.contains("10:00"));assertFalse(slots.contains("14:00"));assertEquals("PAID",store.get(BookingHold.class,hold.getId()).getStatus());
     }
-    @Test void managementWaitsForSharedAuthenticationAndTestLoginIsAbsent() throws Exception {
-        mvc.perform(get("/api/schedule/admin/leaves")).andExpect(status().isServiceUnavailable());
+    @Test void managementRequiresSharedAuthenticationAndScheduleLoginIsAbsent() throws Exception {
+        // TV1 đã ghép Spring Security: chưa đăng nhập thì API trả 401, trang chuyển về /login, sai role trả 403.
+        mvc.perform(get("/api/schedule/admin/leaves")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/schedule/admin/rosters").with(csrf()).contentType("application/json").content("{}"))
+                .andExpect(status().isUnauthorized());
         mvc.perform(post("/api/schedule/admin/rosters").contentType("application/json").content("{}"))
-                .andExpect(status().isServiceUnavailable());
-        mvc.perform(get("/api/schedule/barber/leaves")).andExpect(status().isServiceUnavailable());
-        mvc.perform(get("/admin/schedules")).andExpect(status().isServiceUnavailable());
-        mvc.perform(get("/api/schedule/auth")).andExpect(status().isNotFound());
-        mvc.perform(post("/api/schedule/auth/login")).andExpect(status().isNotFound());
-        mvc.perform(post("/api/schedule/auth/logout")).andExpect(status().isNotFound());
-        mvc.perform(get("/login")).andExpect(status().isNotFound());
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/schedule/barber/leaves")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/admin/schedules")).andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Location", org.hamcrest.Matchers.containsString("/login")));
+        mvc.perform(get("/api/schedule/admin/leaves").with(user("customer").roles("CUSTOMER"))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/schedule/barber/leaves").with(user("admin").roles("ADMIN"))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/schedule/admin/leaves").with(user("admin").roles("ADMIN"))).andExpect(status().isOk());
+        mvc.perform(get("/api/schedule/auth").with(user("admin").roles("ADMIN"))).andExpect(status().isNotFound());
+        mvc.perform(post("/api/schedule/auth/login").with(csrf()).with(user("admin").roles("ADMIN"))).andExpect(status().isNotFound());
+        mvc.perform(post("/api/schedule/auth/logout").with(csrf()).with(user("admin").roles("ADMIN"))).andExpect(status().isNotFound());
+        mvc.perform(get("/login")).andExpect(status().isOk());
     }
     @Test void publicSlotsUseCatalogDurationAndDoNotExposeCustomerData() throws Exception {
         mvc.perform(get("/customer/booking-step3-time")).andExpect(status().isOk())

@@ -30,6 +30,7 @@ import com.BarbershopAppointmentBooking.mvc.repository.ScheduleRepository;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.beans.BeanWrapperImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -56,6 +57,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -65,6 +67,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:pay-ntf-tests;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;INIT=CREATE SCHEMA IF NOT EXISTS barbershop")
 @ActiveProfiles("test")
 @AutoConfigureMockMvc
+@WithMockUser(roles = "ADMIN") // TV1: trang quản trị/khách cần đăng nhập đúng role
 @Transactional
 @Import(PaymentAndNotificationIntegrationTest.MutableClockConfig.class)
 class PaymentAndNotificationIntegrationTest {
@@ -710,7 +713,7 @@ class PaymentAndNotificationIntegrationTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").exists());
 
-        mvc.perform(post("/admin/payments")
+        mvc.perform(post("/admin/payments").with(csrf())
                         .param("appointmentId", fx.appointment().getId().toString())
                         .param("amount", "-50")
                         .param("method", "CASH")
@@ -719,7 +722,7 @@ class PaymentAndNotificationIntegrationTest {
                 .andExpect(redirectedUrl("/admin/payments?appointmentId=" + fx.appointment().getId()))
                 .andExpect(flash().attributeExists("failure"));
 
-        mvc.perform(post("/admin/payments")
+        mvc.perform(post("/admin/payments").with(csrf())
                         .param("appointmentId", fx.appointment().getId().toString())
                         .param("amount", "100000")
                         .param("method", "CASH")
@@ -731,7 +734,7 @@ class PaymentAndNotificationIntegrationTest {
 
         Long paymentId = paymentRepository.findByIdempotencyKey("mvc-col-1").orElseThrow().getId();
 
-        mvc.perform(post("/admin/payments/" + paymentId + "/refund")
+        mvc.perform(post("/admin/payments/" + paymentId + "/refund").with(csrf())
                         .param("appointmentId", fx.appointment().getId().toString())
                         .param("amount", "40000")
                         .param("method", "CASH")
@@ -744,7 +747,7 @@ class PaymentAndNotificationIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(model().attributeExists("failure"));
 
-        mvc.perform(post("/admin/payments")
+        mvc.perform(post("/admin/payments").with(csrf())
                         .param("appointmentId", fx.appointment().getId().toString())
                         .param("amount", "50000")
                         .param("method", "CARD")
@@ -780,18 +783,18 @@ class PaymentAndNotificationIntegrationTest {
                 .andExpect(content().string(containsString(fx.appointment().getAppointmentCode())))
                 .andExpect(content().string(containsString("Chạy gửi ngay")));
 
-        mvc.perform(post("/admin/notifications/" + ntf.getId() + "/cancel"))
+        mvc.perform(post("/admin/notifications/" + ntf.getId() + "/cancel").with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin/notifications"))
                 .andExpect(flash().attributeExists("notice"));
 
-        mvc.perform(post("/admin/notifications/" + ntf.getId() + "/retry"))
+        mvc.perform(post("/admin/notifications/" + ntf.getId() + "/retry").with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin/notifications"))
                 .andExpect(flash().attributeExists("failure"));
 
         notificationService.enqueue(fx.schedule2().getId(), "BOOKED", OffsetDateTime.now(clock), "mvc-ntf-2");
-        mvc.perform(post("/admin/notifications/dispatch"))
+        mvc.perform(post("/admin/notifications/dispatch").with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin/notifications"))
                 .andExpect(flash().attribute("notice", containsString("gửi 1")));

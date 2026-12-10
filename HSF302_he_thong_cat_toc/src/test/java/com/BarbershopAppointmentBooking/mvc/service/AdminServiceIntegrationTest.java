@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -23,12 +24,14 @@ import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:admin-service-tests;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;INIT=CREATE SCHEMA IF NOT EXISTS barbershop")
 @AutoConfigureMockMvc
+@WithMockUser(roles = "ADMIN") // TV1: các trang /admin/** cần đăng nhập ADMIN
 @ActiveProfiles("test")
 @Transactional
 class AdminServiceIntegrationTest {
@@ -55,7 +58,7 @@ class AdminServiceIntegrationTest {
         mvc.perform(get(URL + "/new"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Lưu dịch vụ")));
-        mvc.perform(post(URL).param("name", "Combo kiểm thử").param("combo", "true")
+        mvc.perform(post(URL).with(csrf()).param("name", "Combo kiểm thử").param("combo", "true")
                         .param("basePrice", "120000")
                         .param("branchId", fixture.branch.getId().toString())
                         .param("serviceCategoryId", fixture.service.getServiceCategory().getId().toString()))
@@ -67,22 +70,22 @@ class AdminServiceIntegrationTest {
         assertThat(combo.getIsCombo()).isTrue();
         assertThat(combo.getStatus()).isEqualTo("INACTIVE");
 
-        mvc.perform(post(detail + "/status").param("active", "true"))
+        mvc.perform(post(detail + "/status").with(csrf()).param("active", "true"))
                 .andExpect(flash().attribute("failure", containsString("ít nhất một công đoạn")));
         mvc.perform(get(detail + "/stages"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Chưa có công đoạn.")));
-        mvc.perform(post(detail + "/stages").param("name", "Gội")
+        mvc.perform(post(detail + "/stages").with(csrf()).param("name", "Gội")
                         .param("sequenceOrder", "1").param("estimatedDurationMinutes", "15")
                         .param("minimumGapMinutes", "0"))
                 .andExpect(redirectedUrl(detail + "/stages"));
 
-        mvc.perform(post(detail + "/status").param("active", "true"))
+        mvc.perform(post(detail + "/status").with(csrf()).param("active", "true"))
                 .andExpect(flash().attributeExists("notice"));
         assertThat(combo.getStatus()).isEqualTo("ACTIVE");
 
         var stage = stages.findByServiceIdOrderBySequenceOrderAsc(combo.getId()).getFirst();
-        mvc.perform(post(detail + "/stages/" + stage.getId() + "/delete"))
+        mvc.perform(post(detail + "/stages/" + stage.getId() + "/delete").with(csrf()))
                 .andExpect(flash().attribute("failure", containsString("ít nhất một công đoạn")));
         assertThat(stages.existsById(stage.getId())).isTrue();
     }
@@ -91,12 +94,12 @@ class AdminServiceIntegrationTest {
     void rejectsDuplicateOrderAndPreservesStageUsedByAppointment() throws Exception {
         fixture.detail("09:00", "10:00");
         String stagePath = URL + "/" + fixture.service.getId() + "/stages";
-        mvc.perform(post(stagePath).param("name", "Công đoạn trùng")
+        mvc.perform(post(stagePath).with(csrf()).param("name", "Công đoạn trùng")
                         .param("sequenceOrder", "1").param("estimatedDurationMinutes", "20")
                         .param("minimumGapMinutes", "0"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Thứ tự công đoạn đã được sử dụng")));
-        mvc.perform(post(stagePath + "/" + fixture.stage.getId() + "/delete"))
+        mvc.perform(post(stagePath + "/" + fixture.stage.getId() + "/delete").with(csrf()))
                 .andExpect(flash().attribute("failure", containsString("đã được lịch hẹn sử dụng")));
         assertThat(stages.existsById(fixture.stage.getId())).isTrue();
     }

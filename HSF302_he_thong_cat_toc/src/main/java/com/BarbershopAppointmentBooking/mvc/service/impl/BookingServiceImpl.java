@@ -406,9 +406,11 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional(readOnly = true)
     public List<AppointmentViewDto> getCustomerAppointments(Long customerId, String tab, String keyword) {
-        List<Appointment> appointments = customerId != null
-                ? appointmentRepository.findByCustomerIdOrderByCreatedAtDesc(customerId)
-                : appointmentRepository.findAllByOrderByCreatedAtDesc();
+        if (customerId == null) {
+            // TV1: không có khách đăng nhập thì không trả lịch của ai.
+            return new ArrayList<>();
+        }
+        List<Appointment> appointments = appointmentRepository.findByCustomerIdOrderByCreatedAtDesc(customerId);
 
         String normalizedTab = tab == null ? "ALL" : tab.trim().toUpperCase(Locale.ROOT);
         String normalizedKeyword = keyword == null ? "" : keyword.trim().toLowerCase(Locale.ROOT);
@@ -490,7 +492,7 @@ public class BookingServiceImpl implements BookingService {
         ZoneId zone = resolveZone(branch);
         OffsetDateTime now = OffsetDateTime.now(zone);
 
-        if (!isAdmin && actorCustomerId != null && !Objects.equals(appointment.getCustomer().getId(), actorCustomerId)) {
+        if (!isAdmin && (actorCustomerId == null || !Objects.equals(appointment.getCustomer().getId(), actorCustomerId))) {
             throw new BookingException("FORBIDDEN", "You do not have permission to reschedule this appointment");
         }
         if ("COMPLETED".equalsIgnoreCase(schedule.getStatus()) || "CANCELLED".equalsIgnoreCase(schedule.getStatus())) {
@@ -600,7 +602,7 @@ public class BookingServiceImpl implements BookingService {
         Appointment appointment = appointmentRepository.findById(request.getAppointmentId())
                 .orElseThrow(() -> new BookingException("APPOINTMENT_NOT_FOUND", "Appointment not found: " + request.getAppointmentId()));
 
-        if (!isAdmin && actorCustomerId != null && !Objects.equals(appointment.getCustomer().getId(), actorCustomerId)) {
+        if (!isAdmin && (actorCustomerId == null || !Objects.equals(appointment.getCustomer().getId(), actorCustomerId))) {
             throw new BookingException("FORBIDDEN", "You do not have permission to cancel this appointment");
         }
         if ("CANCELLED".equalsIgnoreCase(appointment.getStatus())) {
@@ -690,7 +692,7 @@ public class BookingServiceImpl implements BookingService {
     public BookingDraftDto prepareRebookDraft(Long appointmentId, Long customerId) {
         Appointment appointment = appointmentRepository.findById(appointmentId)
                 .orElseThrow(() -> new BookingException("APPOINTMENT_NOT_FOUND", "Appointment not found: " + appointmentId));
-        if (customerId != null && !Objects.equals(appointment.getCustomer().getId(), customerId)) {
+        if (customerId == null || !Objects.equals(appointment.getCustomer().getId(), customerId)) {
             throw new BookingException("FORBIDDEN", "You do not have permission to rebook this appointment");
         }
         List<AppointmentService> appServices = appointmentServiceRepository.findByAppointmentIdOrderByLineNoAsc(appointment.getId());
@@ -725,7 +727,7 @@ public class BookingServiceImpl implements BookingService {
         AppointmentService appointmentService = schedule.getAppointmentService();
         Appointment appointment = appointmentService.getAppointment();
 
-        if (!isAdmin && actorCustomerId != null && !Objects.equals(appointment.getCustomer().getId(), actorCustomerId)) {
+        if (!isAdmin && (actorCustomerId == null || !Objects.equals(appointment.getCustomer().getId(), actorCustomerId))) {
             throw new BookingException("FORBIDDEN", "You do not have permission to export this schedule");
         }
 
@@ -1122,15 +1124,12 @@ public class BookingServiceImpl implements BookingService {
     }
 
     protected Customer resolveCustomer(Long customerId) {
-        if (customerId != null) {
-            return customerRepository.findById(customerId)
-                    .orElseThrow(() -> new BookingException("CUSTOMER_NOT_FOUND", "Customer not found: " + customerId));
+        // TV1: bắt buộc có khách cụ thể, không tự gán cho khách đầu tiên trong DB.
+        if (customerId == null) {
+            throw new BookingException("CUSTOMER_REQUIRED", "Please sign in as a customer to book an appointment");
         }
-        List<Customer> customers = customerRepository.findAll();
-        if (customers.isEmpty()) {
-            throw new BookingException("CUSTOMER_NOT_FOUND", "No customer profile found");
-        }
-        return customers.get(0);
+        return customerRepository.findById(customerId)
+                .orElseThrow(() -> new BookingException("CUSTOMER_NOT_FOUND", "Customer not found: " + customerId));
     }
 
     protected ZoneId resolveZone(Branch branch) {

@@ -14,6 +14,7 @@ import com.BarbershopAppointmentBooking.mvc.repository.ArticleServiceRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.ScheduleRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.beans.BeanWrapperImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -36,6 +37,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsString;
@@ -50,6 +52,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:article-tests;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;INIT=CREATE SCHEMA IF NOT EXISTS barbershop")
 @ActiveProfiles("test")
 @AutoConfigureMockMvc
+@WithMockUser(roles = "ADMIN") // TV1: trang quản trị/khách cần đăng nhập đúng role
 @Transactional
 @Import(ArticleIntegrationTest.MutableClockConfig.class)
 class ArticleIntegrationTest {
@@ -136,7 +139,7 @@ class ArticleIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Tạo bài viết mới")));
 
-        mvc.perform(post("/admin/articles")
+        mvc.perform(post("/admin/articles").with(csrf())
                         .param("adminId", "999999")
                         .param("title", "Bí quyết giữ nếp tóc Đẹp chuẩn 2026")
                         .param("slug", "")
@@ -162,7 +165,7 @@ class ArticleIntegrationTest {
                 .andExpect(content().string(containsString("Chỉnh sửa bài viết")))
                 .andExpect(content().string(containsString("bi-quyet-giu-nep-toc-dep-chuan-2026")));
 
-        mvc.perform(post("/admin/articles/{id}/edit", created.getId())
+        mvc.perform(post("/admin/articles/{id}/edit", created.getId()).with(csrf())
                         .param("title", "Kinh nghiệm Chăm Sóc Tóc Đẹp")
                         .param("slug", "  Đẹp   Chuẩn Quý Ông!! ")
                         .param("summary", "Cập nhật tóm tắt mới.")
@@ -185,7 +188,7 @@ class ArticleIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Chỉnh sửa bài viết")));
 
-        mvc.perform(post("/admin/articles/{id}/edit", updated.getId())
+        mvc.perform(post("/admin/articles/{id}/edit", updated.getId()).with(csrf())
                         .param("title", "Kinh nghiệm Chăm Sóc Tóc Đẹp")
                         .param("slug", "dep-chuan-quy-ong")
                         .param("content", "Nội dung bỏ dịch vụ liên kết.")
@@ -207,7 +210,7 @@ class ArticleIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Tạo bài viết mới")));
 
-        mvc.perform(post("/admin/articles")
+        mvc.perform(post("/admin/articles").with(csrf())
                         .param("title", "")
                         .param("content", ""))
                 .andExpect(status().isOk())
@@ -220,7 +223,7 @@ class ArticleIntegrationTest {
         articleService.createArticle(admin.getId(), first);
         var draft = articleService.createArticle(admin.getId(), validForm("Bài nháp", "bai-nhap-rieng", "DRAFT", Set.of()));
 
-        mvc.perform(post("/admin/articles/{id}/edit", draft.getId())
+        mvc.perform(post("/admin/articles/{id}/edit", draft.getId()).with(csrf())
                         .param("title", "Bài cố tình trùng slug")
                         .param("slug", "cham-soc-rau")
                         .param("content", "Nội dung hợp lệ")
@@ -233,7 +236,7 @@ class ArticleIntegrationTest {
                 .isInstanceOf(Tv5ValidationException.class)
                 .hasMessage("Đường dẫn (slug) bài viết đã tồn tại.");
 
-        mvc.perform(post("/admin/articles")
+        mvc.perform(post("/admin/articles").with(csrf())
                         .param("title", "Bài trùng slug")
                         .param("slug", "cham-soc-rau")
                         .param("content", "Nội dung hợp lệ")
@@ -251,7 +254,7 @@ class ArticleIntegrationTest {
         assertThatThrownBy(() -> articleService.createArticle(admin.getId(), dataUrl))
                 .isInstanceOf(Tv5ValidationException.class);
 
-        mvc.perform(post("/admin/articles")
+        mvc.perform(post("/admin/articles").with(csrf())
                         .param("title", "Bài ảnh không an toàn")
                         .param("content", "Nội dung")
                         .param("coverImageUrl", "javascript:alert(1)")
@@ -294,7 +297,7 @@ class ArticleIntegrationTest {
         Instant publishInstant = Instant.parse("2026-12-10T05:30:00Z");
         clockConfig.setInstant(publishInstant);
 
-        mvc.perform(post("/admin/articles/{id}/status", draft.getId()).param("status", "PUBLISHED"))
+        mvc.perform(post("/admin/articles/{id}/status", draft.getId()).with(csrf()).param("status", "PUBLISHED"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin/articles"))
                 .andExpect(flash().attributeExists("notice"));
@@ -324,7 +327,7 @@ class ArticleIntegrationTest {
         assertThat(reEditedEntity.getUpdatedAt()).isEqualTo(OffsetDateTime.ofInstant(Instant.parse("2026-12-11T09:00:00Z"), ZoneOffset.UTC));
 
         clockConfig.setInstant(Instant.parse("2026-12-12T10:00:00Z"));
-        mvc.perform(post("/admin/articles/{id}/status", draft.getId()).param("status", "ARCHIVED"))
+        mvc.perform(post("/admin/articles/{id}/status", draft.getId()).with(csrf()).param("status", "ARCHIVED"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(flash().attributeExists("notice"));
 
@@ -339,7 +342,7 @@ class ArticleIntegrationTest {
         mvc.perform(get("/customer/articles/xu-huong-undercut-2026"))
                 .andExpect(status().isNotFound());
 
-        mvc.perform(post("/admin/articles/{id}/status", draft.getId()).param("status", "INVALID"))
+        mvc.perform(post("/admin/articles/{id}/status", draft.getId()).with(csrf()).param("status", "INVALID"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(flash().attributeExists("failure"));
     }

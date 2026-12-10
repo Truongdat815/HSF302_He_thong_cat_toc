@@ -422,7 +422,7 @@
 
   <dialog id="refundDialog"
           class="rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface p-0 w-full max-w-2xl backdrop:bg-matte-black/70">
-    <form id="refundForm" method="post" class="flex flex-col gap-gutter-lg p-gutter-lg sm:p-gutter-xl">
+    <form id="refundForm" th:action="@{/admin/payments}" method="post" class="flex flex-col gap-gutter-lg p-gutter-lg sm:p-gutter-xl">
       <input type="hidden" id="refundAppointmentId" name="appointmentId" th:value="${selectedAppointmentId}">
       <div class="flex items-start justify-between gap-gutter-md border-b border-outline-variant pb-gutter-md">
         <div>

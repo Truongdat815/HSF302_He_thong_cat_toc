@@ -1,0 +1,184 @@
+package com.BarbershopAppointmentBooking.mvc.service.impl;
+
+import com.BarbershopAppointmentBooking.mvc.dto.request.CustomerTierRequest;
+import com.BarbershopAppointmentBooking.mvc.dto.response.AdminCustomerViews;
+import com.BarbershopAppointmentBooking.mvc.dto.response.CustomerMetricsDto;
+import com.BarbershopAppointmentBooking.mvc.entity.Account;
+import com.BarbershopAppointmentBooking.mvc.entity.Customer;
+import com.BarbershopAppointmentBooking.mvc.entity.CustomerTier;
+import com.BarbershopAppointmentBooking.mvc.exception.CustomerManagementException;
+import com.BarbershopAppointmentBooking.mvc.repository.CustomerRepository;
+import com.BarbershopAppointmentBooking.mvc.repository.CustomerTierRepository;
+import com.BarbershopAppointmentBooking.mvc.service.AdminCustomerService;
+import com.BarbershopAppointmentBooking.mvc.service.CustomerMetricsService;
+import com.BarbershopAppointmentBooking.mvc.utils.PhoneNumbers;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+@Service
+@RequiredArgsConstructor
+public class AdminCustomerServiceImpl implements AdminCustomerService {
+
+    private static final String ACTIVE = "ACTIVE";
+    private static final String INACTIVE = "INACTIVE";
+
+    private final CustomerRepository customerRepository;
+    private final CustomerTierRepository tierRepository;
+    private final CustomerMetricsService customerMetricsService;
+
+    @Override
+    @Transactional(readOnly = true)
+    public AdminCustomerViews.CustomerPage searchCustomers(String query, Long tierId, String status, int page) {
+        String trimmed = query == null ? "" : query.trim();
+        String keyword = null;
+        if (!trimmed.isEmpty()) {
+            String phone = PhoneNumbers.normalize(trimmed);
+            boolean looksLikePhone = phone != null && phone.matches("\\d+");
+            keyword = "%" + (looksLikePhone ? phone : trimmed.toLowerCase(Locale.ROOT)) + "%";
+        }
+        String normalizedStatus = normalizeStatus(status);
+        int safePage = Math.max(page, 0);
+
+        Page<Customer> result = customerRepository.searchForAdmin(keyword, tierId, normalizedStatus,
+                PageRequest.of(safePage, PAGE_SIZE));
+        List<Long> ids = result.getContent().stream().map(Customer::getId).toList();
+        Map<Long, CustomerMetricsDto> metrics = ids.isEmpty() ? Map.of()
+                : customerMetricsService.getVisitAndSpendForCustomers(ids);
+
+        List<AdminCustomerViews.Row> rows = result.getContent().stream()
+                .map(customer -> toRow(customer, metrics.get(customer.getId())))
+                .toList();
+        return new AdminCustomerViews.CustomerPage(rows, safePage, result.getTotalPages(), result.getTotalElements(),
+                trimmed, tierId, normalizedStatus);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AdminCustomerViews.Tier> getTiers() {
+        Map<Long, Long> counts = new HashMap<>();
+        for (Object[] row : tierRepository.countCustomersByTier()) {
+            counts.put((Long) row[0], ((Number) row[1]).longValue());
+        }
+        return tierRepository.findAllForAdmin().stream()
+                .map(tier -> toTier(tier, counts.getOrDefault(tier.getId(), 0L)))
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public void assignTier(Long customerId, Long tierId) {
+        Customer customer = loadCustomer(customerId);
+        CustomerTier tier = null;
+        if (tierId != null) {
+            tier = tierRepository.findById(tierId)
+                    .orElseThrow(() -> new CustomerManagementException("Không tìm thấy hạng đã chọn."));
+            if (!ACTIVE.equalsIgnoreCase(tier.getStatus())) {
+                throw new CustomerManagementException("Hạng \"" + tier.getName() + "\" đã ngừng dùng, không gán được.");
+            }
+        }
+        customer.setCustomerTier(tier);
+        customer.setUpdatedAt(OffsetDateTime.now());
+    }
+
+    @Override
+    @Transactional
+    public void setCustomerActive(Long customerId, boolean active) {
+        Account account = loadCustomer(customerId).getAccount();
+        account.setStatus(active ? ACTIVE : INACTIVE);
+        account.setUpdatedAt(OffsetDateTime.now());
+    }
+
+    @Override
+    @Transactional
+    public AdminCustomerViews.Tier createTier(CustomerTierRequest request) {
+        String name = request.getName().trim();
+        if (tierRepository.existsByNameIgnoreCase(name)) {
+            throw new CustomerManagementException("Đã có hạng tên \"" + name + "\".");
+        }
+        OffsetDateTime now = OffsetDateTime.now();
+        CustomerTier tier = new CustomerTier();
+        tier.setName(name);
+        tier.setDescription(blankToNull(request.getDescription()));
+        tier.setStatus(ACTIVE);
+        tier.setCreatedAt(now);
+        tier.setUpdatedAt(now);
+        return toTier(tierRepository.save(tier), 0);
+    }
+
+    @Override
+    @Transactional
+    public AdminCustomerViews.Tier updateTier(Long tierId, CustomerTierRequest request) {
+        CustomerTier tier = loadTier(tierId);
+        String name = request.getName().trim();
+        if (tierRepository.existsByNameIgnoreCaseAndIdNot(name, tierId)) {
+            throw new CustomerManagementException("Đã có hạng tên \"" + name + "\".");
+        }
+        tier.setName(name);
+        tier.setDescription(blankToNull(request.getDescription()));
+        tier.setUpdatedAt(OffsetDateTime.now());
+        return toTier(tier, 0);
+    }
+
+    @Override
+    @Transactional
+    public void setTierActive(Long tierId, boolean active) {
+        CustomerTier tier = loadTier(tierId);
+        tier.setStatus(active ? ACTIVE : INACTIVE);
+        tier.setUpdatedAt(OffsetDateTime.now());
+    }
+
+    private Customer loadCustomer(Long customerId) {
+        return customerRepository.findProfileById(customerId)
+                .orElseThrow(() -> new CustomerManagementException("Không tìm thấy khách hàng."));
+    }
+
+    private CustomerTier loadTier(Long tierId) {
+        return tierRepository.findById(tierId)
+                .orElseThrow(() -> new CustomerManagementException("Không tìm thấy hạng."));
+    }
+
+    private AdminCustomerViews.Row toRow(Customer customer, CustomerMetricsDto metrics) {
+        Account account = customer.getAccount();
+        CustomerTier tier = customer.getCustomerTier();
+        return new AdminCustomerViews.Row(
+                customer.getId(),
+                account.getFullName(),
+                account.getPhone(),
+                account.getEmail(),
+                customer.getFavoriteBarber() == null ? null : customer.getFavoriteBarber().getAccount().getFullName(),
+                metrics == null ? 0 : metrics.visitCount(),
+                metrics == null ? BigDecimal.ZERO : metrics.netSpend(),
+                metrics == null ? null : metrics.lastVisitAt(),
+                tier == null ? null : tier.getId(),
+                tier == null ? null : tier.getName(),
+                tier != null && ACTIVE.equalsIgnoreCase(tier.getStatus()),
+                ACTIVE.equalsIgnoreCase(account.getStatus()));
+    }
+
+    private AdminCustomerViews.Tier toTier(CustomerTier tier, long customerCount) {
+        return new AdminCustomerViews.Tier(tier.getId(), tier.getName(), tier.getDescription(),
+                ACTIVE.equalsIgnoreCase(tier.getStatus()), customerCount);
+    }
+
+    private String normalizeStatus(String status) {
+        if (status == null || status.isBlank()) {
+            return null;
+        }
+        String upper = status.trim().toUpperCase(Locale.ROOT);
+        return ACTIVE.equals(upper) || INACTIVE.equals(upper) ? upper : null;
+    }
+
+    private String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+}

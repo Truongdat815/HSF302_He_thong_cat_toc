@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+  Menu người dùng dùng chung cho header (TV1).
+  Chưa đăng nhập: nút "Đăng nhập". Đã đăng nhập: tên, liên kết theo role và nút đăng xuất (POST, có CSRF).
+  Cần model attribute currentUser do CurrentUserAdvice cung cấp. Màu nền giả định header tối.
+-->
+<th:block th:fragment="userMenu">
+  <a th:if="${currentUser == null}" th:href="@{/login}"
+     class="px-4 py-2 rounded-full border border-white/25 text-white text-sm font-semibold hover:bg-white/10">Đăng nhập</a>
+  <details th:if="${currentUser != null}" class="relative">
+    <summary class="list-none cursor-pointer flex items-center gap-2 pl-1 pr-3 py-1 rounded-full text-white hover:bg-white/10">
+      <span class="w-8 h-8 rounded-full bg-[#C9A227] text-[#1C1C1E] flex items-center justify-center text-xs font-bold"
+            th:text="${currentUser.initials()}">KH</span>
+      <span class="hidden sm:inline text-sm font-semibold max-w-[10rem] truncate" th:text="${currentUser.fullName()}">Khách hàng</span>
+      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">expand_more</span>
+    </summary>
+    <div class="absolute right-0 mt-2 w-56 rounded-xl bg-white text-[#1F1B15] shadow-xl border border-black/10 py-2 z-50">
+      <th:block th:if="${currentUser.role() == 'CUSTOMER'}">
+        <a th:href="@{/customer/profile}" class="block px-4 py-2 text-sm hover:bg-black/5">Hồ sơ cá nhân</a>
+        <a th:href="@{/my-appointments}" class="block px-4 py-2 text-sm hover:bg-black/5">Lịch hẹn của tôi</a>
+      </th:block>
+      <a th:if="${currentUser.role() == 'ADMIN'}" th:href="@{/admin/appointments}" class="block px-4 py-2 text-sm hover:bg-black/5">Trang quản trị</a>
+      <a th:if="${currentUser.role() == 'BARBER'}" th:href="@{/barber/dashboard}" class="block px-4 py-2 text-sm hover:bg-black/5">Cổng thợ</a>
+      <form th:action="@{/logout}" method="post" class="mt-1 pt-1 border-t border-black/10">
+        <button type="submit" class="w-full text-left px-4 py-2 text-sm font-semibold text-[#7A1F1F] hover:bg-[#FFEDEB]">Đăng xuất</button>
+      </form>
+    </div>
+  </details>
+</th:block>
+</body>
+</html>
