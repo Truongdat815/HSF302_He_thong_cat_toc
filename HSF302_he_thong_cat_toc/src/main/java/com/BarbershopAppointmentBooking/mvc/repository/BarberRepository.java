@@ -22,8 +22,10 @@ public interface BarberRepository extends JpaRepository<Barber, Long> {
 
     boolean existsByBarberLevelIdAndStatus(Long barberLevelId, String status);
 
+    @EntityGraph(attributePaths = {"account", "branch", "barberLevel"})
     List<Barber> findByBranchIdAndStatusOrderByIdAsc(Long branchId, String status);
 
+    @EntityGraph(attributePaths = {"account", "branch", "barberLevel"})
     List<Barber> findByStatusOrderByIdAsc(String status);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

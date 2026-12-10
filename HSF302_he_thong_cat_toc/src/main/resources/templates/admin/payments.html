@@ -373,7 +373,7 @@
                   <td class="py-gutter-md px-gutter-lg text-right">
                     <span class="font-title text-title-md tabular-nums"
                           th:classappend="${row.type == 'COLLECTION'} ? 'text-success' : 'text-deep-red'"
-                          th:text="${#numbers.formatDecimal(row.amount, 1, 'POINT', 0, 'COMMA')} + 'đ'"></span>
+                          th:text="${(row.type == 'REFUND' ? '-' : '') + #numbers.formatDecimal(row.amount, 1, 'POINT', 0, 'COMMA') + 'đ'}"></span>
                     <span th:if="${row.type == 'COLLECTION' and row.refundedTotal.signum() > 0}"
                           class="block text-label-sm text-on-surface-variant tabular-nums"
                           th:text="|Đã hoàn: ${#numbers.formatDecimal(row.refundedTotal, 1, 'POINT', 0, 'COMMA')}đ|"></span>
