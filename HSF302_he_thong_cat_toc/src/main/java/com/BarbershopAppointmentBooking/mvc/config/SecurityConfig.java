@@ -60,6 +60,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/booking/step1", "/booking/step2", "/booking/step3").permitAll()
                 .requestMatchers("/booking/step4", "/booking/confirm", "/booking/confirm-multi-stage",
                         "/my-appointments", "/my-appointments/**",
+                        "/customer/dashboard", "/customer/dashboard.html",
                         "/customer/profile", "/customer/profile.html",
                         "/reviews", "/reviews/**").hasRole(Roles.CUSTOMER)
                 .requestMatchers("/booking/success/**", "/booking/ics/**").hasAnyRole(Roles.CUSTOMER, Roles.ADMIN)

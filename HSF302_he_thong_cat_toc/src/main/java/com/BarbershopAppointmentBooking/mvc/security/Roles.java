@@ -18,7 +18,7 @@ public final class Roles {
             return "/barber/dashboard";
         }
         if (CUSTOMER.equals(role)) {
-            return "/my-appointments";
+            return "/customer/dashboard";
         }
         return "/customer/home";
     }

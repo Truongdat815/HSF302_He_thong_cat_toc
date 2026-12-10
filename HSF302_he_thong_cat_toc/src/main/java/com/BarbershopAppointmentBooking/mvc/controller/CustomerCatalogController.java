@@ -1,24 +1,61 @@
 package com.BarbershopAppointmentBooking.mvc.controller;
 
+import com.BarbershopAppointmentBooking.mvc.dto.booking.AppointmentViewDto;
+import com.BarbershopAppointmentBooking.mvc.dto.response.CustomerProfileViews;
+import com.BarbershopAppointmentBooking.mvc.security.AccountPrincipal;
+import com.BarbershopAppointmentBooking.mvc.security.AuthSessionKeys;
+import com.BarbershopAppointmentBooking.mvc.security.Roles;
+import com.BarbershopAppointmentBooking.mvc.service.BookingService;
 import com.BarbershopAppointmentBooking.mvc.service.CatalogService;
+import com.BarbershopAppointmentBooking.mvc.service.CustomerService;
+import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
+
 @Controller
 @RequiredArgsConstructor
 public class CustomerCatalogController {
+    private static final ZoneId DEFAULT_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+
     private final CatalogService catalog;
+    private final CustomerService customerService;
+    private final BookingService bookingService;
 
     @GetMapping({"/customer", "/customer/"})
-    public String customerRoot() {
+    public String customerRoot(Authentication authentication) {
+        if (isAuthenticatedCustomer(authentication)) {
+            return "redirect:/customer/dashboard";
+        }
         return "redirect:/customer/home";
     }
 
+    @GetMapping({"/customer/dashboard", "/customer/dashboard.html"})
+    public String dashboard(Authentication authentication, HttpSession session, Model model) {
+        Long customerId = resolveCustomerId(authentication, session);
+        if (customerId == null) {
+            return "redirect:/login";
+        }
+        populateDashboardModel(customerId, model);
+        return "customer/dashboard";
+    }
+
     @GetMapping("/customer/home")
-    public String home(Model model) {
+    public String home(Authentication authentication, HttpSession session, Model model) {
+        if (isAuthenticatedCustomer(authentication)) {
+            Long customerId = resolveCustomerId(authentication, session);
+            if (customerId != null) {
+                populateDashboardModel(customerId, model);
+                return "customer/dashboard";
+            }
+        }
         var home = catalog.home();
         model.addAttribute("branches", catalog.branches());
         model.addAttribute("featuredServices", home.featuredServices());
@@ -28,6 +65,39 @@ public class CustomerCatalogController {
         model.addAttribute("reviewCount", home.reviewCount());
         model.addAttribute("averageRating", home.averageRating());
         return "customer/home";
+    }
+
+    private boolean isAuthenticatedCustomer(Authentication authentication) {
+        return authentication != null
+                && authentication.getPrincipal() instanceof AccountPrincipal principal
+                && Roles.CUSTOMER.equals(principal.getRole());
+    }
+
+    private Long resolveCustomerId(Authentication authentication, HttpSession session) {
+        if (authentication != null && authentication.getPrincipal() instanceof AccountPrincipal principal) {
+            return principal.getAccountId();
+        }
+        if (session != null && session.getAttribute(AuthSessionKeys.LOGGED_IN_CUSTOMER_ID) instanceof Long id) {
+            return id;
+        }
+        return null;
+    }
+
+    private void populateDashboardModel(Long customerId, Model model) {
+        CustomerProfileViews.Profile profile = customerService.getProfile(customerId);
+        List<AppointmentViewDto> upcomingAppointments = bookingService.getCustomerAppointments(customerId, "UPCOMING", null);
+        List<AppointmentViewDto> completedAppointments = bookingService.getCustomerAppointments(customerId, "COMPLETED", null);
+        AppointmentViewDto latestCompleted = completedAppointments.isEmpty() ? null : completedAppointments.get(0);
+        var home = catalog.home();
+
+        model.addAttribute("profile", profile);
+        model.addAttribute("upcomingAppointments", upcomingAppointments.stream().limit(3).toList());
+        model.addAttribute("upcomingTotalCount", upcomingAppointments.size());
+        model.addAttribute("latestCompleted", latestCompleted);
+        model.addAttribute("branches", catalog.branches());
+        model.addAttribute("featuredServices", home.featuredServices().stream().limit(4).toList());
+        model.addAttribute("featuredBarbers", home.featuredBarbers().stream().limit(3).toList());
+        model.addAttribute("today", LocalDate.now(DEFAULT_ZONE));
     }
 
     @GetMapping("/customer/services")

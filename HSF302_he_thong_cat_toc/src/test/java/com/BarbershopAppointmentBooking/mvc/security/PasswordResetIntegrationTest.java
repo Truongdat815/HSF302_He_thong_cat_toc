@@ -125,7 +125,7 @@ class PasswordResetIntegrationTest {
         mvc.perform(formLogin("/login").user("phoneNumber", "0941000005").password("password", "secret1"))
                 .andExpect(redirectedUrl("/login?error"));
         mvc.perform(formLogin("/login").user("phoneNumber", "0941000005").password("password", "moi12345"))
-                .andExpect(redirectedUrl("/my-appointments"));
+                .andExpect(redirectedUrl("/customer/dashboard"));
     }
 
     @Test

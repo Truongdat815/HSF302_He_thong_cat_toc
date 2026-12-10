@@ -105,7 +105,7 @@ class AuthIntegrationTest {
         Account account = customer("0904444555", "secret1", "ACTIVE");
         MvcResult result = mvc.perform(formLogin("/login").user("phoneNumber", "+84904444555").password("password", "secret1"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/my-appointments"))
+                .andExpect(redirectedUrl("/customer/dashboard"))
                 .andReturn();
         MockHttpSession session = (MockHttpSession) result.getRequest().getSession();
         assertEquals(account.getId(), session.getAttribute(AuthSessionKeys.LOGGED_IN_CUSTOMER_ID));
