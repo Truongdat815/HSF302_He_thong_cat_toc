@@ -1,0 +1,182 @@
+package com.BarbershopAppointmentBooking.mvc.security;
+
+import com.BarbershopAppointmentBooking.mvc.entity.Account;
+import com.BarbershopAppointmentBooking.mvc.entity.Customer;
+import com.BarbershopAppointmentBooking.mvc.entity.CustomerTier;
+import com.BarbershopAppointmentBooking.mvc.repository.AccountRepository;
+import com.BarbershopAppointmentBooking.mvc.repository.CustomerRepository;
+import com.BarbershopAppointmentBooking.mvc.repository.CustomerTierRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.OffsetDateTime;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+/** F31: Admin quản lý khách và hạng (TV1). H2, không đụng Supabase. */
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:admin-customer-tests;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;INIT=CREATE SCHEMA IF NOT EXISTS barbershop")
+@ActiveProfiles("test")
+@AutoConfigureMockMvc
+@Transactional
+class AdminCustomerIntegrationTest {
+
+    @Autowired MockMvc mvc;
+    @Autowired AccountRepository accounts;
+    @Autowired CustomerRepository customers;
+    @Autowired CustomerTierRepository tiers;
+    @Autowired PasswordEncoder encoder;
+
+    Customer an;
+    Customer binh;
+    CustomerTier vip;
+    CustomerTier old;
+
+    final RequestPostProcessor admin = user("admin").roles(Roles.ADMIN);
+
+    @BeforeEach
+    void setUp() {
+        an = customer("0931000001", "Trần Văn An");
+        binh = customer("0931000002", "Lê Thị Bình");
+        vip = tier("VIP Gold", "ACTIVE");
+        old = tier("Hạng cũ", "INACTIVE");
+    }
+
+    @Test
+    void adminSeesCustomersWithMetricsAndTiers() throws Exception {
+        mvc.perform(get("/admin/customers").with(admin))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Trần Văn An")))
+                .andExpect(content().string(containsString("0931000002")))
+                .andExpect(content().string(containsString("VIP Gold")))
+                .andExpect(content().string(containsString("0đ")))
+                .andExpect(content().string(containsString("Đăng xuất")))
+                .andExpect(content().string(not(containsString("Nguyễn Hoàng Nam"))))
+                .andExpect(content().string(not(containsString("demo-mock.js"))));
+    }
+
+    @Test
+    void searchByNameOrPhoneAndFilterByTierAndStatus() throws Exception {
+        mvc.perform(get("/admin/customers").param("q", "bình").with(admin))
+                .andExpect(content().string(containsString("Lê Thị Bình")))
+                .andExpect(content().string(not(containsString("Trần Văn An"))));
+        mvc.perform(get("/admin/customers").param("q", "093 100 0001").with(admin))
+                .andExpect(content().string(containsString("Trần Văn An")))
+                .andExpect(content().string(not(containsString("Lê Thị Bình"))));
+
+        an.setCustomerTier(vip);
+        customers.saveAndFlush(an);
+        mvc.perform(get("/admin/customers").param("tierId", vip.getId().toString()).with(admin))
+                .andExpect(content().string(containsString("Trần Văn An")))
+                .andExpect(content().string(not(containsString("Lê Thị Bình"))));
+        mvc.perform(get("/admin/customers").param("status", "INACTIVE").with(admin))
+                .andExpect(content().string(containsString("Không có khách nào khớp bộ lọc.")));
+    }
+
+    @Test
+    void assignTierOnlyWithActiveTier() throws Exception {
+        mvc.perform(post("/admin/customers/{id}/tier", an.getId()).with(csrf()).with(admin)
+                        .param("tierId", vip.getId().toString()).param("returnUrl", "/admin/customers?q=An"))
+                .andExpect(redirectedUrl("/admin/customers?q=An"))
+                .andExpect(flash().attribute("successMessage", "Đã cập nhật hạng của khách."));
+        assertEquals(vip.getId(), customers.findById(an.getId()).orElseThrow().getCustomerTier().getId());
+
+        mvc.perform(post("/admin/customers/{id}/tier", an.getId()).with(csrf()).with(admin)
+                        .param("tierId", old.getId().toString()))
+                .andExpect(redirectedUrl("/admin/customers"))
+                .andExpect(flash().attribute("errorMessage", containsString("đã ngừng dùng")));
+
+        mvc.perform(post("/admin/customers/{id}/tier", an.getId()).with(csrf()).with(admin).param("tierId", ""))
+                .andExpect(redirectedUrl("/admin/customers"));
+        assertNull(customers.findById(an.getId()).orElseThrow().getCustomerTier());
+    }
+
+    @Test
+    void returnUrlOutsideThePageIsIgnored() throws Exception {
+        mvc.perform(post("/admin/customers/{id}/tier", an.getId()).with(csrf()).with(admin)
+                        .param("tierId", vip.getId().toString()).param("returnUrl", "https://evil.example.com"))
+                .andExpect(redirectedUrl("/admin/customers"));
+    }
+
+    @Test
+    void lockedCustomerCannotLogInUntilUnlocked() throws Exception {
+        mvc.perform(post("/admin/customers/{id}/status", binh.getId()).with(csrf()).with(admin).param("active", "false"))
+                .andExpect(flash().attribute("successMessage", containsString("Đã khóa")));
+        assertEquals("INACTIVE", accounts.findById(binh.getId()).orElseThrow().getStatus());
+        mvc.perform(formLogin("/login").user("phoneNumber", "0931000002").password("password", "secret1"))
+                .andExpect(redirectedUrl("/login?error"));
+
+        mvc.perform(post("/admin/customers/{id}/status", binh.getId()).with(csrf()).with(admin).param("active", "true"));
+        assertEquals("ACTIVE", accounts.findById(binh.getId()).orElseThrow().getStatus());
+        mvc.perform(formLogin("/login").user("phoneNumber", "0931000002").password("password", "secret1"))
+                .andExpect(redirectedUrl("/my-appointments"));
+    }
+
+    @Test
+    void manageTiers() throws Exception {
+        mvc.perform(post("/admin/customers/tiers").with(csrf()).with(admin).param("name", "  Thân thiết ").param("description", "Từ 5 lượt"))
+                .andExpect(flash().attribute("successMessage", "Đã thêm hạng mới."));
+        CustomerTier created = tiers.findAll().stream().filter(t -> t.getName().equals("Thân thiết")).findFirst().orElseThrow();
+        assertEquals("ACTIVE", created.getStatus());
+
+        mvc.perform(post("/admin/customers/tiers").with(csrf()).with(admin).param("name", "vip gold"))
+                .andExpect(flash().attribute("errorMessage", containsString("Đã có hạng")));
+        mvc.perform(post("/admin/customers/tiers").with(csrf()).with(admin).param("name", " "))
+                .andExpect(flash().attribute("errorMessage", "Vui lòng nhập tên hạng."));
+
+        mvc.perform(post("/admin/customers/tiers/{id}/edit", created.getId()).with(csrf()).with(admin).param("name", "Thân thiết Plus"));
+        assertEquals("Thân thiết Plus", tiers.findById(created.getId()).orElseThrow().getName());
+
+        mvc.perform(post("/admin/customers/tiers/{id}/status", created.getId()).with(csrf()).with(admin).param("active", "false"));
+        assertEquals("INACTIVE", tiers.findById(created.getId()).orElseThrow().getStatus());
+    }
+
+    @Test
+    void onlyAdminCanManageCustomers() throws Exception {
+        mvc.perform(get("/admin/customers")).andExpect(status().is3xxRedirection());
+        mvc.perform(get("/admin/customers").with(user("c").roles(Roles.CUSTOMER))).andExpect(status().isForbidden());
+        mvc.perform(post("/admin/customers/{id}/status", an.getId()).with(admin).param("active", "false"))
+                .andExpect(status().isForbidden());
+        assertEquals("ACTIVE", accounts.findById(an.getId()).orElseThrow().getStatus());
+    }
+
+    private Customer customer(String phone, String name) {
+        Account account = new Account();
+        account.setPhone(phone);
+        account.setPasswordHash(encoder.encode("secret1"));
+        account.setFullName(name);
+        account.setStatus("ACTIVE");
+        account.setCreatedAt(OffsetDateTime.now());
+        account.setUpdatedAt(OffsetDateTime.now());
+        account = accounts.saveAndFlush(account);
+        Customer customer = new Customer();
+        customer.setAccount(account);
+        customer.setCreatedAt(OffsetDateTime.now());
+        customer.setUpdatedAt(OffsetDateTime.now());
+        return customers.saveAndFlush(customer);
+    }
+
+    private CustomerTier tier(String name, String status) {
+        CustomerTier tier = new CustomerTier();
+        tier.setName(name);
+        tier.setStatus(status);
+        tier.setCreatedAt(OffsetDateTime.now());
+        tier.setUpdatedAt(OffsetDateTime.now());
+        return tiers.saveAndFlush(tier);
+    }
+}
