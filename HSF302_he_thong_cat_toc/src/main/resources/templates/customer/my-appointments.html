@@ -14,11 +14,11 @@
         <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div class="space-y-1">
             <h1 class="font-display text-2xl sm:text-3xl font-bold text-on-surface">Lịch hẹn của tôi</h1>
-            <p class="font-body text-body-md text-on-surface-variant">Quản lý lịch hẹn sắp tới, dời lịch, hủy lịch, tải file lịch (.ics) và đặt lại nhanh.</p>
+            <p class="font-body text-body-md text-on-surface-variant">Quản lý lịch hẹn sắp tới, dời lịch, hủy lịch, thêm vào lịch cá nhân và đặt lại nhanh.</p>
           </div>
           <a th:unless="${#lists.isEmpty(appointments)}" th:href="@{/booking}"
              class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-DEFAULT bg-accent text-on-accent font-label text-label-sm hover:bg-secondary hover:text-on-secondary transition self-start shrink-0">
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">calendar_add_on</span>
+            <span class="material-symbols-outlined notranslate text-[18px]" translate="no" aria-hidden="true">calendar_add_on</span>
             <span>Đặt lịch mới</span>
           </a>
         </header>
@@ -28,40 +28,40 @@
     <div th:if="${errorMessage}" class="rounded-2xl p-4 bg-deep-red-soft border border-deep-red/40 text-deep-red text-sm font-semibold" th:text="${errorMessage}"></div>
 
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="bg-white rounded-2xl border border-outline-variant/80 p-4 flex items-center justify-between shadow-sm">
-        <div>
+      <div class="bg-white rounded-2xl border border-outline-variant/80 p-4 flex items-center justify-between gap-3 shadow-sm overflow-hidden">
+        <div class="min-w-0">
           <p class="text-xs font-semibold text-on-surface-variant">Tổng lịch hẹn</p>
           <p class="font-serif text-3xl font-bold mt-1 tabular-nums text-matte-black" th:text="${allCount}"></p>
         </div>
-        <span class="w-11 h-11 rounded-xl bg-surface-low flex items-center justify-center text-matte-black">
-          <span class="material-symbols-outlined text-2xl">calendar_month</span>
+        <span class="w-11 h-11 rounded-xl bg-surface-low flex items-center justify-center shrink-0 overflow-hidden text-matte-black">
+          <span class="material-symbols-outlined notranslate text-[22px]" translate="no" aria-hidden="true">calendar_month</span>
         </span>
       </div>
-      <div class="bg-white rounded-2xl border border-outline-variant/80 p-4 flex items-center justify-between shadow-sm">
-        <div>
+      <div class="bg-white rounded-2xl border border-outline-variant/80 p-4 flex items-center justify-between gap-3 shadow-sm overflow-hidden">
+        <div class="min-w-0">
           <p class="text-xs font-semibold text-on-surface-variant">Sắp tới</p>
           <p class="font-serif text-3xl font-bold mt-1 tabular-nums text-[#1E6B38]" th:text="${upcomingCount}"></p>
         </div>
-        <span class="w-11 h-11 rounded-xl bg-surface-low flex items-center justify-center text-[#1E6B38]">
-          <span class="material-symbols-outlined text-2xl">event_available</span>
+        <span class="w-11 h-11 rounded-xl bg-surface-low flex items-center justify-center shrink-0 overflow-hidden text-[#1E6B38]">
+          <span class="material-symbols-outlined notranslate text-[22px]" translate="no" aria-hidden="true">event_available</span>
         </span>
       </div>
-      <div class="bg-white rounded-2xl border border-outline-variant/80 p-4 flex items-center justify-between shadow-sm">
-        <div>
+      <div class="bg-white rounded-2xl border border-outline-variant/80 p-4 flex items-center justify-between gap-3 shadow-sm overflow-hidden">
+        <div class="min-w-0">
           <p class="text-xs font-semibold text-on-surface-variant">Đã hoàn thành</p>
           <p class="font-serif text-3xl font-bold mt-1 tabular-nums text-muted-gold" th:text="${completedCount}"></p>
         </div>
-        <span class="w-11 h-11 rounded-xl bg-surface-low flex items-center justify-center text-muted-gold">
-          <span class="material-symbols-outlined text-2xl">task_alt</span>
+        <span class="w-11 h-11 rounded-xl bg-surface-low flex items-center justify-center shrink-0 overflow-hidden text-muted-gold">
+          <span class="material-symbols-outlined notranslate text-[22px]" translate="no" aria-hidden="true">task_alt</span>
         </span>
       </div>
-      <div class="bg-white rounded-2xl border border-outline-variant/80 p-4 flex items-center justify-between shadow-sm">
-        <div>
+      <div class="bg-white rounded-2xl border border-outline-variant/80 p-4 flex items-center justify-between gap-3 shadow-sm overflow-hidden">
+        <div class="min-w-0">
           <p class="text-xs font-semibold text-on-surface-variant">Đã hủy</p>
           <p class="font-serif text-3xl font-bold mt-1 tabular-nums text-deep-red" th:text="${cancelledCount}"></p>
         </div>
-        <span class="w-11 h-11 rounded-xl bg-surface-low flex items-center justify-center text-deep-red">
-          <span class="material-symbols-outlined text-2xl">event_busy</span>
+        <span class="w-11 h-11 rounded-xl bg-surface-low flex items-center justify-center shrink-0 overflow-hidden text-deep-red">
+          <span class="material-symbols-outlined notranslate text-[22px]" translate="no" aria-hidden="true">event_busy</span>
         </span>
       </div>
     </div>

@@ -12,7 +12,7 @@
   <link rel="stylesheet" th:href="@{/css/barberhub-typography.css}">
   <link rel="stylesheet" th:href="@{/css/staff-layout.css}">
   <link rel="stylesheet" th:href="@{/css/barberhub-premium.css}">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&amp;display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
 globalThis.tailwind = globalThis.tailwind || {};
@@ -109,7 +109,25 @@ globalThis.tailwind.config = {
   },
 };
 </script>
-  <style>.material-symbols-outlined { vertical-align: middle; } .star-filled { font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 20; }</style>
+  <style>
+    .material-symbols-outlined {
+      font-family: 'Material Symbols Outlined' !important;
+      text-transform: none !important;
+      letter-spacing: normal !important;
+      font-feature-settings: 'liga';
+      -webkit-font-feature-settings: 'liga';
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      overflow: hidden;
+      flex-shrink: 0;
+      vertical-align: middle;
+    }
+    .star-filled { font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 20; }
+  </style>
 </head>
 <body>
 
