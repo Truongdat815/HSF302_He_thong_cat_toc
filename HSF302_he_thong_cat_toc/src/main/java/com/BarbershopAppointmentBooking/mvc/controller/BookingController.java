@@ -11,6 +11,8 @@ import com.BarbershopAppointmentBooking.mvc.entity.Service;
 import com.BarbershopAppointmentBooking.mvc.entity.ServiceStage;
 import com.BarbershopAppointmentBooking.mvc.exception.BookingConflictException;
 import com.BarbershopAppointmentBooking.mvc.exception.BookingException;
+import com.BarbershopAppointmentBooking.mvc.security.AccountPrincipal;
+import com.BarbershopAppointmentBooking.mvc.security.Roles;
 import com.BarbershopAppointmentBooking.mvc.service.BookingService;
 import com.BarbershopAppointmentBooking.mvc.service.CustomerService;
 import com.BarbershopAppointmentBooking.mvc.service.ScheduleService;
@@ -23,6 +25,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -391,7 +395,18 @@ public class BookingController {
     public ResponseEntity<byte[]> exportScheduleIcs(@PathVariable Long scheduleId, HttpSession session) {
         Long customerId = resolveSessionCustomerId(session);
         boolean isAdmin = isSessionAdmin(session);
-        String icsContent = bookingService.generateScheduleIcs(scheduleId, customerId, isAdmin);
+        String icsContent;
+        try {
+            icsContent = bookingService.generateScheduleIcs(scheduleId, customerId, isAdmin);
+        } catch (BookingException ex) {
+            if ("FORBIDDEN".equalsIgnoreCase(ex.getCode())) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, ex.getMessage());
+            }
+            if ("NOT_FOUND".equalsIgnoreCase(ex.getCode())) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, ex.getMessage());
+            }
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+        }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.parseMediaType("text/calendar; charset=utf-8"));
         headers.setContentDisposition(ContentDisposition.attachment()
@@ -524,6 +539,11 @@ public class BookingController {
         if (userId instanceof Long customerId) {
             return customerId;
         }
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated() && auth.getPrincipal() instanceof AccountPrincipal principal
+                && Roles.CUSTOMER.equalsIgnoreCase(principal.getRole())) {
+            return principal.getAccountId();
+        }
         return null;
     }
 
@@ -541,6 +561,14 @@ public class BookingController {
 
     private boolean isSessionAdmin(HttpSession session) {
         Object role = session.getAttribute("currentUserRole");
-        return role != null && "ADMIN".equalsIgnoreCase(role.toString());
+        if (role != null && "ADMIN".equalsIgnoreCase(role.toString())) {
+            return true;
+        }
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated()) {
+            return false;
+        }
+        return auth.getAuthorities().stream()
+                .anyMatch(a -> ("ROLE_" + Roles.ADMIN).equalsIgnoreCase(a.getAuthority()));
     }
 }

@@ -8,12 +8,16 @@ import com.BarbershopAppointmentBooking.mvc.dto.booking.CancelRequestDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.RescheduleRequestDto;
 import com.BarbershopAppointmentBooking.mvc.exception.BookingConflictException;
 import com.BarbershopAppointmentBooking.mvc.exception.BookingException;
+import com.BarbershopAppointmentBooking.mvc.security.AccountPrincipal;
+import com.BarbershopAppointmentBooking.mvc.security.Roles;
 import com.BarbershopAppointmentBooking.mvc.service.BookingService;
 import com.BarbershopAppointmentBooking.mvc.service.ReviewService;
 import com.BarbershopAppointmentBooking.mvc.utils.BookingMessages;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -151,6 +155,11 @@ public class CustomerAppointmentController {
         Object userId = session.getAttribute("currentUserId");
         if (userId instanceof Long customerId) {
             return customerId;
+        }
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated() && auth.getPrincipal() instanceof AccountPrincipal principal
+                && Roles.CUSTOMER.equalsIgnoreCase(principal.getRole())) {
+            return principal.getAccountId();
         }
         return null;
     }
