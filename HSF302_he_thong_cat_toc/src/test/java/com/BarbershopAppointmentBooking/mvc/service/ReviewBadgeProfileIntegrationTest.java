@@ -24,22 +24,7 @@ import com.BarbershopAppointmentBooking.mvc.entity.ServiceLevelPrice;
 import com.BarbershopAppointmentBooking.mvc.entity.ServiceStage;
 import com.BarbershopAppointmentBooking.mvc.exception.Tv5ValidationException;
 import com.BarbershopAppointmentBooking.mvc.repository.ReviewRepository;
-import com.BarbershopAppointmentBooking.mvc.repository.ScheduleRepository;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.springframework.security.test.context.support.WithMockUser;
-import org.springframework.beans.BeanWrapperImpl;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.transaction.annotation.Transactional;
-
+import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -51,12 +36,25 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.BeanWrapperImpl;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -72,6 +70,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Transactional
 @Import(ReviewBadgeProfileIntegrationTest.TimeConfig.class)
 class ReviewBadgeProfileIntegrationTest {
+    @Autowired EntityManager em;
+
     @TestConfiguration
     static class TimeConfig {
         @Bean
@@ -82,7 +82,6 @@ class ReviewBadgeProfileIntegrationTest {
     }
 
     @Autowired MockMvc mvc;
-    @Autowired ScheduleRepository store;
     @Autowired ScheduleService scheduleService;
     @Autowired ReviewService reviewService;
     @Autowired ReviewQueryService reviewQueryService;
@@ -103,14 +102,14 @@ class ReviewBadgeProfileIntegrationTest {
 
     @BeforeEach
     void setup() {
-        branch = store.get(Branch.class, scheduleService.saveBranch(null,
+        branch = em.find(Branch.class, scheduleService.saveBranch(null,
                 new ScheduleRequests.BranchInput("Chi nhánh Q1", "142 Lý Tự Trọng", "0901234567", null, "Asia/Ho_Chi_Minh", 120)).getId());
 
         masterLevel = stamped(new BarberLevel());
         masterLevel.setName("Master Barber");
         masterLevel.setRankOrder(1);
         masterLevel.setStatus("ACTIVE");
-        store.save(masterLevel);
+        persist(masterLevel);
 
         barber = stamped(new Barber());
         barber.setAccount(account("Nguyễn Minh Tuấn"));
@@ -120,24 +119,24 @@ class ReviewBadgeProfileIntegrationTest {
         barber.setCareerStartedOn(LocalDate.of(2019, 1, 1));
         barber.setInstagramUrl("https://www.instagram.com/tuan.barberhub");
         barber.setStatus("ACTIVE");
-        store.save(barber);
+        persist(barber);
 
         admin = stamped(new Admin());
         admin.setAccount(account("Quản Trị Viên"));
-        store.save(admin);
+        persist(admin);
 
         customer = stamped(new Customer());
         customer.setAccount(account("Anh Hoàng Nam"));
-        store.save(customer);
+        persist(customer);
 
         otherCustomer = stamped(new Customer());
         otherCustomer.setAccount(account("Khách Khác"));
-        store.save(otherCustomer);
+        persist(otherCustomer);
 
         var category = stamped(new ServiceCategory());
         category.setName("Cắt tóc");
         category.setStatus("ACTIVE");
-        store.save(category);
+        persist(category);
 
         service = stamped(new com.BarbershopAppointmentBooking.mvc.entity.Service());
         service.setBranch(branch);
@@ -147,7 +146,7 @@ class ReviewBadgeProfileIntegrationTest {
         service.setBasePrice(new BigDecimal("100000.00"));
         service.setIsCombo(false);
         service.setStatus("ACTIVE");
-        store.save(service);
+        persist(service);
 
         stage = stamped(new ServiceStage());
         stage.setService(service);
@@ -156,15 +155,15 @@ class ReviewBadgeProfileIntegrationTest {
         stage.setEstimatedDurationMinutes(60);
         stage.setMinimumGapMinutes(0);
         stage.setIsRequired(true);
-        store.save(stage);
+        persist(stage);
 
         var levelPrice = stamped(new ServiceLevelPrice());
         levelPrice.setService(service);
         levelPrice.setBarberLevel(masterLevel);
         levelPrice.setPrice(new BigDecimal("150000.00"));
         levelPrice.setStatus("ACTIVE");
-        store.save(levelPrice);
-        store.flush();
+        persist(levelPrice);
+        em.flush();
 
         var skill = new BarberService();
         var skillId = new BarberServiceId();
@@ -173,8 +172,8 @@ class ReviewBadgeProfileIntegrationTest {
         skill.setId(skillId);
         skill.setBarber(barber);
         skill.setService(service);
-        store.save(skill);
-        store.flush();
+        persist(skill);
+        em.flush();
     }
 
     @Test
@@ -279,7 +278,7 @@ class ReviewBadgeProfileIntegrationTest {
         appointment.setContactPhone("0909000111");
         appointment.setCancelNoticeMinutes(120);
         appointment.setPolicyAcceptedAt(OffsetDateTime.now(clock));
-        store.save(appointment);
+        persist(appointment);
 
         var appService = stamped(new AppointmentService());
         appService.setAppointment(appointment);
@@ -289,7 +288,7 @@ class ReviewBadgeProfileIntegrationTest {
         appService.setAgreedPrice(new BigDecimal("150000.00"));
         appService.setServiceNameSnapshot(service.getName());
         appService.setStatus("COMPLETED");
-        store.save(appService);
+        persist(appService);
 
         var appSchedule = stamped(new AppointmentSchedule());
         appSchedule.setAppointmentService(appService);
@@ -297,7 +296,7 @@ class ReviewBadgeProfileIntegrationTest {
         appSchedule.setStartsAt(at(targetDate, "09:00"));
         appSchedule.setEndsAt(at(targetDate, "10:00"));
         appSchedule.setStatus("COMPLETED");
-        store.save(appSchedule);
+        persist(appSchedule);
 
         Review edgeThreeStar = null;
         List<AppointmentDetail> details = new ArrayList<>();
@@ -309,10 +308,10 @@ class ReviewBadgeProfileIntegrationTest {
             d.setStartsAt(appSchedule.getStartsAt());
             d.setEndsAt(appSchedule.getEndsAt());
             d.setStatus("COMPLETED");
-            store.save(d);
+            persist(d);
             details.add(d);
         }
-        store.flush();
+        em.flush();
 
         for (int i = 0; i < 250; i++) {
             short rating = i < 200 ? (short) 5 : (i < 249 ? (short) 4 : (short) 3);
@@ -320,12 +319,12 @@ class ReviewBadgeProfileIntegrationTest {
             r.setAppointmentDetail(details.get(i));
             r.setRating(rating);
             r.setStatus("PUBLISHED");
-            store.save(r);
+            persist(r);
             if (i == 249) {
                 edgeThreeStar = r;
             }
         }
-        store.flush();
+        em.flush();
 
         var belowThreshold = reviewQueryService.getBarberStats(barber.getId());
         assertThat(belowThreshold.reviewCount()).isEqualTo(250);
@@ -333,7 +332,7 @@ class ReviewBadgeProfileIntegrationTest {
         assertThat(belowThreshold.badgeName()).isEqualTo("Kéo Bạc");
 
         edgeThreeStar.setRating((short) 4);
-        store.flush();
+        em.flush();
 
         var atExactThreshold = reviewQueryService.getBarberStats(barber.getId());
         assertThat(atExactThreshold.reviewCount()).isEqualTo(250);
@@ -430,8 +429,7 @@ class ReviewBadgeProfileIntegrationTest {
                 .andExpect(content().string(containsString("&lt;script&gt;alert(1)&lt;/script&gt;")))
                 .andExpect(content().string(not(containsString("demo-mock.js"))));
 
-        List<BarberSchedule> materializedBeforeLookup = store.query(BarberSchedule.class,
-                "from BarberSchedule s where s.barber.id = :id", "id", barber.getId());
+        List<BarberSchedule> materializedBeforeLookup = em.createQuery("from BarberSchedule s where s.barber.id = :id", BarberSchedule.class).setParameter("id", barber.getId()).getResultList();
         assertThat(materializedBeforeLookup).isEmpty();
 
         mvc.perform(get("/customer/barber-profile").param("id", barber.getId().toString()))
@@ -468,7 +466,7 @@ class ReviewBadgeProfileIntegrationTest {
         mvc.perform(get("/api/barbers/{id}/available-slots", 999999L)).andExpect(status().isNotFound());
 
         barber.setStatus("INACTIVE");
-        store.flush();
+        em.flush();
         mvc.perform(get("/customer/barbers/{id}", barber.getId())).andExpect(status().isNotFound());
         mvc.perform(get("/api/barbers/{id}/available-slots", barber.getId())).andExpect(status().isNotFound());
         assertThatThrownBy(() -> barberProfileService.getPublicProfile(barber.getId()))
@@ -476,12 +474,12 @@ class ReviewBadgeProfileIntegrationTest {
 
         barber.setStatus("ACTIVE");
         barber.getAccount().setStatus("INACTIVE");
-        store.flush();
+        em.flush();
         mvc.perform(get("/customer/barbers/{id}", barber.getId())).andExpect(status().isNotFound());
 
         barber.getAccount().setStatus("ACTIVE");
         branch.setStatus("INACTIVE");
-        store.flush();
+        em.flush();
         mvc.perform(get("/customer/barbers/{id}", barber.getId())).andExpect(status().isNotFound());
     }
 
@@ -561,7 +559,7 @@ class ReviewBadgeProfileIntegrationTest {
         acc.setPhone(UUID.randomUUID().toString().substring(0, 15));
         acc.setPasswordHash("unused-test-password-hash");
         acc.setStatus("ACTIVE");
-        return store.save(acc);
+        return persist(acc);
     }
 
     private OffsetDateTime at(LocalDate d, String time) {
@@ -578,7 +576,7 @@ class ReviewBadgeProfileIntegrationTest {
         appointment.setContactPhone("0901234567");
         appointment.setCancelNoticeMinutes(120);
         appointment.setPolicyAcceptedAt(OffsetDateTime.now(clock));
-        store.save(appointment);
+        persist(appointment);
 
         var line = stamped(new AppointmentService());
         line.setAppointment(appointment);
@@ -588,7 +586,7 @@ class ReviewBadgeProfileIntegrationTest {
         line.setAgreedPrice(new BigDecimal("150000.00"));
         line.setServiceNameSnapshot(service.getName());
         line.setStatus(status);
-        store.save(line);
+        persist(line);
 
         var visit = stamped(new AppointmentSchedule());
         visit.setAppointmentService(line);
@@ -596,7 +594,7 @@ class ReviewBadgeProfileIntegrationTest {
         visit.setStartsAt(at(targetDate, start));
         visit.setEndsAt(at(targetDate, end));
         visit.setStatus(status);
-        store.save(visit);
+        persist(visit);
 
         var detail = stamped(new AppointmentDetail());
         detail.setAppointmentSchedule(visit);
@@ -605,8 +603,8 @@ class ReviewBadgeProfileIntegrationTest {
         detail.setStartsAt(visit.getStartsAt());
         detail.setEndsAt(visit.getEndsAt());
         detail.setStatus(status);
-        store.save(detail);
-        store.flush();
+        persist(detail);
+        em.flush();
         return detail;
     }
 
@@ -619,8 +617,8 @@ class ReviewBadgeProfileIntegrationTest {
         cert.setExpiresOn(expiresOn);
         cert.setCertificateUrl("https://certs.example.com/" + UUID.randomUUID());
         cert.setVerificationStatus(status);
-        store.save(cert);
-        store.flush();
+        persist(cert);
+        em.flush();
         return cert;
     }
 
@@ -632,8 +630,8 @@ class ReviewBadgeProfileIntegrationTest {
         item.setCaption("Tác phẩm mẫu");
         item.setSortOrder(sortOrder);
         item.setStatus(status);
-        store.save(item);
-        store.flush();
+        persist(item);
+        em.flush();
         return item;
     }
 
@@ -645,5 +643,9 @@ class ReviewBadgeProfileIntegrationTest {
         form.setRankOrder(rankOrder);
         form.setStatus(status);
         return form;
+    }
+    private <T> T persist(T entity) {
+        em.persist(entity);
+        return entity;
     }
 }

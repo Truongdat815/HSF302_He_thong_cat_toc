@@ -16,7 +16,7 @@
 | `controller` | `ScheduleController`, `SchedulePageController`; gọi interface service |
 | `service` | Interface `ScheduleService`, `BarberPortalService`, `CloudinaryImageService` |
 | `service.impl` | Các implementation tương ứng; nghiệp vụ lịch/cọc nằm trong `ScheduleServiceImpl`; hồ sơ, portfolio và portal trong `BarberPortalServiceImpl` |
-| `repository` | `ScheduleRepository` làm việc với JPA và chuyển đổi DTO được service cung cấp |
+| `repository` | Interface Spring Data JPA theo từng entity; truy vấn bằng derived methods hoặc `@Query`, khóa bằng `@Lock` |
 | `dto` | Request/response, `ScheduleAvailabilityDto` và các DTO entity |
 | `entity` | Các entity JPA |
 | `config` | Cấu hình Clock, MVC và tác vụ dọn giữ chỗ |
@@ -32,13 +32,13 @@ Các URL nghiệp vụ lịch, JSON và template được giữ lại; thư mụ
 ## DTO và tầng xử lý
 
 ```text
-Controller → Request DTO → Service → convertToEntity → ScheduleRepository → database
-database → ScheduleRepository → convertToDto → Service → Response DTO → Controller
+Controller → Request DTO → Service → convertToEntity → Entity repository → database
+database → Entity repository → Service / convertToDto → Response DTO → Controller
 ```
 
 Các request nằm trong `dto/request/ScheduleRequests.java`, các DTO trả về cho trang nằm trong `dto/response/ScheduleViews.java`. Dùng lại `BranchDto`, `BranchScheduleDto`, `BarberScheduleDto`, `ScheduleTemplateDto`, `BarberLeaveDto` và các DTO lịch hẹn/thanh toán hiện có. Bổ sung `BookingHoldDto` cho bảng giữ chỗ.
 
-Tên phương thức giữ theo convention hiện có: `convertToDto()` và `convertToEntity()`. Service cung cấp rõ hàm chuyển đổi cho `ScheduleRepository.getDto/queryDto/saveDto`; DTO được thay đổi rồi chuyển lại Entity khi lưu. `saveDto` dùng persist cho bản ghi mới và merge cho bản ghi có ID, trả lại DTO có ID đã sinh. Controller không truy vấn repository hoặc xử lý Entity.
+Service gọi trực tiếp các repository interface theo entity, nhận Entity rồi gọi `convertToDto()` để xử lý nghiệp vụ; khi ghi gọi `convertToEntity()` và `JpaRepository.save()`, sau đó chuyển kết quả về DTO. JPQL nằm trong `@Query` của repository, không đặt trong service. `EntityManager` chỉ phục vụ chuyển đổi tham chiếu DTO, flush và refresh dữ liệu sau khi giữ khóa. Không có repository tổng hợp hoặc package `repository.impl`. Controller không truy vấn repository hoặc xử lý Entity.
 
 Các ID, ngày và duration vẫn được truyền riêng ở hợp đồng `ScheduleService.getAvailableSlots(branchId, barberId, date, durationMinutes)` đã thống nhất. Kết quả là DTO `ScheduleAvailabilityDto`, không phải Entity. Các thao tác đọc/tính toán không tạo Entity không cần gọi `convertToEntity()` một cách hình thức.
 

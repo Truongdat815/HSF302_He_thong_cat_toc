@@ -2,13 +2,12 @@ package com.BarbershopAppointmentBooking.mvc.repository;
 
 import com.BarbershopAppointmentBooking.mvc.entity.Account;
 import jakarta.persistence.LockModeType;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import java.util.Optional;
-import org.springframework.data.jpa.repository.JpaRepository;
-
-import java.util.List;
 
 public interface AccountRepository extends JpaRepository<Account, Long> {
     // TV1: đăng nhập, đăng ký theo số điện thoại đã chuẩn hóa.
@@ -35,4 +34,7 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
                 or exists (select d.id from Admin d where d.id = a.id))
             """)
     boolean hasAnotherRole(@Param("id") Long id);
+
+    @Query("from Account a where a.status='ACTIVE'")
+    List<Account> findActiveForSchedule();
 }
