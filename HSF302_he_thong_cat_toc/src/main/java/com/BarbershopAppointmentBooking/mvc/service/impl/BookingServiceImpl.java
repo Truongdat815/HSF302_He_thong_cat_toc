@@ -34,16 +34,13 @@ import com.BarbershopAppointmentBooking.mvc.repository.BarberServiceRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.BranchRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.CustomerRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.NotificationRepository;
-import com.BarbershopAppointmentBooking.mvc.repository.ScheduleRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.ServiceRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.ServiceStageRepository;
 import com.BarbershopAppointmentBooking.mvc.service.BookingService;
 import com.BarbershopAppointmentBooking.mvc.service.NotificationService;
 import com.BarbershopAppointmentBooking.mvc.service.PricingService;
 import com.BarbershopAppointmentBooking.mvc.service.ScheduleService;
-import lombok.RequiredArgsConstructor;
-import org.springframework.transaction.annotation.Transactional;
-
+import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.time.Clock;
@@ -53,7 +50,6 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
-import java.util.Locale;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -63,16 +59,21 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.function.Function;
+import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 
 @org.springframework.stereotype.Service
 @RequiredArgsConstructor
 public class BookingServiceImpl implements BookingService {
+    private final EntityManager entityManager;
 
     protected static final int BOOKING_DAYS = 14;
     protected static final int SLOT_STEP_MINUTES = 30;
@@ -94,7 +95,6 @@ public class BookingServiceImpl implements BookingService {
     protected final PricingService pricingService;
     protected final NotificationService notificationService;
     protected final ScheduleService scheduleService;
-    protected final ScheduleRepository scheduleStore;
     protected final Clock clock;
 
     @Override
@@ -214,7 +214,7 @@ public class BookingServiceImpl implements BookingService {
         }
 
         Branch branch = resolveBranch(request.getBranchId());
-        scheduleStore.lockBranchDto(branch.getId());
+        branchRepository.findByIdForUpdate(branch.getId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu."));
         Customer customer = resolveCustomer(request.getCustomerId());
         ZoneId zone = resolveZone(branch);
         OffsetDateTime now = nowForZone(zone);
@@ -276,7 +276,7 @@ public class BookingServiceImpl implements BookingService {
         }
 
         Branch branch = resolveBranch(request.getBranchId());
-        scheduleStore.lockBranchDto(branch.getId());
+        branchRepository.findByIdForUpdate(branch.getId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu."));
         Customer customer = resolveCustomer(request.getCustomerId());
         ZoneId zone = resolveZone(branch);
         OffsetDateTime now = nowForZone(zone);
@@ -513,8 +513,8 @@ public class BookingServiceImpl implements BookingService {
         AppointmentService appointmentService = schedule.getAppointmentService();
         Appointment appointment = appointmentService.getAppointment();
         Branch branch = appointment.getBranch();
-        scheduleStore.lockBranchDto(branch.getId());
-        var latestSchedule=scheduleStore.refreshDto(AppointmentSchedule.class,schedule.getId(),AppointmentScheduleDto::convertToDto);
+        branchRepository.findByIdForUpdate(branch.getId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu."));
+        var latestSchedule=refreshDto(appointmentScheduleRepository.findById(schedule.getId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu.")), AppointmentScheduleDto::convertToDto);
         if (!List.of("PENDING","CONFIRMED").contains(latestSchedule.getStatus()))
             throw new BookingException("SCHEDULE_IMMUTABLE", "Only pending or confirmed work can be rescheduled");
         ZoneId zone = resolveZone(branch);
@@ -620,11 +620,9 @@ public class BookingServiceImpl implements BookingService {
         Appointment appointment = appointmentRepository.findById(request.getAppointmentId())
                 .orElseThrow(() -> new BookingException("APPOINTMENT_NOT_FOUND", "Appointment not found: " + request.getAppointmentId()));
 
-        scheduleStore.lockBranchDto(appointment.getBranch().getId());
-        scheduleStore.refreshDto(Appointment.class,appointment.getId(),AppointmentDto::convertToDto);
-        if (scheduleStore.queryDto(AppointmentDetail.class,AppointmentDetailDto::convertToDto,
-                "from AppointmentDetail d where d.appointmentSchedule.appointmentService.appointment.id=:id",
-                "id",appointment.getId()).stream()
+        branchRepository.findByIdForUpdate(appointment.getBranch().getId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu."));
+        refreshDto(appointmentRepository.findById(appointment.getId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu.")), AppointmentDto::convertToDto);
+        if (appointmentDetailRepository.findForAppointment(appointment.getId()).stream().map(AppointmentDetailDto::convertToDto).toList().stream()
                 .anyMatch(d -> "IN_PROGRESS".equals(d.getStatus())))
             throw new BookingException("WORK_IN_PROGRESS", "Cannot cancel work currently in progress; contact the administrator");
         if (!isAdmin && (actorCustomerId == null || !Objects.equals(appointment.getCustomer().getId(), actorCustomerId))) {
@@ -1326,5 +1324,11 @@ public class BookingServiceImpl implements BookingService {
             this.endsAt = endsAt;
             this.note = note;
         }
+    }
+
+    private <E, D> D refreshDto(E entity, Function<E, D> convertToDto) {
+        entityManager.flush();
+        entityManager.refresh(entity);
+        return convertToDto.apply(entity);
     }
 }

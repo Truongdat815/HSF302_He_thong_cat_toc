@@ -1,12 +1,13 @@
 package com.BarbershopAppointmentBooking.mvc.repository;
 
 import com.BarbershopAppointmentBooking.mvc.entity.ServiceStage;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
-
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
-import java.util.Collection;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
 
 @Repository
 public interface ServiceStageRepository extends JpaRepository<ServiceStage, Long> {
@@ -18,4 +19,7 @@ public interface ServiceStageRepository extends JpaRepository<ServiceStage, Long
     Optional<ServiceStage> findByIdAndServiceId(Long id, Long serviceId);
     boolean existsByServiceId(Long serviceId);
     long countByServiceId(Long serviceId);
+
+    @Query("from ServiceStage s where s.service.status='ACTIVE' and s.service.branch.status='ACTIVE' order by s.service.name,s.sequenceOrder")
+    List<ServiceStage> findAvailableForSchedule();
 }

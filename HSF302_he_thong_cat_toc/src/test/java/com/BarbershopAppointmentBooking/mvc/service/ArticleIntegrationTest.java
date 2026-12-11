@@ -11,22 +11,7 @@ import com.BarbershopAppointmentBooking.mvc.entity.ServiceStage;
 import com.BarbershopAppointmentBooking.mvc.exception.Tv5ValidationException;
 import com.BarbershopAppointmentBooking.mvc.repository.ArticleRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.ArticleServiceRepository;
-import com.BarbershopAppointmentBooking.mvc.repository.ScheduleRepository;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.springframework.security.test.context.support.WithMockUser;
-import org.springframework.beans.BeanWrapperImpl;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.transaction.annotation.Transactional;
-
+import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -36,12 +21,25 @@ import java.time.ZoneOffset;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
-
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.BeanWrapperImpl;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -56,6 +54,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Transactional
 @Import(ArticleIntegrationTest.MutableClockConfig.class)
 class ArticleIntegrationTest {
+    @Autowired EntityManager em;
+
     private static final Instant INITIAL_INSTANT = Instant.parse("2026-12-10T02:00:00Z");
 
     @TestConfiguration
@@ -91,8 +91,6 @@ class ArticleIntegrationTest {
     @Autowired
     MockMvc mvc;
     @Autowired
-    ScheduleRepository store;
-    @Autowired
     ArticleManagementService articleService;
     @Autowired
     ArticleRepository articleRepository;
@@ -119,7 +117,7 @@ class ArticleIntegrationTest {
         Account adminAccount = createAccount("Nguyễn Quản Trị");
         admin = stamped(new Admin());
         admin.setAccount(adminAccount);
-        store.save(admin);
+        persist(admin);
 
         activeBranch = createBranch("Chi nhánh Quận 1", "ACTIVE");
         inactiveBranch = createBranch("Chi nhánh Tạm Đóng", "INACTIVE");
@@ -130,7 +128,7 @@ class ArticleIntegrationTest {
         activeService1 = createService("Cắt tóc Classic", activeBranch, activeCategory, new BigDecimal("120000"), "ACTIVE", 45);
         activeService2 = createService("Gội đầu dưỡng sinh", activeBranch, activeCategory, new BigDecimal("85000"), "ACTIVE", 30);
         inactiveService = createService("Dịch vụ Ngừng", activeBranch, activeCategory, new BigDecimal("90000"), "INACTIVE", 20);
-        store.flush();
+        em.flush();
     }
 
     @Test
@@ -268,7 +266,7 @@ class ArticleIntegrationTest {
 
         Service svcInInactiveBranch = createService("Cắt chi nhánh đóng", inactiveBranch, activeCategory, new BigDecimal("50000"), "ACTIVE", 20);
         Service svcInInactiveCategory = createService("Cắt danh mục đóng", activeBranch, inactiveCategory, new BigDecimal("50000"), "ACTIVE", 20);
-        store.flush();
+        em.flush();
 
         ArticleForm withInactiveBranchSvc = validForm("Bài CN đóng", "bai-cn-dong", "DRAFT", Set.of(svcInInactiveBranch.getId()));
         assertThatThrownBy(() -> articleService.createArticle(admin.getId(), withInactiveBranchSvc))
@@ -359,8 +357,8 @@ class ArticleIntegrationTest {
         articleService.createArticle(admin.getId(), form);
 
         activeService2.setStatus("INACTIVE");
-        store.save(activeService2);
-        store.flush();
+        persist(activeService2);
+        em.flush();
 
         mvc.perform(get("/customer/articles/bai-kiem-tra-xss"))
                 .andExpect(status().isOk())
@@ -439,7 +437,7 @@ class ArticleIntegrationTest {
         account.setPhone(UUID.randomUUID().toString().substring(0, 15));
         account.setPasswordHash("unused-test-hash");
         account.setStatus("ACTIVE");
-        return store.save(account);
+        return persist(account);
     }
 
     private Branch createBranch(String name, String status) {
@@ -450,14 +448,14 @@ class ArticleIntegrationTest {
         branch.setTimezone("Asia/Ho_Chi_Minh");
         branch.setCancellationNoticeMinutes(120);
         branch.setStatus(status);
-        return store.save(branch);
+        return persist(branch);
     }
 
     private ServiceCategory createCategory(String name, String status) {
         ServiceCategory category = stamped(new ServiceCategory());
         category.setName(name);
         category.setStatus(status);
-        return store.save(category);
+        return persist(category);
     }
 
     private Service createService(String name, Branch branch, ServiceCategory category, BigDecimal price, String status, int duration) {
@@ -468,7 +466,7 @@ class ArticleIntegrationTest {
         service.setBasePrice(price);
         service.setIsCombo(false);
         service.setStatus(status);
-        store.save(service);
+        persist(service);
 
         ServiceStage stage = stamped(new ServiceStage());
         stage.setService(service);
@@ -477,7 +475,11 @@ class ArticleIntegrationTest {
         stage.setEstimatedDurationMinutes(duration);
         stage.setMinimumGapMinutes(0);
         stage.setIsRequired(true);
-        store.save(stage);
+        persist(stage);
         return service;
+    }
+    private <T> T persist(T entity) {
+        em.persist(entity);
+        return entity;
     }
 }

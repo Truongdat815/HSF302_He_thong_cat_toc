@@ -28,22 +28,7 @@ import com.BarbershopAppointmentBooking.mvc.repository.NotificationRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.PaymentAllocationRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.PaymentRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.ReviewRepository;
-import com.BarbershopAppointmentBooking.mvc.repository.ScheduleRepository;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.springframework.security.test.context.support.WithMockUser;
-import org.springframework.beans.BeanWrapperImpl;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.transaction.annotation.Transactional;
-
+import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -54,12 +39,25 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.BeanWrapperImpl;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
@@ -73,6 +71,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Transactional
 @Import(ReportAndMetricsIntegrationTest.FixedClockConfig.class)
 class ReportAndMetricsIntegrationTest {
+    @Autowired EntityManager em;
 
     @TestConfiguration
     static class FixedClockConfig {
@@ -87,8 +86,6 @@ class ReportAndMetricsIntegrationTest {
     MockMvc mvc;
     @Autowired
     Clock clock;
-    @Autowired
-    ScheduleRepository store;
     @Autowired
     ReportService reportService;
     @Autowired
@@ -150,7 +147,7 @@ class ReportAndMetricsIntegrationTest {
         comboService = createService(branch1, comboCategory, "Combo Gentleman", new BigDecimal("200000"), true);
         comboWashStage = createStage(comboService, "Gội thư giãn", 1, 15);
         comboCutStage = createStage(comboService, "Cắt & tạo kiểu VIP", 2, 45);
-        store.flush();
+        em.flush();
     }
 
     @Test
@@ -190,10 +187,7 @@ class ReportAndMetricsIntegrationTest {
         Payment refund = savePayment(multiStageAppt, col2, new BigDecimal("50000"), "REFUND", "SUCCEEDED", todayAt17.plusMinutes(20));
         allocate(refund, comboLine, new BigDecimal("50000"));
 
-        List<AppointmentDetail> multiDetails = store.query(
-                AppointmentDetail.class,
-                "from AppointmentDetail d where d.appointmentSchedule.appointmentService.appointment.id = :id order by d.id asc",
-                "id", multiStageAppt.getId());
+        List<AppointmentDetail> multiDetails = em.createQuery("from AppointmentDetail d where d.appointmentSchedule.appointmentService.appointment.id = :id order by d.id asc", AppointmentDetail.class).setParameter("id", multiStageAppt.getId()).getResultList();
         assertThat(multiDetails).hasSize(3);
         saveReview(multiDetails.get(0), (short) 5);
 
@@ -264,10 +258,7 @@ class ReportAndMetricsIntegrationTest {
                         List.of(new StageSpec(cutStage, barber1, todayAt14, 30, "PENDING")))));
 
         createDraftPortfolio(barber1);
-        AppointmentSchedule firstSchedule = store.query(
-                AppointmentSchedule.class,
-                "from AppointmentSchedule s where s.appointmentService.appointment.id = :id",
-                "id", noShowAppt.getId()).get(0);
+        AppointmentSchedule firstSchedule = em.createQuery("from AppointmentSchedule s where s.appointmentService.appointment.id = :id", AppointmentSchedule.class).setParameter("id", noShowAppt.getId()).getResultList().get(0);
         createNotification(firstSchedule, "PENDING");
         createNotification(firstSchedule, "FAILED");
 
@@ -467,7 +458,7 @@ class ReportAndMetricsIntegrationTest {
         account.setPhone(UUID.randomUUID().toString().substring(0, 15));
         account.setPasswordHash("test-hash");
         account.setStatus("ACTIVE");
-        return store.save(account);
+        return persist(account);
     }
 
     private Branch createBranch(String name, String timezone) {
@@ -478,13 +469,13 @@ class ReportAndMetricsIntegrationTest {
         branch.setTimezone(timezone);
         branch.setCancellationNoticeMinutes(120);
         branch.setStatus("ACTIVE");
-        return store.save(branch);
+        return persist(branch);
     }
 
     private Admin createAdmin(String name) {
         Admin admin = stamped(new Admin());
         admin.setAccount(createAccount(name));
-        return store.save(admin);
+        return persist(admin);
     }
 
     private Barber createBarber(String name, Branch branch) {
@@ -492,20 +483,20 @@ class ReportAndMetricsIntegrationTest {
         barber.setAccount(createAccount(name));
         barber.setBranch(branch);
         barber.setStatus("ACTIVE");
-        return store.save(barber);
+        return persist(barber);
     }
 
     private Customer createCustomer(String name) {
         Customer customer = stamped(new Customer());
         customer.setAccount(createAccount(name));
-        return store.save(customer);
+        return persist(customer);
     }
 
     private ServiceCategory createCategory(String name) {
         ServiceCategory category = stamped(new ServiceCategory());
         category.setName(name);
         category.setStatus("ACTIVE");
-        return store.save(category);
+        return persist(category);
     }
 
     private Service createService(Branch branch, ServiceCategory category, String name, BigDecimal price, boolean combo) {
@@ -516,7 +507,7 @@ class ReportAndMetricsIntegrationTest {
         service.setBasePrice(price);
         service.setIsCombo(combo);
         service.setStatus("ACTIVE");
-        return store.save(service);
+        return persist(service);
     }
 
     private ServiceStage createStage(Service service, String name, int seq, int durationMinutes) {
@@ -527,7 +518,7 @@ class ReportAndMetricsIntegrationTest {
         stage.setEstimatedDurationMinutes(durationMinutes);
         stage.setMinimumGapMinutes(0);
         stage.setIsRequired(true);
-        return store.save(stage);
+        return persist(stage);
     }
 
     private Appointment createAppointment(Branch branch,
@@ -544,7 +535,7 @@ class ReportAndMetricsIntegrationTest {
         appointment.setContactPhone(customer.getAccount().getPhone());
         appointment.setCancelNoticeMinutes(120);
         appointment.setPolicyAcceptedAt(createdAt);
-        store.save(appointment);
+        persist(appointment);
 
         int lineNo = 1;
         for (LineSpec lineSpec : lines) {
@@ -556,7 +547,7 @@ class ReportAndMetricsIntegrationTest {
             appService.setAgreedPrice(lineSpec.agreedPrice());
             appService.setServiceNameSnapshot(lineSpec.service().getName());
             appService.setStatus(lineSpec.status());
-            store.save(appService);
+            persist(appService);
 
             for (StageSpec stageSpec : lineSpec.stages()) {
                 AppointmentSchedule schedule = stampedAt(new AppointmentSchedule(), createdAt);
@@ -565,7 +556,7 @@ class ReportAndMetricsIntegrationTest {
                 schedule.setStartsAt(stageSpec.startsAt());
                 schedule.setEndsAt(stageSpec.startsAt().plusMinutes(stageSpec.durationMinutes()));
                 schedule.setStatus(stageSpec.status());
-                store.save(schedule);
+                persist(schedule);
 
                 AppointmentDetail detail = stampedAt(new AppointmentDetail(), createdAt);
                 detail.setAppointmentSchedule(schedule);
@@ -574,18 +565,15 @@ class ReportAndMetricsIntegrationTest {
                 detail.setStartsAt(schedule.getStartsAt());
                 detail.setEndsAt(schedule.getEndsAt());
                 detail.setStatus(stageSpec.status());
-                store.save(detail);
+                persist(detail);
             }
         }
-        store.flush();
+        em.flush();
         return appointment;
     }
 
     private List<AppointmentService> appointmentLines(Appointment appointment) {
-        return store.query(
-                AppointmentService.class,
-                "from AppointmentService s where s.appointment.id = :id order by s.lineNo asc",
-                "id", appointment.getId());
+        return em.createQuery("from AppointmentService s where s.appointment.id = :id order by s.lineNo asc", AppointmentService.class).setParameter("id", appointment.getId()).getResultList();
     }
 
     private Payment savePayment(Appointment appointment,
@@ -666,5 +654,9 @@ class ReportAndMetricsIntegrationTest {
 
     private record LineSpec(Service service, Barber pricingBarber, BigDecimal agreedPrice, String status,
                             List<StageSpec> stages) {
+    }
+    private <T> T persist(T entity) {
+        em.persist(entity);
+        return entity;
     }
 }
