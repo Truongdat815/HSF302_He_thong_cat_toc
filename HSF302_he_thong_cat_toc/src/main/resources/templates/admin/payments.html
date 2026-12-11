@@ -340,6 +340,7 @@
                   <th class="py-gutter-md px-gutter-lg">Loại &amp; Phương thức</th>
                   <th class="py-gutter-md px-gutter-lg text-right">Số tiền</th>
                   <th class="py-gutter-md px-gutter-lg">Phân bổ dịch vụ</th>
+                  <th class="py-gutter-md px-gutter-lg text-right">Tiền phân bổ</th>
                   <th class="py-gutter-md px-gutter-lg">Trạng thái</th>
                   <th class="py-gutter-md px-gutter-lg text-right">Thao tác</th>
                 </tr>
@@ -379,18 +380,19 @@
                     <span th:if="${row.type == 'COLLECTION' and row.refundedTotal.signum() > 0}"
                           class="block text-label-sm text-on-surface-variant tabular-nums"
                           th:text="|Đã hoàn: ${#numbers.formatDecimal(row.refundedTotal, 1, 'POINT', 0, 'COMMA')}đ|"></span>
-                    <span th:if="${row.type == 'COLLECTION' and row.status == 'SUCCEEDED'}"
-                          class="block text-label-sm text-on-surface-variant tabular-nums"
-                          th:text="|Còn hoàn: ${#numbers.formatDecimal(row.refundableRemaining, 1, 'POINT', 0, 'COMMA')}đ|"></span>
                   </td>
                   <td class="py-gutter-md px-gutter-lg">
                     <ul th:unless="${row.allocations.isEmpty()}" class="flex flex-col gap-gutter-xs text-label-sm">
-                      <li th:each="alloc : ${row.allocations}" class="flex items-center justify-between gap-gutter-sm">
-                        <span th:text="${alloc.serviceName}"></span>
-                        <span class="tabular-nums font-label" th:text="${#numbers.formatDecimal(alloc.amount, 1, 'POINT', 0, 'COMMA')} + 'đ'"></span>
-                      </li>
+                      <li th:each="alloc : ${row.allocations}" th:text="${alloc.serviceName}"></li>
                     </ul>
                     <span th:if="${row.allocations.isEmpty()}" class="text-label-sm text-on-surface-variant">Chưa có phân bổ</span>
+                  </td>
+                  <td class="py-gutter-md px-gutter-lg text-right">
+                    <ul th:unless="${row.allocations.isEmpty()}" class="flex flex-col gap-gutter-xs text-label-sm">
+                      <li th:each="alloc : ${row.allocations}" class="tabular-nums font-label"
+                          th:text="${#numbers.formatDecimal(alloc.amount, 1, 'POINT', 0, 'COMMA')} + 'đ'"></li>
+                    </ul>
+                    <span th:if="${row.allocations.isEmpty()}" class="text-label-sm text-on-surface-variant">—</span>
                   </td>
                   <td class="py-gutter-md px-gutter-lg">
                     <span class="inline-flex px-2.5 py-1 rounded-full font-label text-label-sm whitespace-nowrap"
