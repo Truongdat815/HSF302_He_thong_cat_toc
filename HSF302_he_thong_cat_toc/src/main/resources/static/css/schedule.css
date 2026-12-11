@@ -2,14 +2,14 @@
 .schedule-main {
   width: 100%;
   min-width: 0;
-  max-width: 1360px;
+  max-width: 100%;
   margin: 0 auto;
-  padding: 20px 16px 40px;
+  padding: 16px 20px 32px;
   color: #1F1B15;
 }
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .schedule-main {
-    padding: 28px 32px 48px;
+    padding: 20px 28px 36px;
   }
 }
 
@@ -382,18 +382,21 @@
   color: #1C1C1E;
 }
 
-/* Shift rows */
+/* Shift rows — compact scrollable list so form fits cleanly inside laptop viewport */
 .shift-rows-list {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(460px, 1fr));
   gap: 8px;
+  max-height: 290px;
+  overflow-y: auto;
+  padding-right: 4px;
 }
 .schedule-main .shift-row {
   display: grid;
-  grid-template-columns: minmax(130px, 1.1fr) minmax(130px, 1fr) minmax(135px, 1fr) minmax(135px, 1fr) auto;
-  gap: 10px;
+  grid-template-columns: minmax(96px, 1fr) minmax(88px, 0.9fr) minmax(110px, 1fr) minmax(110px, 1fr) auto;
+  gap: 6px;
   align-items: end;
-  padding: 12px 14px;
+  padding: 8px 10px;
   border-radius: 12px;
   border: 1px solid #E5DDD2;
   background: #FFFDFB;
@@ -410,16 +413,16 @@
   font-size: 11px;
 }
 
-/* Calendar Day Cards — spacious 3-column desktop grid */
+/* Calendar Day Cards — fit 3-4 days per row across full width */
 .calendar-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
-  gap: 16px;
-  margin-top: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
 }
 .calendar-day-card {
   border: 1px solid #E4DBD0;
-  border-radius: 16px;
+  border-radius: 14px;
   background: #FFFDFB;
   overflow: hidden;
   display: flex;
@@ -429,26 +432,26 @@
 }
 .calendar-day-card:hover {
   border-color: #C9A227;
-  box-shadow: 0 8px 20px rgba(28, 28, 30, 0.07);
+  box-shadow: 0 6px 16px rgba(28, 28, 30, 0.07);
 }
 .calendar-day-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 11px 14px;
+  padding: 9px 12px;
   background: #F5EDE1;
   border-bottom: 1px solid #E4DBD0;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
   color: #1C1C1E;
 }
 .calendar-day-items {
-  padding: 12px;
+  padding: 10px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  max-height: 340px;
+  gap: 6px;
+  max-height: 240px;
   overflow-y: auto;
 }
 .calendar-entry {
