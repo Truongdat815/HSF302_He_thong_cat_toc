@@ -14,21 +14,21 @@
         <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md">
           <div class="flex flex-col gap-gutter-xs">
             <h1 class="font-display text-display-lg-mobile md:text-headline-lg text-on-surface">Thanh toán &amp; Hoàn tiền</h1>
-            <p class="font-body text-body-md text-on-surface-variant">Ghi nhận thu tiền theo từng dịch vụ, tự động xác nhận giữ chỗ (F19) và xử lý hoàn tiền.</p>
+            <p class="font-body text-body-md text-on-surface-variant">Ghi nhận thu tiền theo từng dịch vụ, tự động xác nhận giữ chỗ cọc và xử lý hoàn tiền.</p>
           </div>
           <a th:href="@{/admin/appointments}"
-             class="self-start sm:self-auto inline-flex items-center gap-gutter-xs px-4 py-2.5 rounded-DEFAULT border border-outline-variant bg-surface-container-lowest font-label text-label-lg hover:border-secondary">
+             class="self-start sm:self-auto inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-outline-variant/80 bg-surface-container-lowest shadow-sm font-label text-label-lg hover:border-secondary transition-colors">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">calendar_month</span>
             <span>Quản lý lịch hẹn</span>
           </a>
         </header>
 
         <p th:if="${notice}" th:text="${notice}" role="status"
-           class="rounded-DEFAULT border border-success bg-surface-container-lowest px-gutter-lg py-gutter-md text-body-md text-success font-label"></p>
+           class="rounded-xl border border-success/40 bg-[#E6F4EA] px-gutter-lg py-gutter-md text-body-md text-success font-label shadow-sm"></p>
         <p th:if="${failure}" th:text="${failure}" role="alert"
-           class="rounded-DEFAULT border border-error bg-deep-red-soft px-gutter-lg py-gutter-md text-body-md text-on-deep-red-soft font-label"></p>
+           class="rounded-xl border border-error/40 bg-deep-red-soft px-gutter-lg py-gutter-md text-body-md text-on-deep-red-soft font-label shadow-sm"></p>
 
-        <section aria-labelledby="selector-heading" class="rounded-DEFAULT border border-outline-variant bg-surface-container-lowest p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-md">
+        <section aria-labelledby="selector-heading" class="rounded-2xl border border-outline-variant/80 bg-surface-container-lowest shadow-sm p-5 sm:p-6 flex flex-col gap-gutter-md">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
             <div>
               <h2 id="selector-heading" class="font-headline text-headline-md text-on-surface">Chọn lịch hẹn để thu tiền</h2>
@@ -44,17 +44,17 @@
             <div class="flex-1 flex flex-col gap-gutter-xs">
               <label for="appointmentSelector" class="font-label text-label-sm text-on-surface-variant">Lịch hẹn</label>
               <select id="appointmentSelector" name="appointmentId"
-                      class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md focus:border-secondary focus:ring-secondary">
+                      class="w-full rounded-xl border-outline-variant bg-surface text-body-md py-2.5 focus:border-secondary focus:ring-secondary">
                 <option value="">-- Chọn lịch hẹn cần thu tiền --</option>
                 <option th:each="opt : ${pageData.appointmentOptions}"
                         th:value="${opt.appointmentId}"
                         th:selected="${selectedAppointmentId != null and selectedAppointmentId == opt.appointmentId}"
-                        th:text="|${opt.appointmentCode} · ${opt.contactName} (${opt.contactPhone}) — Còn lại: ${#numbers.formatDecimal(opt.remaining, 1, 'POINT', 0, 'COMMA')}đ [${opt.status}${opt.holdStatus != null ? ' · Hold: ' + opt.holdStatus : ''}]|">
+                        th:text="|${opt.appointmentCode} · ${opt.contactName} (${opt.contactPhone}) — Còn lại: ${#numbers.formatDecimal(opt.remaining, 1, 'POINT', 0, 'COMMA')}đ [${opt.status == 'COMPLETED' ? 'Hoàn thành' : (opt.status == 'CONFIRMED' ? 'Đã xác nhận' : (opt.status == 'IN_PROGRESS' ? 'Đang phục vụ' : (opt.status == 'CANCELLED' ? 'Đã hủy' : 'Chờ xác nhận')))}${opt.holdStatus == 'WAITING' ? ' · Chờ cọc' : ''}]|">
                 </option>
               </select>
             </div>
             <button type="submit"
-                    class="px-5 py-2.5 rounded-DEFAULT bg-primary text-on-primary font-label text-label-lg hover:bg-primary-container transition-colors">
+                    class="px-5 py-2.5 rounded-xl bg-primary text-on-primary font-label text-label-lg hover:bg-primary-container transition-colors shadow-sm shrink-0">
               Mở phiếu thu
             </button>
           </form>
@@ -78,35 +78,35 @@
         <section th:if="${pageData.selectedAppointment != null}"
                  th:with="selected=${pageData.selectedAppointment}"
                  aria-labelledby="collection-heading"
-                 class="rounded-DEFAULT border border-outline-variant bg-surface-container-lowest p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-lg">
-          <div class="flex flex-col md:flex-row md:items-center justify-between gap-gutter-md border-b border-outline-variant pb-gutter-md">
+                 class="rounded-2xl border border-outline-variant/80 bg-surface-container-lowest shadow-sm p-5 sm:p-6 flex flex-col gap-6">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-gutter-md border-b border-outline-variant/60 pb-5">
             <div class="flex flex-col gap-gutter-xs">
               <div class="flex flex-wrap items-center gap-gutter-sm">
                 <h2 id="collection-heading" class="font-headline text-headline-md text-on-surface"
                     th:text="|Thu tiền lịch hẹn ${selected.appointmentCode}|"></h2>
-                <span class="px-2.5 py-1 rounded-full font-label text-label-sm whitespace-nowrap bg-surface-container-high text-on-surface"
+                <span class="px-3 py-1 rounded-full font-label text-label-sm whitespace-nowrap bg-matte-black text-white"
                       th:text="${selected.status == 'COMPLETED' ? 'Hoàn thành' : (selected.status == 'CONFIRMED' ? 'Đã xác nhận' : (selected.status == 'IN_PROGRESS' ? 'Đang phục vụ' : (selected.status == 'CANCELLED' ? 'Đã hủy' : (selected.status == 'NO_SHOW' ? 'Vắng mặt' : 'Chờ xác nhận'))))}"></span>
               </div>
               <p class="text-body-md text-on-surface-variant">
-                <span th:text="${selected.contactName}"></span> ·
+                <span class="font-semibold text-on-surface" th:text="${selected.contactName}"></span> ·
                 <span class="tabular-nums" th:text="${selected.contactPhone}"></span> ·
                 <span th:text="${selected.branchName}"></span>
               </p>
             </div>
-            <div class="grid grid-cols-3 gap-gutter-md sm:gap-gutter-lg">
-              <div class="rounded-DEFAULT bg-surface-container-low px-gutter-md py-gutter-sm border border-outline-variant">
-                <p class="font-label text-label-sm text-on-surface-variant">Tổng dịch vụ</p>
-                <p class="font-title text-title-md tabular-nums text-on-surface"
+            <div class="grid grid-cols-3 gap-3">
+              <div class="rounded-xl bg-surface-container-low px-4 py-2.5 border border-outline-variant/70">
+                <p class="font-label text-[11px] uppercase tracking-wide text-on-surface-variant">Tổng dịch vụ</p>
+                <p class="font-title text-lg font-bold tabular-nums text-on-surface mt-0.5"
                    th:text="${#numbers.formatDecimal(selected.agreedTotal, 1, 'POINT', 0, 'COMMA')} + 'đ'"></p>
               </div>
-              <div class="rounded-DEFAULT bg-surface-container-low px-gutter-md py-gutter-sm border border-outline-variant">
-                <p class="font-label text-label-sm text-on-surface-variant">Đã thu ròng</p>
-                <p class="font-title text-title-md tabular-nums text-success"
+              <div class="rounded-xl bg-surface-container-low px-4 py-2.5 border border-outline-variant/70">
+                <p class="font-label text-[11px] uppercase tracking-wide text-on-surface-variant">Đã thu ròng</p>
+                <p class="font-title text-lg font-bold tabular-nums text-success mt-0.5"
                    th:text="${#numbers.formatDecimal(selected.netPaid, 1, 'POINT', 0, 'COMMA')} + 'đ'"></p>
               </div>
-              <div class="rounded-DEFAULT bg-surface-container-low px-gutter-md py-gutter-sm border border-outline-variant">
-                <p class="font-label text-label-sm text-on-surface-variant">Còn phải thu</p>
-                <p class="font-title text-title-md tabular-nums text-secondary"
+              <div class="rounded-xl bg-muted-gold-soft/50 px-4 py-2.5 border border-muted-gold/50">
+                <p class="font-label text-[11px] uppercase tracking-wide text-on-surface-variant">Còn phải thu</p>
+                <p class="font-title text-lg font-bold tabular-nums text-secondary mt-0.5"
                    th:text="${#numbers.formatDecimal(selected.remaining, 1, 'POINT', 0, 'COMMA')} + 'đ'"></p>
               </div>
             </div>
@@ -114,7 +114,7 @@
 
           <div th:if="${selected.bookingHold != null}"
                th:with="hold=${selected.bookingHold}"
-               class="rounded-DEFAULT border px-gutter-lg py-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm"
+               class="rounded-xl border px-gutter-lg py-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm"
                th:classappend="${hold.status == 'WAITING'} ? 'border-warning bg-secondary-container text-on-secondary-container' : (${hold.status == 'PAID'} ? 'border-success bg-surface-container-low text-success' : 'border-error bg-deep-red-soft text-on-deep-red-soft')">
             <div class="flex items-start gap-gutter-sm">
               <span class="material-symbols-outlined text-title-lg shrink-0" aria-hidden="true"
@@ -141,7 +141,7 @@
           </div>
 
           <div th:if="${selected.status == 'CANCELLED' or (selected.bookingHold != null and selected.bookingHold.status == 'EXPIRED')}"
-               class="rounded-DEFAULT border border-error bg-deep-red-soft px-gutter-lg py-gutter-md text-body-md text-on-deep-red-soft">
+               class="rounded-xl border border-error bg-deep-red-soft px-gutter-lg py-gutter-md text-body-md text-on-deep-red-soft">
             Lịch hẹn đã bị hủy hoặc hết hạn giữ chỗ nên không thể ghi nhận thu tiền mới.
           </div>
 
@@ -149,59 +149,59 @@
                 id="collectionForm" method="post" th:action="@{/admin/payments}" class="flex flex-col gap-gutter-lg">
             <input type="hidden" name="appointmentId" th:value="${selected.appointmentId}">
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
-              <div class="flex flex-col gap-gutter-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="flex flex-col gap-1.5">
                 <label for="collectionAmount" class="font-label text-label-sm text-on-surface-variant">Số tiền thu (VND) *</label>
-                <input id="collectionAmount" name="amount" type="number" step="0.01" min="0.01" required
-                       th:value="${selected.remaining.signum() > 0 ? selected.remaining : ''}"
-                       class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md tabular-nums focus:border-secondary focus:ring-secondary">
+                <input id="collectionAmount" name="amount" type="number" step="1000" min="0.01" required
+                       th:value="${selected.remaining.signum() > 0 ? #numbers.formatDecimal(selected.remaining, 1, 0) : ''}"
+                       class="w-full rounded-xl border-outline-variant bg-surface text-body-md font-semibold tabular-nums py-2.5 focus:border-secondary focus:ring-secondary">
               </div>
 
-              <div class="flex flex-col gap-gutter-xs">
+              <div class="flex flex-col gap-1.5">
                 <label for="collectionMethod" class="font-label text-label-sm text-on-surface-variant">Phương thức *</label>
                 <select id="collectionMethod" name="method" required
-                        class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md focus:border-secondary focus:ring-secondary">
-                  <option value="CASH">Tiền mặt (CASH)</option>
-                  <option value="BANK_TRANSFER">Chuyển khoản (BANK_TRANSFER)</option>
-                  <option value="CARD">Thẻ (CARD)</option>
-                  <option value="EWALLET">Ví điện tử (EWALLET)</option>
+                        class="w-full rounded-xl border-outline-variant bg-surface text-body-md py-2.5 focus:border-secondary focus:ring-secondary">
+                  <option value="CASH">Tiền mặt</option>
+                  <option value="BANK_TRANSFER">Chuyển khoản ngân hàng</option>
+                  <option value="CARD">Thẻ ngân hàng</option>
+                  <option value="EWALLET">Ví điện tử</option>
                 </select>
               </div>
 
-              <div class="flex flex-col gap-gutter-xs">
-                <label for="collectionTxRef" class="font-label text-label-sm text-on-surface-variant">Mã tham chiếu GD</label>
+              <div class="flex flex-col gap-1.5">
+                <label for="collectionTxRef" class="font-label text-label-sm text-on-surface-variant">Mã tham chiếu giao dịch</label>
                 <input id="collectionTxRef" name="transactionReference" type="text" maxlength="100"
                        placeholder="VD: VCB-123456"
-                       class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md focus:border-secondary focus:ring-secondary">
+                       class="w-full rounded-xl border-outline-variant bg-surface text-body-md py-2.5 focus:border-secondary focus:ring-secondary">
               </div>
 
-              <div class="flex flex-col gap-gutter-xs">
-                <label for="collectionIdempotencyKey" class="font-label text-label-sm text-on-surface-variant">Khóa Idempotency *</label>
-                <div class="flex gap-gutter-xs">
+              <div class="flex flex-col gap-1.5">
+                <label for="collectionIdempotencyKey" class="font-label text-label-sm text-on-surface-variant">Mã chống trùng GD *</label>
+                <div class="flex gap-1.5">
                   <input id="collectionIdempotencyKey" name="idempotencyKey" type="text" maxlength="100" required
                          th:value="${defaultIdempotencyKey}"
-                         class="w-full min-w-0 rounded-DEFAULT border-outline-variant bg-surface text-body-md font-mono text-xs focus:border-secondary focus:ring-secondary">
+                         class="w-full min-w-0 rounded-xl border-outline-variant bg-surface-container-low text-on-surface-variant font-mono text-xs py-2.5 focus:border-secondary focus:ring-secondary">
                   <button type="button" id="regenCollectionKeyBtn"
-                          class="px-3 py-2 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-sm hover:border-secondary shrink-0"
-                          title="Tạo khóa mới">Mới</button>
+                          class="px-3 py-2 rounded-xl border border-outline-variant bg-surface-container-low font-label text-label-sm hover:border-secondary transition-colors shrink-0"
+                          title="Tạo mã mới">Mới</button>
                 </div>
               </div>
             </div>
 
-            <div class="flex flex-col gap-gutter-sm">
+            <div class="flex flex-col gap-3">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
                 <div>
-                  <h3 class="font-title text-title-md text-on-surface">Phân bổ theo từng dịch vụ (BR09)</h3>
-                  <p class="text-body-md text-on-surface-variant">Để trống nếu muốn hệ thống tự động phân bổ theo thứ tự, hoặc nhập chi tiết khớp với tổng số tiền thu.</p>
+                  <h3 class="font-title text-title-md text-on-surface">Phân bổ theo từng dịch vụ</h3>
+                  <p class="text-body-md text-on-surface-variant">Để trống để hệ thống tự động phân bổ theo thứ tự, hoặc nhập chi tiết khớp với tổng số tiền thu.</p>
                 </div>
                 <button type="button" id="autoAllocateBtn"
-                        class="self-start sm:self-auto inline-flex items-center gap-gutter-xs px-4 py-2 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-sm hover:border-secondary">
-                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">auto_fix_high</span>
+                        class="self-start sm:self-auto inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-outline-variant bg-surface-container-low font-label text-label-sm hover:border-secondary transition-colors">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">auto_fix_high</span>
                   <span>Phân bổ tự động</span>
                 </button>
               </div>
 
-              <div class="overflow-x-auto rounded-DEFAULT border border-outline-variant">
+              <div class="overflow-x-auto rounded-xl border border-outline-variant/80">
                 <table class="w-full text-left border-collapse">
                   <thead class="bg-surface-container-low border-b border-outline-variant font-label text-label-sm text-on-surface-variant">
                     <tr>
@@ -231,13 +231,13 @@
                         <input type="number" step="0.01" min="0.01" placeholder="0"
                                th:name="|allocations[${stat.index}].amount|"
                                th:attr="data-line-remaining=${line.remaining}"
-                               class="collection-alloc-input w-36 rounded-DEFAULT border-outline-variant bg-surface text-right text-body-md tabular-nums focus:border-secondary focus:ring-secondary">
+                               class="collection-alloc-input w-36 rounded-xl border-outline-variant bg-surface text-right text-body-md tabular-nums focus:border-secondary focus:ring-secondary">
                       </td>
                     </tr>
                     <tr th:each="line : ${selected.lines.?[status == 'CANCELLED']}" class="bg-surface-container-low/60 text-on-surface-variant">
                       <td class="py-gutter-sm px-gutter-md line-through" th:text="|#${line.lineNo} · ${line.serviceName}|"></td>
                       <td class="py-gutter-sm px-gutter-md">
-                        <span class="px-2 py-0.5 rounded-full bg-deep-red-soft text-deep-red font-label text-label-sm">CANCELLED</span>
+                        <span class="px-2.5 py-0.5 rounded-full bg-deep-red-soft text-deep-red font-label text-label-sm whitespace-nowrap">Đã hủy</span>
                       </td>
                       <td class="py-gutter-sm px-gutter-md text-right tabular-nums"
                           th:text="${#numbers.formatDecimal(line.agreedPrice, 1, 'POINT', 0, 'COMMA')} + 'đ'"></td>
@@ -255,7 +255,7 @@
                   Chưa nhập phân bổ thủ công — hệ thống sẽ tự động phân bổ theo thứ tự dịch vụ.
                 </p>
                 <button type="submit" id="submitCollectionBtn"
-                        class="inline-flex items-center justify-center gap-gutter-xs px-6 py-2.5 rounded-DEFAULT bg-accent text-on-accent font-label text-label-lg hover:bg-secondary hover:text-on-secondary transition-colors">
+                        class="inline-flex items-center justify-center gap-gutter-xs px-6 py-2.5 rounded-xl bg-accent text-on-accent font-label text-label-lg hover:bg-secondary hover:text-on-secondary transition-colors">
                   <span class="material-symbols-outlined text-title-md" aria-hidden="true">payments</span>
                   <span>Ghi nhận thanh toán</span>
                 </button>
@@ -264,49 +264,49 @@
           </form>
         </section>
 
-        <section aria-label="Tổng hợp giao dịch theo bộ lọc" class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
-          <div class="rounded-DEFAULT border border-outline-variant bg-surface-container-lowest p-gutter-lg">
-            <p class="font-label text-label-sm text-on-surface-variant">Tổng thu (COLLECTION)</p>
-            <p class="mt-gutter-xs font-display text-headline-md tabular-nums text-success"
+        <section aria-label="Tổng hợp giao dịch theo bộ lọc" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="rounded-2xl border border-outline-variant/80 bg-surface-container-lowest shadow-sm p-5">
+            <p class="font-label text-label-sm text-on-surface-variant">Tổng thu</p>
+            <p class="mt-1.5 font-display text-headline-md tabular-nums text-success"
                th:text="${#numbers.formatDecimal(pageData.totalCollected, 1, 'POINT', 0, 'COMMA')} + 'đ'"></p>
           </div>
-          <div class="rounded-DEFAULT border border-outline-variant bg-surface-container-lowest p-gutter-lg">
-            <p class="font-label text-label-sm text-on-surface-variant">Tổng hoàn (REFUND)</p>
-            <p class="mt-gutter-xs font-display text-headline-md tabular-nums text-deep-red"
+          <div class="rounded-2xl border border-outline-variant/80 bg-surface-container-lowest shadow-sm p-5">
+            <p class="font-label text-label-sm text-on-surface-variant">Tổng hoàn tiền</p>
+            <p class="mt-1.5 font-display text-headline-md tabular-nums text-deep-red"
                th:text="${#numbers.formatDecimal(pageData.totalRefunded, 1, 'POINT', 0, 'COMMA')} + 'đ'"></p>
           </div>
-          <div class="rounded-DEFAULT border border-outline-variant bg-surface-container-lowest p-gutter-lg">
+          <div class="rounded-2xl border border-outline-variant/80 bg-surface-container-lowest shadow-sm p-5">
             <p class="font-label text-label-sm text-on-surface-variant">Thực thu ròng</p>
-            <p class="mt-gutter-xs font-display text-headline-md tabular-nums text-on-surface"
+            <p class="mt-1.5 font-display text-headline-md tabular-nums text-on-surface"
                th:text="${#numbers.formatDecimal(pageData.netTotal, 1, 'POINT', 0, 'COMMA')} + 'đ'"></p>
           </div>
         </section>
 
-        <section aria-labelledby="history-heading" class="rounded-DEFAULT border border-outline-variant bg-surface-container-lowest overflow-hidden">
-          <div class="border-b border-outline-variant px-gutter-lg py-gutter-lg sm:px-gutter-xl flex flex-col gap-gutter-md">
+        <section aria-labelledby="history-heading" class="rounded-2xl border border-outline-variant/80 bg-surface-container-lowest shadow-sm overflow-hidden">
+          <div class="border-b border-outline-variant/70 px-5 py-5 sm:px-6 flex flex-col gap-4">
             <h2 id="history-heading" class="font-headline text-headline-md text-on-surface">Lịch sử giao dịch</h2>
-            <form method="get" th:action="@{/admin/payments}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-gutter-md items-end">
+            <form method="get" th:action="@{/admin/payments}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 items-end">
               <input type="hidden" name="appointmentId" th:value="${selectedAppointmentId}" th:if="${selectedAppointmentId != null}">
-              <label class="flex flex-col gap-gutter-xs">
+              <label class="flex flex-col gap-1.5">
                 <span class="font-label text-label-sm text-on-surface-variant">Loại giao dịch</span>
-                <select name="type" class="rounded-DEFAULT border-outline-variant bg-surface text-body-md focus:border-secondary focus:ring-secondary">
+                <select name="type" class="rounded-xl border-outline-variant bg-surface text-body-md py-2 focus:border-secondary focus:ring-secondary">
                   <option value="ALL" th:selected="${typeFilter == 'ALL'}">Tất cả</option>
-                  <option value="COLLECTION" th:selected="${typeFilter == 'COLLECTION'}">Thu tiền (COLLECTION)</option>
-                  <option value="REFUND" th:selected="${typeFilter == 'REFUND'}">Hoàn tiền (REFUND)</option>
+                  <option value="COLLECTION" th:selected="${typeFilter == 'COLLECTION'}">Thu tiền</option>
+                  <option value="REFUND" th:selected="${typeFilter == 'REFUND'}">Hoàn tiền</option>
                 </select>
               </label>
-              <label class="flex flex-col gap-gutter-xs">
+              <label class="flex flex-col gap-1.5">
                 <span class="font-label text-label-sm text-on-surface-variant">Trạng thái</span>
-                <select name="status" class="rounded-DEFAULT border-outline-variant bg-surface text-body-md focus:border-secondary focus:ring-secondary">
+                <select name="status" class="rounded-xl border-outline-variant bg-surface text-body-md py-2 focus:border-secondary focus:ring-secondary">
                   <option value="ALL" th:selected="${statusFilter == 'ALL'}">Tất cả</option>
-                  <option value="SUCCEEDED" th:selected="${statusFilter == 'SUCCEEDED'}">Thành công (SUCCEEDED)</option>
-                  <option value="PENDING" th:selected="${statusFilter == 'PENDING'}">Đang chờ (PENDING)</option>
-                  <option value="FAILED" th:selected="${statusFilter == 'FAILED'}">Thất bại (FAILED)</option>
+                  <option value="SUCCEEDED" th:selected="${statusFilter == 'SUCCEEDED'}">Thành công</option>
+                  <option value="PENDING" th:selected="${statusFilter == 'PENDING'}">Đang chờ</option>
+                  <option value="FAILED" th:selected="${statusFilter == 'FAILED'}">Thất bại</option>
                 </select>
               </label>
-              <label class="flex flex-col gap-gutter-xs">
+              <label class="flex flex-col gap-1.5">
                 <span class="font-label text-label-sm text-on-surface-variant">Phương thức</span>
-                <select name="method" class="rounded-DEFAULT border-outline-variant bg-surface text-body-md focus:border-secondary focus:ring-secondary">
+                <select name="method" class="rounded-xl border-outline-variant bg-surface text-body-md py-2 focus:border-secondary focus:ring-secondary">
                   <option value="ALL" th:selected="${methodFilter == 'ALL'}">Tất cả</option>
                   <option value="CASH" th:selected="${methodFilter == 'CASH'}">Tiền mặt</option>
                   <option value="BANK_TRANSFER" th:selected="${methodFilter == 'BANK_TRANSFER'}">Chuyển khoản</option>
@@ -314,15 +314,15 @@
                   <option value="EWALLET" th:selected="${methodFilter == 'EWALLET'}">Ví điện tử</option>
                 </select>
               </label>
-              <label class="flex flex-col gap-gutter-xs">
+              <label class="flex flex-col gap-1.5">
                 <span class="font-label text-label-sm text-on-surface-variant">Từ khóa</span>
                 <input type="search" name="keyword" th:value="${keyword}" placeholder="Mã hẹn, SĐT, mã GD..."
-                       class="rounded-DEFAULT border-outline-variant bg-surface text-body-md focus:border-secondary focus:ring-secondary">
+                       class="rounded-xl border-outline-variant bg-surface text-body-md py-2 focus:border-secondary focus:ring-secondary">
               </label>
-              <div class="flex gap-gutter-sm">
-                <button type="submit" class="flex-1 px-4 py-2.5 rounded-DEFAULT bg-primary text-on-primary font-label text-label-lg hover:bg-primary-container">Lọc</button>
+              <div class="flex gap-2">
+                <button type="submit" class="flex-1 px-4 py-2.5 rounded-xl bg-primary text-on-primary font-label text-label-lg hover:bg-primary-container transition-colors">Lọc</button>
                 <a th:href="@{/admin/payments(appointmentId=${selectedAppointmentId})}"
-                   class="px-4 py-2.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-lg hover:border-secondary">Xóa</a>
+                   class="px-4 py-2.5 rounded-xl border border-outline-variant bg-surface-container-low font-label text-label-lg hover:border-secondary transition-colors">Xóa</a>
               </div>
             </form>
           </div>
@@ -400,7 +400,7 @@
                   <td class="py-gutter-md px-gutter-lg text-right">
                     <div th:if="${row.type == 'COLLECTION' and row.status == 'SUCCEEDED' and row.refundableRemaining.signum() > 0}">
                       <button type="button"
-                              class="open-refund-btn whitespace-nowrap px-3 py-1.5 rounded-DEFAULT bg-deep-red-soft text-deep-red font-label text-label-sm hover:brightness-95"
+                              class="open-refund-btn whitespace-nowrap px-3 py-1.5 rounded-xl bg-deep-red-soft text-deep-red font-label text-label-sm hover:brightness-95"
                               th:attr="data-payment-id=${row.id},data-appointment-id=${row.appointmentId},data-appointment-code=${row.appointmentCode},data-method=${row.method},data-refundable=${row.refundableRemaining}">
                         Hoàn tiền
                       </button>
@@ -432,7 +432,7 @@
           <p id="refundSubtitle" class="text-body-md text-on-surface-variant"></p>
         </div>
         <button type="button" id="closeRefundDialogBtn"
-                class="px-3 py-1.5 rounded-DEFAULT border border-outline-variant font-label text-label-sm hover:bg-surface-container-low">
+                class="px-3 py-1.5 rounded-xl border border-outline-variant font-label text-label-sm hover:bg-surface-container-low">
           Đóng
         </button>
       </div>
@@ -441,12 +441,12 @@
         <label class="flex flex-col gap-gutter-xs">
           <span class="font-label text-label-sm text-on-surface-variant">Số tiền hoàn (VND) *</span>
           <input id="refundAmountInput" name="amount" type="number" step="0.01" min="0.01" required
-                 class="rounded-DEFAULT border-outline-variant bg-surface text-body-md tabular-nums focus:border-secondary focus:ring-secondary">
+                 class="rounded-xl border-outline-variant bg-surface text-body-md tabular-nums focus:border-secondary focus:ring-secondary">
         </label>
         <label class="flex flex-col gap-gutter-xs">
           <span class="font-label text-label-sm text-on-surface-variant">Phương thức hoàn *</span>
           <select id="refundMethodInput" name="method" required
-                  class="rounded-DEFAULT border-outline-variant bg-surface text-body-md focus:border-secondary focus:ring-secondary">
+                  class="rounded-xl border-outline-variant bg-surface text-body-md focus:border-secondary focus:ring-secondary">
             <option value="CASH">Tiền mặt (CASH)</option>
             <option value="BANK_TRANSFER">Chuyển khoản (BANK_TRANSFER)</option>
             <option value="CARD">Thẻ (CARD)</option>
@@ -456,12 +456,12 @@
         <label class="flex flex-col gap-gutter-xs">
           <span class="font-label text-label-sm text-on-surface-variant">Mã tham chiếu hoàn</span>
           <input name="transactionReference" type="text" maxlength="100" placeholder="VD: RF-001"
-                 class="rounded-DEFAULT border-outline-variant bg-surface text-body-md focus:border-secondary focus:ring-secondary">
+                 class="rounded-xl border-outline-variant bg-surface text-body-md focus:border-secondary focus:ring-secondary">
         </label>
         <label class="flex flex-col gap-gutter-xs">
           <span class="font-label text-label-sm text-on-surface-variant">Khóa Idempotency *</span>
           <input id="refundIdempotencyKey" name="idempotencyKey" type="text" maxlength="100" required
-                 class="rounded-DEFAULT border-outline-variant bg-surface text-body-md font-mono text-xs focus:border-secondary focus:ring-secondary">
+                 class="rounded-xl border-outline-variant bg-surface text-body-md font-mono text-xs focus:border-secondary focus:ring-secondary">
         </label>
       </div>
 
@@ -469,11 +469,11 @@
         <div class="flex items-center justify-between gap-gutter-sm">
           <span class="font-title text-title-md text-on-surface">Phân bổ hoàn tiền theo dịch vụ</span>
           <button type="button" id="refundAutoAllocateBtn"
-                  class="px-3 py-1.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-sm hover:border-secondary">
+                  class="px-3 py-1.5 rounded-xl border border-outline-variant bg-surface-container-low font-label text-label-sm hover:border-secondary">
             Phân bổ tự động
           </button>
         </div>
-        <div class="overflow-x-auto rounded-DEFAULT border border-outline-variant">
+        <div class="overflow-x-auto rounded-xl border border-outline-variant">
           <table class="w-full text-left border-collapse">
             <thead class="bg-surface-container-low border-b border-outline-variant font-label text-label-sm text-on-surface-variant">
               <tr>
@@ -490,9 +490,9 @@
 
       <div class="flex justify-end gap-gutter-sm border-t border-outline-variant pt-gutter-md">
         <button type="button" id="cancelRefundBtn"
-                class="px-4 py-2 rounded-DEFAULT border border-outline-variant font-label text-label-lg hover:bg-surface-container-low">Hủy</button>
+                class="px-4 py-2 rounded-xl border border-outline-variant font-label text-label-lg hover:bg-surface-container-low">Hủy</button>
         <button type="submit"
-                class="px-5 py-2 rounded-DEFAULT bg-deep-red text-on-deep-red font-label text-label-lg hover:brightness-110">
+                class="px-5 py-2 rounded-xl bg-deep-red text-on-deep-red font-label text-label-lg hover:brightness-110">
           Xác nhận hoàn tiền
         </button>
       </div>
@@ -666,7 +666,7 @@
               numInput.placeholder = '0';
               numInput.name = 'allocations[' + index + '].amount';
               numInput.setAttribute('data-line-refundable', item.dataset.refundable);
-              numInput.className = 'refund-alloc-input w-32 rounded-DEFAULT border-outline-variant bg-surface text-right text-body-md tabular-nums focus:border-secondary focus:ring-secondary';
+              numInput.className = 'refund-alloc-input w-32 rounded-xl border-outline-variant bg-surface text-right text-body-md tabular-nums focus:border-secondary focus:ring-secondary';
               numInput.addEventListener('input', updateRefund);
 
               tdInput.appendChild(hiddenId);
