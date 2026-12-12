@@ -120,13 +120,18 @@
           <div th:if="${selected.bookingHold != null}"
                th:with="hold=${selected.bookingHold}"
                class="rounded-xl border px-gutter-lg py-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm"
-               th:classappend="${hold.status == 'WAITING'} ? 'border-warning bg-secondary-container text-on-secondary-container' : (${hold.status == 'PAID'} ? 'border-success bg-surface-container-low text-success' : 'border-error bg-deep-red-soft text-on-deep-red-soft')">
+               th:classappend="${hold.status == 'WAITING'} ? 'border-warning bg-secondary-container text-on-secondary-container' : (${hold.status == 'EXPIRED'} ? 'border-error bg-deep-red-soft text-on-deep-red-soft' : 'border-success bg-surface-container-low text-success')">
             <div class="flex items-start gap-gutter-sm">
               <span class="material-symbols-outlined text-title-lg shrink-0" aria-hidden="true"
-                    th:text="${hold.status == 'PAID'} ? 'verified' : (${hold.status == 'EXPIRED'} ? 'timer_off' : 'hourglass_top')"></span>
+                    th:text="${hold.status == 'EXPIRED'} ? 'timer_off' : (${hold.status == 'WAITING'} ? 'hourglass_top' : 'verified')"></span>
               <div class="text-body-md">
                 <p class="font-label text-label-lg"
-                   th:text="${hold.status == 'WAITING'} ? 'Đang giữ chỗ chờ cọc (F19)' : (${hold.status == 'PAID'} ? 'Giữ chỗ đã thanh toán &amp; xác nhận' : 'Giữ chỗ đã hết hạn')"></p>
+                   th:switch="${hold.status}">
+                  <span th:case="'WAITING'">Đang giữ chỗ chờ cọc</span>
+                  <span th:case="'PAID'">Giữ chỗ đã thanh toán và xác nhận</span>
+                  <span th:case="'WAIVED'">Lịch đã xác nhận vì hóa đơn không còn phải thu</span>
+                  <span th:case="'EXPIRED'">Giữ chỗ đã hết hạn</span>
+                </p>
                 <p th:if="${hold.status == 'WAITING'}">
                   Cần thu tối thiểu <strong class="tabular-nums" th:text="${#numbers.formatDecimal(hold.requiredAmount, 1, 'POINT', 0, 'COMMA')} + ' đ'"></strong>
                   trước <strong class="tabular-nums" th:text="${#temporals.format(hold.expiresAt, 'HH:mm dd/MM/yyyy')}"></strong> để tự động xác nhận lịch hẹn.
@@ -142,7 +147,7 @@
               </div>
             </div>
             <span class="self-start sm:self-center px-3 py-1 rounded-full font-label text-label-sm whitespace-nowrap bg-surface-container-lowest/80 border border-current"
-                  th:text="${hold.status == 'PAID' ? 'Đã cọc' : (hold.status == 'WAITING' ? 'Chờ cọc' : 'Hết hạn cọc')}"></span>
+                  th:text="${hold.status == 'WAIVED' ? 'Không cần cọc' : (hold.status == 'PAID' ? 'Đã cọc' : (hold.status == 'WAITING' ? 'Chờ cọc' : 'Hết hạn cọc'))}"></span>
           </div>
 
           <div th:if="${selected.status == 'CANCELLED' or (selected.bookingHold != null and selected.bookingHold.status == 'EXPIRED')}"

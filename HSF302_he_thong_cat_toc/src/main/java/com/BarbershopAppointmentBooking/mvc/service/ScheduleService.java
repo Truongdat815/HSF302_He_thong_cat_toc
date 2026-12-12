@@ -30,6 +30,7 @@ public interface ScheduleService {
     void releaseBooking(Long detailId);
     BookingHoldDto createBookingHold(Long appointmentId, BigDecimal requiredAmount);
     void paymentRecorded(Long appointmentId);
+    void adjustUnpaidInvoiceHold(Long holdId, BigDecimal invoiceTotal);
     void expireBookingHolds(Long branchId);
     Catalog getCatalog();
     ScheduleAvailabilityDto getAvailability(Long branchId,Long barberId,Long stageId,LocalDate date);

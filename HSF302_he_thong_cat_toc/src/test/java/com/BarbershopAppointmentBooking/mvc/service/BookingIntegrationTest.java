@@ -8,6 +8,8 @@ import com.BarbershopAppointmentBooking.mvc.dto.booking.RescheduleRequestDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.StageBookingRequestDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.TimeSlotDto;
 import com.BarbershopAppointmentBooking.mvc.dto.request.ScheduleRequests;
+import com.BarbershopAppointmentBooking.mvc.dto.request.PaymentCollectionForm;
+import com.BarbershopAppointmentBooking.mvc.dto.request.ServiceLevelPriceForm;
 import com.BarbershopAppointmentBooking.mvc.entity.Account;
 import com.BarbershopAppointmentBooking.mvc.entity.Barber;
 import com.BarbershopAppointmentBooking.mvc.entity.BarberLevel;
@@ -89,6 +91,9 @@ class BookingIntegrationTest {
     @Autowired EntityManager em;
     @Autowired BookingService bookingService;
     @Autowired ScheduleService scheduleService;
+    @Autowired ServiceManagementService serviceManagement;
+    @Autowired CatalogSettingsService catalogSettings;
+    @Autowired PaymentService payments;
     @Autowired NotificationRepository notificationRepository;
     @Autowired BookingHoldRepository bookingHoldRepository;
     @Autowired BarberScheduleRepository barberScheduleRepository;
@@ -212,6 +217,50 @@ class BookingIntegrationTest {
                 .startTime(LocalTime.of(14, 0)).contactName("Khách Test 2").contactPhone("0911112223")
                 .policyAccepted(true).build();
         assertEquals(fx.seniorBarber.getId(), bookingService.createBooking(automatic).getPrimaryBarberId());
+    }
+
+    @Test
+    void newPricesOnlyRepriceInvoicesWithoutSuccessfulCollections() {
+        Fixture fx = seedFixture();
+        var booking = BookingRequestDto.builder().branchId(fx.branch.getId()).customerId(fx.customer1.getId())
+                .serviceIds(List.of(fx.singleService.getId())).appointmentDate(bookingDate)
+                .contactName("Khách Test").contactPhone("0911112222").policyAccepted(true);
+        var unpaid = bookingService.createBooking(booking.barberId(fx.seniorBarber.getId()).startTime(LocalTime.of(9, 0)).build());
+        var paid = bookingService.createBooking(booking.barberId(fx.seniorBarber.getId()).startTime(LocalTime.of(10, 0)).build());
+        var waiting = bookingService.createBooking(booking.barberId(fx.seniorBarber.getId()).startTime(LocalTime.of(11, 0))
+                .depositAmount(new BigDecimal("50000")).build());
+        var byLevel = bookingService.createBooking(booking.barberId(fx.masterBarber.getId()).startTime(LocalTime.of(9, 0))
+                .depositAmount(null).build());
+
+        var collection = new PaymentCollectionForm();
+        collection.setAppointmentId(paid.getAppointmentId());
+        collection.setMethod("CASH");
+        collection.setAmount(new BigDecimal("20000"));
+        collection.setIdempotencyKey("price-change-partial");
+        payments.recordCollection(collection);
+
+        var edit = serviceManagement.getEditForm(fx.singleService.getId());
+        edit.setBasePrice(new BigDecimal("25000"));
+        serviceManagement.update(fx.singleService.getId(), edit);
+        assertEquals(0, new BigDecimal("25000").compareTo(payments.getAppointmentSummary(unpaid.getAppointmentId()).agreedTotal()));
+        assertEquals(0, paid.getTotalPrice().compareTo(payments.getAppointmentSummary(paid.getAppointmentId()).agreedTotal()));
+        assertEquals(0, new BigDecimal("25000").compareTo(payments.getAppointmentSummary(waiting.getAppointmentId()).bookingHold().requiredAmount()));
+        assertEquals(0, byLevel.getTotalPrice().compareTo(payments.getAppointmentSummary(byLevel.getAppointmentId()).agreedTotal()));
+
+        var levelPrice = new ServiceLevelPriceForm();
+        levelPrice.setServiceId(fx.singleService.getId());
+        levelPrice.setBarberLevelId(fx.masterBarber.getBarberLevel().getId());
+        levelPrice.setPrice(new BigDecimal("175000"));
+        catalogSettings.savePrice(levelPrice);
+        assertEquals(0, new BigDecimal("175000").compareTo(payments.getAppointmentSummary(byLevel.getAppointmentId()).agreedTotal()));
+
+        edit.setBasePrice(BigDecimal.ZERO);
+        serviceManagement.update(fx.singleService.getId(), edit);
+        var noCharge = payments.getAppointmentSummary(waiting.getAppointmentId());
+        assertEquals("CONFIRMED", noCharge.status());
+        assertEquals("WAIVED", noCharge.bookingHold().status());
+        assertEquals(0, noCharge.collectedTotal().signum());
+        assertEquals(0, noCharge.remaining().signum());
     }
 
     @Test

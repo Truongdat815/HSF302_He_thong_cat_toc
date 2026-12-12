@@ -191,7 +191,7 @@ public class BarberPortalServiceImpl implements BarberPortalService {
             throw new ScheduleException("Lịch hẹn chưa xác nhận hoặc đã hủy; không thể cập nhật phục vụ.");
         var holds=store.queryDto(BookingHold.class,BookingHoldDto::convertToDto,
                 "from BookingHold h where h.appointment.id=:id","id",booking.getId());
-        if (holds.stream().anyMatch(h->!"PAID".equals(h.getStatus())))
+        if (holds.stream().anyMatch(h -> !Set.of("PAID", "WAIVED").contains(h.getStatus())))
             throw new ScheduleException("Khách cần thanh toán đủ cọc trước khi bắt đầu phục vụ.");
         // Duplicate clicks/callbacks are harmless and never lower an already progressed status.
         if ("COMPLETED".equals(detail.getStatus()) || (!complete && "IN_PROGRESS".equals(detail.getStatus())))

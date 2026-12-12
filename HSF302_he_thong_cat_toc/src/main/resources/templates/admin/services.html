@@ -242,6 +242,7 @@
             </label>
             <label class="flex flex-col gap-gutter-xs">Giá (VND) *
               <input type="number" th:field="*{basePrice}" min="0" step="0.01" required class="w-full rounded-DEFAULT border-outline-variant bg-surface font-body text-body-md">
+              <small th:if="${editingId != null}" class="text-on-surface-variant">Giá mới áp dụng cho hóa đơn chưa ghi nhận khoản thu thành công.</small>
             </label>
           </div>
           <label class="flex flex-col gap-gutter-xs">Danh mục *

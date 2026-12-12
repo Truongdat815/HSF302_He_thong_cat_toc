@@ -11,6 +11,7 @@ import com.BarbershopAppointmentBooking.mvc.entity.ServiceCategory;
 import com.BarbershopAppointmentBooking.mvc.entity.ServiceStage;
 import com.BarbershopAppointmentBooking.mvc.exception.CatalogValidationException;
 import com.BarbershopAppointmentBooking.mvc.repository.*;
+import com.BarbershopAppointmentBooking.mvc.service.PricingService;
 import com.BarbershopAppointmentBooking.mvc.service.ServiceManagementService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -36,6 +37,7 @@ public class ServiceManagementServiceImpl implements ServiceManagementService {
     private final ServiceCategoryRepository categories;
     private final BranchRepository branches;
     private final AppointmentScheduleRepository appointments;
+    private final PricingService pricing;
     private final Clock clock;
 
     @Override
@@ -110,8 +112,11 @@ public class ServiceManagementServiceImpl implements ServiceManagementService {
     @Override
     @Transactional
     public void update(Long id, ServiceForm form) {
-        applyForm(lockService(id), form);
+        var service = pricing.lockServiceForRepricing(id, form.getBranchId());
+        var oldPrice = service.getBasePrice();
+        applyForm(service, form);
         services.flush();
+        if (oldPrice.compareTo(service.getBasePrice()) != 0) pricing.repriceUnpaidInvoices(service, null);
     }
 
     @Override

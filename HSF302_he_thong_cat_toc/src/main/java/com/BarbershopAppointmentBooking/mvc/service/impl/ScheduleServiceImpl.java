@@ -641,6 +641,25 @@ public class ScheduleServiceImpl implements ScheduleService {
         if (!holds.isEmpty()) resolve(holds.getFirst(), OffsetDateTime.now(clock));
     }
 
+    @Override
+    @Transactional
+    public void adjustUnpaidInvoiceHold(Long holdId, BigDecimal invoiceTotal) {
+        var hold = store.get(BookingHold.class, holdId);
+        store.lockBranch(hold.getAppointment().getBranch().getId());
+        store.refresh(hold);
+        if (!"WAITING".equals(hold.getStatus())) return;
+        var now = OffsetDateTime.now(clock);
+        if (!now.isBefore(hold.getExpiresAt())) {
+            resolve(BookingHoldDto.convertToDto(hold), now);
+        } else if (invoiceTotal.signum() == 0) {
+            confirmPaidBooking(hold.getAppointment().getId(), now);
+            hold.setStatus("WAIVED");
+            hold.setResolvedAt(now);
+        } else if (invoiceTotal.compareTo(hold.getRequiredAmount()) < 0) {
+            hold.setRequiredAmount(invoiceTotal);
+        }
+    }
+
     @Transactional
     @Override
     public void expireBookingHolds(Long branchId) {
