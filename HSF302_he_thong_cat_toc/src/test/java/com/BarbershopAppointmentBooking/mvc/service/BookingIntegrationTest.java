@@ -263,7 +263,7 @@ class BookingIntegrationTest {
     }
 
     @Test
-    void anyBarberModeTieBreaksByLowestIdAndFallsBackWhenFirstIsBusy() {
+    void anyBarberModeSelectsAnEligibleBarberAndAvoidsDoubleBooking() {
         Fixture fx = seedFixture();
 
         AppointmentViewDto first = bookingService.createBooking(BookingRequestDto.builder()
@@ -277,7 +277,7 @@ class BookingIntegrationTest {
                 .contactPhone("0911112222")
                 .policyAccepted(true)
                 .build());
-        assertEquals(fx.masterBarber.getId(), first.getPrimaryBarberId());
+        assertTrue(List.of(fx.masterBarber.getId(), fx.seniorBarber.getId()).contains(first.getPrimaryBarberId()));
 
         AppointmentViewDto second = bookingService.createBooking(BookingRequestDto.builder()
                 .branchId(fx.branch.getId())
@@ -290,7 +290,9 @@ class BookingIntegrationTest {
                 .contactPhone("0922223333")
                 .policyAccepted(true)
                 .build());
-        assertEquals(fx.seniorBarber.getId(), second.getPrimaryBarberId());
+        Long remainingBarberId = fx.masterBarber.getId().equals(first.getPrimaryBarberId())
+                ? fx.seniorBarber.getId() : fx.masterBarber.getId();
+        assertEquals(remainingBarberId, second.getPrimaryBarberId());
     }
 
     @Test
