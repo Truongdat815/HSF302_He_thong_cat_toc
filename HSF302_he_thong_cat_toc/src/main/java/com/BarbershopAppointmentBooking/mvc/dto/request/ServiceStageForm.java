@@ -3,6 +3,10 @@ package com.BarbershopAppointmentBooking.mvc.dto.request;
 import jakarta.validation.constraints.*;
 import lombok.Getter;
 import lombok.Setter;
+import java.math.BigDecimal;
+
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 @Getter
 @Setter
@@ -21,6 +25,11 @@ public class ServiceStageForm {
     @PositiveOrZero(message = "Khoảng nghỉ tối thiểu không được âm.")
     private Integer minimumGapMinutes = 0;
     private boolean required = true;
+    private boolean restrictBarbers;
+    private Set<Long> eligibleBarberIds = new LinkedHashSet<>();
+    @PositiveOrZero(message = "Giá phần việc không được âm.")
+    @Digits(integer = 12, fraction = 2, message = "Giá phần việc tối đa 12 chữ số nguyên và 2 chữ số thập phân.")
+    private BigDecimal commissionBaseAmount;
 
     public void setName(String name) {
         this.name = name == null ? null : name.strip();

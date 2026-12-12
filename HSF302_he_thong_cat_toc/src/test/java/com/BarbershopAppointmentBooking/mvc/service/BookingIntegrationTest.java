@@ -8,9 +8,14 @@ import com.BarbershopAppointmentBooking.mvc.dto.booking.RescheduleRequestDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.StageBookingRequestDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.TimeSlotDto;
 import com.BarbershopAppointmentBooking.mvc.dto.request.ScheduleRequests;
+import com.BarbershopAppointmentBooking.mvc.dto.request.BarberPayRateForm;
+import com.BarbershopAppointmentBooking.mvc.dto.request.BarberPortalRequests;
 import com.BarbershopAppointmentBooking.mvc.dto.request.PaymentCollectionForm;
+import com.BarbershopAppointmentBooking.mvc.dto.request.PaymentRefundForm;
 import com.BarbershopAppointmentBooking.mvc.dto.request.ServiceLevelPriceForm;
 import com.BarbershopAppointmentBooking.mvc.entity.Account;
+import com.BarbershopAppointmentBooking.mvc.entity.Admin;
+import com.BarbershopAppointmentBooking.mvc.entity.AppointmentDetail;
 import com.BarbershopAppointmentBooking.mvc.entity.Barber;
 import com.BarbershopAppointmentBooking.mvc.entity.BarberLevel;
 import com.BarbershopAppointmentBooking.mvc.entity.BarberSchedule;
@@ -54,6 +59,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -94,6 +100,8 @@ class BookingIntegrationTest {
     @Autowired ServiceManagementService serviceManagement;
     @Autowired CatalogSettingsService catalogSettings;
     @Autowired PaymentService payments;
+    @Autowired PayrollService payroll;
+    @Autowired BarberPortalService barberPortal;
     @Autowired NotificationRepository notificationRepository;
     @Autowired BookingHoldRepository bookingHoldRepository;
     @Autowired BarberScheduleRepository barberScheduleRepository;
@@ -261,6 +269,97 @@ class BookingIntegrationTest {
         assertEquals("WAIVED", noCharge.bookingHold().status());
         assertEquals(0, noCharge.collectedTotal().signum());
         assertEquals(0, noCharge.remaining().signum());
+    }
+
+    @Test
+    void comboSkillsAndCommissionsUseActualStagesAndOffsetRefundsAfterPayout() throws Exception {
+        Fixture fx = seedFixture();
+        var edit = serviceManagement.getEditForm(fx.multiStageService.getId());
+        edit.setBasePrice(new BigDecimal("500000"));
+        serviceManagement.update(fx.multiStageService.getId(), edit);
+        var first = serviceManagement.getStageEditForm(fx.multiStageService.getId(), fx.stage1.getId());
+        first.setRestrictBarbers(true);
+        first.setEligibleBarberIds(java.util.Set.of(fx.masterBarber.getId()));
+        first.setCommissionBaseAmount(new BigDecimal("100000"));
+        serviceManagement.saveStage(fx.multiStageService.getId(), fx.stage1.getId(), first);
+        var second = serviceManagement.getStageEditForm(fx.multiStageService.getId(), fx.stage2WithGap.getId());
+        second.setRestrictBarbers(true);
+        second.setEligibleBarberIds(java.util.Set.of(fx.seniorBarber.getId()));
+        second.setCommissionBaseAmount(new BigDecimal("400000"));
+        serviceManagement.saveStage(fx.multiStageService.getId(), fx.stage2WithGap.getId(), second);
+
+        var stage = scheduleService.getCatalog().stages().stream().filter(s -> s.id().equals(fx.stage1.getId())).findFirst().orElseThrow();
+        assertEquals(List.of(fx.masterBarber.getId()), stage.barberIds());
+        var one = StageBookingRequestDto.builder().serviceId(fx.multiStageService.getId()).serviceStageId(fx.stage1.getId())
+                .barberId(fx.seniorBarber.getId()).appointmentDate(bookingDate).startTime(LocalTime.of(9, 0));
+        var two = StageBookingRequestDto.builder().serviceId(fx.multiStageService.getId()).serviceStageId(fx.stage2WithGap.getId())
+                .barberId(fx.seniorBarber.getId()).appointmentDate(bookingDate).startTime(LocalTime.of(14, 0)).build();
+        var request = BookingRequestDto.builder().branchId(fx.branch.getId()).customerId(fx.customer1.getId())
+                .contactName("Khách Test").contactPhone("0911112222").policyAccepted(true);
+        assertEquals("BARBER_UNAVAILABLE", assertThrows(BookingException.class,
+                () -> bookingService.createMultiStageBooking(request.stageBookings(List.of(one.build(), two)).build())).getCode());
+
+        var rateDate = LocalDate.of(2026, 12, 1);
+        var month = YearMonth.from(rateDate);
+        payroll.saveRate(fx.masterBarber.getId(), fx.stage1.getId(), rateDate, new BarberPayRateForm(new BigDecimal("30")));
+        payroll.saveRate(fx.seniorBarber.getId(), fx.stage2WithGap.getId(), rateDate, new BarberPayRateForm(new BigDecimal("50")));
+        var booked = bookingService.createMultiStageBooking(request.stageBookings(
+                List.of(one.barberId(null).build(), two)).build());
+        var parts = booked.getSchedules();
+        finishPayrollPart(parts.getFirst().getAppointmentDetailId(), fx.masterBarber.getId());
+        assertTrue(payroll.month(month, null).credits().isEmpty());
+        finishPayrollPart(parts.getLast().getAppointmentDetailId(), fx.seniorBarber.getId());
+        finishPayrollPart(parts.getLast().getAppointmentDetailId(), fx.seniorBarber.getId());
+        assertEquals(2, payroll.month(month, null).credits().size());
+        assertEquals(new BigDecimal("30000"), payroll.month(month, fx.masterBarber.getId()).totals().getFirst().earnedInMonth());
+        var senior = payroll.month(month, fx.seniorBarber.getId()).totals().getFirst();
+        assertEquals(new BigDecimal("200000"), senior.earnedInMonth());
+        assertEquals(0, senior.payable().signum());
+
+        var collect = new PaymentCollectionForm();
+        collect.setAppointmentId(booked.getAppointmentId());
+        collect.setAmount(new BigDecimal("500000"));
+        collect.setMethod("CASH");
+        collect.setIdempotencyKey("payroll-combo-collect");
+        var payment = payments.recordCollection(collect);
+        var admin = new Admin();
+        admin.setAccount(account("Admin tiền lương", "0999000789", "payroll-admin@example.test", OffsetDateTime.now(clock)));
+        admin.setCreatedAt(OffsetDateTime.now(clock));
+        admin.setUpdatedAt(OffsetDateTime.now(clock));
+        em.persist(admin);
+        assertEquals(new BigDecimal("200000"), payroll.recordPayout(fx.seniorBarber.getId(), admin.getId(), "CHI-01", new BigDecimal("200000")));
+        assertEquals(new BigDecimal("200000"), payroll.recordPayout(fx.seniorBarber.getId(), admin.getId(), "CHI-01", new BigDecimal("200000")));
+        var refund = new PaymentRefundForm();
+        refund.setAmount(new BigDecimal("100000"));
+        refund.setMethod("CASH");
+        refund.setIdempotencyKey("payroll-combo-refund");
+        payments.recordRefund(payment.payment().getId(), refund);
+        assertEquals(new BigDecimal("40000"), payroll.month(month, fx.seniorBarber.getId()).totals().getFirst().excessPaid());
+
+        var cut = bookingService.getServiceStages(fx.singleService.getId()).getFirst();
+        payroll.saveRate(fx.seniorBarber.getId(), cut.getId(), rateDate, new BarberPayRateForm(new BigDecimal("50")));
+        var extra = bookingService.createBooking(request.stageBookings(null).serviceIds(List.of(fx.singleService.getId()))
+                .barberId(fx.seniorBarber.getId()).appointmentDate(bookingDate).startTime(LocalTime.of(16, 0)).build());
+        finishPayrollPart(extra.getSchedules().getFirst().getAppointmentDetailId(), fx.seniorBarber.getId());
+        collect.setAppointmentId(extra.getAppointmentId());
+        collect.setAmount(extra.getTotalPrice());
+        collect.setIdempotencyKey("payroll-cut-collect");
+        payments.recordCollection(collect);
+        var canPay = extra.getTotalPrice().movePointLeft(1).multiply(new BigDecimal("5")).subtract(new BigDecimal("40000")).setScale(0);
+        assertEquals(canPay, payroll.month(month, fx.seniorBarber.getId()).totals().getFirst().payable());
+        assertEquals(canPay, payroll.recordPayout(fx.seniorBarber.getId(), admin.getId(), "CHI-02", canPay));
+        assertEquals(0, payroll.month(month, fx.seniorBarber.getId()).totals().getFirst().payable().signum());
+
+        mvc.perform(get("/admin/payroll").param("month", month.toString()).with(user("admin").roles(Roles.ADMIN)))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("CHI-02")));
+        mvc.perform(get("/admin/payroll").with(user("customer").roles(Roles.CUSTOMER))).andExpect(status().isForbidden());
+    }
+
+    private void finishPayrollPart(Long detailId, Long barberId) {
+        var part = em.find(AppointmentDetail.class, detailId);
+        if (!"COMPLETED".equals(part.getStatus())) part.setStatus("IN_PROGRESS");
+        em.flush();
+        barberPortal.completeTask(barberId, detailId, new BarberPortalRequests.Completion(null));
     }
 
     @Test

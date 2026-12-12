@@ -210,6 +210,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     <span class="material-symbols-outlined text-[19px]" aria-hidden="true">bar_chart</span>
     <span>Báo cáo</span>
   </a>
+  <a th:href="@{/admin/payroll}"
+     th:class="${active == 'payroll' ? 'flex items-center gap-2.5 px-3 py-1.5 rounded-DEFAULT bg-primary-container text-accent font-label text-[13px] font-semibold' : 'flex items-center gap-2.5 px-3 py-1.5 rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-[13px] font-semibold'}"
+     th:attr="aria-current=${active == 'payroll' ? 'page' : null}">
+    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">account_balance_wallet</span>
+    <span>Hoa hồng thợ</span>
+  </a>
   <a th:href="@{/admin/notifications}"
      th:class="${active == 'notifications' ? 'flex items-center gap-2.5 px-3 py-1.5 rounded-DEFAULT bg-primary-container text-accent font-label text-[13px] font-semibold' : 'flex items-center gap-2.5 px-3 py-1.5 rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-[13px] font-semibold transition-colors duration-state-change ease-state-change'}"
      th:attr="aria-current=${active == 'notifications' ? 'page' : null}">

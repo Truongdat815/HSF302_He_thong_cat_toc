@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/fragments :: adminHead('Hoa hồng thợ')}" ></head>
+<body class="bg-surface text-on-surface">
+<div class="flex min-h-screen">
+  <aside th:replace="~{admin/fragments :: adminSidebar('payroll')}"></aside>
+  <div class="flex-1 min-w-0">
+    <header th:replace="~{admin/fragments :: adminMobileHeader('Hoa hồng thợ', 'payroll')}"></header>
+    <main class="mx-auto max-w-7xl space-y-5 p-4 sm:p-6">
+      <h1 class="font-display text-2xl font-bold">Hoa hồng thợ</h1>
+      <p th:if="${notice}" th:text="${notice}" role="status" class="rounded-xl border p-3"></p>
+      <p th:if="${failure}" th:text="${failure}" role="alert" class="rounded-xl border p-3 text-deep-red"></p>
+      <form method="get" th:action="@{/admin/payroll}" class="flex flex-wrap items-end gap-3 rounded-xl border bg-white p-4">
+        <label class="grid gap-1 text-sm">Tháng <input type="month" name="month" th:value="${month}" required class="rounded-lg border p-2"></label>
+        <label class="grid gap-1 text-sm">Thợ
+          <select name="barberId" class="rounded-lg border p-2">
+            <option value="">Tất cả thợ</option>
+            <option th:each="barber : ${page.barbers}" th:value="${barber.id}" th:text="${barber.name}" th:selected="${barber.id == barberId}"></option>
+          </select>
+        </label>
+        <button class="rounded-lg bg-primary px-4 py-2 text-on-primary">Xem</button>
+      </form>
+
+      <section class="space-y-3 rounded-xl border bg-white p-4" aria-labelledby="rates-title">
+        <h2 id="rates-title" class="text-lg font-bold">Cấu hình tỷ lệ theo thợ và công đoạn</h2>
+        <form method="post" th:action="@{/admin/payroll/rates}" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <input type="hidden" name="month" th:value="${month}">
+          <label class="grid gap-1 text-sm">Thợ
+            <select name="barberId" required class="rounded-lg border p-2"><option value="">Chọn thợ</option>
+              <option th:each="barber : ${page.barbers}" th:value="${barber.id}" th:text="${barber.name}" th:selected="${barber.id == barberId}"></option>
+            </select>
+          </label>
+          <label class="grid gap-1 text-sm">Công đoạn
+            <select name="stageId" required class="rounded-lg border p-2"><option value="">Chọn công đoạn</option>
+              <option th:each="stage : ${page.stages}" th:value="${stage.id}" th:text="${stage.name}"></option>
+            </select>
+          </label>
+          <label class="grid gap-1 text-sm">Tỷ lệ (%) <input name="commissionPercent" type="number" min="0" max="99.99" step="0.01" required class="rounded-lg border p-2"></label>
+          <label class="grid gap-1 text-sm">Có hiệu lực từ <input name="effectiveFrom" type="date" th:value="${month.atDay(1)}" required class="rounded-lg border p-2"></label>
+          <div><button class="rounded-lg bg-primary px-4 py-2 text-on-primary">Lưu tỷ lệ</button></div>
+        </form>
+        <details th:unless="${#lists.isEmpty(page.rates)}" class="text-sm">
+          <summary class="cursor-pointer">Xem tỷ lệ đã cấu hình đến cuối tháng</summary>
+          <ul class="mt-2 space-y-1">
+            <li th:each="rate : ${page.rates}" th:text="|${rate.barber} · ${rate.stage} · ${#numbers.formatDecimal(rate.percent, 1, 'POINT', 2, 'COMMA')}% · từ ${#temporals.format(rate.from, 'dd/MM/yyyy')}|"></li>
+          </ul>
+        </details>
+      </section>
+
+      <section class="space-y-3 rounded-xl border bg-white p-4" aria-labelledby="balance-title">
+        <h2 id="balance-title" class="text-lg font-bold">Bảng kê theo thợ</h2>
+        <p class="text-sm">Số có thể phát dựa trên khoản đã thu ròng và đã bù phần phát dư do hoàn tiền. Chỉ ghi nhận sau khi đã chi.</p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead><tr><th class="p-2">Thợ</th><th class="p-2">Đã cộng tháng này</th><th class="p-2">Đã phát cho công tháng này</th><th class="p-2">Phát dư do hoàn tiền</th><th class="p-2">Có thể phát (mọi kỳ)</th></tr></thead>
+            <tbody class="divide-y">
+              <tr th:each="row : ${page.totals}">
+                <th scope="row" class="p-2 font-semibold"><span th:text="${row.name}"></span>
+                  <span th:if="${row.unconfigured > 0}" class="block text-xs" th:text="|${row.unconfigured} công đoạn thiếu cấu hình|"></span>
+                </th>
+                <td class="p-2 whitespace-nowrap" th:text="|${#numbers.formatDecimal(row.earnedInMonth, 1, 'POINT', 0, 'COMMA')} đ|"></td>
+                <td class="p-2 whitespace-nowrap" th:text="|${#numbers.formatDecimal(row.paidInMonth, 1, 'POINT', 0, 'COMMA')} đ|"></td>
+                <td class="p-2 whitespace-nowrap" th:text="|${#numbers.formatDecimal(row.excessPaid, 1, 'POINT', 0, 'COMMA')} đ|"></td>
+                <td class="p-2 whitespace-nowrap">
+                  <span th:text="|${#numbers.formatDecimal(row.payable, 1, 'POINT', 0, 'COMMA')} đ|"></span>
+                  <details th:if="${row.payable.signum() > 0}" class="mt-1">
+                    <summary class="cursor-pointer underline">Ghi nhận đã phát</summary>
+                    <form method="post" th:action="@{/admin/payroll/payouts}" class="mt-2 space-y-2 whitespace-normal">
+                      <input type="hidden" name="month" th:value="${month}"><input type="hidden" name="barberId" th:value="${row.barberId}">
+                      <input type="hidden" name="expectedAmount" th:value="${row.payable.toPlainString()}">
+                      <label class="block">Mã đối soát chi tiền <input name="reference" maxlength="100" required class="block rounded-lg border p-2"></label>
+                      <button class="rounded-lg bg-primary px-3 py-2 text-on-primary">Xác nhận đã phát</button>
+                    </form>
+                  </details>
+                </td>
+              </tr>
+              <tr th:if="${#lists.isEmpty(page.totals)}"><td colspan="5" class="p-3">Chưa có thợ phù hợp.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section th:replace="~{fragments/payroll :: entries(${page})}"></section>
+    </main>
+  </div>
+</div>
+
+</body>
+</html>

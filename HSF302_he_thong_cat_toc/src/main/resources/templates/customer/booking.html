@@ -605,9 +605,9 @@
           barberSelect.className = 'w-full rounded-xl border-outline-variant bg-white text-xs font-semibold';
           const anyOpt = document.createElement('option');
           anyOpt.value = '';
-          anyOpt.textContent = 'Thợ trống sớm nhất';
+          anyOpt.textContent = st.barberIds.length ? 'Tự chọn thợ theo lịch trống' : 'Chưa có thợ đủ chuyên môn';
           barberSelect.appendChild(anyOpt);
-          BARBER_OPTIONS.forEach((b) => {
+          BARBER_OPTIONS.filter((b) => st.barberIds.includes(b.id)).forEach((b) => {
             const opt = document.createElement('option');
             opt.value = String(b.id);
             opt.textContent = `${b.name} (${b.level})`;

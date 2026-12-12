@@ -8,6 +8,7 @@ import com.BarbershopAppointmentBooking.mvc.exception.ScheduleException;
 import com.BarbershopAppointmentBooking.mvc.repository.ScheduleRepository;
 import com.BarbershopAppointmentBooking.mvc.service.BarberPortalService;
 import com.BarbershopAppointmentBooking.mvc.service.CloudinaryImageService;
+import com.BarbershopAppointmentBooking.mvc.service.PayrollService;
 import com.BarbershopAppointmentBooking.mvc.service.ScheduleService;
 import com.BarbershopAppointmentBooking.mvc.utils.BarberImageValidation;
 import jakarta.validation.Validator;
@@ -27,10 +28,12 @@ public class BarberPortalServiceImpl implements BarberPortalService {
     private final CloudinaryImageService images;
     private final Validator validator;
     private final Clock clock;
+    private final PayrollService payroll;
 
     public BarberPortalServiceImpl(ScheduleRepository store, ScheduleService schedules,
-            CloudinaryImageService images, Validator validator, Clock clock) {
+            CloudinaryImageService images, Validator validator, Clock clock, PayrollService payroll) {
         this.store=store; this.schedules=schedules; this.images=images; this.validator=validator; this.clock=clock;
+        this.payroll = payroll;
     }
 
     @Override
@@ -235,8 +238,12 @@ public class BarberPortalServiceImpl implements BarberPortalService {
         visit.setUpdatedAt(now); store.saveDto(visit::convertToEntity,AppointmentScheduleDto::convertToDto); store.flush();
         var visits=store.queryDto(AppointmentSchedule.class,AppointmentScheduleDto::convertToDto,
                 "from AppointmentSchedule s where s.appointmentService.id=:id","id",line.getId());
-        line.setStatus(aggregate(visits.stream().map(AppointmentScheduleDto::getStatus).toList(),line.getStatus()));
+        var previousStatus = line.getStatus();
+        line.setStatus(aggregate(visits.stream().map(AppointmentScheduleDto::getStatus).toList(),previousStatus));
         line.setUpdatedAt(now); store.saveDto(line::convertToEntity,AppointmentServiceDto::convertToDto); store.flush();
+        if (!"COMPLETED".equals(previousStatus) && "COMPLETED".equals(line.getStatus())) {
+            payroll.creditCompletedParts(line.getId(), now);
+        }
         var lines=store.queryDto(AppointmentService.class,AppointmentServiceDto::convertToDto,
                 "from AppointmentService s where s.appointment.id=:id","id",booking.getId());
         booking.setStatus(aggregate(lines.stream().map(AppointmentServiceDto::getStatus).toList(),booking.getStatus()));

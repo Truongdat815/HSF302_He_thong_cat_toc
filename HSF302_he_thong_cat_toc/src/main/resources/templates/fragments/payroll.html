@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="entries(data)" class="space-y-5">
+  <section class="space-y-3 rounded-xl border bg-white p-4" aria-labelledby="credits-title">
+    <h2 id="credits-title" class="text-lg font-bold">Công đoạn đã được cộng trong tháng</h2>
+    <p th:if="${#lists.isEmpty(data.credits)}" class="text-sm">Chưa có hoa hồng phát sinh.</p>
+    <ul class="space-y-2 text-sm">
+      <li th:each="credit : ${data.credits}" class="rounded-lg border p-3">
+        <strong th:text="|${credit.code} · ${credit.barber} · ${credit.service} / ${credit.stage}|"></strong>
+        <span class="ml-2" th:text="${#temporals.format(credit.earnedAt, 'dd/MM/yyyy HH:mm')}"></span>
+        <p th:if="${credit.percent == null}">Chờ cấu hình giá phần việc hoặc tỷ lệ.</p>
+        <p th:if="${credit.percent != null}" th:text="|${#numbers.formatDecimal(credit.percent, 1, 'POINT', 2, 'COMMA')}% · Đã cộng ${#numbers.formatDecimal(credit.earned, 1, 'POINT', 0, 'COMMA')} đ · Theo số thực thu ${#numbers.formatDecimal(credit.cleared, 1, 'POINT', 0, 'COMMA')} đ · Đã phát ${#numbers.formatDecimal(credit.paid, 1, 'POINT', 0, 'COMMA')} đ|"></p>
+      </li>
+    </ul>
+  </section>
+  <section class="space-y-3 rounded-xl border bg-white p-4" aria-labelledby="payout-title">
+    <h2 id="payout-title" class="text-lg font-bold">Phát tiền trong tháng</h2>
+    <p th:if="${#lists.isEmpty(data.payouts)}" class="text-sm">Chưa ghi nhận khoản phát tiền.</p>
+    <ul class="space-y-2 text-sm">
+      <li th:each="payment : ${data.payouts}" th:text="|${payment.barber} · ${#numbers.formatDecimal(payment.amount, 1, 'POINT', 0, 'COMMA')} đ · ${#temporals.format(payment.paidAt, 'dd/MM/yyyy HH:mm')} · ${payment.reference}|"></li>
+    </ul>
+  </section>
+</div>
+</body>
+</html>

@@ -123,20 +123,14 @@ public class BookingServiceImpl implements BookingService {
         if (serviceIds == null || serviceIds.isEmpty()) {
             return barbers;
         }
-        List<Barber> eligible = new ArrayList<>();
-        for (Barber barber : barbers) {
-            boolean canDoAll = true;
-            for (Long serviceId : serviceIds) {
-                if (!barberServiceRepository.existsByIdBarberIdAndIdServiceId(barber.getId(), serviceId)) {
-                    canDoAll = false;
-                    break;
-                }
-            }
-            if (canDoAll) {
-                eligible.add(barber);
-            }
-        }
-        return eligible.isEmpty() ? barbers : eligible;
+        var uniqueIds = new HashSet<>(serviceIds);
+        var withSkills = new HashSet<>(barberServiceRepository.findBarberIdsWithAllServices(uniqueIds, uniqueIds.size()));
+        var allowedByStage = serviceStageRepository.findByServiceIdInOrderBySequenceOrderAsc(uniqueIds).stream()
+                .filter(stage -> Boolean.TRUE.equals(stage.getIsRequired()) && Boolean.TRUE.equals(stage.getRestrictBarbers()))
+                .map(stage -> stage.getEligibleBarbers().stream().map(Barber::getId).collect(java.util.stream.Collectors.toSet()))
+                .toList();
+        return barbers.stream().filter(barber -> withSkills.contains(barber.getId()))
+                .filter(barber -> allowedByStage.stream().allMatch(ids -> ids.contains(barber.getId()))).toList();
     }
 
     @Override
@@ -294,6 +288,7 @@ public class BookingServiceImpl implements BookingService {
             }
             Service service = serviceCache.computeIfAbsent(item.getServiceId(), id ->
                     serviceRepository.findById(id).orElseThrow(() -> new BookingException("SERVICE_NOT_FOUND", "Service not found: " + id)));
+            if (!"ACTIVE".equals(service.getStatus())) throw new BookingException("SERVICE_INACTIVE", "Dịch vụ đã ngừng hoạt động.");
             if (!Objects.equals(service.getBranch().getId(), branch.getId())) {
                 throw new BookingException("BRANCH_MISMATCH", "Service does not belong to selected branch");
             }
@@ -306,21 +301,13 @@ public class BookingServiceImpl implements BookingService {
             OffsetDateTime endsAt = startsAt.plusMinutes(stage.getEstimatedDurationMinutes());
             validateScheduleTimeRange(startsAt, now);
 
-            List<Barber> candidates;
-            if (item.getBarberId() != null) {
-                Barber barber = barberRepository.findById(item.getBarberId())
-                        .orElseThrow(() -> new BookingException("BARBER_NOT_FOUND", "Barber not found: " + item.getBarberId()));
-                candidates = List.of(barber);
-                lockBarberIds.add(barber.getId());
-            } else {
-                candidates = getEligibleBarbers(branch.getId(), List.of(service.getId()));
-                for (Barber candidate : candidates) {
-                    lockBarberIds.add(candidate.getId());
-                }
-            }
+            var candidates = serviceStageRepository.findEligibleBarbers(stage.getId()).stream()
+                    .filter(barber -> item.getBarberId() == null || barber.getId().equals(item.getBarberId())).toList();
             if (candidates.isEmpty()) {
+                if (item.getBarberId() != null) throw new BookingException("BARBER_UNAVAILABLE", "Thợ không đủ chuyên môn cho công đoạn này.");
                 throw new BookingException("NO_BARBER", "No eligible barber available for stage " + stage.getName());
             }
+            candidates.forEach(barber -> lockBarberIds.add(barber.getId()));
             plansByService.computeIfAbsent(service.getId(), k -> new ArrayList<>())
                     .add(new StagePlan(service, stage, item.getBarberId(), candidates, item.getAppointmentDate(), startsAt, endsAt, item.getNote()));
         }
@@ -381,9 +368,9 @@ public class BookingServiceImpl implements BookingService {
                     }
                 }
                 if (chosen == null) {
-                    List<TimeSlotDto> refreshed = computeSlotsForDuration(
+                    List<TimeSlotDto> refreshed = computeSlotsForCandidates(
                             branch,
-                            List.of(plan.service.getId()),
+                            plan.candidates,
                             plan.requestedBarberId,
                             plan.date,
                             plan.stage.getEstimatedDurationMinutes(),
@@ -549,7 +536,7 @@ public class BookingServiceImpl implements BookingService {
         if (fixedBarber && requested != null && !original.getId().equals(requested)) {
             throw new BookingException("BARBER_PREFERENCE", "Lịch này cần giữ thợ hiện tại. Hãy đề xuất một giờ khác.");
         }
-        var eligible = getEligibleBarbers(branch.getId(), List.of(line.getService().getId())).stream()
+        var eligible = serviceStageRepository.findEligibleBarbers(schedule.getServiceStage().getId()).stream()
                 .filter(b -> !fixedBarber || original.getId().equals(b.getId()))
                 .filter(b -> requested == null || requested.equals(b.getId()))
                 .filter(b -> !sameTime || !original.getId().equals(b.getId()))
@@ -714,14 +701,14 @@ public class BookingServiceImpl implements BookingService {
         if (!Objects.equals(targetBarber.getBranch().getId(), branch.getId())) {
             throw new BookingException("BRANCH_MISMATCH", "Selected barber does not belong to this branch");
         }
-        if (getEligibleBarbers(branch.getId(),List.of(appointmentService.getService().getId())).stream()
+        if (serviceStageRepository.findEligibleBarbers(schedule.getServiceStage().getId()).stream()
                 .noneMatch(b->b.getId().equals(targetBarberId)))
             throw new BookingException("BARBER_UNAVAILABLE", "Selected barber is not eligible for this service");
 
         if (!isBarberFreeForInterval(branch, targetBarber, request.getNewDate(), newStartsAt, newEndsAt, detail.getId(), zone)) {
-            List<TimeSlotDto> refreshed = computeSlotsForDuration(
+            List<TimeSlotDto> refreshed = computeSlotsForCandidates(
                     branch,
-                    List.of(appointmentService.getService().getId()),
+                    List.of(targetBarber),
                     targetBarber.getId(),
                     request.getNewDate(),
                     durationMinutes,
@@ -1073,10 +1060,15 @@ public class BookingServiceImpl implements BookingService {
                                                         int durationMinutes,
                                                         Long excludeDetailId,
                                                         ZoneId zone) {
+        return computeSlotsForCandidates(branch, getEligibleBarbers(branch.getId(), serviceIds),
+                barberId, date, durationMinutes, excludeDetailId, zone);
+    }
+
+    private List<TimeSlotDto> computeSlotsForCandidates(Branch branch, List<Barber> candidates, Long barberId,
+                                                        LocalDate date, int durationMinutes, Long excludeDetailId, ZoneId zone) {
         ZoneId branchZone=ZoneId.of(branch.getTimezone());
         LocalDate today=LocalDate.now(clock.withZone(branchZone));
         if (date==null || date.isBefore(today) || date.isAfter(today.plusDays(14))) return List.of();
-        List<Barber> candidates=getEligibleBarbers(branch.getId(),serviceIds);
         if (barberId!=null) candidates=candidates.stream().filter(b->barberId.equals(b.getId())).toList();
         var available=new java.util.TreeMap<OffsetDateTime,TimeSlotDto>();
         for (Barber candidate:candidates) {
@@ -1358,6 +1350,7 @@ public class BookingServiceImpl implements BookingService {
         AppointmentSchedule schedule = new AppointmentSchedule();
         schedule.setAppointmentService(appointmentService);
         schedule.setServiceStage(stage);
+        schedule.setCommissionBaseAmount(stage.getCommissionBaseAmount());
         schedule.setStartsAt(startsAt);
         schedule.setEndsAt(endsAt);
         schedule.setStatus(status);

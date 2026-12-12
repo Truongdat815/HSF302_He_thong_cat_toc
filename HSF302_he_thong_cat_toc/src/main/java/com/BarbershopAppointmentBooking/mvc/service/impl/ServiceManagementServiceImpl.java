@@ -88,7 +88,7 @@ public class ServiceManagementServiceImpl implements ServiceManagementService {
 
     @Override
     public ServiceStageForm getStageEditForm(Long id, Long stageId) {
-        ServiceStageDto stage = getStage(id, stageId);
+        var stage = requireStage(id, stageId);
         ServiceStageForm form = new ServiceStageForm();
         form.setName(stage.getName());
         form.setDescription(stage.getDescription());
@@ -96,7 +96,16 @@ public class ServiceManagementServiceImpl implements ServiceManagementService {
         form.setEstimatedDurationMinutes(stage.getEstimatedDurationMinutes());
         form.setMinimumGapMinutes(stage.getMinimumGapMinutes());
         form.setRequired(Boolean.TRUE.equals(stage.getIsRequired()));
+        form.setRestrictBarbers(Boolean.TRUE.equals(stage.getRestrictBarbers()));
+        form.setEligibleBarberIds(stage.getEligibleBarbers().stream().map(b -> b.getId()).collect(Collectors.toSet()));
+        form.setCommissionBaseAmount(stage.getCommissionBaseAmount());
         return form;
+    }
+
+    @Override
+    public List<Option> stageBarbers(Long serviceId) {
+        return stages.findBarbersForService(serviceId).stream()
+                .map(barber -> new Option(barber.getId(), barber.getAccount().getFullName())).toList();
     }
 
     @Override
@@ -136,7 +145,7 @@ public class ServiceManagementServiceImpl implements ServiceManagementService {
     @Override
     @Transactional
     public void saveStage(Long id, Long stageId, ServiceStageForm form) {
-        Service service = lockService(id);
+        Service service = pricing.lockServiceForRepricing(id, null);
         OffsetDateTime now = OffsetDateTime.now(clock);
         ServiceStage stage = stageId == null ? new ServiceStage() : requireStage(id, stageId);
         var existing = stages.findByServiceIdAndSequenceOrder(id, form.getSequenceOrder());
@@ -153,8 +162,22 @@ public class ServiceManagementServiceImpl implements ServiceManagementService {
         stage.setEstimatedDurationMinutes(form.getEstimatedDurationMinutes());
         stage.setMinimumGapMinutes(form.getMinimumGapMinutes());
         stage.setIsRequired(form.isRequired());
+        stage.setRestrictBarbers(form.isRestrictBarbers());
+        stage.setCommissionBaseAmount(form.getCommissionBaseAmount());
+        stage.getEligibleBarbers().clear();
+        if (form.isRestrictBarbers()) {
+            var selected = stages.findBarbersForService(id).stream()
+                    .filter(barber -> form.getEligibleBarberIds().contains(barber.getId())).toList();
+            if (selected.size() != form.getEligibleBarberIds().size()) {
+                throw new CatalogValidationException("Chỉ chọn thợ đã được gán dịch vụ ở chi nhánh này.");
+            }
+            stage.getEligibleBarbers().addAll(selected);
+        }
         stage.setUpdatedAt(now);
         stages.saveAndFlush(stage);
+        if (stage.getCommissionBaseAmount() != null) {
+            appointments.fillMissingCommissionBase(stage.getId(), stage.getCommissionBaseAmount());
+        }
     }
 
     @Override

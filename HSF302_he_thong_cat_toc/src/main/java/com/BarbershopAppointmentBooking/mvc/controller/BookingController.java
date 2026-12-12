@@ -123,6 +123,8 @@ public class BookingController {
                 : bookingService.getEligibleBarbers(selectedBranchId, null);
 
         Map<Long, List<StageOptionView>> stagesByService = new LinkedHashMap<>();
+        var barbersByStage = services.isEmpty() ? Map.<Long, List<Long>>of() : scheduleService.getCatalog().stages().stream()
+                .collect(java.util.stream.Collectors.toMap(stage -> stage.id(), stage -> stage.barberIds()));
         for (Service svc : services) {
             List<StageOptionView> stageViews = new ArrayList<>();
             for (ServiceStage stage : bookingService.getServiceStages(svc.getId())) {
@@ -133,7 +135,7 @@ public class BookingController {
                         stage.getSequenceOrder() != null ? stage.getSequenceOrder() : 1,
                         stage.getEstimatedDurationMinutes() != null ? stage.getEstimatedDurationMinutes() : 30,
                         stage.getMinimumGapMinutes() != null ? stage.getMinimumGapMinutes() : 0,
-                        Boolean.TRUE.equals(stage.getIsRequired())));
+                        Boolean.TRUE.equals(stage.getIsRequired()), barbersByStage.getOrDefault(stage.getId(), List.of())));
             }
             stagesByService.put(svc.getId(), stageViews);
         }
@@ -553,7 +555,8 @@ public class BookingController {
                                   int sequenceOrder,
                                   int estimatedDurationMinutes,
                                   int minimumGapMinutes,
-                                  boolean required) {
+                                  boolean required,
+                                  List<Long> barberIds) {
     }
 
     public record BarberOptionView(Long id, String name, String level) {

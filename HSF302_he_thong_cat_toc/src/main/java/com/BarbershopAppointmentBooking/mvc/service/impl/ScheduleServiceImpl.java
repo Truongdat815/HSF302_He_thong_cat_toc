@@ -6,6 +6,7 @@ import com.BarbershopAppointmentBooking.mvc.dto.request.ScheduleRequests;
 import com.BarbershopAppointmentBooking.mvc.entity.*;
 import com.BarbershopAppointmentBooking.mvc.exception.ScheduleException;
 import com.BarbershopAppointmentBooking.mvc.repository.ScheduleRepository;
+import com.BarbershopAppointmentBooking.mvc.repository.ServiceStageRepository;
 import com.BarbershopAppointmentBooking.mvc.service.ScheduleService;
 import com.BarbershopAppointmentBooking.mvc.utils.TimeRange;
 import org.springframework.stereotype.Service;
@@ -26,10 +27,12 @@ public class ScheduleServiceImpl implements ScheduleService {
 
     private final ScheduleRepository store;
     private final Clock clock;
+    private final ServiceStageRepository stages;
 
-    public ScheduleServiceImpl(ScheduleRepository store, Clock clock) {
+    public ScheduleServiceImpl(ScheduleRepository store, Clock clock, ServiceStageRepository stages) {
         this.store = store;
         this.clock = clock;
+        this.stages = stages;
     }
 
     @Transactional
@@ -762,15 +765,19 @@ public class ScheduleServiceImpl implements ScheduleService {
     public Catalog getCatalog() {
         var branches=store.queryDto(Branch.class,BranchDto::convertToDto,"from Branch b where b.status='ACTIVE' order by b.name");
         var barbers=store.queryDto(Barber.class,BarberDto::convertToDto,"from Barber b where b.status='ACTIVE' and b.account.status='ACTIVE' and b.branch.status='ACTIVE' order by b.id");
-        var stages=store.queryDto(ServiceStage.class,ServiceStageDto::convertToDto,"from ServiceStage s where s.service.status='ACTIVE' and s.service.branch.status='ACTIVE' order by s.service.name,s.sequenceOrder");
+        var stages=store.query(ServiceStage.class,"select distinct s from ServiceStage s left join fetch s.eligibleBarbers where s.service.status='ACTIVE' and s.service.branch.status='ACTIVE' order by s.sequenceOrder");
         var skills=store.queryDto(BarberService.class,BarberServiceDto::convertToDto,"from BarberService");
         var services=store.queryDto(com.BarbershopAppointmentBooking.mvc.entity.Service.class,ServiceDto::convertToDto,"from Service").stream().collect(Collectors.toMap(ServiceDto::getId,Function.identity()));
         var accounts=store.queryDto(Account.class,AccountDto::convertToDto,"from Account a where a.status='ACTIVE'").stream().collect(Collectors.toMap(AccountDto::getId,Function.identity()));
         var people=barbers.stream().map(b->new BarberView(b.getId(),b.getBranchId(),accounts.get(b.getId()).getFullName())).toList();
         var offers=stages.stream().map(s->{
-            var service=services.get(s.getServiceId());
+            var service=services.get(s.getService().getId());
+            var allowed = s.getEligibleBarbers().stream().map(Barber::getId).collect(Collectors.toSet());
             return new StageView(s.getId(),service.getId(),service.getBranchId(),service.getName()+" — "+s.getName(),s.getEstimatedDurationMinutes(),
-                    skills.stream().filter(x->x.getServiceId().equals(service.getId())).map(BarberServiceDto::getBarberId).toList());
+                    skills.stream().filter(x->x.getServiceId().equals(service.getId()))
+                            .filter(x -> !Boolean.TRUE.equals(s.getRestrictBarbers()) || allowed.contains(x.getBarberId()))
+                            .filter(x -> people.stream().anyMatch(b -> b.id().equals(x.getBarberId()) && b.branchId().equals(service.getBranchId())))
+                            .map(BarberServiceDto::getBarberId).toList());
         }).toList();
         return new Catalog(branches,people,offers,OffsetDateTime.now(clock),BOOKING_DAYS,SLOT_MINUTES);
     }
@@ -780,8 +787,8 @@ public class ScheduleServiceImpl implements ScheduleService {
         var stage=store.getDto(ServiceStage.class,stageId,ServiceStageDto::convertToDto);
         var service=store.getDto(com.BarbershopAppointmentBooking.mvc.entity.Service.class,stage.getServiceId(),ServiceDto::convertToDto);
         if (!service.getBranchId().equals(branchId) || !"ACTIVE".equals(service.getStatus())
-                || store.queryDto(BarberService.class,BarberServiceDto::convertToDto,"from BarberService b where b.barber.id=:barber and b.service.id=:service",
-                "barber",barberId,"service",service.getId()).isEmpty()) throw new ScheduleException("Thợ không đủ điều kiện thực hiện dịch vụ tại chi nhánh này.");
+                || stages.findEligibleBarbers(stageId).stream().noneMatch(b -> b.getId().equals(barberId)))
+            throw new ScheduleException("Thợ không đủ điều kiện thực hiện công đoạn tại chi nhánh này.");
         return getAvailableSlots(branchId,barberId,date,stage.getEstimatedDurationMinutes());
     }
     @Override

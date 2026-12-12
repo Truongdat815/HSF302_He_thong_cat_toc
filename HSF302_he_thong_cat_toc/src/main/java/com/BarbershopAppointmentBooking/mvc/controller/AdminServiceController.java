@@ -107,7 +107,7 @@ public class AdminServiceController {
     public String stages(@PathVariable Long id, Model model) {
         model.addAttribute("stageForm", new ServiceStageForm());
         model.addAttribute("rows", services.list());
-        model.addAttribute("stageService", services.get(id));
+        addStageOptions(id, model);
         return "admin/services";
     }
 
@@ -115,7 +115,7 @@ public class AdminServiceController {
     public String editStage(@PathVariable Long id, @PathVariable Long stageId, Model model) {
         model.addAttribute("stageForm", services.getStageEditForm(id, stageId));
         model.addAttribute("rows", services.list());
-        model.addAttribute("stageService", services.get(id));
+        addStageOptions(id, model);
         model.addAttribute("stageEditingId", stageId);
         return "admin/services";
     }
@@ -136,7 +136,7 @@ public class AdminServiceController {
             }
         }
         model.addAttribute("rows", services.list());
-        model.addAttribute("stageService", services.get(id));
+        addStageOptions(id, model);
         return "admin/services";
     }
 
@@ -157,7 +157,7 @@ public class AdminServiceController {
             }
         }
         model.addAttribute("rows", services.list());
-        model.addAttribute("stageService", services.get(id));
+        addStageOptions(id, model);
         model.addAttribute("stageEditingId", stageId);
         return "admin/services";
     }
@@ -174,5 +174,10 @@ public class AdminServiceController {
         }
         redirect.addAttribute("id", id);
         return "redirect:/admin/services/{id}/stages";
+    }
+
+    private void addStageOptions(Long serviceId, Model model) {
+        model.addAttribute("stageService", services.get(serviceId));
+        model.addAttribute("stageBarbers", services.stageBarbers(serviceId));
     }
 }

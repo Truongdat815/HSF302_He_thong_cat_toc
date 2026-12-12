@@ -1,7 +1,10 @@
 package com.BarbershopAppointmentBooking.mvc.repository;
 
 import com.BarbershopAppointmentBooking.mvc.entity.ServiceStage;
+import com.BarbershopAppointmentBooking.mvc.entity.Barber;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -10,9 +13,26 @@ import java.util.Collection;
 
 @Repository
 public interface ServiceStageRepository extends JpaRepository<ServiceStage, Long> {
+    @Query("""
+            select b from BarberService bs join bs.barber b join fetch b.account
+            where bs.service.id = :serviceId and b.branch = bs.service.branch
+            order by b.id
+            """)
+    List<Barber> findBarbersForService(Long serviceId);
+
+    @Query("""
+            select b from ServiceStage s join BarberService bs on bs.service = s.service
+            join bs.barber b join fetch b.account a
+            where s.id = :stageId and b.branch = s.service.branch and b.status='ACTIVE' and a.status='ACTIVE'
+              and (coalesce(s.restrictBarbers, false) = false or b member of s.eligibleBarbers)
+            order by b.id
+            """)
+    List<Barber> findEligibleBarbers(Long stageId);
+
     List<ServiceStage> findByServiceIdOrderBySequenceOrderAsc(Long serviceId);
 
     List<ServiceStage> findAllByOrderBySequenceOrderAsc();
+    @EntityGraph(attributePaths = "eligibleBarbers")
     List<ServiceStage> findByServiceIdInOrderBySequenceOrderAsc(Collection<Long> serviceIds);
     Optional<ServiceStage> findByServiceIdAndSequenceOrder(Long serviceId, Integer sequenceOrder);
     Optional<ServiceStage> findByIdAndServiceId(Long id, Long serviceId);

@@ -202,7 +202,18 @@
             <label class="grid">Thứ tự<input type="number" th:field="*{sequenceOrder}" min="1" required></label>
             <label class="grid">Thời lượng (phút)<input type="number" th:field="*{estimatedDurationMinutes}" min="1" required></label>
             <label class="grid">Khoảng nghỉ tối thiểu (phút)<input type="number" th:field="*{minimumGapMinutes}" min="0" required></label>
+            <label class="grid">Giá phần việc (đ, dùng khi có nhiều công đoạn)
+              <input type="number" th:field="*{commissionBaseAmount}" min="0" step="0.01">
+            </label>
             <label class="self-end"><input type="checkbox" th:field="*{required}"> Bắt buộc</label>
+            <label class="sm:col-span-2"><input type="checkbox" th:field="*{restrictBarbers}"> Chỉ thợ được chọn mới thực hiện công đoạn này</label>
+            <fieldset class="sm:col-span-2 space-y-2">
+              <legend>Thợ đủ chuyên môn</legend>
+              <p th:if="${#lists.isEmpty(stageBarbers)}">Chưa có thợ được gán dịch vụ này.</p>
+              <label th:each="barber : ${stageBarbers}" class="block">
+                <input type="checkbox" th:field="*{eligibleBarberIds}" th:value="${barber.id}"> <span th:text="${barber.name}"></span>
+              </label>
+            </fieldset>
             <div class="flex gap-3">
               <button type="submit" class="px-5 py-2.5 rounded-DEFAULT bg-accent text-on-accent">Lưu công đoạn</button>
               <a th:if="${stageEditingId != null}" th:href="@{/admin/services/{id}/stages(id=${stageService.id})}" class="self-center underline">Hủy sửa</a>
