@@ -1,6 +1,7 @@
 -- Seed dữ liệu mẫu đầy đủ và ánh xạ đồng bộ giữa 3 vai trò ADMIN / BARBER / CUSTOMER
 -- Có thể chạy lại nhiều lần (idempotent): chỉ bổ sung hoặc kích hoạt dữ liệu mẫu còn thiếu.
 -- Mật khẩu chung của các tài khoản test (0900000001..0900000008): Test@123
+-- Trên DB mới, chạy 004_seed_base_system.sql và 002_seed_test_accounts.sql trước.
 
 BEGIN;
 SELECT pg_advisory_xact_lock(hashtext('barbershop_seed_full_demo_v1'));
@@ -148,6 +149,10 @@ BEGIN
 
     -- 3. Accounts + Barbers (0900000004..0900000007)
     SELECT account_id INTO v_barber1_id FROM barbershop.account WHERE phone = '0900000004' LIMIT 1;
+    INSERT INTO barbershop.barber (barber_id, branch_id, barber_level_id, status, created_at, updated_at)
+    SELECT v_barber1_id, v_branch1_id, v_lvl_sen, 'ACTIVE', v_now, v_now
+    WHERE v_barber1_id IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM barbershop.barber WHERE barber_id = v_barber1_id);
     UPDATE barbershop.barber
     SET branch_id = v_branch1_id,
         barber_level_id = v_lvl_sen,

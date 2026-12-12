@@ -1,0 +1,39 @@
+# Chạy demo với PostgreSQL local
+
+Cần Java 21 và PostgreSQL đang chạy trên máy. Dùng một database riêng vì profile `local-postgres` để Hibernate cập nhật cấu trúc bảng khi khởi động. Các lệnh dưới đây chạy từ thư mục `HSF302_he_thong_cat_toc` chứa `pom.xml`.
+
+## Khởi tạo một lần
+
+1. Mở `psql` hoặc Query Tool trong pgAdmin với quyền quản trị PostgreSQL. Tạo database và tài khoản riêng, rồi kết nối sang `barbershop_demo` để tạo schema với quyền sở hữu của tài khoản ứng dụng.
+
+   ```sql
+   CREATE ROLE barbershop_demo LOGIN;
+   CREATE DATABASE barbershop_demo OWNER barbershop_demo;
+   ```
+
+   Trong `psql`, dùng `\password barbershop_demo` để đặt mật khẩu mà không ghi mật khẩu vào lệnh SQL. Trên pgAdmin, đặt mật khẩu trong phần thuộc tính của role. Sau khi chuyển kết nối sang `barbershop_demo`, chạy:
+
+   ```sql
+   CREATE SCHEMA IF NOT EXISTS barbershop AUTHORIZATION barbershop_demo;
+   ```
+
+2. Đặt `LOCAL_DB_PASSWORD` trong cấu hình chạy ứng dụng hoặc trong `.env` cục bộ. Có thể đặt `LOCAL_DB_PORT`, `LOCAL_DB_NAME` và `LOCAL_DB_USER` nếu cấu hình PostgreSQL khác mặc định. Profile luôn kết nối tới `127.0.0.1`.
+
+3. Khởi động ứng dụng để tạo bảng.
+
+   ```powershell
+   .\mvnw.cmd spring-boot:run '-Dspring-boot.run.profiles=local-postgres'
+   ```
+
+4. Nạp dữ liệu mẫu vào đúng database local sau khi ứng dụng khởi động thành công.
+
+   ```powershell
+   $seedDir = 'src/main/resources/db/manual'
+   psql -h 127.0.0.1 -p 5432 -U barbershop_demo -d barbershop_demo -v ON_ERROR_STOP=1 `
+     -f "$seedDir/004_seed_base_system.sql" -f "$seedDir/002_seed_test_accounts.sql" `
+     -f "$seedDir/007_seed_full_demo_data.sql"
+   ```
+
+   Nếu cổng hoặc tên database/tài khoản đã được đổi ở bước 2, dùng cùng giá trị cho `psql`. Mở [trang đăng nhập](http://localhost:8080/login). Tài khoản mẫu quản trị `0900000001`, thợ `0900000004`, khách `0900000002` dùng mật khẩu demo `Test@123`.
+
+Những lần sau chỉ cần chạy bước 3. Kiểm tra dữ liệu vẫn còn sau khi khởi động lại bằng cách đăng nhập và mở danh sách lịch hẹn.
