@@ -1,27 +1,25 @@
 package com.BarbershopAppointmentBooking.mvc.service;
 
+import jakarta.persistence.EntityManager;
 import com.BarbershopAppointmentBooking.mvc.exception.CatalogValidationException;
-import com.BarbershopAppointmentBooking.mvc.repository.ScheduleRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.ServiceRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.ServiceStageRepository;
+import java.time.Clock;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
-
-import java.time.Clock;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -35,10 +33,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 @Transactional
 class AdminServiceIntegrationTest {
+    @Autowired EntityManager em;
+
     private static final String URL = "/admin/services";
 
     @Autowired MockMvc mvc;
-    @Autowired ScheduleRepository store;
     @Autowired ScheduleService schedules;
     @Autowired ServiceRepository services;
     @Autowired ServiceStageRepository stages;
@@ -146,7 +145,7 @@ class AdminServiceIntegrationTest {
 
     private ScheduleIntegrationTest newFixture() {
         var data = new ScheduleIntegrationTest();
-        data.store = store;
+        data.em = em;
         data.scheduleService = schedules;
         data.clock = clock;
         data.setup();

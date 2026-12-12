@@ -16,10 +16,12 @@ public interface ServiceLevelPriceRepository extends JpaRepository<ServiceLevelP
 
     Optional<ServiceLevelPrice> findByServiceIdAndBarberLevelId(Long serviceId, Long barberLevelId);
     List<ServiceLevelPrice> findByBarberLevelIdAndStatus(Long barberLevelId, String status);
+    List<ServiceLevelPrice> findByServiceIdAndStatus(Long serviceId, String status);
+
+    @Query("select p.service.id from ServiceLevelPrice p where p.id = :id")
+    Optional<Long> findServiceIdById(Long id);
 
     @EntityGraph(attributePaths = {"service", "barberLevel"})
     List<ServiceLevelPrice> findAllByOrderByIdAsc();
 
-    @Query("select p.barberLevel.id from ServiceLevelPrice p where p.id = :id")
-    Optional<Long> findLevelIdById(@Param("id") Long id);
 }

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="portalHead(pageTitle)">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="${pageTitle ?: 'Cổng khách hàng — 4M1W Barbershop'}">Cổng khách hàng — 4M1W Barbershop</title>
+  <meta name="csrf-token" th:content="${_csrf != null ? _csrf.token : ''}">
+  <meta name="csrf-header" th:content="${_csrf != null ? _csrf.headerName : ''}">
+  <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" th:href="@{/css/barberhub-typography.css}">
+  <link rel="stylesheet" th:href="@{/css/staff-layout.css}">
+  <link rel="stylesheet" th:href="@{/css/barberhub-premium.css}">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&amp;display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'matte-black': '#1C1C1E',
+        'on-matte-black': '#FFFFFF',
+        'muted-gold': '#C9A227',
+        'on-muted-gold': '#1C1C1E',
+        'muted-gold-soft': '#FFEFCE',
+        'on-muted-gold-soft': '#3D2E00',
+        'deep-red': '#7A1F1F',
+        'on-deep-red': '#FFFFFF',
+        'deep-red-soft': '#FFEDEB',
+        'on-deep-red-soft': '#630D11',
+        'primary': '#1C1C1E',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#303032',
+        'on-primary-container': '#E4E2E4',
+        'secondary': '#755B00',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#FFEFCE',
+        'on-secondary-container': '#3D2E00',
+        'accent': '#C9A227',
+        'on-accent': '#1C1C1E',
+        'surface': '#FFF8F2',
+        'surface-low': '#FBF2E7',
+        'surface-container': '#F5EDE1',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#FBF2E7',
+        'surface-container-high': '#F0E7DC',
+        'surface-container-highest': '#EAE1D6',
+        'on-surface': '#1F1B15',
+        'on-surface-variant': '#46464A',
+        'outline': '#77767B',
+        'outline-variant': '#D6D0C8',
+        'success': '#2E6B40',
+        'on-success': '#FFFFFF',
+        'warning': '#9A6700',
+        'error': '#A23C39',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '48px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'sans': ['var(--bh-font-body)', '"Montserrat"', 'sans-serif'],
+        'serif': ['var(--bh-font-display)', '"Playfair Display"', 'serif'],
+        'display': ['var(--bh-font-display)', '"Playfair Display"', 'serif'],
+        'headline': ['var(--bh-font-display)', '"Playfair Display"', 'serif'],
+        'title': ['var(--bh-font-body)', '"Montserrat"', 'sans-serif'],
+        'body': ['var(--bh-font-body)', '"Montserrat"', 'sans-serif'],
+        'label': ['var(--bh-font-body)', '"Montserrat"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+</script>
+  <style>
+    .material-symbols-outlined {
+      font-family: 'Material Symbols Outlined' !important;
+      text-transform: none !important;
+      letter-spacing: normal !important;
+      font-feature-settings: 'liga';
+      -webkit-font-feature-settings: 'liga';
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      overflow: hidden;
+      flex-shrink: 0;
+      vertical-align: middle;
+    }
+    .star-filled { font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 20; }
+  </style>
+</head>
+<body>
+
+<th:block th:fragment="portalNavItems(active)">
+  <p class="px-3 pt-2 pb-1 font-label text-[11px] uppercase tracking-wider text-on-primary-container/60">Tài khoản của tôi</p>
+  <a th:href="@{/customer/dashboard}"
+     th:class="${active == 'dashboard' ? 'flex items-center gap-2.5 px-3 py-2 rounded-DEFAULT bg-primary-container text-accent font-label text-[13px] font-semibold' : 'flex items-center gap-2.5 px-3 py-2 rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-[13px] font-semibold transition-colors duration-state-change ease-state-change'}"
+     th:attr="aria-current=${active == 'dashboard' ? 'page' : null}">
+    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">space_dashboard</span>
+    <span>Tổng quan</span>
+  </a>
+  <a th:href="@{/booking}"
+     th:class="${active == 'booking' ? 'flex items-center gap-2.5 px-3 py-2 rounded-DEFAULT bg-primary-container text-accent font-label text-[13px] font-semibold' : 'flex items-center gap-2.5 px-3 py-2 rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-[13px] font-semibold transition-colors duration-state-change ease-state-change'}"
+     th:attr="aria-current=${active == 'booking' ? 'page' : null}">
+    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">calendar_add_on</span>
+    <span>Đặt lịch mới</span>
+  </a>
+  <a th:href="@{/my-appointments}"
+     th:class="${active == 'appointments' ? 'flex items-center gap-2.5 px-3 py-2 rounded-DEFAULT bg-primary-container text-accent font-label text-[13px] font-semibold' : 'flex items-center gap-2.5 px-3 py-2 rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-[13px] font-semibold transition-colors duration-state-change ease-state-change'}"
+     th:attr="aria-current=${active == 'appointments' ? 'page' : null}">
+    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">event_note</span>
+    <span>Lịch hẹn của tôi</span>
+  </a>
+  <a th:href="@{/customer/profile}"
+     th:class="${active == 'profile' ? 'flex items-center gap-2.5 px-3 py-2 rounded-DEFAULT bg-primary-container text-accent font-label text-[13px] font-semibold' : 'flex items-center gap-2.5 px-3 py-2 rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-[13px] font-semibold transition-colors duration-state-change ease-state-change'}"
+     th:attr="aria-current=${active == 'profile' ? 'page' : null}">
+    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">person</span>
+    <span>Hồ sơ &amp; Sở thích</span>
+  </a>
+
+  <p class="px-3 pt-3 pb-1 font-label text-[11px] uppercase tracking-wider text-on-primary-container/60">Khám phá tiệm</p>
+  <a th:href="@{/customer/services}"
+     th:class="${active == 'services' ? 'flex items-center gap-2.5 px-3 py-2 rounded-DEFAULT bg-primary-container text-accent font-label text-[13px] font-semibold' : 'flex items-center gap-2.5 px-3 py-2 rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-[13px] font-semibold transition-colors duration-state-change ease-state-change'}"
+     th:attr="aria-current=${active == 'services' ? 'page' : null}">
+    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">content_cut</span>
+    <span>Bảng giá dịch vụ</span>
+  </a>
+  <a th:href="@{/customer/barbers}"
+     th:class="${active == 'barbers' ? 'flex items-center gap-2.5 px-3 py-2 rounded-DEFAULT bg-primary-container text-accent font-label text-[13px] font-semibold' : 'flex items-center gap-2.5 px-3 py-2 rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-[13px] font-semibold transition-colors duration-state-change ease-state-change'}"
+     th:attr="aria-current=${active == 'barbers' ? 'page' : null}">
+    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">badge</span>
+    <span>Đội ngũ thợ</span>
+  </a>
+  <a th:href="@{/customer/articles}"
+     th:class="${active == 'articles' ? 'flex items-center gap-2.5 px-3 py-2 rounded-DEFAULT bg-primary-container text-accent font-label text-[13px] font-semibold' : 'flex items-center gap-2.5 px-3 py-2 rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-[13px] font-semibold transition-colors duration-state-change ease-state-change'}"
+     th:attr="aria-current=${active == 'articles' ? 'page' : null}">
+    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">menu_book</span>
+    <span>Cẩm nang tóc</span>
+  </a>
+</th:block>
+
+<aside th:fragment="portalSidebar(active)"
+       class="staff-sidebar hidden lg:flex lg:w-60 lg:shrink-0 bg-primary text-on-primary flex-col justify-between p-4 border-r border-primary-container">
+  <div class="flex flex-col gap-3">
+    <a th:href="@{/customer/dashboard}" class="flex flex-col items-start gap-1 px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-DEFAULT">
+      <img th:src="@{/img/logo-4m1w.svg}" alt="4M1W Barbershop" class="h-9 w-auto rounded-sm object-contain">
+      <span class="font-label text-label-sm text-accent">Cổng khách hàng</span>
+    </a>
+
+    <nav aria-label="Điều hướng khách hàng" class="flex flex-col gap-0.5">
+      <th:block th:replace="~{customer/portal-fragments :: portalNavItems(${active})}"></th:block>
+    </nav>
+  </div>
+
+  <div class="pt-3 border-t border-primary-container flex items-center gap-2.5" th:if="${currentUser != null}">
+    <span class="w-10 h-10 rounded-full bg-accent text-on-accent flex items-center justify-center font-label text-label-lg shrink-0"
+          th:text="${currentUser.initials()}">KH</span>
+    <div class="flex flex-col min-w-0">
+      <span class="font-label text-label-sm text-on-primary truncate"
+            th:text="${currentUser.fullName()}">Khách hàng</span>
+      <span class="text-[11px] text-on-primary-container/70">Thành viên 4M1W</span>
+      <form th:action="@{/logout}" method="post" class="mt-0.5">
+        <button type="submit" class="font-label text-label-sm text-accent hover:underline">Đăng xuất</button>
+      </form>
+    </div>
+  </div>
+</aside>
+
+<header th:fragment="portalMobileHeader(pageHeading, active)"
+        class="lg:hidden sticky top-0 z-40 bg-primary text-on-primary px-page-margin h-14 flex items-center justify-between gap-gutter-md border-b border-primary-container">
+  <div class="flex items-center gap-2.5 min-w-0">
+    <a th:href="@{/customer/dashboard}" class="shrink-0">
+      <img th:src="@{/img/logo-4m1w.svg}" alt="4M1W" class="h-7 w-auto object-contain">
+    </a>
+    <span class="font-headline text-title-md text-on-primary truncate" th:text="${pageHeading ?: 'Cổng khách hàng'}">Cổng khách hàng</span>
+  </div>
+  <details class="relative">
+    <summary class="list-none cursor-pointer inline-flex items-center gap-gutter-xs px-3 py-1.5 rounded-DEFAULT border border-primary-container text-on-primary font-label text-label-sm hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+      <span class="material-symbols-outlined text-title-md" aria-hidden="true">menu</span>
+      <span>Menu</span>
+    </summary>
+    <nav aria-label="Điều hướng khách hàng di động"
+         class="fixed top-14 left-0 right-0 z-50 max-h-[80vh] overflow-y-auto bg-primary text-on-primary border-b border-primary-container p-gutter-lg flex flex-col gap-gutter-xs shadow-lg">
+      <th:block th:replace="~{customer/portal-fragments :: portalNavItems(${active})}"></th:block>
+      <div th:if="${currentUser != null}" class="mt-gutter-sm pt-gutter-sm border-t border-primary-container px-3 py-2 flex items-center justify-between">
+        <span class="text-xs font-semibold text-on-primary" th:text="${currentUser.fullName()}">Khách hàng</span>
+        <form th:action="@{/logout}" method="post">
+          <button type="submit" class="font-label text-label-sm text-accent hover:underline">Đăng xuất</button>
+        </form>
+      </div>
+    </nav>
+  </details>
+</header>
+
+</body>
+</html>

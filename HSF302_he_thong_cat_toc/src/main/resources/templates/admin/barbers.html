@@ -25,12 +25,16 @@
                 <input id="barber-search" type="search" name="q" th:value="${query}" aria-label="Tìm thợ theo tên hoặc số điện thoại"
                      placeholder="Tìm tên hoặc SĐT..." class="pl-10 pr-4 py-2.5 rounded-DEFAULT border-outline-variant bg-surface-container-lowest font-body text-body-md w-full sm:w-72 focus:border-primary focus:ring-accent">
               </div>
-              <button type="submit" class="px-4 rounded-DEFAULT border border-outline-variant bg-surface-container-lowest font-label text-label-lg">Tìm</button>
+              <button type="submit" class="inline-flex items-center whitespace-nowrap px-4 py-2.5 rounded-DEFAULT bg-matte-black text-white font-label text-label-sm hover:opacity-90 transition">Tìm</button>
             </form>
             <div class="flex flex-wrap gap-gutter-sm">
-              <a th:href="@{/admin/catalog-settings}" class="px-4 py-2.5 rounded-DEFAULT border border-outline-variant bg-surface-container-lowest font-label text-label-lg">Cấp bậc, chuyên môn và giá</a>
-              <a th:href="@{/admin/barbers/new}" class="inline-flex items-center gap-gutter-xs px-5 py-2.5 rounded-DEFAULT bg-accent text-on-accent font-label text-label-lg">
-                <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span> Thêm thợ
+              <a th:href="@{/admin/catalog-settings}" class="inline-flex items-center gap-1.5 whitespace-nowrap px-4 py-2.5 rounded-DEFAULT border border-outline-variant bg-surface-container-lowest font-label text-label-sm text-on-surface hover:border-matte-black transition">
+                <span class="material-symbols-outlined text-[17px]" aria-hidden="true">tune</span>
+                <span>Cấp bậc, chuyên môn và giá</span>
+              </a>
+              <a th:href="@{/admin/barbers/new}" class="inline-flex items-center gap-1.5 whitespace-nowrap px-5 py-2.5 rounded-DEFAULT bg-accent text-on-accent font-label text-label-sm font-bold hover:brightness-105 transition shadow-sm">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+                <span>Thêm thợ</span>
               </a>
             </div>
           </div>
@@ -42,30 +46,30 @@
         <!-- Barbers Data Table -->
         <section class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT overflow-hidden">
           <div class="overflow-x-auto">
-            <table class="w-full min-w-[820px] text-left border-collapse">
+            <table class="w-full min-w-[960px] text-left border-collapse">
               <thead>
                 <tr class="bg-surface-container-low border-b border-outline-variant font-label text-label-sm text-on-surface-variant">
-                  <th class="py-gutter-md px-gutter-md" data-design-text-token="label-sm">Thợ cắt tóc</th>
-                  <th class="py-gutter-md px-gutter-md" data-design-text-token="label-sm">Số điện thoại</th>
+                  <th class="py-gutter-md px-gutter-md whitespace-nowrap" data-design-text-token="label-sm">Thợ cắt tóc</th>
+                  <th class="py-gutter-md px-gutter-md whitespace-nowrap" data-design-text-token="label-sm">Số điện thoại</th>
                   <th class="py-gutter-md px-gutter-md" data-design-text-token="label-sm">Dịch vụ đảm nhận</th>
-                  <th class="py-gutter-md px-gutter-md" data-design-text-token="label-sm">Trạng thái</th>
-                  <th class="py-gutter-md px-gutter-md text-right" data-design-text-token="label-sm">Thao tác</th>
+                  <th class="py-gutter-md px-gutter-md whitespace-nowrap" data-design-text-token="label-sm">Trạng thái</th>
+                  <th class="py-gutter-md px-gutter-md text-right whitespace-nowrap" data-design-text-token="label-sm">Thao tác</th>
                 </tr>
               </thead>
               <tbody id="barbers-tbody" class="divide-y divide-surface-container font-body text-body-md">
                 <tr th:if="${rows.isEmpty()}"><td colspan="5" class="p-gutter-xl text-center text-on-surface-variant">Chưa tìm thấy hồ sơ thợ.</td></tr>
-                <tr th:each="row : ${rows}" class="barber-row">
-                  <td class="py-gutter-md px-gutter-md">
+                <tr th:each="row : ${rows}" class="barber-row hover:bg-surface-container-low/40 transition">
+                  <td class="py-gutter-md px-gutter-md whitespace-nowrap">
                     <div class="flex items-center gap-gutter-sm">
                       <img th:if="${!#strings.isEmpty(row.barber.avatarUrl)}" th:src="${row.barber.avatarUrl}" alt=""
-                           class="w-10 h-10 rounded-full object-cover shrink-0">
+                           class="w-10 h-10 rounded-full object-cover shrink-0 border border-outline-variant/60">
                       <span th:if="${#strings.isEmpty(row.barber.avatarUrl)}"
                             class="w-10 h-10 rounded-full shrink-0 inline-flex items-center justify-center bg-secondary-container text-on-secondary-container" aria-hidden="true">
                         <span class="material-symbols-outlined text-title-lg">person</span>
                       </span>
                       <div class="min-w-0">
-                        <div class="font-title text-title-md text-on-surface" th:text="${row.name}"></div>
-                        <div class="font-label text-label-sm text-on-surface-variant">
+                        <div class="font-title text-title-md text-on-surface whitespace-nowrap" th:text="${row.name}"></div>
+                        <div class="font-label text-label-sm text-on-surface-variant whitespace-nowrap">
                           <span th:if="${row.level}" th:text="${row.level}"></span>
                           <span th:if="${row.level}" aria-hidden="true"> • </span>
                           <span th:text="${row.branch}"></span>
@@ -73,31 +77,37 @@
                       </div>
                     </div>
                   </td>
-                  <td class="py-gutter-md px-gutter-md tabular-nums text-on-surface" th:text="${row.phone}"></td>
-                  <td class="py-gutter-md px-gutter-md text-on-surface-variant">
+                  <td class="py-gutter-md px-gutter-md tabular-nums text-on-surface whitespace-nowrap" th:text="${row.phone}"></td>
+                  <td class="py-gutter-md px-gutter-md text-on-surface-variant text-sm">
                     <span th:each="skill, loop : ${row.services}"><span th:unless="${loop.first}">, </span><span th:text="${skill.name}"></span></span>
                     <span th:if="${row.services.isEmpty()}">Chưa gán dịch vụ</span>
                   </td>
-                  <td class="py-gutter-md px-gutter-md">
+                  <td class="py-gutter-md px-gutter-md whitespace-nowrap">
                     <form method="post" th:action="@{/admin/barbers/{id}/status(id=${row.barber.id})}">
                       <input type="hidden" name="active" th:value="${row.barber.status != 'ACTIVE'}">
                       <label class="inline-flex items-center gap-gutter-xs cursor-pointer">
                         <input type="checkbox" th:checked="${row.barber.status == 'ACTIVE'}" onchange="this.form.requestSubmit()"
                                th:attr="aria-label=|${row.barber.status == 'ACTIVE' ? 'Ngừng hoạt động' : 'Kích hoạt'} ${row.name}|"
                                class="rounded-sm border-outline-variant text-success focus:ring-accent">
-                        <span class="font-label text-label-sm shrink-0"
+                        <span class="font-label text-label-sm shrink-0 whitespace-nowrap"
                               th:classappend="${row.barber.status == 'ACTIVE' ? 'text-success' : 'text-on-surface-variant'}"
                               th:text="${row.barber.status == 'ACTIVE' ? 'Đang làm' : 'Ngừng hoạt động'}"></span>
                       </label>
                       <noscript><button type="submit" class="underline">Đổi trạng thái</button></noscript>
                     </form>
                   </td>
-                  <td class="py-gutter-md px-gutter-md text-right">
-                    <div class="inline-flex items-center gap-gutter-xs">
+                  <td class="py-gutter-md px-gutter-md text-right whitespace-nowrap">
+                    <div class="inline-flex items-center justify-end gap-1.5 flex-nowrap">
                       <a th:href="@{/admin/barbers/{id}/edit(id=${row.barber.id})}"
-                         class="edit-barber-btn px-3 py-1.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface hover:border-primary">Sửa</a>
+                         class="edit-barber-btn inline-flex items-center gap-1 whitespace-nowrap px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-low font-label text-xs font-bold leading-none text-on-surface hover:border-matte-black transition">
+                        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">edit</span>
+                        <span>Sửa</span>
+                      </a>
                       <a th:href="@{/admin/barbers/{id}/certifications(id=${row.barber.id})}"
-                         class="px-3 py-1.5 rounded-DEFAULT border border-outline-variant font-label text-label-sm text-on-surface hover:border-primary">Chứng nhận</a>
+                         class="inline-flex items-center gap-1 whitespace-nowrap px-3 py-1.5 rounded-lg bg-matte-black text-muted-gold font-label text-xs font-bold leading-none hover:opacity-90 transition">
+                        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">verified</span>
+                        <span>Chứng nhận</span>
+                      </a>
                     </div>
                   </td>
                 </tr>

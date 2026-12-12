@@ -3,6 +3,7 @@ package com.BarbershopAppointmentBooking.mvc.config;
 import com.BarbershopAppointmentBooking.mvc.security.AuthenticatedAccountFilter;
 import com.BarbershopAppointmentBooking.mvc.security.RoleRedirectSuccessHandler;
 import com.BarbershopAppointmentBooking.mvc.security.Roles;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -12,9 +13,11 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
+import org.springframework.security.web.csrf.MissingCsrfTokenException;
 import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.AnyRequestMatcher;
@@ -44,7 +47,7 @@ public class SecurityConfig {
                         "/forgot-password", "/reset-password",
                         "/favicon.svg", "/css/**", "/js/**", "/img/**").permitAll()
                 // Trang khám phá công khai của TV2
-                .requestMatchers(HttpMethod.GET, "/customer/home", "/customer/home.html",
+                .requestMatchers(HttpMethod.GET, "/customer", "/customer/", "/customer/home", "/customer/home.html",
                         "/customer/services", "/customer/services.html",
                         "/customer/barbers", "/customer/barbers.html").permitAll()
                 // Trang công khai của TV5: hồ sơ thợ, bài viết, giờ trống của thợ
@@ -60,6 +63,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/booking/step1", "/booking/step2", "/booking/step3").permitAll()
                 .requestMatchers("/booking/step4", "/booking/confirm", "/booking/confirm-multi-stage",
                         "/my-appointments", "/my-appointments/**",
+                        "/customer/dashboard", "/customer/dashboard.html",
                         "/customer/profile", "/customer/profile.html",
                         "/reviews", "/reviews/**").hasRole(Roles.CUSTOMER)
                 .requestMatchers("/booking/success/**", "/booking/ics/**").hasAnyRole(Roles.CUSTOMER, Roles.ADMIN)
@@ -82,11 +86,27 @@ public class SecurityConfig {
                 .logoutSuccessUrl("/login?logout")
                 .permitAll())
             // API trả 401 thay vì chuyển hướng sang trang đăng nhập; trang HTML chuyển về /login.
-            .exceptionHandling(ex -> ex
-                .defaultAuthenticationEntryPointFor(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
+            .exceptionHandling(ex -> {
+                AccessDeniedHandlerImpl defaultDenied = new AccessDeniedHandlerImpl();
+                ex.defaultAuthenticationEntryPointFor(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
                         PathPatternRequestMatcher.withDefaults().matcher("/api/**"))
-                .defaultAuthenticationEntryPointFor(new LoginUrlAuthenticationEntryPoint("/login"),
-                        AnyRequestMatcher.INSTANCE))
+                  .defaultAuthenticationEntryPointFor(new LoginUrlAuthenticationEntryPoint("/login"),
+                        AnyRequestMatcher.INSTANCE)
+                  .accessDeniedHandler((request, response, accessDeniedException) -> {
+                      if (accessDeniedException instanceof MissingCsrfTokenException) {
+                          String path = request.getServletPath();
+                          if ("/logout".equals(path)) {
+                              response.sendRedirect(request.getContextPath() + "/login?logout");
+                              return;
+                          }
+                          if ("/login".equals(path)) {
+                              response.sendRedirect(request.getContextPath() + "/login");
+                              return;
+                          }
+                      }
+                      defaultDenied.handle(request, response, accessDeniedException);
+                  });
+            })
             .addFilterAfter(new AuthenticatedAccountFilter(), AnonymousAuthenticationFilter.class);
         return http.build();
     }

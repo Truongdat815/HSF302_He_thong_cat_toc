@@ -6,6 +6,7 @@
   <a th:href="@{/barber/dashboard}" th:classappend="${active == 'dashboard' ? 'is-active' : ''}" th:attr="aria-current=${active == 'dashboard' ? 'page' : null}"><span class="material-symbols-outlined" aria-hidden="true">dashboard</span><span>Tổng quan</span></a>
   <a th:href="@{/barber/schedule}" th:classappend="${active == 'schedule' ? 'is-active' : ''}" th:attr="aria-current=${active == 'schedule' ? 'page' : null}"><span class="material-symbols-outlined" aria-hidden="true">calendar_month</span><span>Lịch làm &amp; nghỉ phép</span></a>
   <a th:href="@{/barber/profile}" th:classappend="${active == 'profile' ? 'is-active' : ''}" th:attr="aria-current=${active == 'profile' ? 'page' : null}"><span class="material-symbols-outlined" aria-hidden="true">person</span><span>Hồ sơ &amp; portfolio</span></a>
+  <a th:href="@{/barber/commissions}" th:classappend="${active == 'commissions' ? 'is-active' : ''}" th:attr="aria-current=${active == 'commissions' ? 'page' : null}"><span class="material-symbols-outlined" aria-hidden="true">account_balance_wallet</span><span>Hoa hồng của tôi</span></a>
 </th:block>
 <aside th:fragment="sidebar(active)" class="staff-sidebar barber-sidebar" aria-label="Cổng làm việc của thợ">
   <div>

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{barber/fragments :: head('Hoa hồng của tôi')}"></head>
+<body class="barber-portal">
+<div class="staff-shell">
+  <aside th:replace="~{barber/fragments :: sidebar('commissions')}"></aside>
+  <div class="staff-content">
+    <header th:replace="~{barber/fragments :: mobileHeader('commissions')}"></header>
+    <main class="portal-main space-y-5">
+      <h1 class="font-display text-2xl font-bold">Hoa hồng của tôi</h1>
+      <form method="get" th:action="@{/barber/commissions}" class="flex flex-wrap items-end gap-3 rounded-xl border bg-white p-4">
+        <label class="grid gap-1">Tháng <input type="month" name="month" th:value="${month}" required class="rounded-lg border p-2"></label>
+        <button class="primary">Xem</button>
+      </form>
+      <section class="rounded-xl border bg-white p-4" th:each="row : ${page.totals}">
+        <dl class="grid grid-cols-2 gap-2 text-sm">
+          <dt>Đã cộng tháng này</dt><dd th:text="|${#numbers.formatDecimal(row.earnedInMonth, 1, 'POINT', 0, 'COMMA')} đ|"></dd>
+          <dt>Đã phát cho công tháng này</dt><dd th:text="|${#numbers.formatDecimal(row.paidInMonth, 1, 'POINT', 0, 'COMMA')} đ|"></dd>
+          <dt>Phát dư do hoàn tiền</dt><dd th:text="|${#numbers.formatDecimal(row.excessPaid, 1, 'POINT', 0, 'COMMA')} đ|"></dd>
+          <dt>Có thể phát (mọi kỳ)</dt><dd th:text="|${#numbers.formatDecimal(row.payable, 1, 'POINT', 0, 'COMMA')} đ|"></dd>
+        </dl>
+      </section>
+      <section th:replace="~{fragments/payroll :: entries(${page})}"></section>
+    </main>
+    <footer th:replace="~{barber/fragments :: footer}"></footer>
+  </div>
+</div>
+</body>
+</html>

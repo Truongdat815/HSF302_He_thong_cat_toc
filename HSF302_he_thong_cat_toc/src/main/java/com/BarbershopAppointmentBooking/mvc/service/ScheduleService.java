@@ -22,12 +22,15 @@ public interface ScheduleService {
     void addPersonal(ScheduleRequests.Personal input);
     void cancelPersonal(Long id);
     void replaceRoster(ScheduleRequests.Roster request);
+    List<DailyRosterView> assignDailyRosters(ScheduleRequests.DailyRoster request);
+    List<DailyRosterView> getDailyRosters(Long branchId, LocalDate from, LocalDate to);
     BarberLeaveDto requestLeave(Long barberId, ScheduleRequests.Leave request);
     void decideLeave(Long leaveId, Long adminId, ScheduleRequests.Decision request);
     BarberScheduleDto reserveBooking(Long detailId);
     void releaseBooking(Long detailId);
     BookingHoldDto createBookingHold(Long appointmentId, BigDecimal requiredAmount);
     void paymentRecorded(Long appointmentId);
+    void adjustUnpaidInvoiceHold(Long holdId, BigDecimal invoiceTotal);
     void expireBookingHolds(Long branchId);
     Catalog getCatalog();
     ScheduleAvailabilityDto getAvailability(Long branchId,Long barberId,Long stageId,LocalDate date);

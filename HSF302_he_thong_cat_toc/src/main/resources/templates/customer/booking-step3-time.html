@@ -1,61 +1,23 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<head th:replace="~{customer/portal-fragments :: portalHead('Bước 3: Chọn ngày &amp; giờ — 4M1W Barbershop')}">
   <title>Bước 3: Chọn ngày &amp; giờ — 4M1W Barbershop</title>
-  <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
-  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            'matte-black': '#1C1C1E',
-            'muted-gold': '#C9A227',
-            'muted-gold-soft': '#FFEFCE',
-            'deep-red': '#7A1F1F',
-            'deep-red-soft': '#FFEDEB',
-            'surface': '#FFF8F2',
-            'surface-low': '#FBF2E7',
-            'surface-container': '#F5EDE1',
-            'on-surface': '#1F1B15',
-            'on-surface-variant': '#46464A',
-            'outline-variant': '#D6D0C8'
-          },
-          fontFamily: {
-            serif: ['"Playfair Display"', 'Georgia', 'serif'],
-            sans: ['Montserrat', 'sans-serif']
-          }
-        }
-      }
-    };
-  </script>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
-  <style>.material-symbols-outlined { vertical-align: middle; }</style>
 </head>
-<body class="bg-surface text-on-surface font-sans antialiased">
-  <div class="min-h-screen flex flex-col">
-    <header class="sticky top-0 z-40 bg-matte-black text-white border-b border-white/10">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-        <a th:href="@{/}" class="flex items-center gap-2">
-          <img th:src="@{/img/logo-4m1w.svg}" alt="4M1W Barbershop" class="h-10 w-auto rounded-sm object-contain">
-        </a>
-        <nav class="hidden md:flex items-center gap-6 text-sm font-semibold">
-          <a th:href="@{/booking}" class="text-muted-gold">Đặt lịch</a>
-          <a th:href="@{/my-appointments}" class="text-white/80 hover:text-muted-gold transition">Lịch hẹn của tôi</a>
-        </nav>
-        <div class="flex items-center gap-3">
-          <th:block th:replace="~{fragments/user-menu :: userMenu}"></th:block>
-        </div>
-      </div>
-    </header>
+<body class="bg-surface text-on-surface font-body antialiased"
+      th:with="isCustomer=${currentUser != null and currentUser.role() == 'CUSTOMER'}">
+  <div th:class="${isCustomer} ? 'min-h-screen flex flex-col lg:flex-row' : 'min-h-screen flex flex-col'">
+    <th:block th:if="${isCustomer}">
+      <aside th:replace="~{customer/portal-fragments :: portalSidebar('booking')}"></aside>
+      <header th:replace="~{customer/portal-fragments :: portalMobileHeader('Đặt lịch — Bước 3', 'booking')}"></header>
+    </th:block>
+    <th:block th:unless="${isCustomer}">
+      <div th:replace="~{customer/catalog-fragments :: appNavigation('booking')}"></div>
+    </th:block>
 
-    <main class="flex-1 py-10">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-6">
+    <main class="flex-1 min-w-0 p-4 sm:p-5 lg:p-6">
+      <div class="max-w-7xl mx-auto space-y-5">
         <div>
-          <h1 class="font-serif text-3xl font-bold">Đặt lịch hẹn — Bước 3</h1>
+          <h1 class="font-display text-2xl sm:text-3xl font-bold">Đặt lịch hẹn — Bước 3</h1>
           <p class="text-sm text-on-surface-variant mt-1">Chọn ngày và khung giờ còn trống phù hợp với bạn.</p>
         </div>
 

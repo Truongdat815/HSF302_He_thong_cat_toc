@@ -4,10 +4,10 @@ import com.BarbershopAppointmentBooking.mvc.dto.booking.AppointmentViewDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.BookingRequestDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.CancelRequestDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.RescheduleRequestDto;
-import com.BarbershopAppointmentBooking.mvc.exception.BookingConflictException;
 import com.BarbershopAppointmentBooking.mvc.exception.BookingException;
 import com.BarbershopAppointmentBooking.mvc.service.BookingService;
 import com.BarbershopAppointmentBooking.mvc.service.CustomerService;
+import com.BarbershopAppointmentBooking.mvc.utils.BookingMessages;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
@@ -23,6 +23,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Controller
 @RequestMapping("/admin/appointments")
@@ -47,6 +48,9 @@ public class AdminAppointmentController {
         long cancelledCount = all.stream().filter(a -> "CANCELLED".equalsIgnoreCase(a.getStatus())).count();
 
         model.addAttribute("appointments", appointments);
+        model.addAttribute("appointmentChanges", bookingService.getLatestAppointmentChanges(
+                appointments.stream().map(AppointmentViewDto::getAppointmentId).toList()).stream()
+                .collect(Collectors.groupingBy(change -> change.appointmentId())));
         model.addAttribute("branches", bookingService.getActiveBranches());
         model.addAttribute("barbers", bookingService.getEligibleBarbers(branchId, null));
         model.addAttribute("services", bookingService.getActiveServices(branchId));
@@ -72,9 +76,9 @@ public class AdminAppointmentController {
                     .reason(reason)
                     .adminOverride(true)
                     .build(), null, true);
-            redirectAttributes.addFlashAttribute("successMessage", "Appointment cancelled by administrator.");
+            redirectAttributes.addFlashAttribute("successMessage", "Quản trị viên đã hủy lịch hẹn.");
         } catch (BookingException ex) {
-            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            redirectAttributes.addFlashAttribute("errorMessage", BookingMessages.localize(ex));
         }
         return "redirect:/admin/appointments";
     }
@@ -87,19 +91,16 @@ public class AdminAppointmentController {
                                              @RequestParam(required = false) String reason,
                                              RedirectAttributes redirectAttributes) {
         try {
-            bookingService.rescheduleSchedule(RescheduleRequestDto.builder()
+            bookingService.proposeReschedule(RescheduleRequestDto.builder()
                     .appointmentScheduleId(appointmentScheduleId)
                     .newBarberId(newBarberId)
                     .newDate(newDate)
                     .newStartTime(newStartTime)
                     .reason(reason)
-                    .build(), null, true);
-            redirectAttributes.addFlashAttribute("successMessage", "Appointment rescheduled successfully.");
-        } catch (BookingConflictException ex) {
-            redirectAttributes.addFlashAttribute("conflictMessage", ex.getMessage());
-            redirectAttributes.addFlashAttribute("refreshedSlots", ex.getRefreshedSlots());
+                    .build());
+            redirectAttributes.addFlashAttribute("successMessage", "Đã gửi đề xuất. Lịch hẹn sẽ đổi sau khi khách xác nhận.");
         } catch (BookingException ex) {
-            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            redirectAttributes.addFlashAttribute("errorMessage", BookingMessages.localize(ex));
         }
         return "redirect:/admin/appointments";
     }
@@ -118,9 +119,9 @@ public class AdminAppointmentController {
         request.setCustomerId(customerId);
         try {
             AppointmentViewDto created = bookingService.createBooking(request);
-            redirectAttributes.addFlashAttribute("successMessage", "Created appointment " + created.getAppointmentCode());
+            redirectAttributes.addFlashAttribute("successMessage", "Đã tạo lịch hẹn " + created.getAppointmentCode());
         } catch (BookingException ex) {
-            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            redirectAttributes.addFlashAttribute("errorMessage", BookingMessages.localize(ex));
         }
         return "redirect:/admin/appointments";
     }

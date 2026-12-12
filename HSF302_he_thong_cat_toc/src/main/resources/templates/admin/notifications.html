@@ -132,7 +132,8 @@
                   <td class="py-gutter-md px-gutter-lg">
                     <span class="inline-flex px-2.5 py-0.5 rounded-full font-label text-label-sm bg-secondary-container text-on-secondary-container"
                           th:text="${row.channel}"></span>
-                    <span class="block mt-gutter-xs font-label text-label-sm text-on-surface" th:text="${row.type}"></span>
+                    <span class="block mt-gutter-xs font-label text-label-sm text-on-surface"
+                          th:text="${row.type == 'BOOKED' ? 'Đặt lịch mới' : (row.type == 'CONFIRMATION' ? 'Xác nhận lịch' : (row.type == 'REMINDER' ? 'Nhắc lịch' : (row.type == 'CHANGED' ? 'Thay đổi lịch' : (row.type == 'CANCELLED' ? 'Hủy lịch' : row.type))))}"></span>
                   </td>
                   <td class="py-gutter-md px-gutter-lg max-w-xs">
                     <span class="block font-label text-label-lg break-all" th:text="${row.destination}"></span>
@@ -143,9 +144,9 @@
                     </details>
                   </td>
                   <td class="py-gutter-md px-gutter-lg">
-                    <span class="inline-flex px-2.5 py-1 rounded-full font-label text-label-sm"
+                    <span class="inline-flex px-2.5 py-1 rounded-full font-label text-label-sm whitespace-nowrap"
                           th:classappend="${row.status == 'SENT'} ? 'bg-surface-container-low text-success border border-success' : (${row.status == 'FAILED'} ? 'bg-deep-red-soft text-deep-red' : (${row.status == 'PENDING'} ? 'bg-secondary-container text-on-secondary-container' : 'bg-surface-container-high text-on-surface-variant'))"
-                          th:text="${row.status}"></span>
+                          th:text="${row.status == 'SENT' ? 'Đã gửi' : (row.status == 'FAILED' ? 'Thất bại' : (row.status == 'PENDING' ? 'Chờ gửi' : 'Đã hủy'))}"></span>
                     <span class="block mt-gutter-xs text-label-sm text-on-surface-variant tabular-nums"
                           th:text="|Lần thử: ${row.attemptCount}/3|"></span>
                     <span th:if="${row.providerReference != null}"
@@ -155,19 +156,19 @@
                        class="mt-gutter-xs text-label-sm text-error break-words"
                        th:text="${row.lastError}"></p>
                   </td>
-                  <td class="py-gutter-md px-gutter-lg text-right">
-                    <div class="inline-flex flex-wrap justify-end gap-gutter-xs">
+                  <td class="py-gutter-md px-gutter-lg text-right whitespace-nowrap">
+                    <div class="inline-flex flex-nowrap justify-end gap-1.5">
                       <form th:if="${row.status == 'FAILED'}" method="post"
                             th:action="@{/admin/notifications/{id}/retry(id=${row.id})}">
                         <button type="submit"
-                                class="px-3 py-1.5 rounded-DEFAULT bg-accent text-on-accent font-label text-label-sm hover:bg-secondary hover:text-on-secondary">
+                                class="inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg bg-accent text-on-accent font-label text-xs font-bold leading-none hover:brightness-105 transition">
                           Thử lại
                         </button>
                       </form>
                       <form th:if="${row.status == 'PENDING'}" method="post"
                             th:action="@{/admin/notifications/{id}/cancel(id=${row.id})}">
                         <button type="submit"
-                                class="px-3 py-1.5 rounded-DEFAULT bg-deep-red-soft text-deep-red font-label text-label-sm hover:brightness-95">
+                                class="inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg bg-deep-red-soft text-deep-red border border-deep-red/25 font-label text-xs font-bold leading-none hover:bg-deep-red hover:text-white transition">
                           Hủy
                         </button>
                       </form>

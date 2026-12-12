@@ -4,14 +4,19 @@ import com.BarbershopAppointmentBooking.mvc.dto.booking.AppointmentViewDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.BookingDraftDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.BookingRequestDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.TimeSlotDto;
+import com.BarbershopAppointmentBooking.mvc.dto.response.CustomerProfileViews;
 import com.BarbershopAppointmentBooking.mvc.entity.Barber;
 import com.BarbershopAppointmentBooking.mvc.entity.Branch;
 import com.BarbershopAppointmentBooking.mvc.entity.Service;
 import com.BarbershopAppointmentBooking.mvc.entity.ServiceStage;
 import com.BarbershopAppointmentBooking.mvc.exception.BookingConflictException;
 import com.BarbershopAppointmentBooking.mvc.exception.BookingException;
+import com.BarbershopAppointmentBooking.mvc.security.AccountPrincipal;
+import com.BarbershopAppointmentBooking.mvc.security.Roles;
 import com.BarbershopAppointmentBooking.mvc.service.BookingService;
+import com.BarbershopAppointmentBooking.mvc.service.CustomerService;
 import com.BarbershopAppointmentBooking.mvc.service.ScheduleService;
+import com.BarbershopAppointmentBooking.mvc.utils.BookingMessages;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -20,6 +25,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -50,6 +57,7 @@ public class BookingController {
     public static final String SESSION_BOOKING_DRAFT = "BOOKING_DRAFT";
 
     private final BookingService bookingService;
+    private final CustomerService customerService;
     private final ScheduleService scheduleService;
     private final Clock clock;
 
@@ -58,17 +66,34 @@ public class BookingController {
                             @RequestParam(required = false) Long serviceId,
                             @RequestParam(required = false) Long barberId,
                             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime time,
                             HttpSession session,
                             Model model) {
         BookingDraftDto draft = getOrInitDraft(session);
         List<Branch> branches = bookingService.getActiveBranches();
-        Long selectedBranchId = branchId != null ? branchId : draft.getBranchId();
+        Long selectedBranchId = branchId;
+        if (selectedBranchId == null && barberId != null) {
+            selectedBranchId = bookingService.getEligibleBarbers(null, null).stream()
+                    .filter(b -> Objects.equals(b.getId(), barberId) && b.getBranch() != null)
+                    .map(b -> b.getBranch().getId())
+                    .findFirst()
+                    .orElse(null);
+        }
+        if (selectedBranchId == null) {
+            selectedBranchId = draft.getBranchId();
+        }
         if (selectedBranchId == null && !branches.isEmpty()) {
             selectedBranchId = branches.get(0).getId();
         }
+        boolean branchChanged = selectedBranchId != null && !Objects.equals(selectedBranchId, draft.getBranchId());
         draft.setBranchId(selectedBranchId);
+        if (branchChanged) {
+            draft.setServiceIds(new ArrayList<>());
+            draft.setBarberId(null);
+            draft.setStartTime(null);
+        }
 
-        if (serviceId != null && !draft.getServiceIds().contains(serviceId)) {
+        if (serviceId != null) {
             draft.setServiceIds(new ArrayList<>(List.of(serviceId)));
         }
         if (barberId != null) {
@@ -78,6 +103,10 @@ public class BookingController {
         LocalDate selectedDate = date != null ? date : (draft.getAppointmentDate() != null ? draft.getAppointmentDate() : branchToday);
         if (!selectedDate.equals(draft.getAppointmentDate())) draft.setStartTime(null);
         draft.setAppointmentDate(selectedDate);
+        if (time != null) {
+            draft.setStartTime(time);
+        }
+        prefillCustomerDefaults(draft, session);
         session.setAttribute(SESSION_BOOKING_DRAFT, draft);
 
         List<Service> services = selectedBranchId == null
@@ -94,6 +123,8 @@ public class BookingController {
                 : bookingService.getEligibleBarbers(selectedBranchId, null);
 
         Map<Long, List<StageOptionView>> stagesByService = new LinkedHashMap<>();
+        var barbersByStage = services.isEmpty() ? Map.<Long, List<Long>>of() : scheduleService.getCatalog().stages().stream()
+                .collect(java.util.stream.Collectors.toMap(stage -> stage.id(), stage -> stage.barberIds()));
         for (Service svc : services) {
             List<StageOptionView> stageViews = new ArrayList<>();
             for (ServiceStage stage : bookingService.getServiceStages(svc.getId())) {
@@ -104,7 +135,7 @@ public class BookingController {
                         stage.getSequenceOrder() != null ? stage.getSequenceOrder() : 1,
                         stage.getEstimatedDurationMinutes() != null ? stage.getEstimatedDurationMinutes() : 30,
                         stage.getMinimumGapMinutes() != null ? stage.getMinimumGapMinutes() : 0,
-                        Boolean.TRUE.equals(stage.getIsRequired())));
+                        Boolean.TRUE.equals(stage.getIsRequired()), barbersByStage.getOrDefault(stage.getId(), List.of())));
             }
             stagesByService.put(svc.getId(), stageViews);
         }
@@ -119,7 +150,7 @@ public class BookingController {
         model.addAttribute("services", services);
         model.addAttribute("barbers", barbers);
         model.addAttribute("slots", slots);
-        model.addAttribute("draft", draft);
+        model.addAttribute("draft", prefillCustomerDefaults(draft, session));
         model.addAttribute("selectedDate", selectedDate);
         model.addAttribute("minDate", branchToday);
         model.addAttribute("maxDate", branchToday.plusDays(14));
@@ -140,7 +171,7 @@ public class BookingController {
             return "redirect:/booking";
         }
         if (serviceIds == null || serviceIds.isEmpty()) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Please select at least one service to continue.");
+            redirectAttributes.addFlashAttribute("errorMessage", "Vui lòng chọn ít nhất một dịch vụ để tiếp tục.");
             return "redirect:/booking";
         }
         BookingDraftDto draft = getOrInitDraft(session);
@@ -155,7 +186,7 @@ public class BookingController {
     public String showStep2(HttpSession session, Model model, RedirectAttributes redirectAttributes) {
         BookingDraftDto draft = getOrInitDraft(session);
         if (draft.getServiceIds() == null || draft.getServiceIds().isEmpty()) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Please select at least one service first.");
+            redirectAttributes.addFlashAttribute("errorMessage", "Vui lòng chọn ít nhất một dịch vụ trước.");
             return "redirect:/booking";
         }
         List<Barber> barbers = bookingService.getEligibleBarbers(draft.getBranchId(), draft.getServiceIds());
@@ -164,7 +195,7 @@ public class BookingController {
             barberTotals.put(barber.getId(), computeEstimatedTotal(draft.getServiceIds(), barber.getId()));
         }
 
-        model.addAttribute("draft", draft);
+        model.addAttribute("draft", prefillCustomerDefaults(draft, session));
         model.addAttribute("barbers", barbers);
         model.addAttribute("barberTotals", barberTotals);
         model.addAttribute("selectedServices", resolveSelectedServices(draft.getBranchId(), draft.getServiceIds()));
@@ -189,13 +220,14 @@ public class BookingController {
                             RedirectAttributes redirectAttributes) {
         BookingDraftDto draft = getOrInitDraft(session);
         if (draft.getServiceIds() == null || draft.getServiceIds().isEmpty()) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Please select services first.");
+            redirectAttributes.addFlashAttribute("errorMessage", "Vui lòng chọn dịch vụ trước.");
             return "redirect:/booking";
         }
 
         LocalDate selectedDate = date != null ? date : (draft.getAppointmentDate() != null ? draft.getAppointmentDate() : bookingToday(draft.getBranchId()));
         if (!selectedDate.equals(draft.getAppointmentDate())) draft.setStartTime(null);
         draft.setAppointmentDate(selectedDate);
+        prefillCustomerDefaults(draft, session);
         session.setAttribute(SESSION_BOOKING_DRAFT, draft);
 
         List<LocalDate> dateOptions = new ArrayList<>();
@@ -211,7 +243,7 @@ public class BookingController {
         List<TimeSlotDto> slots = bookingService.getAvailableSlots(draft.getBranchId(), draft.getServiceIds(), draft.getBarberId(), selectedDate);
         boolean hasAvailableSlot = slots.stream().anyMatch(TimeSlotDto::isAvailable);
 
-        model.addAttribute("draft", draft);
+        model.addAttribute("draft", prefillCustomerDefaults(draft, session));
         model.addAttribute("selectedDate", selectedDate);
         model.addAttribute("dateOptions", dateOptions);
         model.addAttribute("slots", slots);
@@ -256,7 +288,7 @@ public class BookingController {
         BookingDraftDto draft = getOrInitDraft(session);
         if (draft.getServiceIds() == null || draft.getServiceIds().isEmpty()
                 || draft.getAppointmentDate() == null || draft.getStartTime() == null) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Please complete service and time selection first.");
+            redirectAttributes.addFlashAttribute("errorMessage", "Vui lòng chọn dịch vụ, ngày và khung giờ trước.");
             return "redirect:/booking/step3";
         }
         List<Branch> branches = bookingService.getActiveBranches();
@@ -265,7 +297,7 @@ public class BookingController {
                 .findFirst()
                 .orElse(branches.isEmpty() ? null : branches.get(0));
 
-        model.addAttribute("draft", draft);
+        model.addAttribute("draft", prefillCustomerDefaults(draft, session));
         model.addAttribute("branch", selectedBranch);
         model.addAttribute("selectedServices", resolveSelectedServices(draft.getBranchId(), draft.getServiceIds()));
         model.addAttribute("selectedBarber", resolveSelectedBarber(draft.getBranchId(), draft.getServiceIds(), draft.getBarberId()));
@@ -286,19 +318,23 @@ public class BookingController {
         if (request.getServiceIds() == null || request.getServiceIds().isEmpty()) {
             request.setServiceIds(draft.getServiceIds());
         }
-        if (request.getBarberId() == null && "step4".equalsIgnoreCase(source)) {
-            request.setBarberId(draft.getBarberId());
+        if ("step4".equalsIgnoreCase(source)) {
+            if (request.getBarberId() == null) {
+                request.setBarberId(draft.getBarberId());
+            }
+            if (request.getAppointmentDate() == null) {
+                request.setAppointmentDate(draft.getAppointmentDate());
+            }
+            if (request.getStartTime() == null) {
+                request.setStartTime(draft.getStartTime());
+            }
         }
-        if (request.getAppointmentDate() == null) {
-            request.setAppointmentDate(draft.getAppointmentDate());
-        }
-        if (request.getStartTime() == null) {
-            request.setStartTime(draft.getStartTime());
-        }
+        syncDraftFromRequest(draft, request);
+        session.setAttribute(SESSION_BOOKING_DRAFT, draft);
         // TV1: chủ lịch hẹn luôn lấy từ session do backend xác thực, bỏ qua customerId client gửi lên.
         Long sessionCustomerId = resolveSessionCustomerId(session);
         if (sessionCustomerId == null) {
-            return "redirect:/login";
+            return "redirect:/login?loginRequired";
         }
         request.setCustomerId(sessionCustomerId);
 
@@ -311,7 +347,7 @@ public class BookingController {
             redirectAttributes.addFlashAttribute("refreshedSlots", ex.getRefreshedSlots());
             return "single".equalsIgnoreCase(source) ? "redirect:/booking" : "redirect:/booking/step3";
         } catch (BookingException ex) {
-            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            redirectAttributes.addFlashAttribute("errorMessage", BookingMessages.localize(ex));
             return "single".equalsIgnoreCase(source) ? "redirect:/booking" : "redirect:/booking/step4";
         }
     }
@@ -320,10 +356,13 @@ public class BookingController {
     public String confirmMultiStageBooking(@ModelAttribute BookingRequestDto request,
                                            HttpSession session,
                                            RedirectAttributes redirectAttributes) {
+        BookingDraftDto draft = getOrInitDraft(session);
+        syncDraftFromRequest(draft, request);
+        session.setAttribute(SESSION_BOOKING_DRAFT, draft);
         // TV1: chủ lịch hẹn luôn lấy từ session do backend xác thực, bỏ qua customerId client gửi lên.
         Long sessionCustomerId = resolveSessionCustomerId(session);
         if (sessionCustomerId == null) {
-            return "redirect:/login";
+            return "redirect:/login?loginRequired";
         }
         request.setCustomerId(sessionCustomerId);
         try {
@@ -331,11 +370,13 @@ public class BookingController {
             session.removeAttribute(SESSION_BOOKING_DRAFT);
             return "redirect:/booking/success/" + created.getAppointmentCode();
         } catch (BookingConflictException ex) {
+            redirectAttributes.addFlashAttribute("bookingMode", "multi");
             redirectAttributes.addFlashAttribute("conflictMessage", ex.getMessage());
             redirectAttributes.addFlashAttribute("refreshedSlots", ex.getRefreshedSlots());
             return "redirect:/booking";
         } catch (BookingException ex) {
-            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            redirectAttributes.addFlashAttribute("bookingMode", "multi");
+            redirectAttributes.addFlashAttribute("errorMessage", BookingMessages.localize(ex));
             return "redirect:/booking";
         }
     }
@@ -356,7 +397,18 @@ public class BookingController {
     public ResponseEntity<byte[]> exportScheduleIcs(@PathVariable Long scheduleId, HttpSession session) {
         Long customerId = resolveSessionCustomerId(session);
         boolean isAdmin = isSessionAdmin(session);
-        String icsContent = bookingService.generateScheduleIcs(scheduleId, customerId, isAdmin);
+        String icsContent;
+        try {
+            icsContent = bookingService.generateScheduleIcs(scheduleId, customerId, isAdmin);
+        } catch (BookingException ex) {
+            if ("FORBIDDEN".equalsIgnoreCase(ex.getCode())) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, ex.getMessage());
+            }
+            if ("NOT_FOUND".equalsIgnoreCase(ex.getCode())) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, ex.getMessage());
+            }
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+        }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.parseMediaType("text/calendar; charset=utf-8"));
         headers.setContentDisposition(ContentDisposition.attachment()
@@ -390,6 +442,57 @@ public class BookingController {
         BookingDraftDto draft = new BookingDraftDto();
         session.setAttribute(SESSION_BOOKING_DRAFT, draft);
         return draft;
+    }
+
+    private BookingDraftDto prefillCustomerDefaults(BookingDraftDto draft, HttpSession session) {
+        Long customerId = resolveSessionCustomerId(session);
+        if (customerId == null) {
+            return draft;
+        }
+        boolean needsName = draft.getContactName() == null || draft.getContactName().isBlank();
+        boolean needsPhone = draft.getContactPhone() == null || draft.getContactPhone().isBlank();
+        boolean needsNote = draft.getNote() == null || draft.getNote().isBlank();
+        if (!needsName && !needsPhone && !needsNote) {
+            return draft;
+        }
+        try {
+            CustomerProfileViews.Profile profile = customerService.getProfile(customerId);
+            if (needsName && profile.fullName() != null) {
+                draft.setContactName(profile.fullName());
+            }
+            if (needsPhone && profile.phone() != null) {
+                draft.setContactPhone(profile.phone());
+            }
+            if (needsNote && profile.defaultHairNote() != null && !profile.defaultHairNote().isBlank()) {
+                draft.setNote(profile.defaultHairNote());
+            }
+        } catch (RuntimeException ignored) {
+            // Mock session customer IDs in isolated integration tests may not have full profile rows.
+        }
+        return draft;
+    }
+
+    private void syncDraftFromRequest(BookingDraftDto draft, BookingRequestDto request) {
+        if (request.getBranchId() != null) {
+            draft.setBranchId(request.getBranchId());
+        }
+        if (request.getServiceIds() != null && !request.getServiceIds().isEmpty()) {
+            draft.setServiceIds(new ArrayList<>(request.getServiceIds()));
+        }
+        draft.setBarberId(request.getBarberId());
+        if (request.getAppointmentDate() != null) {
+            draft.setAppointmentDate(request.getAppointmentDate());
+        }
+        draft.setStartTime(request.getStartTime());
+        if (request.getContactName() != null) {
+            draft.setContactName(request.getContactName());
+        }
+        if (request.getContactPhone() != null) {
+            draft.setContactPhone(request.getContactPhone());
+        }
+        if (request.getNote() != null) {
+            draft.setNote(request.getNote());
+        }
     }
 
     private BigDecimal computeEstimatedTotal(List<Long> serviceIds, Long barberId) {
@@ -438,6 +541,11 @@ public class BookingController {
         if (userId instanceof Long customerId) {
             return customerId;
         }
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated() && auth.getPrincipal() instanceof AccountPrincipal principal
+                && Roles.CUSTOMER.equalsIgnoreCase(principal.getRole())) {
+            return principal.getAccountId();
+        }
         return null;
     }
 
@@ -447,7 +555,8 @@ public class BookingController {
                                   int sequenceOrder,
                                   int estimatedDurationMinutes,
                                   int minimumGapMinutes,
-                                  boolean required) {
+                                  boolean required,
+                                  List<Long> barberIds) {
     }
 
     public record BarberOptionView(Long id, String name, String level) {
@@ -455,6 +564,14 @@ public class BookingController {
 
     private boolean isSessionAdmin(HttpSession session) {
         Object role = session.getAttribute("currentUserRole");
-        return role != null && "ADMIN".equalsIgnoreCase(role.toString());
+        if (role != null && "ADMIN".equalsIgnoreCase(role.toString())) {
+            return true;
+        }
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated()) {
+            return false;
+        }
+        return auth.getAuthorities().stream()
+                .anyMatch(a -> ("ROLE_" + Roles.ADMIN).equalsIgnoreCase(a.getAuthority()));
     }
 }

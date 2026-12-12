@@ -18,10 +18,11 @@
     </summary>
     <div class="absolute right-0 mt-2 w-56 rounded-xl bg-white text-[#1F1B15] shadow-xl border border-black/10 py-2 z-50">
       <th:block th:if="${currentUser.role() == 'CUSTOMER'}">
+        <a th:href="@{/customer/dashboard}" class="block px-4 py-2 text-sm hover:bg-black/5">Cổng khách hàng</a>
         <a th:href="@{/customer/profile}" class="block px-4 py-2 text-sm hover:bg-black/5">Hồ sơ cá nhân</a>
         <a th:href="@{/my-appointments}" class="block px-4 py-2 text-sm hover:bg-black/5">Lịch hẹn của tôi</a>
       </th:block>
-      <a th:if="${currentUser.role() == 'ADMIN'}" th:href="@{/admin/appointments}" class="block px-4 py-2 text-sm hover:bg-black/5">Trang quản trị</a>
+      <a th:if="${currentUser.role() == 'ADMIN'}" th:href="@{/admin/dashboard}" class="block px-4 py-2 text-sm hover:bg-black/5">Trang quản trị</a>
       <a th:if="${currentUser.role() == 'BARBER'}" th:href="@{/barber/dashboard}" class="block px-4 py-2 text-sm hover:bg-black/5">Cổng thợ</a>
       <form th:action="@{/logout}" method="post" class="mt-1 pt-1 border-t border-black/10">
         <button type="submit" class="w-full text-left px-4 py-2 text-sm font-semibold text-[#7A1F1F] hover:bg-[#FFEDEB]">Đăng xuất</button>

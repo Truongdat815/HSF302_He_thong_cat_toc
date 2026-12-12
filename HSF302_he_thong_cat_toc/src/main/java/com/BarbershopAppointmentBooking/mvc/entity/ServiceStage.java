@@ -10,6 +10,9 @@ import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
 import java.time.OffsetDateTime;
+import java.math.BigDecimal;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 @Getter
 @Setter
@@ -52,6 +55,17 @@ public class ServiceStage {
     @ColumnDefault("true")
     @Column(name = "is_required", nullable = false)
     private Boolean isRequired;
+
+    @Column(name = "restrict_barbers")
+    private Boolean restrictBarbers;
+
+    @Column(name = "commission_base_amount", precision = 14, scale = 2)
+    private BigDecimal commissionBaseAmount;
+
+    @ManyToMany
+    @JoinTable(name = "service_stage_barber", schema = "barbershop",
+            joinColumns = @JoinColumn(name = "service_stage_id"), inverseJoinColumns = @JoinColumn(name = "barber_id"))
+    private Set<Barber> eligibleBarbers = new LinkedHashSet<>();
 
     @NotNull
     @ColumnDefault("CURRENT_TIMESTAMP")

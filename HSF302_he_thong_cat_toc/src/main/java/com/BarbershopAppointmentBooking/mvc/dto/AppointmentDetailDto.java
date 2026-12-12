@@ -15,6 +15,7 @@ public class AppointmentDetailDto {
     private Long id;
     private Long appointmentScheduleId;
     private Long barberId;
+    private Boolean barberRequested;
     private String taskDescription;
     private OffsetDateTime startsAt;
     private OffsetDateTime endsAt;
@@ -32,6 +33,7 @@ public class AppointmentDetailDto {
         dto.id = entity.getId();
         dto.appointmentScheduleId = entity.getAppointmentSchedule() == null ? null : entity.getAppointmentSchedule().getId();
         dto.barberId = entity.getBarber() == null ? null : entity.getBarber().getId();
+        dto.barberRequested = entity.getBarberRequested();
         dto.taskDescription = entity.getTaskDescription();
         dto.startsAt = entity.getStartsAt();
         dto.endsAt = entity.getEndsAt();
@@ -47,6 +49,7 @@ public class AppointmentDetailDto {
         entity.setId(id);
         entity.setAppointmentSchedule(DtoReferences.reference(entityManager, AppointmentSchedule.class, appointmentScheduleId));
         entity.setBarber(DtoReferences.reference(entityManager, Barber.class, barberId));
+        entity.setBarberRequested(barberRequested);
         entity.setTaskDescription(taskDescription);
         entity.setStartsAt(startsAt);
         entity.setEndsAt(endsAt);

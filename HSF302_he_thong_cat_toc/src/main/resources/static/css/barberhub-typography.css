@@ -16,3 +16,26 @@ h1, h2 {
 button, input, select, textarea {
   font-family: inherit;
 }
+
+.material-symbols-outlined {
+  font-family: "Material Symbols Outlined" !important;
+  font-weight: 400;
+  font-style: normal;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  font-feature-settings: "liga";
+  -webkit-font-feature-settings: "liga";
+  -webkit-font-smoothing: antialiased;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  overflow: hidden;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
