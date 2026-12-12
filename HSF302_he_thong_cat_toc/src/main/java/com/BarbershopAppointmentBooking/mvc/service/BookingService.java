@@ -1,5 +1,6 @@
 package com.BarbershopAppointmentBooking.mvc.service;
 
+import com.BarbershopAppointmentBooking.mvc.dto.booking.AppointmentChangeView;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.AppointmentViewDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.BookingDraftDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.BookingRequestDto;
@@ -16,6 +17,9 @@ import java.time.LocalDate;
 import java.util.List;
 
 public interface BookingService {
+    void proposeReschedule(RescheduleRequestDto request);
+    void respondToReschedule(Long appointmentId, Long proposalId, Long customerId, boolean accept);
+    List<AppointmentChangeView> getLatestAppointmentChanges(List<Long> appointmentIds);
     List<Branch> getActiveBranches();
 
     List<Service> getActiveServices(Long branchId);

@@ -368,6 +368,61 @@ class BookingIntegrationTest {
     }
 
     @Test
+    void adminProposalKeepsOriginalLockUntilOwnerAccepts() throws Exception {
+        Fixture fx = seedFixture();
+        var created = bookingService.createBooking(BookingRequestDto.builder().branchId(fx.branch.getId())
+                .customerId(fx.customer1.getId()).serviceIds(List.of(fx.singleService.getId()))
+                .appointmentDate(bookingDate).startTime(LocalTime.of(10, 0))
+                .contactName("Khách Test").contactPhone("0911112222").policyAccepted(true).build());
+        var stage = created.getSchedules().getFirst();
+        var appointmentId = created.getAppointmentId();
+        var originalBarberId = created.getPrimaryBarberId();
+
+        mvc.perform(post("/admin/appointments/reschedule").with(csrf()).with(user("admin").roles(Roles.ADMIN))
+                        .param("appointmentScheduleId", stage.getScheduleId().toString())
+                        .param("newDate", bookingDate.toString()).param("newStartTime", "10:00"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attributeExists("successMessage"));
+        var proposal = bookingService.getLatestAppointmentChanges(List.of(appointmentId)).getFirst();
+        assertEquals("PENDING", proposal.status());
+        assertEquals(originalBarberId, barberScheduleRepository.findByAppointmentDetailId(stage.getAppointmentDetailId())
+                .orElseThrow().getBarber().getId());
+
+        mvc.perform(get("/my-appointments/" + appointmentId)
+                        .with(user(fx.customer1.getAccount().getPhone()).roles(Roles.CUSTOMER))
+                        .sessionAttr(AuthSessionKeys.LOGGED_IN_CUSTOMER_ID, fx.customer1.getId()))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Xác nhận lịch mới")));
+        assertThrows(BookingException.class, () -> bookingService.respondToReschedule(appointmentId, proposal.id(), fx.customer2.getId(), true));
+        bookingService.respondToReschedule(appointmentId, proposal.id(), fx.customer1.getId(), true);
+        bookingService.respondToReschedule(appointmentId, proposal.id(), fx.customer1.getId(), true);
+        assertEquals("ACCEPTED", bookingService.getLatestAppointmentChanges(List.of(appointmentId)).getFirst().status());
+        assertNotEquals(originalBarberId, barberScheduleRepository.findByAppointmentDetailId(stage.getAppointmentDetailId())
+                .orElseThrow().getBarber().getId());
+    }
+
+    @Test
+    void customerWithChosenBarberCanDeclineNewTimeWithSameBarber() {
+        Fixture fx = seedFixture();
+        var created = bookingService.createBooking(BookingRequestDto.builder().branchId(fx.branch.getId())
+                .customerId(fx.customer1.getId()).serviceIds(List.of(fx.singleService.getId()))
+                .barberId(fx.masterBarber.getId()).appointmentDate(bookingDate).startTime(LocalTime.of(10, 0))
+                .contactName("Khách Test").contactPhone("0911112222").policyAccepted(true).build());
+        var stage = created.getSchedules().getFirst();
+        var request = RescheduleRequestDto.builder().appointmentScheduleId(stage.getScheduleId())
+                .newDate(bookingDate).newStartTime(LocalTime.of(14, 0));
+        var change = assertThrows(BookingException.class,
+                () -> bookingService.proposeReschedule(request.newBarberId(fx.seniorBarber.getId()).build()));
+        assertEquals("BARBER_PREFERENCE", change.getCode());
+
+        bookingService.proposeReschedule(request.newBarberId(null).build());
+        var proposal = bookingService.getLatestAppointmentChanges(List.of(created.getAppointmentId())).getFirst();
+        assertEquals(proposal.originalBarber(), proposal.proposedBarber());
+        bookingService.respondToReschedule(created.getAppointmentId(), proposal.id(), fx.customer1.getId(), false);
+        assertEquals("DECLINED", bookingService.getLatestAppointmentChanges(List.of(created.getAppointmentId())).getFirst().status());
+        assertEquals(stage.getStartsAt(), bookingService.getAppointmentViewById(created.getAppointmentId()).getFirstStartsAt());
+    }
+
+    @Test
     @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
     void concurrentDoubleBookingAllowsExactlyOneWinner() throws Exception {
         Fixture fx = seedFixture();

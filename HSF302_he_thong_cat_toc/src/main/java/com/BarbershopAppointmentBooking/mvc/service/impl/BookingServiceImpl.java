@@ -3,6 +3,7 @@ package com.BarbershopAppointmentBooking.mvc.service.impl;
 import com.BarbershopAppointmentBooking.mvc.dto.AppointmentDetailDto;
 import com.BarbershopAppointmentBooking.mvc.dto.AppointmentDto;
 import com.BarbershopAppointmentBooking.mvc.dto.AppointmentScheduleDto;
+import com.BarbershopAppointmentBooking.mvc.dto.booking.AppointmentChangeView;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.AppointmentScheduleViewDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.AppointmentViewDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.BookingDraftDto;
@@ -13,6 +14,7 @@ import com.BarbershopAppointmentBooking.mvc.dto.booking.StageBookingRequestDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.TimeSlotDto;
 import com.BarbershopAppointmentBooking.mvc.dto.request.ScheduleRequests;
 import com.BarbershopAppointmentBooking.mvc.entity.Appointment;
+import com.BarbershopAppointmentBooking.mvc.entity.AppointmentChangeProposal;
 import com.BarbershopAppointmentBooking.mvc.entity.AppointmentDetail;
 import com.BarbershopAppointmentBooking.mvc.entity.AppointmentSchedule;
 import com.BarbershopAppointmentBooking.mvc.entity.AppointmentService;
@@ -252,6 +254,7 @@ public class BookingServiceImpl implements BookingService {
                 schedule = appointmentScheduleRepository.saveAndFlush(schedule);
 
                 AppointmentDetail detail = buildAppointmentDetail(schedule, assignedBarber, service.getName() + " - " + stage.getName(), stageStart, stageEnd, request.getNote(), initialStatus, now);
+                detail.setBarberRequested(request.getBarberId() != null);
                 detail = appointmentDetailRepository.saveAndFlush(detail);
 
                 reserveAppointmentDetail(detail.getId());
@@ -415,6 +418,7 @@ public class BookingServiceImpl implements BookingService {
                 schedule = appointmentScheduleRepository.saveAndFlush(schedule);
 
                 AppointmentDetail detail = buildAppointmentDetail(schedule, plan.assignedBarber, service.getName() + " - " + plan.stage.getName(), plan.startsAt, plan.endsAt, plan.note, initialStatus, now);
+                detail.setBarberRequested(plan.requestedBarberId != null);
                 detail = appointmentDetailRepository.saveAndFlush(detail);
 
                 reserveAppointmentDetail(detail.getId());
@@ -514,6 +518,136 @@ public class BookingServiceImpl implements BookingService {
 
     @Override
     @Transactional
+    public void proposeReschedule(RescheduleRequestDto request) {
+        if (request == null || request.getAppointmentScheduleId() == null || request.getNewDate() == null || request.getNewStartTime() == null) {
+            throw new BookingException("INVALID_RESCHEDULE", "Cần công đoạn, ngày và giờ mới.");
+        }
+        var schedule = appointmentScheduleRepository.findById(request.getAppointmentScheduleId())
+                .orElseThrow(() -> new BookingException("SCHEDULE_NOT_FOUND", "Không tìm thấy công đoạn cần đổi lịch."));
+        var line = schedule.getAppointmentService();
+        var branch = line.getAppointment().getBranch();
+        scheduleStore.lockBranch(branch.getId());
+        scheduleStore.refresh(schedule);
+        scheduleService.expireBookingHolds(branch.getId());
+        var zone = resolveZone(branch);
+        var now = nowForZone(zone);
+        var detail = appointmentDetailRepository.findByAppointmentScheduleIdOrderByStartsAtAsc(schedule.getId()).stream()
+                .findFirst().orElseThrow(() -> new BookingException("DETAIL_NOT_FOUND", "Không tìm thấy thợ phụ trách."));
+        if (!List.of("PENDING", "CONFIRMED").contains(detail.getStatus()) || !detail.getStartsAt().isAfter(now)) {
+            throw new BookingException("SCHEDULE_IMMUTABLE", "Chỉ đề xuất cho công đoạn chưa bắt đầu.");
+        }
+
+        var newStart = request.getNewDate().atTime(request.getNewStartTime()).atZone(zone).toOffsetDateTime();
+        var newEnd = newStart.plus(Duration.between(schedule.getStartsAt(), schedule.getEndsAt()));
+        validateScheduleTimeRange(newStart, now);
+        validateSiblingStageOrdering(line.getId(), schedule, newStart, newEnd);
+        var original = detail.getBarber();
+        var requested = request.getNewBarberId();
+        var sameTime = newStart.isEqual(detail.getStartsAt());
+        // Existing rows have no recorded preference, so offer a new time with their assigned barber.
+        var fixedBarber = !Boolean.FALSE.equals(detail.getBarberRequested());
+        if (fixedBarber && requested != null && !original.getId().equals(requested)) {
+            throw new BookingException("BARBER_PREFERENCE", "Lịch này cần giữ thợ hiện tại. Hãy đề xuất một giờ khác.");
+        }
+        var eligible = getEligibleBarbers(branch.getId(), List.of(line.getService().getId())).stream()
+                .filter(b -> !fixedBarber || original.getId().equals(b.getId()))
+                .filter(b -> requested == null || requested.equals(b.getId()))
+                .filter(b -> !sameTime || !original.getId().equals(b.getId()))
+                .toList();
+        var ordered = orderByMonthlyWorkload(eligible, request.getNewDate(), zone, Map.of());
+        var proposedBarber = ordered.stream().filter(b -> isBarberFreeForInterval(branch, b,
+                        request.getNewDate(), newStart, newEnd, detail.getId(), zone)).findFirst()
+                .orElseThrow(() -> new BookingException("CHANGE_SLOT_UNAVAILABLE", fixedBarber
+                        ? "Thợ hiện tại chưa rảnh vào giờ này. Hãy chọn giờ khác."
+                        : "Không còn thợ phù hợp ở khung giờ này. Hãy chọn giờ khác."));
+
+        cancelPendingProposals(detail.getId(), now);
+        var proposal = new AppointmentChangeProposal();
+        proposal.setDetail(detail);
+        proposal.setOriginalBarber(original);
+        proposal.setProposedBarber(proposedBarber);
+        proposal.setOriginalStart(detail.getStartsAt());
+        proposal.setProposedStart(newStart);
+        var note = request.getReason();
+        if (note != null && note.length() > 400) {
+            throw new BookingException("INVALID_REQUEST", "Ghi chú tối đa 400 ký tự.");
+        }
+        proposal.setNote(note);
+        proposal.setStatus("PENDING");
+        proposal.setCreatedAt(now);
+        scheduleStore.save(proposal);
+    }
+
+    @Override
+    @Transactional
+    public void respondToReschedule(Long appointmentId, Long proposalId, Long customerId, boolean accept) {
+        var proposal = scheduleStore.query(AppointmentChangeProposal.class, """
+                from AppointmentChangeProposal p where p.id=:id
+                and p.detail.appointmentSchedule.appointmentService.appointment.id=:appointmentId
+                and p.detail.appointmentSchedule.appointmentService.appointment.customer.id=:customerId
+                """, "id", proposalId, "appointmentId", appointmentId, "customerId", customerId).stream().findFirst()
+                .orElseThrow(() -> new BookingException("APPOINTMENT_NOT_FOUND", "Không tìm thấy đề xuất đổi lịch."));
+        var detail = proposal.getDetail();
+        var schedule = detail.getAppointmentSchedule();
+        var branch = schedule.getAppointmentService().getAppointment().getBranch();
+        scheduleStore.lockBranch(branch.getId());
+        scheduleService.expireBookingHolds(branch.getId());
+        scheduleStore.refresh(proposal);
+        var decision = accept ? "ACCEPTED" : "DECLINED";
+        if (decision.equals(proposal.getStatus())) return;
+        var zone = resolveZone(branch);
+        var now = nowForZone(zone);
+        scheduleStore.refresh(detail);
+        if (!"PENDING".equals(proposal.getStatus()) || !List.of("PENDING", "CONFIRMED").contains(detail.getStatus())
+                || !detail.getStartsAt().isEqual(proposal.getOriginalStart())
+                || !detail.getBarber().getId().equals(proposal.getOriginalBarber().getId())) {
+            throw new BookingException("CHANGE_UNAVAILABLE", "Đề xuất này đã hết hiệu lực.");
+        }
+        proposal.setStatus(decision);
+        proposal.setResolvedAt(now);
+        if (accept) {
+            if (!detail.getStartsAt().isAfter(now)) {
+                throw new BookingException("CHANGE_UNAVAILABLE", "Giờ của lịch hẹn gốc đã qua. Vui lòng liên hệ chi nhánh.");
+            }
+            var time = proposal.getProposedStart().atZoneSameInstant(zone);
+            rescheduleSchedule(RescheduleRequestDto.builder().appointmentScheduleId(schedule.getId())
+                    .newBarberId(proposal.getProposedBarber().getId()).newDate(time.toLocalDate())
+                    .newStartTime(time.toLocalTime()).reason(proposal.getNote()).build(), customerId, true);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AppointmentChangeView> getLatestAppointmentChanges(List<Long> appointmentIds) {
+        if (appointmentIds.isEmpty()) return List.of();
+        return scheduleStore.query(AppointmentChangeProposal.class, """
+                from AppointmentChangeProposal p join fetch p.detail d join fetch d.appointmentSchedule s
+                join fetch s.serviceStage join fetch p.originalBarber ob join fetch ob.account
+                join fetch p.proposedBarber pb join fetch pb.account
+                join fetch s.appointmentService l join fetch l.appointment a join fetch a.branch
+                where a.id in :ids and not exists (select 1 from AppointmentChangeProposal n where n.detail=d and n.id>p.id)
+                order by p.id desc
+                """, "ids", appointmentIds).stream().map(p -> {
+            var stage = p.getDetail().getAppointmentSchedule();
+            var appointment = stage.getAppointmentService().getAppointment();
+            var zone = resolveZone(appointment.getBranch());
+            String status = p.getStatus();
+            if ("PENDING".equals(status) && !List.of("PENDING", "CONFIRMED").contains(p.getDetail().getStatus())) status = "CANCELLED";
+            return new AppointmentChangeView(p.getId(), appointment.getId(), p.getDetail().getId(),
+                    stage.getServiceStage().getName(), p.getOriginalBarber().getAccount().getFullName(),
+                    p.getProposedBarber().getAccount().getFullName(), p.getOriginalStart().atZoneSameInstant(zone).toOffsetDateTime(),
+                    p.getProposedStart().atZoneSameInstant(zone).toOffsetDateTime(), p.getNote(), status);
+        }).toList();
+    }
+
+    private void cancelPendingProposals(Long detailId, OffsetDateTime now) {
+        scheduleStore.query(AppointmentChangeProposal.class,
+                "from AppointmentChangeProposal p where p.detail.id=:id and p.status='PENDING'", "id", detailId)
+                .forEach(p -> { p.setStatus("CANCELLED"); p.setResolvedAt(now); });
+    }
+
+    @Override
+    @Transactional
     public AppointmentViewDto rescheduleSchedule(RescheduleRequestDto request, Long actorCustomerId, boolean isAdmin) {
         if (request == null || request.getAppointmentScheduleId() == null || request.getNewDate() == null || request.getNewStartTime() == null) {
             throw new BookingException("INVALID_RESCHEDULE", "Schedule, new date, and new start time are required");
@@ -608,9 +742,11 @@ public class BookingServiceImpl implements BookingService {
         detail.setStartsAt(newStartsAt);
         detail.setEndsAt(newEndsAt);
         detail.setUpdatedAt(now);
+        if (!isAdmin && request.getNewBarberId() != null) detail.setBarberRequested(true);
         detail = appointmentDetailRepository.saveAndFlush(detail);
 
         reserveAppointmentDetail(detail.getId());
+        cancelPendingProposals(detail.getId(), now);
 
         appointment.setUpdatedAt(now);
         appointmentRepository.save(appointment);
@@ -691,6 +827,7 @@ public class BookingServiceImpl implements BookingService {
                         detail.setUpdatedAt(now);
                         appointmentDetailRepository.saveAndFlush(detail);
                         scheduleService.releaseBooking(detail.getId());
+                        cancelPendingProposals(detail.getId(), now);
                     }
                 }
                 cancelPendingNotifications(schedule.getId(), now);

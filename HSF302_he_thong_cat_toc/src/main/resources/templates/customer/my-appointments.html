@@ -103,6 +103,8 @@
           <div class="flex flex-wrap items-center gap-2">
             <a class="text-xs font-bold text-deep-red tabular-nums underline" th:text="${appt.appointmentCode}"
                th:href="@{/my-appointments/{id}(id=${appt.appointmentId})}"></a>
+            <a th:if="${pendingChanges.contains(appt.appointmentId)}" th:href="@{/my-appointments/{id}(id=${appt.appointmentId})}"
+               class="text-xs font-bold underline">Xem đề xuất đổi lịch</a>
             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap"
                   th:classappend="${appt.status == 'COMPLETED' ? 'bg-[#E6F4EA] text-[#1E6B38] border border-[#1E6B38]/25' : (appt.status == 'CONFIRMED' ? 'bg-matte-black text-white' : (appt.status == 'IN_PROGRESS' ? 'bg-secondary-container text-on-secondary-container border border-secondary/30' : (appt.status == 'CANCELLED' or appt.status == 'NO_SHOW' ? 'bg-deep-red-soft text-deep-red border border-deep-red/25' : 'bg-muted-gold-soft text-on-muted-gold-soft border border-muted-gold/40')))}"
                   th:text="${appt.status == 'COMPLETED' ? 'Hoàn thành' : (appt.status == 'CONFIRMED' ? 'Đã xác nhận' : (appt.status == 'IN_PROGRESS' ? 'Đang phục vụ' : (appt.status == 'CANCELLED' ? 'Đã hủy' : (appt.status == 'NO_SHOW' ? 'Vắng mặt' : 'Chờ xác nhận'))))}"></span>

@@ -21,6 +21,26 @@
         </p>
         <p th:if="${appointment.cancellationReason}" th:text="${appointment.cancellationReason}" class="text-sm text-deep-red"></p>
       </header>
+      <p th:if="${successMessage}" th:text="${successMessage}" role="status" class="rounded-xl border p-3 text-sm"></p>
+      <p th:if="${errorMessage}" th:text="${errorMessage}" role="alert" class="rounded-xl border p-3 text-sm text-deep-red"></p>
+      <section th:unless="${#lists.isEmpty(changes)}" aria-labelledby="changes-title" class="rounded-2xl border border-outline-variant bg-white p-5 space-y-4">
+        <h2 id="changes-title" class="text-lg font-bold">Đề xuất đổi lịch</h2>
+        <article th:each="change : ${changes}" class="space-y-2 border-b border-outline-variant pb-3">
+          <h3 class="font-semibold" th:text="${change.stageName}"></h3>
+          <p class="text-sm" th:text="|Lịch gốc · ${change.originalBarber} · ${#temporals.format(change.originalStart, 'dd/MM/yyyy HH:mm')}|"></p>
+          <p class="text-sm" th:text="|Lịch đề xuất · ${change.proposedBarber} · ${#temporals.format(change.proposedStart, 'dd/MM/yyyy HH:mm')}|"></p>
+          <p class="text-sm" th:if="${change.note}" th:text="${change.note}"></p>
+          <p class="text-sm font-semibold" th:switch="${change.status}">
+            <span th:case="'PENDING'">Chờ bạn xác nhận</span><span th:case="'ACCEPTED'">Đã xác nhận</span>
+            <span th:case="'DECLINED'">Đã từ chối</span><span th:case="'CANCELLED'">Đề xuất đã hết hiệu lực</span>
+          </p>
+          <form th:if="${change.status == 'PENDING'}" method="post" class="flex flex-wrap gap-2"
+                th:action="@{/my-appointments/{id}/changes/{proposalId}/response(id=${appointment.appointmentId},proposalId=${change.id})}">
+            <button type="submit" name="accept" value="true" class="rounded-xl bg-matte-black px-4 py-2 text-sm font-bold text-white">Xác nhận lịch mới</button>
+            <button type="submit" name="accept" value="false" class="rounded-xl border px-4 py-2 text-sm font-semibold">Từ chối đề xuất</button>
+          </form>
+        </article>
+      </section>
       <section class="rounded-2xl border border-outline-variant bg-white p-5 space-y-4" aria-labelledby="services-title">
         <h2 id="services-title" class="text-lg font-bold">Dịch vụ và giờ hẹn</h2>
         <p th:if="${#lists.isEmpty(appointment.schedules)}" class="text-sm">Chưa có giờ phục vụ.</p>
@@ -35,6 +55,16 @@
           </li>
         </ul>
       </section>
+      <details th:if="${appointment.canCancelOrReschedule}" class="rounded-2xl border bg-white p-5">
+        <summary class="cursor-pointer text-sm font-semibold text-deep-red">Hủy lịch hẹn</summary>
+        <form method="post" th:action="@{/my-appointments/{id}/cancel(id=${appointment.appointmentId})}" class="mt-3 space-y-3">
+          <input type="hidden" name="fromDetail" value="true">
+          <label class="block text-sm">Lý do hủy
+            <input type="text" name="reason" maxlength="400" class="block w-full rounded-xl border px-3 py-2">
+          </label>
+          <button type="submit" class="rounded-xl border border-deep-red px-4 py-2 text-sm font-semibold text-deep-red">Xác nhận hủy lịch hẹn</button>
+        </form>
+      </details>
       <section class="rounded-2xl border border-outline-variant bg-white p-5 space-y-4" aria-labelledby="payment-title">
         <h2 id="payment-title" class="text-lg font-bold">Thanh toán</h2>
         <dl class="grid grid-cols-2 gap-3 text-sm">

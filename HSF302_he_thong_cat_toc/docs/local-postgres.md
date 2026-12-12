@@ -39,3 +39,5 @@ Cần Java 21 và PostgreSQL đang chạy trên máy. Dùng một database riên
 Những lần sau chỉ cần chạy bước 3. Kiểm tra dữ liệu vẫn còn sau khi khởi động lại bằng cách đăng nhập và mở danh sách lịch hẹn.
 
 Ở trang lịch của quản trị, chọn chi nhánh **4M1W Thủ Đức** (5 thợ mẫu) và khoảng ngày tương lai, rồi bấm **Xếp 2 thợ mỗi ngày**. Có thể chạy riêng `007_seed_full_demo_data.sql` để bổ sung hai thợ mới nếu đã nạp bộ dữ liệu demo cũ. Profile local tự tạo bảng phân trực, còn database chạy profile mặc định cần áp dụng `008_branch_daily_roster.sql` trước khi chạy bản có tính năng này.
+
+Để thử đổi thợ, tạo lịch mới với lựa chọn không chỉ định thợ. Trong **Quản lý lịch hẹn**, gửi đề xuất cho một công đoạn, rồi đăng nhập bằng tài khoản khách đã đặt để phản hồi trong **Lịch hẹn của tôi**. Các lịch cũ chưa ghi nhận lựa chọn của khách được xử lý theo luồng giữ thợ hiện tại. Database chạy profile mặc định cần áp dụng thêm `009_appointment_change_proposal.sql`.
