@@ -188,6 +188,22 @@ class BookingIntegrationTest {
     }
 
     @Test
+    void automaticAssignmentPrefersLessBookedBarberWhileExplicitChoiceIsRespected() {
+        Fixture fx = seedFixture();
+        var first = BookingRequestDto.builder().branchId(fx.branch.getId()).customerId(fx.customer1.getId())
+                .serviceIds(List.of(fx.singleService.getId())).appointmentDate(bookingDate)
+                .startTime(LocalTime.of(10, 0)).barberId(fx.masterBarber.getId())
+                .contactName("Khách Test").contactPhone("0911112222").policyAccepted(true).build();
+        assertEquals(fx.masterBarber.getId(), bookingService.createBooking(first).getPrimaryBarberId());
+
+        var automatic = BookingRequestDto.builder().branchId(fx.branch.getId()).customerId(fx.customer2.getId())
+                .serviceIds(List.of(fx.singleService.getId())).appointmentDate(bookingDate)
+                .startTime(LocalTime.of(14, 0)).contactName("Khách Test 2").contactPhone("0911112223")
+                .policyAccepted(true).build();
+        assertEquals(fx.seniorBarber.getId(), bookingService.createBooking(automatic).getPrimaryBarberId());
+    }
+
+    @Test
     void multiStageBookingEnforcesMinGapAndSubmitsViaController() throws Exception {
         Fixture fx = seedFixture();
 

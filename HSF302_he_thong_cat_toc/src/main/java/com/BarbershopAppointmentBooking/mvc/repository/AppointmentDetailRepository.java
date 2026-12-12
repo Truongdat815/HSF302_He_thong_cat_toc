@@ -7,10 +7,26 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.List;
 
 @Repository
 public interface AppointmentDetailRepository extends JpaRepository<AppointmentDetail, Long> {
+    interface BarberServiceTime {
+        Long getBarberId();
+        OffsetDateTime getStartsAt();
+        OffsetDateTime getEndsAt();
+    }
+
+    @Query("""
+            select d.barber.id as barberId, d.startsAt as startsAt, d.endsAt as endsAt
+            from AppointmentDetail d
+            where d.barber.id in :barberIds and d.startsAt < :to and d.endsAt > :from
+              and d.status in ('PENDING', 'CONFIRMED', 'CHECKED_IN', 'IN_PROGRESS', 'COMPLETED')
+            """)
+    List<BarberServiceTime> findBarberServiceTimes(@Param("barberIds") Collection<Long> barberIds,
+                                                 @Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to);
+
     interface BarberCompletionProjection {
         Long getBarberId();
         long getCompletedAppointments();

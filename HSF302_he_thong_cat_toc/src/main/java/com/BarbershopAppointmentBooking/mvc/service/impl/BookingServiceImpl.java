@@ -355,6 +355,7 @@ public class BookingServiceImpl implements BookingService {
         }
 
         Map<Long, List<TimeInterval>> reservedInRequest = new HashMap<>();
+        scheduleService.expireBookingHolds(branch.getId());
         for (List<StagePlan> plans : plansByService.values()) {
             for (StagePlan plan : plans) {
                 Barber chosen = null;
@@ -365,7 +366,9 @@ public class BookingServiceImpl implements BookingService {
                         orderedCandidates.add(locked);
                     }
                 }
-                orderedCandidates.sort(Comparator.comparing(Barber::getId));
+                if (plan.requestedBarberId == null) {
+                    orderedCandidates = orderByMonthlyWorkload(orderedCandidates, plan.date, zone, reservedInRequest);
+                }
 
                 for (Barber candidate : orderedCandidates) {
                     if (isBarberFreeForInterval(branch, candidate, plan.date, plan.startsAt, plan.endsAt, null, zone)
@@ -949,6 +952,11 @@ public class BookingServiceImpl implements BookingService {
         Collections.sort(lockIds);
         List<Barber> lockedBarbers = barberRepository.findAllByIdInOrderByIdAscForUpdate(lockIds);
 
+        if (requestedBarberId == null) {
+            scheduleService.expireBookingHolds(branch.getId());
+            lockedBarbers = orderByMonthlyWorkload(lockedBarbers, date, zone, Map.of());
+        }
+
         for (Barber candidate : lockedBarbers) {
             if (!"ACTIVE".equalsIgnoreCase(candidate.getStatus())) {
                 continue;
@@ -974,6 +982,34 @@ public class BookingServiceImpl implements BookingService {
                                               ZoneId zone) {
         return scheduleService.isBookingIntervalAvailable(new ScheduleRequests.AvailabilityCheck(
                 branch.getId(),barber.getId(),startsAt,endsAt,excludeDetailId));
+    }
+
+    private List<Barber> orderByMonthlyWorkload(List<Barber> candidates, LocalDate date, ZoneId zone,
+                                               Map<Long, List<TimeInterval>> reservedInRequest) {
+        if (candidates.size() < 2) return candidates;
+        var month = date.withDayOfMonth(1);
+        var from = month.atStartOfDay(zone).toOffsetDateTime();
+        var to = month.plusMonths(1).atStartOfDay(zone).toOffsetDateTime();
+        var ids = candidates.stream().map(Barber::getId).toList();
+        Map<Long, Long> workload = new HashMap<>();
+        for (var slot : appointmentDetailRepository.findBarberServiceTimes(ids, from, to)) {
+            workload.merge(slot.getBarberId(), serviceSeconds(slot.getStartsAt(), slot.getEndsAt(), from, to), Long::sum);
+        }
+        for (var id : ids) {
+            for (var reserved : reservedInRequest.getOrDefault(id, List.of())) {
+                workload.merge(id, serviceSeconds(reserved.start, reserved.end, from, to), Long::sum);
+            }
+        }
+        var ordered = new ArrayList<>(candidates);
+        Collections.shuffle(ordered, RANDOM);
+        ordered.sort(Comparator.comparingLong(barber -> workload.getOrDefault(barber.getId(), 0L)));
+        return ordered;
+    }
+
+    private static long serviceSeconds(OffsetDateTime start, OffsetDateTime end, OffsetDateTime from, OffsetDateTime to) {
+        var clippedStart = start.isBefore(from) ? from : start;
+        var clippedEnd = end.isAfter(to) ? to : end;
+        return Math.max(0, Duration.between(clippedStart, clippedEnd).getSeconds());
     }
 
     protected boolean overlapsInMemory(List<TimeInterval> intervals, OffsetDateTime start, OffsetDateTime end) {
