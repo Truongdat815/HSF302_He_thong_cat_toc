@@ -24,8 +24,11 @@
   <section class="card" th:if="${task.status == 'CONFIRMED' || task.status == 'IN_PROGRESS'}">
     <h2>Cập nhật phục vụ</h2>
     <p class="hint">Bắt đầu khi đến giờ hẹn và đã thu đủ khoản cọc yêu cầu. Hoàn thành công việc hiện tại trước khi chuyển sang khách tiếp theo.</p>
-    <form id="task-start-form" th:if="${task.status == 'CONFIRMED'}" th:attr="data-id=${task.id}">
-      <button class="primary" th:disabled="${task.paymentStatus == 'WAITING' || task.paymentStatus == 'EXPIRED'}">Bắt đầu phục vụ</button>
+    <form id="task-start-form" th:if="${task.status == 'CONFIRMED'}"
+          th:with="paymentBlocked=${task.paymentStatus == 'WAITING' || task.paymentStatus == 'EXPIRED'}"
+          th:attr="data-id=${task.id},data-wait-ms=${startWaitMillis},data-payment-blocked=${paymentBlocked}">
+      <p id="task-start-wait" class="hint" role="status" th:hidden="${startWaitMillis == 0}">Chưa đến giờ bắt đầu phục vụ.</p>
+      <button class="primary" th:disabled="${paymentBlocked || startWaitMillis > 0}">Bắt đầu phục vụ</button>
     </form>
     <form id="task-complete-form" class="stack" th:if="${task.status == 'IN_PROGRESS'}" th:attr="data-id=${task.id}">
       <label>Ghi chú hoàn thành<textarea name="note" rows="3" maxlength="4000" th:text="${task.note}" placeholder="Kết quả thực hiện hoặc lưu ý cho buổi sau"></textarea></label>

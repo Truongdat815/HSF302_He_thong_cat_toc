@@ -39,7 +39,18 @@
     return image;
   }
   function reload(message) {sessionStorage.setItem('barberPortalMessage',message);window.location.reload();}
-  bind($('task-start-form'),async(data,form)=>{
+  const startForm=$('task-start-form');
+  if(startForm) {
+    const wait=Number(startForm.dataset.waitMs);
+    if(wait>0 && wait<=2147483647) {
+      const timer=window.setTimeout(()=>{
+        $('task-start-wait').hidden=true;
+        if(startForm.dataset.paymentBlocked!=='true') startForm.querySelector('button').disabled=false;
+      },wait);
+      window.addEventListener('pagehide',()=>window.clearTimeout(timer),{once:true});
+    }
+  }
+  bind(startForm,async(data,form)=>{
     await request('/appointments/'+form.dataset.id+'/start','POST');reload('Đã bắt đầu phục vụ.');
   });
   bind($('task-complete-form'),async(data,form)=>{

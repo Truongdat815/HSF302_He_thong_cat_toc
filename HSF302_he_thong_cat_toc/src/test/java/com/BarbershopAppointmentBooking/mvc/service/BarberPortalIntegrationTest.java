@@ -122,15 +122,18 @@ class BarberPortalIntegrationTest {
     }
     @Test void portalTemplatesRenderRealDataWithoutManualConfirmationControls() throws Exception {
         fixture.roster(fixture.date,"09:00","17:00",false);var task=fixture.detail("10:00","11:00");schedules.reserveBooking(task.getId());photo("Test portfolio");
+        task.setStatus("CONFIRMED");store.flush();
         // Exercise rendering directly, without introducing any authentication bypass in the application.
         org.springframework.web.servlet.ViewResolver resolver=(name,locale)->views.resolveViewName(name,locale);
-        var pages=MockMvcBuilders.standaloneSetup(new BarberPortalPageController(portal)).setViewResolvers(resolver).build();
+        var pages=MockMvcBuilders.standaloneSetup(new BarberPortalPageController(portal,clock)).setViewResolvers(resolver).build();
         pages.perform(get("/barber/dashboard").param("date",fixture.date.toString()).requestAttr("authenticatedAccountId",fixture.barber.getId()))
                 .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("Customer")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("10:00")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("action=\"/logout\"")));
         pages.perform(get("/barber/appointments/"+task.getId()).requestAttr("authenticatedAccountId",fixture.barber.getId()))
-                .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("Haircut")));
+                .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("Haircut")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Chưa đến giờ bắt đầu phục vụ.")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("disabled=\"disabled\">Bắt đầu phục vụ")));
         pages.perform(get("/barber/profile").requestAttr("authenticatedAccountId",fixture.barber.getId()))
                 .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("Test portfolio")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("demo-mock.js"))));

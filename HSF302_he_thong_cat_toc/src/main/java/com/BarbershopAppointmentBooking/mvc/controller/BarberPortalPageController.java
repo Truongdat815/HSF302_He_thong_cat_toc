@@ -10,7 +10,12 @@ import java.util.Map;
 @Controller
 public class BarberPortalPageController {
     private final BarberPortalService portal;
-    public BarberPortalPageController(BarberPortalService portal) { this.portal=portal; }
+    private final Clock clock;
+
+    public BarberPortalPageController(BarberPortalService portal, Clock clock) {
+        this.portal = portal;
+        this.clock = clock;
+    }
 
     @ModelAttribute
     public void shared(@RequestAttribute("authenticatedAccountId") Long barberId,Model model) {
@@ -39,7 +44,9 @@ public class BarberPortalPageController {
     }
     @GetMapping("/barber/appointments/{id}")
     public String task(@RequestAttribute("authenticatedAccountId") Long barberId,@PathVariable Long id,Model model) {
-        model.addAttribute("task",portal.getTask(barberId,id));
+        var task = portal.getTask(barberId, id);
+        model.addAttribute("task", task);
+        model.addAttribute("startWaitMillis", Math.max(0, task.start().toInstant().toEpochMilli() - clock.millis()));
         return "barber/appointment-detail";
     }
     @GetMapping("/barber/appointment-detail")
