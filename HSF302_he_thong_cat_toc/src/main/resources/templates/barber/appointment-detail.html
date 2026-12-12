@@ -8,6 +8,8 @@
 <header th:replace="~{barber/fragments :: mobileHeader('dashboard')}"></header>
 <main class="portal-main detail-main">
   <div id="portal-feedback" role="status" aria-live="polite" hidden></div>
+  <p class="notice" role="status" th:if="${successMessage}" th:text="${successMessage}"></p>
+  <p class="notice error" role="alert" th:if="${errorMessage}" th:text="${errorMessage}"></p>
   <a class="back-link" th:href="@{/barber/dashboard(date=${task.start.atZoneSameInstant(timeZone).toLocalDate()})}">← Công việc trong ngày</a>
   <div class="page-heading"><div><p class="eyebrow">BARBER / CÔNG VIỆC</p><h1 th:text="${task.customerName}"></h1><p class="muted" th:text="${task.code}"></p></div><span class="badge" th:attr="data-status=${task.status}" th:text="${statuses[task.status] ?: task.status}"></span></div>
   <section class="card"><h2>Thông tin phân công</h2><dl class="detail-grid">
@@ -35,6 +37,13 @@
       <div><button class="primary">Hoàn thành công việc</button></div>
     </form>
   </section>
+  <details class="card" th:if="${canCancelPendingChange}">
+    <summary>Hủy toàn bộ lịch hẹn đang chờ đổi</summary>
+    <form th:action="@{/barber/appointments/{id}/cancel-pending-change(id=${task.id})}" method="post" class="stack">
+      <label>Lý do hủy<textarea name="reason" rows="3" required maxlength="400"></textarea></label>
+      <div><button type="submit" class="primary">Xác nhận hủy lịch hẹn</button></div>
+    </form>
+  </details>
   <p class="notice">Lịch được xác nhận tự động sau khi khách thanh toán đủ cọc đúng hạn. Nếu cần thay đổi phân công, vui lòng liên hệ quản lý.</p>
 </main><footer th:replace="~{barber/fragments :: footer}"></footer>
 <script defer th:src="@{/js/barber-portal.js}"></script>

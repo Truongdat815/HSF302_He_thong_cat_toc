@@ -50,6 +50,8 @@ public interface BookingService {
     AppointmentViewDto rescheduleSchedule(RescheduleRequestDto request, Long actorCustomerId, boolean isAdmin);
 
     AppointmentViewDto cancelAppointment(CancelRequestDto request, Long actorCustomerId, boolean isAdmin);
+    boolean canBarberCancelPendingChange(Long detailId, Long barberId);
+    void cancelPendingChangeAsBarber(Long detailId, Long barberId, String reason);
 
     BookingDraftDto prepareRebookDraft(Long appointmentId, Long customerId);
 

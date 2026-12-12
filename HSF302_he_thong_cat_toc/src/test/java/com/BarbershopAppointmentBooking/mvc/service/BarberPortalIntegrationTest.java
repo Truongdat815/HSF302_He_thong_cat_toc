@@ -38,6 +38,7 @@ class BarberPortalIntegrationTest {
     @Autowired ScheduleRepository store;
     @Autowired ScheduleService schedules;
     @Autowired BarberPortalService portal;
+    @Autowired BookingService bookings;
     @Autowired Clock clock;
     @Autowired MockMvc mvc;
     @Autowired ThymeleafViewResolver views;
@@ -125,7 +126,7 @@ class BarberPortalIntegrationTest {
         task.setStatus("CONFIRMED");store.flush();
         // Exercise rendering directly, without introducing any authentication bypass in the application.
         org.springframework.web.servlet.ViewResolver resolver=(name,locale)->views.resolveViewName(name,locale);
-        var pages=MockMvcBuilders.standaloneSetup(new BarberPortalPageController(portal,clock)).setViewResolvers(resolver).build();
+        var pages=MockMvcBuilders.standaloneSetup(new BarberPortalPageController(portal,clock,bookings)).setViewResolvers(resolver).build();
         pages.perform(get("/barber/dashboard").param("date",fixture.date.toString()).requestAttr("authenticatedAccountId",fixture.barber.getId()))
                 .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("Customer")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("10:00")))

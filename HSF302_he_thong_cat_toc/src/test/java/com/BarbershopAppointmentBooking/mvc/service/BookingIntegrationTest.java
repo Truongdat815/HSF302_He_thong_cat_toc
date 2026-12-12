@@ -443,6 +443,34 @@ class BookingIntegrationTest {
     }
 
     @Test
+    void onlyAssignedBarberCanCancelEntireAppointmentWhileChangeIsPending() {
+        Fixture fx = seedFixture();
+        var booking = bookingService.createMultiStageBooking(BookingRequestDto.builder().branchId(fx.branch.getId())
+                .customerId(fx.customer1.getId()).contactName("Khách Test").contactPhone("0911112222").policyAccepted(true)
+                .stageBookings(List.of(
+                        StageBookingRequestDto.builder().serviceId(fx.multiStageService.getId())
+                                .serviceStageId(fx.stage1.getId()).barberId(fx.masterBarber.getId())
+                                .appointmentDate(bookingDate).startTime(LocalTime.of(9, 0)).build(),
+                        StageBookingRequestDto.builder().serviceId(fx.multiStageService.getId())
+                                .serviceStageId(fx.stage2WithGap.getId()).barberId(fx.seniorBarber.getId())
+                                .appointmentDate(bookingDate).startTime(LocalTime.of(14, 0)).build())).build());
+        var first = booking.getSchedules().getFirst();
+        assertFalse(bookingService.canBarberCancelPendingChange(first.getAppointmentDetailId(), fx.masterBarber.getId()));
+        bookingService.proposeReschedule(RescheduleRequestDto.builder().appointmentScheduleId(first.getScheduleId())
+                .newDate(bookingDate).newStartTime(LocalTime.of(10, 0)).build());
+
+        assertThrows(BookingException.class, () -> bookingService.cancelPendingChangeAsBarber(
+                first.getAppointmentDetailId(), fx.seniorBarber.getId(), "Không thể phục vụ"));
+        bookingService.cancelPendingChangeAsBarber(first.getAppointmentDetailId(), fx.masterBarber.getId(), "Có việc đột xuất");
+
+        assertEquals("CANCELLED", bookingService.getAppointmentViewById(booking.getAppointmentId()).getStatus());
+        assertEquals("CANCELLED", bookingService.getLatestAppointmentChanges(List.of(booking.getAppointmentId())).getFirst().status());
+        for (var stage : booking.getSchedules()) {
+            assertEquals("CANCELLED", barberScheduleRepository.findByAppointmentDetailId(stage.getAppointmentDetailId()).orElseThrow().getStatus());
+        }
+    }
+
+    @Test
     @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
     void concurrentDoubleBookingAllowsExactlyOneWinner() throws Exception {
         Fixture fx = seedFixture();

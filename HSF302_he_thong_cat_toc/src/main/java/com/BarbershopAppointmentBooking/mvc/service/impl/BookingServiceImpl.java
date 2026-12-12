@@ -856,6 +856,33 @@ public class BookingServiceImpl implements BookingService {
 
     @Override
     @Transactional(readOnly = true)
+    public boolean canBarberCancelPendingChange(Long detailId, Long barberId) {
+        return !scheduleStore.query(AppointmentChangeProposal.class, """
+                from AppointmentChangeProposal p where p.detail.id=:detailId and p.detail.barber.id=:barberId
+                and p.originalBarber.id=:barberId and p.status='PENDING'
+                and p.detail.status in ('PENDING', 'CONFIRMED')
+                """, "detailId", detailId, "barberId", barberId).isEmpty();
+    }
+
+    @Override
+    @Transactional
+    public void cancelPendingChangeAsBarber(Long detailId, Long barberId, String reason) {
+        if (reason == null || reason.isBlank() || reason.length() > 400) {
+            throw new BookingException("BARBER_CANCEL_REASON", "Nhập lý do hủy, tối đa 400 ký tự.");
+        }
+        var detail = appointmentDetailRepository.findById(detailId)
+                .orElseThrow(() -> new BookingException("DETAIL_NOT_FOUND", "Không tìm thấy phân công."));
+        var appointment = detail.getAppointmentSchedule().getAppointmentService().getAppointment();
+        scheduleStore.lockBranch(appointment.getBranch().getId());
+        if (!canBarberCancelPendingChange(detailId, barberId)) {
+            throw new BookingException("BARBER_CANCEL_UNAVAILABLE", "Chỉ thợ phụ trách mới có thể hủy lịch đang chờ khách xác nhận đổi.");
+        }
+        cancelAppointment(CancelRequestDto.builder().appointmentId(appointment.getId())
+                .reason("Thợ phụ trách hủy: " + reason.trim()).build(), null, true);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public BookingDraftDto prepareRebookDraft(Long appointmentId, Long customerId) {
         Appointment appointment = appointmentRepository.findById(appointmentId)
                 .orElseThrow(() -> new BookingException("APPOINTMENT_NOT_FOUND", "Appointment not found: " + appointmentId));

@@ -1,9 +1,13 @@
 package com.BarbershopAppointmentBooking.mvc.controller;
 
+import com.BarbershopAppointmentBooking.mvc.exception.BookingException;
 import com.BarbershopAppointmentBooking.mvc.service.BarberPortalService;
+import com.BarbershopAppointmentBooking.mvc.service.BookingService;
+import com.BarbershopAppointmentBooking.mvc.utils.BookingMessages;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.time.*;
 import java.util.Map;
 
@@ -11,10 +15,12 @@ import java.util.Map;
 public class BarberPortalPageController {
     private final BarberPortalService portal;
     private final Clock clock;
+    private final BookingService bookings;
 
-    public BarberPortalPageController(BarberPortalService portal, Clock clock) {
+    public BarberPortalPageController(BarberPortalService portal, Clock clock, BookingService bookings) {
         this.portal = portal;
         this.clock = clock;
+        this.bookings = bookings;
     }
 
     @ModelAttribute
@@ -47,7 +53,20 @@ public class BarberPortalPageController {
         var task = portal.getTask(barberId, id);
         model.addAttribute("task", task);
         model.addAttribute("startWaitMillis", Math.max(0, task.start().toInstant().toEpochMilli() - clock.millis()));
+        model.addAttribute("canCancelPendingChange", bookings.canBarberCancelPendingChange(id, barberId));
         return "barber/appointment-detail";
+    }
+
+    @PostMapping("/barber/appointments/{id}/cancel-pending-change")
+    public String cancelPendingChange(@RequestAttribute("authenticatedAccountId") Long barberId,
+                                      @PathVariable Long id, @RequestParam String reason, RedirectAttributes redirect) {
+        try {
+            bookings.cancelPendingChangeAsBarber(id, barberId, reason);
+            redirect.addFlashAttribute("successMessage", "Đã hủy lịch hẹn và đóng đề xuất đổi lịch.");
+        } catch (BookingException ex) {
+            redirect.addFlashAttribute("errorMessage", BookingMessages.localize(ex));
+        }
+        return "redirect:/barber/appointments/" + id;
     }
     @GetMapping("/barber/appointment-detail")
     public String taskAlias(@RequestAttribute("authenticatedAccountId") Long barberId,@RequestParam Long id,Model model) {
