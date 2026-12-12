@@ -37,3 +37,5 @@ Cần Java 21 và PostgreSQL đang chạy trên máy. Dùng một database riên
    Nếu cổng hoặc tên database/tài khoản đã được đổi ở bước 2, dùng cùng giá trị cho `psql`. Mở [trang đăng nhập](http://localhost:8080/login). Tài khoản mẫu quản trị `0900000001`, thợ `0900000004`, khách `0900000002` dùng mật khẩu demo `Test@123`.
 
 Những lần sau chỉ cần chạy bước 3. Kiểm tra dữ liệu vẫn còn sau khi khởi động lại bằng cách đăng nhập và mở danh sách lịch hẹn.
+
+Ở trang lịch của quản trị, chọn chi nhánh **4M1W Thủ Đức** (5 thợ mẫu) và khoảng ngày tương lai, rồi bấm **Xếp 2 thợ mỗi ngày**. Có thể chạy riêng `007_seed_full_demo_data.sql` để bổ sung hai thợ mới nếu đã nạp bộ dữ liệu demo cũ. Profile local tự tạo bảng phân trực, còn database chạy profile mặc định cần áp dụng `008_branch_daily_roster.sql` trước khi chạy bản có tính năng này.

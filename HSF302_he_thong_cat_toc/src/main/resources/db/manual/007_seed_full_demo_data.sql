@@ -375,6 +375,34 @@ BEGIN
         END LOOP;
     END IF;
 
+    -- Bổ sung hai thợ tại Thủ Đức để thử phân 2 thợ trực từ nhóm 5 người.
+    WITH extra(phone, full_name, email) AS (VALUES
+        ('0900000009', 'Phan Quốc Đạt', 'dat.barber@4m1w.local'),
+        ('0900000010', 'Đỗ Thành Long', 'long.barber@4m1w.local')
+    )
+    INSERT INTO barbershop.account (phone, password_hash, full_name, email, status, created_at, updated_at)
+    SELECT e.phone, v_pwd_hash, e.full_name, e.email, 'ACTIVE', v_now, v_now
+    FROM extra e WHERE NOT EXISTS (SELECT 1 FROM barbershop.account a WHERE a.phone = e.phone);
+
+    FOR v_tmp_barber_id IN SELECT account_id FROM barbershop.account WHERE phone IN ('0900000009', '0900000010') LOOP
+        INSERT INTO barbershop.barber (barber_id, branch_id, barber_level_id, status, created_at, updated_at)
+        VALUES (v_tmp_barber_id, v_branch1_id, v_lvl_std, 'ACTIVE', v_now, v_now)
+        ON CONFLICT DO NOTHING;
+
+        INSERT INTO barbershop.barber_service (barber_id, service_id)
+        SELECT v_tmp_barber_id, s.service_id FROM barbershop.service s
+        JOIN barbershop.barber b ON b.barber_id = v_tmp_barber_id AND b.branch_id = s.branch_id
+        WHERE s.branch_id = v_branch1_id AND s.status = 'ACTIVE'
+        ON CONFLICT DO NOTHING;
+
+        IF NOT EXISTS (SELECT 1 FROM barbershop.schedule_template WHERE barber_id = v_tmp_barber_id) THEN
+            INSERT INTO barbershop.schedule_template (barber_id, day_of_week, starts_local, ends_local, type,
+                                                       effective_from, effective_to, status, created_at, updated_at)
+            SELECT v_tmp_barber_id, d, TIME '08:00', TIME '20:00', 'WORKING', v_today, v_today + 30, 'ACTIVE', v_now, v_now
+            FROM generate_series(1, 7) AS d;
+        END IF;
+    END LOOP;
+
     -- Materialize lịch 10 ngày quanh hôm nay cho calendar Admin/Barber hiển thị đầy đủ
     FOR v_day IN SELECT (v_today + offs)::date FROM generate_series(-2, 7) AS offs LOOP
         v_dow := EXTRACT(ISODOW FROM v_day)::INT;

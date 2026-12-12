@@ -22,6 +22,8 @@ public interface ScheduleService {
     void addPersonal(ScheduleRequests.Personal input);
     void cancelPersonal(Long id);
     void replaceRoster(ScheduleRequests.Roster request);
+    List<DailyRosterView> assignDailyRosters(ScheduleRequests.DailyRoster request);
+    List<DailyRosterView> getDailyRosters(Long branchId, LocalDate from, LocalDate to);
     BarberLeaveDto requestLeave(Long barberId, ScheduleRequests.Leave request);
     void decideLeave(Long leaveId, Long adminId, ScheduleRequests.Decision request);
     BarberScheduleDto reserveBooking(Long detailId);

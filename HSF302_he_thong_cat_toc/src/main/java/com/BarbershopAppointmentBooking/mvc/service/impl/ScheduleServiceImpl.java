@@ -111,7 +111,91 @@ public class ScheduleServiceImpl implements ScheduleService {
         calendar.stream().filter(s -> !"WORKING".equals(s.getType()))
                 .filter(s -> excludingDetailId==null || s.getAppointmentDetailId()==null || !excludingDetailId.equals(s.getAppointmentDetailId()))
                 .map(TimeRange::from).forEach(blocked::add);
+        var zone = ZoneId.of(store.get(Branch.class, barber.getBranchId()).getTimezone());
+        var from = query.start().atZoneSameInstant(zone).toLocalDate();
+        var to = query.end().minusNanos(1).atZoneSameInstant(zone).toLocalDate();
+        dailyRosters(barber.getBranchId(), from, to).stream().filter(roster -> !roster.includes(barber.getId()))
+                .map(roster -> days(roster.getDate(), roster.getDate(), zone.getId())).forEach(blocked::add);
         return TimeRange.available(open,working,blocked);
+    }
+
+    @Override
+    @Transactional
+    public List<DailyRosterView> assignDailyRosters(ScheduleRequests.DailyRoster request) {
+        var branch = store.lockBranch(request.branchId());
+        days(request.from(), request.to(), branch.getTimezone());
+        var now = OffsetDateTime.now(clock);
+        var today = now.atZoneSameInstant(ZoneId.of(branch.getTimezone())).toLocalDate();
+        if (!"ACTIVE".equals(branch.getStatus()) || request.from().isBefore(today)) {
+            throw new ScheduleException("Chỉ phân trực từ hôm nay tại chi nhánh đang hoạt động.");
+        }
+        expireBookingHolds(branch.getId());
+        var barbers = store.query(Barber.class, "from Barber b join fetch b.account where b.branch.id=:branch "
+                + "and b.status='ACTIVE' and b.account.status='ACTIVE' order by b.id", "branch", branch.getId());
+        var existing = dailyRosters(branch.getId(), request.from(), request.to()).stream()
+                .collect(Collectors.toMap(BranchDailyRoster::getDate, Function.identity()));
+        Map<Long, Integer> shiftCounts = new HashMap<>();
+        var result = new ArrayList<DailyRosterView>();
+
+        for (var day = request.from(); !day.isAfter(request.to()); day = day.plusDays(1)) {
+            var range = days(day, day, branch.getTimezone());
+            var hours = effectiveHours(branch.getId(), range);
+            var open = hours.stream().filter(h -> "OPEN".equals(h.getType())).map(TimeRange::from).toList();
+            var closed = hours.stream().filter(h -> "CLOSED".equals(h.getType())).map(TimeRange::from).toList();
+            var bookings = store.query(BarberSchedule.class, "from BarberSchedule s where s.barber.branch.id=:branch "
+                    + "and s.type='BOOKING' and s.status='ACTIVE' and s.startsAt<:end and s.endsAt>:start",
+                    "branch", branch.getId(), "start", range.start(), "end", range.end());
+            var bookedBarberIds = bookings.stream().map(b -> b.getBarber().getId()).collect(Collectors.toSet());
+            var eligible = new ArrayList<Barber>();
+            for (var barber : barbers) {
+                materialize(BarberDto.convertToDto(barber), day, day);
+                var calendar = store.calendarDtos(barber.getId(), range);
+                var working = calendar.stream().filter(s -> "WORKING".equals(s.getType())).map(TimeRange::from).toList();
+                var blocked = new ArrayList<>(closed);
+                calendar.stream().filter(s -> !Set.of("WORKING", "BOOKING").contains(s.getType()))
+                        .map(TimeRange::from).forEach(blocked::add);
+                var available = TimeRange.available(open, working, blocked);
+                if (available.stream().anyMatch(slot -> slot.end().isAfter(now)) || bookedBarberIds.contains(barber.getId())) {
+                    eligible.add(barber);
+                }
+            }
+            if (bookedBarberIds.size() > 2 || eligible.stream().filter(b -> bookedBarberIds.contains(b.getId())).count() < bookedBarberIds.size()) {
+                throw new ScheduleException("Lịch hẹn ngày " + day + " cần được điều phối trước khi phân trực.",
+                        bookings.stream().map(s -> s.getAppointmentDetail().getId()).distinct().toList());
+            }
+            if (eligible.size() < 2) throw new ScheduleException("Ngày " + day + " không đủ 2 thợ có ca làm khả dụng.");
+
+            var roster = existing.get(day);
+            eligible.sort(Comparator.comparing((Barber b) -> !bookedBarberIds.contains(b.getId()))
+                    .thenComparing(b -> roster == null || !roster.includes(b.getId()))
+                    .thenComparingInt(b -> shiftCounts.getOrDefault(b.getId(), 0))
+                    .thenComparing(Barber::getId));
+            var assignment = roster == null ? new BranchDailyRoster() : roster;
+            assignment.setBranch(branch);
+            assignment.setDate(day);
+            assignment.setFirstBarber(eligible.get(0));
+            assignment.setSecondBarber(eligible.get(1));
+            if (roster == null) store.save(assignment);
+            eligible.subList(0, 2).forEach(b -> shiftCounts.merge(b.getId(), 1, Integer::sum));
+            result.add(dailyRosterView(assignment));
+        }
+        return result;
+    }
+
+    @Override
+    public List<DailyRosterView> getDailyRosters(Long branchId, LocalDate from, LocalDate to) {
+        days(from, to, store.get(Branch.class, branchId).getTimezone());
+        return dailyRosters(branchId, from, to).stream().map(this::dailyRosterView).toList();
+    }
+
+    private List<BranchDailyRoster> dailyRosters(Long branchId, LocalDate from, LocalDate to) {
+        return store.query(BranchDailyRoster.class, "from BranchDailyRoster r where r.branch.id=:branch "
+                + "and r.date between :from and :to order by r.date", "branch", branchId, "from", from, "to", to);
+    }
+
+    private DailyRosterView dailyRosterView(BranchDailyRoster roster) {
+        return new DailyRosterView(roster.getDate(), List.of(roster.getFirstBarber().getAccount().getFullName(),
+                roster.getSecondBarber().getAccount().getFullName()));
     }
 
     /** Caller holds branch/barber locks. Expands only the dates actually requested. */
@@ -698,7 +782,13 @@ public class ScheduleServiceImpl implements ScheduleService {
         var branch=store.getDto(Branch.class,b.getBranchId(),BranchDto::convertToDto);
         var range=days(from,to,branch.getTimezone());
         expireBookingHolds(b.getBranchId());materialize(b,from,to);
-        return store.calendarDtos(barberId,range).stream().map(s -> CalendarView.convertToDto(s,
+        var zone = ZoneId.of(branch.getTimezone());
+        var offDuty = dailyRosters(branch.getId(), from, to).stream().filter(r -> !r.includes(barberId))
+                .map(BranchDailyRoster::getDate).collect(Collectors.toSet());
+        return store.calendarDtos(barberId,range).stream()
+                .filter(s -> !Set.of("WORKING", "BREAK").contains(s.getType())
+                        || !offDuty.contains(s.getStartsAt().atZoneSameInstant(zone).toLocalDate()))
+                .map(s -> CalendarView.convertToDto(s,
                 s.getAppointmentDetailId()==null?null:appointment(s.getAppointmentDetailId()).getContactName())).toList();
     }
     @Override

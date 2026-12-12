@@ -126,6 +126,12 @@
     else empty($('calendar'),'Chọn thợ để xem lịch.');
     work.push(request(`${base}/leaves`).then(data=>{if(version===refreshVersion)renderLeaves(data);}));
     if(mode==='ADMIN'&&b) {
+      work.push(request(`/admin/daily-rosters?branchId=${b.id}&from=${from}&to=${to}`).then(data=>{
+        if(version!==refreshVersion)return;
+        const target=$('daily-roster-list');
+        if(!data.length)empty(target,'Chưa phân trực trong khoảng ngày này.');
+        else target.replaceChildren(...data.map(item=>row(item.date.split('-').reverse().join('/'),item.barbers.join(' · '))));
+      }));
       work.push(request(`/admin/weekly-hours?branchId=${b.id}`).then(data=>{if(version===refreshVersion)renderWeeklyHours(data);}));
       work.push(request(`/admin/hours?branchId=${b.id}&from=${from}&to=${to}`).then(data=>{if(version===refreshVersion)renderHours(data);}));
       if(barberId)work.push(request(`/admin/rosters?barberId=${barberId}`).then(data=>{if(version===refreshVersion){templates=data;renderTemplates();}}));
@@ -337,6 +343,14 @@
     const shifts=[...$('shift-rows').children].map(r=>{const result={};r.querySelectorAll('[data-field]').forEach(x=>result[x.dataset.field]=x.value);result.dayOfWeek=Number(result.dayOfWeek);return result;});
     await request('/admin/rosters','POST',{...data,barberId,shifts});$('conflicts').hidden=true;notice('Đã áp dụng mẫu ca mới và giữ lịch sử cũ.');await refresh();
   });
+  $('assign-daily-rosters')?.addEventListener('click',event=>run(async()=>{
+    if(!branch())throw new Error('Chọn chi nhánh cần phân trực.');
+    const from=$('from-date').value,to=$('to-date').value||from;
+    const saved=await request('/admin/daily-rosters','POST',{branchId:branch().id,from,to});
+    $('conflicts').hidden=true;
+    await refresh();
+    notice(`Đã phân 2 thợ trực mỗi ngày cho ${saved.length} ngày.`);
+  },event.currentTarget));
   bindForm('personal-form',async(data,f)=>{const barberId=Number($('barber-select').value);if(!barberId)throw new Error('Chọn thợ.');await request('/admin/personal','POST',{...data,barberId});f.reset();notice('Đã thêm lịch bận.');await refresh();});
   bindForm('leave-form',async(data,f)=>{await request('/barber/leaves','POST',data);f.reset();notice('Đã gửi đơn. Lịch chưa bị khóa khi đơn đang chờ duyệt.');await refresh();});
   $('add-shift')?.addEventListener('click',()=>addShift());

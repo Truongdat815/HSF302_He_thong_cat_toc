@@ -96,6 +96,36 @@ class ScheduleIntegrationTest {
         assertEquals(2,store.query(BarberSchedule.class,"from BarberSchedule s where s.barber.id=:id", "id",barber.getId()).size());
         assertTrue(starts(date,45).contains("16:00"));assertFalse(starts(date,45).contains("16:30"));
     }
+    @Test void dailyRosterSelectsTwoOfFiveAndOnlyThoseTwoAcceptBookings() {
+        roster(date,"09:00","17:00",false);
+        var barbers = new ArrayList<>(List.of(barber));
+        for (int n = 2; n <= 5; n++) {
+            var other = stamped(new Barber());
+            other.setAccount(account("Barber " + n)); other.setBranch(branch); other.setStatus("ACTIVE");
+            store.save(other);
+            barbers.add(other);
+            scheduleService.replaceRoster(new ScheduleRequests.Roster(other.getId(), date, date,
+                    List.of(shift(date,"WORKING","09:00","17:00"))));
+        }
+        var leave = scheduleService.requestLeave(barber.getId(), new ScheduleRequests.Leave(
+                date.atTime(9,0), date.atTime(17,0), "Vắng cả ca"));
+        scheduleService.decideLeave(leave.getId(), admin.getId(), new ScheduleRequests.Decision("APPROVED", null));
+
+        var input = new ScheduleRequests.DailyRoster(branch.getId(), date, date);
+        var assigned = scheduleService.assignDailyRosters(input);
+        assertEquals(List.of("Barber 2", "Barber 3"), assigned.getFirst().barbers());
+        assertEquals(assigned, scheduleService.assignDailyRosters(input));
+        assertEquals(2, barbers.stream().filter(b -> !scheduleService.getAvailableSlots(
+                branch.getId(), b.getId(), date, 60).slots().isEmpty()).count());
+    }
+
+    @Test void dailyRosterReportsDateWithoutTwoEligibleBarbers() {
+        roster(date,"09:00","17:00",false);
+        var input = new ScheduleRequests.DailyRoster(branch.getId(), date, date);
+        var error = assertThrows(ScheduleException.class, () -> scheduleService.assignDailyRosters(input));
+        assertTrue(error.getMessage().contains(date.toString()));
+        assertTrue(scheduleService.getDailyRosters(branch.getId(), date, date).isEmpty());
+    }
     @Test void bookingHorizonIsEnforcedToTheInstant() {
         var last=LocalDate.of(2026,12,23);roster(last,"07:00","10:00",false);
         assertEquals(List.of("07:00","07:30","08:00"),starts(last,30));
