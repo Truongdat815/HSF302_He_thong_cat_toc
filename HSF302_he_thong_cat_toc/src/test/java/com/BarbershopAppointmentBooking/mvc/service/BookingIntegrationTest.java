@@ -423,6 +423,26 @@ class BookingIntegrationTest {
     }
 
     @Test
+    void customerApprovalCannotTakeASlotBookedAfterProposal() {
+        Fixture fx = seedFixture();
+        var request = BookingRequestDto.builder().branchId(fx.branch.getId()).customerId(fx.customer1.getId())
+                .serviceIds(List.of(fx.singleService.getId())).appointmentDate(bookingDate)
+                .startTime(LocalTime.of(10, 0)).contactName("Khách Test").contactPhone("0911112222").policyAccepted(true);
+        var original = bookingService.createBooking(request.build());
+        var stage = original.getSchedules().getFirst();
+        var replacement = original.getPrimaryBarberId().equals(fx.masterBarber.getId()) ? fx.seniorBarber : fx.masterBarber;
+        bookingService.proposeReschedule(RescheduleRequestDto.builder().appointmentScheduleId(stage.getScheduleId())
+                .newDate(bookingDate).newStartTime(LocalTime.of(10, 0)).newBarberId(replacement.getId()).build());
+        var proposal = bookingService.getLatestAppointmentChanges(List.of(original.getAppointmentId())).getFirst();
+        bookingService.createBooking(request.customerId(fx.customer2.getId()).barberId(replacement.getId()).build());
+
+        assertThrows(BookingConflictException.class, () -> bookingService.respondToReschedule(
+                original.getAppointmentId(), proposal.id(), fx.customer1.getId(), true));
+        assertEquals(original.getPrimaryBarberId(), barberScheduleRepository.findByAppointmentDetailId(stage.getAppointmentDetailId())
+                .orElseThrow().getBarber().getId());
+    }
+
+    @Test
     @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
     void concurrentDoubleBookingAllowsExactlyOneWinner() throws Exception {
         Fixture fx = seedFixture();

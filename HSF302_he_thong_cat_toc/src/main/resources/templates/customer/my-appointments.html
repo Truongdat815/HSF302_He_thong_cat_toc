@@ -155,7 +155,7 @@
                class="inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-xl bg-muted-gold-soft text-matte-black text-xs font-bold hover:brightness-95 transition">Đặt lại</a>
             <button type="button"
                     th:if="${appt.canCancelOrReschedule and !#lists.isEmpty(appt.schedules)}"
-                    th:attr="data-schedule-id=${appt.schedules[0].scheduleId},data-barber-id=${appt.primaryBarberId}"
+                    th:attr="data-schedule-id=${appt.schedules[0].scheduleId}"
                     class="open-reschedule-btn inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-xl bg-matte-black text-muted-gold text-xs font-bold hover:opacity-90 transition">Đổi giờ</button>
             <button type="button"
                     th:if="${appt.canCancelOrReschedule}"
@@ -196,6 +196,7 @@
       <label class="block space-y-1.5">
         <span class="text-xs font-bold">Thợ cắt tóc</span>
         <select id="reschedule-barber-id" name="newBarberId" class="w-full rounded-xl border-outline-variant bg-surface-low text-sm">
+          <option value="">Giữ thợ hiện tại</option>
           <option th:each="barber : ${barbers}" th:value="${barber.id}"
                   th:text="${barber.account != null ? barber.account.fullName : 'Barber #' + barber.id}"></option>
         </select>
@@ -281,8 +282,7 @@
       document.querySelectorAll('.open-reschedule-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           rescheduleScheduleInput.value = btn.getAttribute('data-schedule-id');
-          const barberId = btn.getAttribute('data-barber-id');
-          if (barberId) rescheduleBarberSelect.value = barberId;
+          rescheduleBarberSelect.value = '';
           rescheduleModal.classList.remove('hidden');
         });
       });
