@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{customer/portal-fragments :: portalHead('Chi tiết lịch hẹn — 4M1W Barbershop')}"></head>
+<body class="bg-surface text-on-surface font-body antialiased">
+<div class="min-h-screen flex flex-col lg:flex-row">
+  <aside th:replace="~{customer/portal-fragments :: portalSidebar('appointments')}"></aside>
+  <header th:replace="~{customer/portal-fragments :: portalMobileHeader('Chi tiết lịch hẹn', 'appointments')}"></header>
+  <main class="flex-1 min-w-0 p-4 sm:p-6">
+    <div class="max-w-4xl mx-auto space-y-5">
+      <header class="space-y-2">
+        <a th:href="@{/my-appointments}" class="text-sm font-semibold underline">Về lịch hẹn của tôi</a>
+        <h1 class="font-display text-2xl font-bold" th:text="|Lịch hẹn ${appointment.appointmentCode}|"></h1>
+        <p class="text-sm" th:text="${appointment.branchName}"></p>
+        <p class="text-sm text-on-surface-variant" th:if="${appointment.branchAddress}" th:text="${appointment.branchAddress}"></p>
+        <p class="text-sm font-semibold" th:switch="${appointment.status}">
+          <span th:case="'CONFIRMED'">Đã xác nhận</span><span th:case="'PENDING'">Chờ xác nhận</span>
+          <span th:case="'CHECKED_IN'">Đã đến tiệm</span><span th:case="'IN_PROGRESS'">Đang phục vụ</span>
+          <span th:case="'COMPLETED'">Hoàn thành</span><span th:case="'CANCELLED'">Đã hủy</span>
+          <span th:case="'NO_SHOW'">Vắng mặt</span><span th:case="'REJECTED'">Đã từ chối</span>
+          <span th:case="*" th:text="${appointment.status}"></span>
+        </p>
+        <p th:if="${appointment.cancellationReason}" th:text="${appointment.cancellationReason}" class="text-sm text-deep-red"></p>
+      </header>
+      <section class="rounded-2xl border border-outline-variant bg-white p-5 space-y-4" aria-labelledby="services-title">
+        <h2 id="services-title" class="text-lg font-bold">Dịch vụ và giờ hẹn</h2>
+        <p th:if="${#lists.isEmpty(appointment.schedules)}" class="text-sm">Chưa có giờ phục vụ.</p>
+        <ul class="divide-y divide-outline-variant">
+          <li th:each="stage : ${appointment.schedules}" class="py-3 flex flex-wrap justify-between gap-2">
+            <div>
+              <p class="font-semibold" th:text="${stage.serviceName}"></p>
+              <p class="text-sm" th:text="|${stage.stageName} · ${stage.barberName ?: 'Chưa phân thợ'}|"></p>
+            </div>
+            <p class="text-sm tabular-nums" th:if="${stage.startsAt != null and stage.endsAt != null}"
+               th:text="|${#temporals.format(stage.startsAt, 'dd/MM/yyyy HH:mm')} – ${#temporals.format(stage.endsAt, 'HH:mm')}|"></p>
+          </li>
+        </ul>
+      </section>
+      <section class="rounded-2xl border border-outline-variant bg-white p-5 space-y-4" aria-labelledby="payment-title">
+        <h2 id="payment-title" class="text-lg font-bold">Thanh toán</h2>
+        <dl class="grid grid-cols-2 gap-3 text-sm">
+          <dt>Tổng tiền phải trả</dt><dd class="text-right" th:text="|${#numbers.formatDecimal(payment.agreedTotal, 1, 'POINT', 0, 'COMMA')} đ|"></dd>
+          <dt>Đã thanh toán</dt><dd class="text-right" th:text="|${#numbers.formatDecimal(payment.collectedTotal, 1, 'POINT', 0, 'COMMA')} đ|"></dd>
+          <dt>Đã hoàn</dt><dd class="text-right" th:text="|${#numbers.formatDecimal(payment.refundedTotal, 1, 'POINT', 0, 'COMMA')} đ|"></dd>
+          <dt>Còn phải trả</dt><dd class="text-right font-semibold" th:text="|${#numbers.formatDecimal(payment.remaining, 1, 'POINT', 0, 'COMMA')} đ|"></dd>
+        </dl>
+      </section>
+    </div>
+  </main>
+</div>
+</body>
+</html>

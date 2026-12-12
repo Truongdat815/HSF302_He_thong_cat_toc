@@ -35,6 +35,7 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     boolean existsByAppointmentCode(String appointmentCode);
 
     List<Appointment> findByCustomerIdOrderByCreatedAtDesc(Long customerId);
+    Optional<Appointment> findByIdAndCustomerId(Long id, Long customerId);
 
     List<Appointment> findByCustomerIdAndStatusOrderByCreatedAtDesc(Long customerId, String status);
 

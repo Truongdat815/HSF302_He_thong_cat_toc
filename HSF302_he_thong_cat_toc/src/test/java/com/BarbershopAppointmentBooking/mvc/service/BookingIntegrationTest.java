@@ -146,6 +146,17 @@ class BookingIntegrationTest {
         List<Notification> notifications = notificationRepository.findByAppointmentScheduleIdAndStatus(scheduleId, "PENDING");
         assertEquals(1, notifications.size());
         assertEquals("BOOKED", notifications.getFirst().getType());
+
+        mvc.perform(get("/my-appointments/" + created.getAppointmentId())
+                        .with(user(fx.customer1.getAccount().getPhone()).roles(Roles.CUSTOMER))
+                        .sessionAttr(AuthSessionKeys.LOGGED_IN_CUSTOMER_ID, fx.customer1.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(created.getAppointmentCode())))
+                .andExpect(content().string(containsString("150.000 đ")));
+        mvc.perform(get("/my-appointments/" + created.getAppointmentId())
+                        .with(user(fx.customer2.getAccount().getPhone()).roles(Roles.CUSTOMER))
+                        .sessionAttr(AuthSessionKeys.LOGGED_IN_CUSTOMER_ID, fx.customer2.getId()))
+                .andExpect(status().isNotFound());
     }
 
     @Test

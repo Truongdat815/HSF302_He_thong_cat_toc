@@ -498,6 +498,14 @@ public class BookingServiceImpl implements BookingService {
 
     @Override
     @Transactional(readOnly = true)
+    public AppointmentViewDto getCustomerAppointment(Long appointmentId, Long customerId) {
+        return appointmentRepository.findByIdAndCustomerId(appointmentId, customerId)
+                .map(this::mapToAppointmentView)
+                .orElseThrow(() -> new BookingException("APPOINTMENT_NOT_FOUND", "Appointment not found"));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public AppointmentViewDto getAppointmentViewByCode(String appointmentCode) {
         Appointment appointment = appointmentRepository.findByAppointmentCode(appointmentCode)
                 .orElseThrow(() -> new BookingException("APPOINTMENT_NOT_FOUND", "Appointment not found: " + appointmentCode));

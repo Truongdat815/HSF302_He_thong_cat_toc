@@ -39,6 +39,7 @@ public interface BookingService {
     List<AppointmentViewDto> getAdminAppointments(Long branchId, Long barberId, String status, LocalDate date, String keyword);
 
     AppointmentViewDto getAppointmentViewById(Long appointmentId);
+    AppointmentViewDto getCustomerAppointment(Long appointmentId, Long customerId);
 
     AppointmentViewDto getAppointmentViewByCode(String appointmentCode);
 

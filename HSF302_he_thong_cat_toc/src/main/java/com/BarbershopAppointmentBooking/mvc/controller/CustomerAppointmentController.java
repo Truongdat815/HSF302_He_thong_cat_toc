@@ -11,10 +11,12 @@ import com.BarbershopAppointmentBooking.mvc.exception.BookingException;
 import com.BarbershopAppointmentBooking.mvc.security.AccountPrincipal;
 import com.BarbershopAppointmentBooking.mvc.security.Roles;
 import com.BarbershopAppointmentBooking.mvc.service.BookingService;
+import com.BarbershopAppointmentBooking.mvc.service.PaymentService;
 import com.BarbershopAppointmentBooking.mvc.service.ReviewService;
 import com.BarbershopAppointmentBooking.mvc.utils.BookingMessages;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -26,6 +28,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -40,6 +43,20 @@ public class CustomerAppointmentController {
 
     private final BookingService bookingService;
     private final ReviewService reviewService;
+    private final PaymentService paymentService;
+
+    @GetMapping("/{id}")
+    public String appointmentDetail(@PathVariable Long id, HttpSession session, Model model) {
+        AppointmentViewDto appointment;
+        try {
+            appointment = bookingService.getCustomerAppointment(id, resolveSessionCustomerId(session));
+        } catch (BookingException ex) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy lịch hẹn.");
+        }
+        model.addAttribute("appointment", appointment);
+        model.addAttribute("payment", paymentService.getAppointmentSummary(id));
+        return "customer/appointment-detail";
+    }
 
     @GetMapping
     public String listMyAppointments(@RequestParam(defaultValue = "UPCOMING") String tab,
