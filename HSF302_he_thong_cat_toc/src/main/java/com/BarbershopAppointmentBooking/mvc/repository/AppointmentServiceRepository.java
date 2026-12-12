@@ -8,6 +8,7 @@ import org.springframework.stereotype.Repository;
 import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
+import org.springframework.data.repository.query.Param;
 
 @Repository
 public interface AppointmentServiceRepository extends JpaRepository<AppointmentService, Long> {
@@ -36,4 +37,6 @@ public interface AppointmentServiceRepository extends JpaRepository<AppointmentS
             where l.appointment.id in :ids and l.status <> 'CANCELLED' group by l.appointment.id
             """)
     List<InvoiceTotal> sumInvoiceTotals(Collection<Long> ids);
+    @Query("from AppointmentService s where s.appointment.id=:id")
+    List<AppointmentService> findForAppointment(@Param("id") Long id);
 }

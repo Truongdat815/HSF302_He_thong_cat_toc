@@ -7,7 +7,10 @@ import com.BarbershopAppointmentBooking.mvc.dto.request.BarberPortalRequests;
 import com.BarbershopAppointmentBooking.mvc.entity.*;
 import com.BarbershopAppointmentBooking.mvc.exception.ScheduleException;
 import com.BarbershopAppointmentBooking.mvc.exception.ScheduleExceptionHandler;
-import com.BarbershopAppointmentBooking.mvc.repository.ScheduleRepository;
+import jakarta.persistence.EntityManager;
+import java.io.IOException;
+import java.time.*;
+import java.util.*;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -20,9 +23,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.thymeleaf.spring6.view.ThymeleafViewResolver;
-import java.io.IOException;
-import java.time.*;
-import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -35,7 +35,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test") @AutoConfigureMockMvc @Transactional
 @Import(ScheduleIntegrationTest.TimeConfig.class)
 class BarberPortalIntegrationTest {
-    @Autowired ScheduleRepository store;
+    @Autowired EntityManager em;
+
     @Autowired ScheduleService schedules;
     @Autowired BarberPortalService portal;
     @Autowired BookingService bookings;
@@ -46,7 +47,7 @@ class BarberPortalIntegrationTest {
     ScheduleIntegrationTest fixture;
 
     @BeforeEach void setup() throws IOException {
-        fixture=new ScheduleIntegrationTest();fixture.store=store;fixture.scheduleService=schedules;fixture.clock=clock;fixture.setup();
+        fixture=new ScheduleIntegrationTest();fixture.em = em;fixture.scheduleService=schedules;fixture.clock=clock;fixture.setup();
         when(images.uploadImage(any())).thenReturn("https://res.cloudinary.com/test/image/upload/example.jpg");
     }
     MockMultipartFile image() {
@@ -55,7 +56,7 @@ class BarberPortalIntegrationTest {
     BarberPortalRequests.PortfolioMetadata metadata(String title) {return new BarberPortalRequests.PortfolioMetadata(title,"Caption");}
     BarberPortfolioDto photo(String title) {return portal.addPortfolio(fixture.barber.getId(),new BarberPortalRequests.PortfolioUpload(metadata(title),image()));}
     Barber anotherBarber() {
-        var b=fixture.stamped(new Barber());b.setAccount(fixture.account("Other barber"));b.setBranch(fixture.branch);b.setStatus("ACTIVE");return store.save(b);
+        var b=fixture.stamped(new Barber());b.setAccount(fixture.account("Other barber"));b.setBranch(fixture.branch);b.setStatus("ACTIVE");return persist(b);
     }
     @Test void profileUpdatesOnlyAllowedFieldsAndRejectsUnsafeInstagram() {
         Long id=fixture.barber.getId(), branchId=fixture.branch.getId();
@@ -63,7 +64,7 @@ class BarberPortalIntegrationTest {
         assertEquals("My work",result.bio());assertEquals(branchId,fixture.barber.getBranch().getId());
         assertEquals("Barber",fixture.barber.getAccount().getFullName());assertEquals("ACTIVE",fixture.barber.getStatus());
         assertThrows(ScheduleException.class,()->portal.updateProfile(id,new BarberPortalRequests.Profile("changed","javascript:alert(1)")));
-        assertEquals("My work",store.get(Barber.class,id).getBio());
+        assertEquals("My work",em.find(Barber.class, id).getBio());
     }
     @Test void avatarAndPortfolioPersistUploadedUrlsThroughDtos() throws IOException {
         Long id=fixture.barber.getId();var result=portal.uploadAvatar(id,new BarberPortalRequests.ImageUpload(image()));
@@ -83,7 +84,7 @@ class BarberPortalIntegrationTest {
         var stranger=anotherBarber();
         assertThrows(ScheduleException.class,()->portal.updatePortfolio(stranger.getId(),first.getId(),metadata("Hijack")));
         assertThrows(ScheduleException.class,()->portal.removePortfolio(stranger.getId(),first.getId()));
-        assertEquals("First",store.get(BarberPortfolio.class,first.getId()).getTitle());
+        assertEquals("First",em.find(BarberPortfolio.class, first.getId()).getTitle());
         portal.removePortfolio(id,second.getId());assertEquals(List.of(first.getId()),portal.getPortfolio(id).stream().map(BarberPortfolioDto::getId).toList());
     }
     @Test void invalidImagesAreRejectedBeforeCloudinaryAndFailureKeepsOldAvatar() throws IOException {
@@ -95,13 +96,13 @@ class BarberPortalIntegrationTest {
         verifyNoInteractions(images);
         when(images.uploadImage(any())).thenThrow(new IOException("provider unavailable"));
         assertThrows(ScheduleException.class,()->portal.uploadAvatar(id,new BarberPortalRequests.ImageUpload(image())));
-        assertEquals("https://example.com/old.jpg",store.get(Barber.class,id).getAvatarUrl());
+        assertEquals("https://example.com/old.jpg",em.find(Barber.class, id).getAvatarUrl());
         assertThrows(ScheduleException.class,()->photo("Failure"));assertTrue(portal.getPortfolio(id).isEmpty());
     }
     @Test void dashboardUsesOwnAssignmentsAndBranchLocalDayAndDetailsEnforceOwnership() {
         fixture.roster(fixture.date,"09:00","17:00",false);
         var own=fixture.detail("10:00","11:00");schedules.reserveBooking(own.getId());
-        var stranger=anotherBarber();var other=fixture.detail("14:00","15:00");other.setBarber(stranger);store.flush();
+        var stranger=anotherBarber();var other=fixture.detail("14:00","15:00");other.setBarber(stranger);em.flush();
         var dashboard=portal.getDashboard(fixture.barber.getId(),fixture.date);
         assertEquals("Asia/Ho_Chi_Minh",dashboard.timezone());assertEquals(1,dashboard.total());assertEquals(1,dashboard.pending());
         assertEquals(own.getId(),dashboard.tasks().getFirst().id());
@@ -123,7 +124,7 @@ class BarberPortalIntegrationTest {
     }
     @Test void portalTemplatesRenderRealDataWithoutManualConfirmationControls() throws Exception {
         fixture.roster(fixture.date,"09:00","17:00",false);var task=fixture.detail("10:00","11:00");schedules.reserveBooking(task.getId());photo("Test portfolio");
-        task.setStatus("CONFIRMED");store.flush();
+        task.setStatus("CONFIRMED");em.flush();
         // Exercise rendering directly, without introducing any authentication bypass in the application.
         org.springframework.web.servlet.ViewResolver resolver=(name,locale)->views.resolveViewName(name,locale);
         var pages=MockMvcBuilders.standaloneSetup(new BarberPortalPageController(portal,clock,bookings)).setViewResolvers(resolver).build();
@@ -149,5 +150,9 @@ class BarberPortalIntegrationTest {
         api.perform(multipart("/api/barber/portfolio").file(image()).file(meta)
                 .param("barberId",anotherBarber().getId().toString()).requestAttr("authenticatedAccountId",fixture.barber.getId()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.barberId").value(fixture.barber.getId()));
+    }
+    private <T> T persist(T entity) {
+        em.persist(entity);
+        return entity;
     }
 }

@@ -1,39 +1,72 @@
 package com.BarbershopAppointmentBooking.mvc.service.impl;
 
 import com.BarbershopAppointmentBooking.mvc.dto.*;
-import com.BarbershopAppointmentBooking.mvc.dto.response.ScheduleViews.*;
 import com.BarbershopAppointmentBooking.mvc.dto.request.ScheduleRequests;
-import com.BarbershopAppointmentBooking.mvc.entity.*;
+import com.BarbershopAppointmentBooking.mvc.dto.response.ScheduleViews.*;
 import com.BarbershopAppointmentBooking.mvc.exception.ScheduleException;
-import com.BarbershopAppointmentBooking.mvc.repository.ScheduleRepository;
+import com.BarbershopAppointmentBooking.mvc.entity.*;
+import com.BarbershopAppointmentBooking.mvc.repository.BranchDailyRosterRepository;
+import com.BarbershopAppointmentBooking.mvc.repository.AccountRepository;
+import com.BarbershopAppointmentBooking.mvc.repository.AdminRepository;
+import com.BarbershopAppointmentBooking.mvc.repository.AppointmentDetailRepository;
+import com.BarbershopAppointmentBooking.mvc.repository.AppointmentRepository;
+import com.BarbershopAppointmentBooking.mvc.repository.AppointmentScheduleRepository;
+import com.BarbershopAppointmentBooking.mvc.repository.AppointmentServiceRepository;
+import com.BarbershopAppointmentBooking.mvc.repository.BarberLeaveRepository;
+import com.BarbershopAppointmentBooking.mvc.repository.BarberRepository;
+import com.BarbershopAppointmentBooking.mvc.repository.BarberScheduleRepository;
+import com.BarbershopAppointmentBooking.mvc.repository.BarberServiceRepository;
+import com.BarbershopAppointmentBooking.mvc.repository.BookingHoldRepository;
+import com.BarbershopAppointmentBooking.mvc.repository.BranchOpeningHourRepository;
+import com.BarbershopAppointmentBooking.mvc.repository.BranchRepository;
+import com.BarbershopAppointmentBooking.mvc.repository.BranchScheduleRepository;
+import com.BarbershopAppointmentBooking.mvc.repository.PaymentRepository;
+import com.BarbershopAppointmentBooking.mvc.repository.ScheduleTemplateRepository;
+import com.BarbershopAppointmentBooking.mvc.repository.ServiceRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.ServiceStageRepository;
 import com.BarbershopAppointmentBooking.mvc.service.ScheduleService;
 import com.BarbershopAppointmentBooking.mvc.utils.TimeRange;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import java.time.*;
+import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
+import java.time.*;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Scheduling use cases share one service and one transaction boundary per public operation. */
 @Service
+@RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class ScheduleServiceImpl implements ScheduleService {
+    private final EntityManager entityManager;
+    private final AccountRepository accountRepository;
+    private final AdminRepository adminRepository;
+    private final AppointmentRepository appointmentRepository;
+    private final AppointmentDetailRepository appointmentDetailRepository;
+    private final AppointmentScheduleRepository appointmentScheduleRepository;
+    private final AppointmentServiceRepository appointmentServiceRepository;
+    private final BarberRepository barberRepository;
+    private final BarberLeaveRepository barberLeaveRepository;
+    private final BarberScheduleRepository barberScheduleRepository;
+    private final BarberServiceRepository barberServiceRepository;
+    private final BookingHoldRepository bookingHoldRepository;
+    private final BranchRepository branchRepository;
+    private final BranchOpeningHourRepository branchOpeningHourRepository;
+    private final BranchScheduleRepository branchScheduleRepository;
+    private final PaymentRepository paymentRepository;
+    private final ScheduleTemplateRepository scheduleTemplateRepository;
+    private final ServiceRepository serviceRepository;
+    private final ServiceStageRepository serviceStageRepository;
+
     private static final int BOOKING_DAYS = 14;
     private static final int HOLD_MINUTES = 15;
     private static final int SLOT_MINUTES = 30;
 
-    private final ScheduleRepository store;
     private final Clock clock;
-    private final ServiceStageRepository stages;
-
-    public ScheduleServiceImpl(ScheduleRepository store, Clock clock, ServiceStageRepository stages) {
-        this.store = store;
-        this.clock = clock;
-        this.stages = stages;
-    }
+    private final BranchDailyRosterRepository dailyRosterRepository;
 
     @Transactional
     @Override
@@ -47,8 +80,8 @@ public class ScheduleServiceImpl implements ScheduleService {
         Long branchId=input.branchId(),barberId=input.barberId();
         LocalDate date=input.date();int durationMinutes=input.durationMinutes();
         if (date==null || durationMinutes<=0) throw new ScheduleException("Ngày và thời lượng phải hợp lệ.");
-        var barber=store.lockBarberDto(barberId);
-        var branch=store.getDto(Branch.class,barber.getBranchId(),BranchDto::convertToDto);
+        var barber=lockBarberDto(barberId);
+        var branch=getBranchDto(barber.getBranchId());
         if (!branch.getId().equals(branchId)) throw new ScheduleException("Thợ không thuộc chi nhánh đã chọn.");
         ZoneId zone=ZoneId.of(branch.getTimezone());
         var now=OffsetDateTime.now(clock);
@@ -68,7 +101,7 @@ public class ScheduleServiceImpl implements ScheduleService {
             var range=new TimeRange(start,start.plusMinutes(durationMinutes));
             if (free.stream().anyMatch(r -> r.contains(range))) slots.add(new ScheduleAvailabilityDto.Slot(range.start(),range.end()));
         }
-        String reason=slots.isEmpty() ? (store.calendarDtos(barberId,day).stream().noneMatch(s -> "WORKING".equals(s.getType()))
+        String reason=slots.isEmpty() ? (barberScheduleRepository.findActiveInRange(barberId, day.start(), day.end()).stream().map(BarberScheduleDto::convertToDto).noneMatch(s -> "WORKING".equals(s.getType()))
                 ? "DAY_OFF" : "NO_SLOTS") : "AVAILABLE";
         return new ScheduleAvailabilityDto(barberId,zone.getId(),reason,List.copyOf(slots));
     }
@@ -76,7 +109,7 @@ public class ScheduleServiceImpl implements ScheduleService {
     @Override
     @Transactional
     public boolean isBookingIntervalAvailable(ScheduleRequests.AvailabilityCheck input) {
-        var barber=store.lockBarberDto(input.barberId());
+        var barber=lockBarberDto(input.barberId());
         if (!barber.getBranchId().equals(input.branchId())) return false;
         // A normal unavailable slot must not mark the caller's booking transaction rollback-only.
         try {
@@ -92,9 +125,9 @@ public class ScheduleServiceImpl implements ScheduleService {
     }
 
     private void requireAvailable(Long barberId, TimeRange desired, Long excludingDetailId, boolean requireGrid) {
-        var barber=store.lockBarberDto(barberId);
+        var barber=lockBarberDto(barberId);
         var now=OffsetDateTime.now(clock);
-        var local=desired.start().atZoneSameInstant(ZoneId.of(store.getDto(Branch.class,barber.getBranchId(),BranchDto::convertToDto).getTimezone()));
+        var local=desired.start().atZoneSameInstant(ZoneId.of(getBranchDto(barber.getBranchId()).getTimezone()));
         if (!active(barber) || desired.start().isBefore(now) || desired.start().isAfter(now.plusDays(BOOKING_DAYS)))
             throw new ScheduleException("Thợ ngừng hoạt động hoặc thời gian ngoài khoảng đặt trước 14 ngày.");
         if ((requireGrid && local.getMinute()%SLOT_MINUTES!=0) || local.getSecond()!=0 || local.getNano()!=0)
@@ -107,14 +140,14 @@ public class ScheduleServiceImpl implements ScheduleService {
 
     private List<TimeRange> free(BarberDto barber, TimeRange query, Long excludingDetailId) {
         var hours=effectiveHours(barber.getBranchId(),query);
-        var calendar=store.calendarDtos(barber.getId(),query);
+        var calendar=barberScheduleRepository.findActiveInRange(barber.getId(), query.start(), query.end()).stream().map(BarberScheduleDto::convertToDto).toList();
         var open=hours.stream().filter(s -> "OPEN".equals(s.getType())).map(TimeRange::from).toList();
         var working=calendar.stream().filter(s -> "WORKING".equals(s.getType())).map(TimeRange::from).toList();
         var blocked=new ArrayList<>(hours.stream().filter(s -> "CLOSED".equals(s.getType())).map(TimeRange::from).toList());
         calendar.stream().filter(s -> !"WORKING".equals(s.getType()))
                 .filter(s -> excludingDetailId==null || s.getAppointmentDetailId()==null || !excludingDetailId.equals(s.getAppointmentDetailId()))
                 .map(TimeRange::from).forEach(blocked::add);
-        var zone = ZoneId.of(store.get(Branch.class, barber.getBranchId()).getTimezone());
+        var zone = ZoneId.of(getBranchDto(barber.getBranchId()).getTimezone());
         var from = query.start().atZoneSameInstant(zone).toLocalDate();
         var to = query.end().minusNanos(1).atZoneSameInstant(zone).toLocalDate();
         dailyRosters(barber.getBranchId(), from, to).stream().filter(roster -> !roster.includes(barber.getId()))
@@ -125,7 +158,7 @@ public class ScheduleServiceImpl implements ScheduleService {
     @Override
     @Transactional
     public List<DailyRosterView> assignDailyRosters(ScheduleRequests.DailyRoster request) {
-        var branch = store.lockBranch(request.branchId());
+        var branch = branchRepository.findByIdForUpdate(request.branchId()).orElseThrow(() -> new ScheduleException("Không tìm thấy chi nhánh."));
         days(request.from(), request.to(), branch.getTimezone());
         var now = OffsetDateTime.now(clock);
         var today = now.atZoneSameInstant(ZoneId.of(branch.getTimezone())).toLocalDate();
@@ -133,8 +166,8 @@ public class ScheduleServiceImpl implements ScheduleService {
             throw new ScheduleException("Chỉ phân trực từ hôm nay tại chi nhánh đang hoạt động.");
         }
         expireBookingHolds(branch.getId());
-        var barbers = store.query(Barber.class, "from Barber b join fetch b.account where b.branch.id=:branch "
-                + "and b.status='ACTIVE' and b.account.status='ACTIVE' order by b.id", "branch", branch.getId());
+        var barbers = barberRepository.findByBranchIdAndStatusOrderByIdAsc(branch.getId(), "ACTIVE").stream()
+                .filter(b -> "ACTIVE".equals(b.getAccount().getStatus())).toList();
         var existing = dailyRosters(branch.getId(), request.from(), request.to()).stream()
                 .collect(Collectors.toMap(BranchDailyRoster::getDate, Function.identity()));
         Map<Long, Integer> shiftCounts = new HashMap<>();
@@ -145,14 +178,12 @@ public class ScheduleServiceImpl implements ScheduleService {
             var hours = effectiveHours(branch.getId(), range);
             var open = hours.stream().filter(h -> "OPEN".equals(h.getType())).map(TimeRange::from).toList();
             var closed = hours.stream().filter(h -> "CLOSED".equals(h.getType())).map(TimeRange::from).toList();
-            var bookings = store.query(BarberSchedule.class, "from BarberSchedule s where s.barber.branch.id=:branch "
-                    + "and s.type='BOOKING' and s.status='ACTIVE' and s.startsAt<:end and s.endsAt>:start",
-                    "branch", branch.getId(), "start", range.start(), "end", range.end());
+            var bookings = barberScheduleRepository.findActiveBookingsForBranch(branch.getId(), range.start(), range.end());
             var bookedBarberIds = bookings.stream().map(b -> b.getBarber().getId()).collect(Collectors.toSet());
             var eligible = new ArrayList<Barber>();
             for (var barber : barbers) {
                 materialize(BarberDto.convertToDto(barber), day, day);
-                var calendar = store.calendarDtos(barber.getId(), range);
+                var calendar = barberScheduleRepository.findActiveInRange(barber.getId(), range.start(), range.end()).stream().map(BarberScheduleDto::convertToDto).toList();
                 var working = calendar.stream().filter(s -> "WORKING".equals(s.getType())).map(TimeRange::from).toList();
                 var blocked = new ArrayList<>(closed);
                 calendar.stream().filter(s -> !Set.of("WORKING", "BOOKING").contains(s.getType()))
@@ -178,7 +209,7 @@ public class ScheduleServiceImpl implements ScheduleService {
             assignment.setDate(day);
             assignment.setFirstBarber(eligible.get(0));
             assignment.setSecondBarber(eligible.get(1));
-            if (roster == null) store.save(assignment);
+            if (roster == null) dailyRosterRepository.save(assignment);
             eligible.subList(0, 2).forEach(b -> shiftCounts.merge(b.getId(), 1, Integer::sum));
             result.add(dailyRosterView(assignment));
         }
@@ -187,13 +218,12 @@ public class ScheduleServiceImpl implements ScheduleService {
 
     @Override
     public List<DailyRosterView> getDailyRosters(Long branchId, LocalDate from, LocalDate to) {
-        days(from, to, store.get(Branch.class, branchId).getTimezone());
+        days(from, to, getBranchDto(branchId).getTimezone());
         return dailyRosters(branchId, from, to).stream().map(this::dailyRosterView).toList();
     }
 
     private List<BranchDailyRoster> dailyRosters(Long branchId, LocalDate from, LocalDate to) {
-        return store.query(BranchDailyRoster.class, "from BranchDailyRoster r where r.branch.id=:branch "
-                + "and r.date between :from and :to order by r.date", "branch", branchId, "from", from, "to", to);
+        return dailyRosterRepository.findByBranchIdAndDateBetweenOrderByDate(branchId, from, to);
     }
 
     private DailyRosterView dailyRosterView(BranchDailyRoster roster) {
@@ -203,25 +233,24 @@ public class ScheduleServiceImpl implements ScheduleService {
 
     /** Caller holds branch/barber locks. Expands only the dates actually requested. */
     private void materialize(BarberDto barber, LocalDate from, LocalDate to) {
-        ZoneId zone=ZoneId.of(store.getDto(Branch.class,barber.getBranchId(),BranchDto::convertToDto).getTimezone());
-        var templates=store.templateDtos(barber.getId(),from,to);
+        ZoneId zone=ZoneId.of(getBranchDto(barber.getBranchId()).getTimezone());
+        var templates=scheduleTemplateRepository.findActiveInRange(barber.getId(), from, to).stream().map(ScheduleTemplateDto::convertToDto).toList();
         for (var date=from;!date.isAfter(to);date=date.plusDays(1)) for (var t:templates) {
             if (t.getDayOfWeek()!=date.getDayOfWeek().getValue() || date.isBefore(t.getEffectiveFrom())
                     || (t.getEffectiveTo()!=null && date.isAfter(t.getEffectiveTo()))) continue;
             var start=date.atTime(t.getStartsLocal()).atZone(zone).toOffsetDateTime();
             var end=date.atTime(t.getEndsLocal()).atZone(zone).toOffsetDateTime();
-            if (!store.queryDto(BarberSchedule.class,BarberScheduleDto::convertToDto,"from BarberSchedule s where s.scheduleTemplate.id=:id and s.startsAt=:start",
-                    "id",t.getId(),"start",start).isEmpty()) continue;
+            if (!barberScheduleRepository.findByTemplateAndStart(t.getId(), start).stream().map(BarberScheduleDto::convertToDto).toList().isEmpty()) continue;
             var entry=new BarberScheduleDto(); entry.setBarberId(barber.getId()); entry.setScheduleTemplateId(t.getId());
             entry.setStartsAt(start); entry.setEndsAt(end); entry.setType(t.getType()); entry.setStatus("ACTIVE");
-            entry.setCreatedAt(OffsetDateTime.now(clock)); entry.setUpdatedAt(entry.getCreatedAt()); store.saveDto(entry::convertToEntity,BarberScheduleDto::convertToDto);
+            entry.setCreatedAt(OffsetDateTime.now(clock)); entry.setUpdatedAt(entry.getCreatedAt()); BarberScheduleDto.convertToDto(barberScheduleRepository.save(entry.convertToEntity(entityManager)));
         }
-        store.flush();
+        entityManager.flush();
     }
 
     private boolean active(BarberDto b) {
-        return "ACTIVE".equals(b.getStatus()) && "ACTIVE".equals(store.getDto(Account.class,b.getId(),AccountDto::convertToDto).getStatus())
-                && "ACTIVE".equals(store.getDto(Branch.class,b.getBranchId(),BranchDto::convertToDto).getStatus());
+        return "ACTIVE".equals(b.getStatus()) && "ACTIVE".equals(getAccountDto(b.getId()).getStatus())
+                && "ACTIVE".equals(getBranchDto(b.getBranchId()).getStatus());
     }
 
     @Transactional
@@ -229,43 +258,39 @@ public class ScheduleServiceImpl implements ScheduleService {
     public BranchDto saveBranch(Long id, ScheduleRequests.BranchInput input) {
         ZoneId.of(input.timezone());
         var now=OffsetDateTime.now(clock);
-        var b=id==null ? new BranchDto() : store.lockBranchDto(id);
+        var b=id==null ? new BranchDto() : BranchDto.convertToDto(branchRepository.findByIdForUpdate(id).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu.")));
         if (id!=null && !b.getTimezone().equals(input.timezone()))
             throw new ScheduleException("Không đổi timezone chi nhánh hiện có để bảo toàn lịch sử; hãy tạo chi nhánh với timezone đúng.");
         b.setName(input.name()); b.setAddress(input.address()); b.setPhone(input.phone()); b.setEmail(input.email());
         b.setTimezone(input.timezone()); b.setCancellationNoticeMinutes(input.cancellationNoticeMinutes()); b.setUpdatedAt(now);
         if (id==null) { b.setStatus("ACTIVE"); b.setCreatedAt(now); }
-        return store.saveDto(manager -> b.convertToEntity(),BranchDto::convertToDto);
+        return BranchDto.convertToDto(branchRepository.save(b.convertToEntity()));
     }
     @Transactional
     @Override
     public BranchDto changeBranchStatus(Long id, ScheduleRequests.BranchStatus input) {
         if (input==null || input.status()==null || !List.of("ACTIVE","INACTIVE").contains(input.status()))
             throw new ScheduleException("Trạng thái chi nhánh không hợp lệ.");
-        var branch=store.lockBranchDto(id);
+        var branch=BranchDto.convertToDto(branchRepository.findByIdForUpdate(id).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu.")));
         if ("INACTIVE".equals(input.status())) {
             expireBookingHolds(id);
-            var affected=store.queryDto(AppointmentDetail.class,AppointmentDetailDto::convertToDto,
-                    "from AppointmentDetail d where d.appointmentSchedule.appointmentService.appointment.branch.id=:branch "
-                    + "and d.status in ('PENDING','CONFIRMED','IN_PROGRESS') and (d.endsAt>:now or d.status='IN_PROGRESS')",
-                    "branch",id,"now",OffsetDateTime.now(clock));
+            var affected=appointmentDetailRepository.findLiveForBranch(id, OffsetDateTime.now(clock)).stream().map(AppointmentDetailDto::convertToDto).toList();
             if (!affected.isEmpty()) throw new ScheduleException("Cần điều phối các lịch hẹn trước khi ngừng hoạt động chi nhánh.",
                     affected.stream().map(AppointmentDetailDto::getId).toList());
         }
         branch.setStatus(input.status()); branch.setUpdatedAt(OffsetDateTime.now(clock));
-        return store.saveDto(manager->branch.convertToEntity(),BranchDto::convertToDto);
+        return BranchDto.convertToDto(branchRepository.save(branch.convertToEntity()));
     }
 
     @Override
     public List<BranchOpeningHourDto> getWeeklyHours(Long branchId) {
-        return store.queryDto(BranchOpeningHour.class,BranchOpeningHourDto::convertToDto,
-                "from BranchOpeningHour h where h.branch.id=:id order by h.effectiveFrom desc,h.dayOfWeek,h.opensAt","id",branchId);
+        return branchOpeningHourRepository.findHistoryByBranch(branchId).stream().map(BranchOpeningHourDto::convertToDto).toList();
     }
 
     @Override
     @Transactional
     public void saveWeeklyHours(ScheduleRequests.WeeklyHours input) {
-        var branch=store.lockBranchDto(input.branchId());
+        var branch=BranchDto.convertToDto(branchRepository.findByIdForUpdate(input.branchId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu.")));
         var zone=ZoneId.of(branch.getTimezone());var now=OffsetDateTime.now(clock);
         var selected=new HashSet<>(input.daysOfWeek());
         if (selected.isEmpty() || selected.stream().anyMatch(d->d==null || d<1 || d>7)
@@ -280,36 +305,31 @@ public class ScheduleServiceImpl implements ScheduleService {
                     || old.getEffectiveTo()!=null && old.getEffectiveTo().isBefore(input.effectiveFrom())) continue;
             if (!old.getEffectiveFrom().isBefore(input.effectiveFrom())) old.setStatus("CANCELLED");
             else old.setEffectiveTo(input.effectiveFrom().minusDays(1));
-            store.saveDto(old::convertToEntity,BranchOpeningHourDto::convertToDto);
+            BranchOpeningHourDto.convertToDto(branchOpeningHourRepository.save(old.convertToEntity(entityManager)));
         }
         for (int weekday:selected) {
             var rule=new BranchOpeningHourDto();rule.setBranchId(branch.getId());rule.setDayOfWeek(weekday);
             rule.setOpensAt(input.opensAt());rule.setClosesAt(input.closesAt());rule.setEffectiveFrom(input.effectiveFrom());
             rule.setStatus("ACTIVE");rule.setCreatedAt(now);
-            store.saveDto(rule::convertToEntity,BranchOpeningHourDto::convertToDto);
+            BranchOpeningHourDto.convertToDto(branchOpeningHourRepository.save(rule.convertToEntity(entityManager)));
         }
-        store.flush();
+        entityManager.flush();
         // Weekly patterns are constant between these boundaries; inspect one week at every change.
         var boundaries=new TreeSet<LocalDate>();boundaries.add(input.effectiveFrom());
         for (var rule:getWeeklyHours(branch.getId())) if ("ACTIVE".equals(rule.getStatus())) {
             boundaries.add(rule.getEffectiveFrom());
             if (rule.getEffectiveTo()!=null) boundaries.add(rule.getEffectiveTo().plusDays(1));
         }
-        for (var template:store.queryDto(ScheduleTemplate.class,ScheduleTemplateDto::convertToDto,
-                "from ScheduleTemplate t where t.barber.branch.id=:id and t.status='ACTIVE'","id",branch.getId())) {
+        for (var template:scheduleTemplateRepository.findActiveForBranch(branch.getId()).stream().map(ScheduleTemplateDto::convertToDto).toList()) {
             boundaries.add(template.getEffectiveFrom());
             if (template.getEffectiveTo()!=null) boundaries.add(template.getEffectiveTo().plusDays(1));
         }
         var cutoff=input.effectiveFrom().atStartOfDay(zone).toOffsetDateTime();
-        for (var entry:store.queryDto(BranchSchedule.class,BranchScheduleDto::convertToDto,
-                "from BranchSchedule s where s.branch.id=:id and s.status='ACTIVE' and s.endsAt>:cutoff",
-                "id",branch.getId(),"cutoff",cutoff)) {
+        for (var entry:branchScheduleRepository.findActiveAfter(branch.getId(), cutoff).stream().map(BranchScheduleDto::convertToDto).toList()) {
             boundaries.add(entry.getStartsAt().atZoneSameInstant(zone).toLocalDate());
             boundaries.add(entry.getEndsAt().atZoneSameInstant(zone).toLocalDate());
         }
-        for (var entry:store.queryDto(BarberSchedule.class,BarberScheduleDto::convertToDto,
-                "from BarberSchedule s where s.barber.branch.id=:id and s.status='ACTIVE' "
-                + "and s.type in ('WORKING','BOOKING') and s.endsAt>:cutoff","id",branch.getId(),"cutoff",cutoff)) {
+        for (var entry:barberScheduleRepository.findActiveWorkingAndBookingsForBranchAfter(branch.getId(), cutoff).stream().map(BarberScheduleDto::convertToDto).toList()) {
             boundaries.add(entry.getStartsAt().atZoneSameInstant(zone).toLocalDate());
             boundaries.add(entry.getEndsAt().atZoneSameInstant(zone).toLocalDate());
         }
@@ -325,13 +345,11 @@ public class ScheduleServiceImpl implements ScheduleService {
     }
 
     private List<BranchScheduleDto> effectiveHours(Long branchId, TimeRange range) {
-        var manual=store.branchHoursDtos(branchId,range);
-        var zone=ZoneId.of(store.getDto(Branch.class,branchId,BranchDto::convertToDto).getTimezone());
+        var manual=branchScheduleRepository.findActiveSchedulesInRange(branchId, range.start(), range.end()).stream().map(BranchScheduleDto::convertToDto).toList();
+        var zone=ZoneId.of(getBranchDto(branchId).getTimezone());
         var from=range.start().atZoneSameInstant(zone).toLocalDate();
         var to=range.end().atZoneSameInstant(zone).toLocalDate();
-        var rules=store.queryDto(BranchOpeningHour.class,BranchOpeningHourDto::convertToDto,
-                "from BranchOpeningHour h where h.branch.id=:id and h.status='ACTIVE' and h.effectiveFrom<=:to "
-                + "and (h.effectiveTo is null or h.effectiveTo>=:from)","id",branchId,"from",from,"to",to);
+        var rules=branchOpeningHourRepository.findActiveInRange(branchId, from, to).stream().map(BranchOpeningHourDto::convertToDto).toList();
         if (rules.isEmpty()) return manual;
         var overrides=new ArrayList<TimeRange>();var result=new ArrayList<BranchScheduleDto>();
         for (var day=from;!day.isAfter(to);day=day.plusDays(1)) {
@@ -360,13 +378,13 @@ public class ScheduleServiceImpl implements ScheduleService {
     @Transactional
     @Override
     public BranchScheduleDto saveHours(Long id, ScheduleRequests.Hours input) {
-        var branch=store.lockBranchDto(input.branchId());
+        var branch=BranchDto.convertToDto(branchRepository.findByIdForUpdate(input.branchId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu.")));
         var zone=ZoneId.of(branch.getTimezone());
         var range=new TimeRange(input.start().atZone(zone).toOffsetDateTime(),input.end().atZone(zone).toOffsetDateTime());
         var now=OffsetDateTime.now(clock);
         if (range.start().isBefore(now)) throw new ScheduleException("Chỉ cấu hình khoảng giờ tương lai.");
         if (!List.of("OPEN","CLOSED").contains(input.type())) throw new ScheduleException("Loại giờ chi nhánh không hợp lệ.");
-        var entry=id==null ? new BranchScheduleDto() : store.getDto(BranchSchedule.class,id,BranchScheduleDto::convertToDto);
+        var entry=id==null ? new BranchScheduleDto() : getBranchScheduleDto(id);
         if (id!=null && (!entry.getBranchId().equals(branch.getId()) || entry.getStartsAt().isBefore(now)))
             throw new ScheduleException("Không sửa lịch sử hoặc chuyển lịch sang chi nhánh khác.");
         TimeRange affected=id==null ? range : new TimeRange(entry.getStartsAt().isBefore(range.start()) ? entry.getStartsAt() : range.start(),
@@ -376,18 +394,18 @@ public class ScheduleServiceImpl implements ScheduleService {
         entry.setBranchId(branch.getId()); entry.setStartsAt(range.start()); entry.setEndsAt(range.end()); entry.setType(input.type());
         entry.setStatus("ACTIVE"); entry.setNote(input.note()); entry.setUpdatedAt(now);
         if (id==null) entry.setCreatedAt(now);
-        entry=store.saveDto(entry::convertToEntity,BranchScheduleDto::convertToDto);
-        store.flush();
+        entry=BranchScheduleDto.convertToDto(branchScheduleRepository.save(entry.convertToEntity(entityManager)));
+        entityManager.flush();
         validateHours(branch,affected);
         return entry;
     }
     @Transactional
     @Override
     public void cancelHours(Long id) {
-        var entry=store.getDto(BranchSchedule.class,id,BranchScheduleDto::convertToDto);
-        var branch=store.lockBranchDto(entry.getBranchId()); entry=store.refreshDto(BranchSchedule.class,id,BranchScheduleDto::convertToDto);
+        var entry=getBranchScheduleDto(id);
+        var branch=BranchDto.convertToDto(branchRepository.findByIdForUpdate(entry.getBranchId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu."))); entry=refreshDto(branchScheduleRepository.findById(id).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu.")), BranchScheduleDto::convertToDto);
         if (entry.getStartsAt().isBefore(OffsetDateTime.now(clock))) throw new ScheduleException("Không xóa lịch sử giờ mở cửa.");
-        entry.setStatus("CANCELLED"); entry.setUpdatedAt(OffsetDateTime.now(clock)); store.saveDto(entry::convertToEntity,BranchScheduleDto::convertToDto); store.flush();
+        entry.setStatus("CANCELLED"); entry.setUpdatedAt(OffsetDateTime.now(clock)); BranchScheduleDto.convertToDto(branchScheduleRepository.save(entry.convertToEntity(entityManager))); entityManager.flush();
         validateHours(branch,TimeRange.from(entry));
     }
     private void validateHours(BranchDto branch, TimeRange affected) {
@@ -399,14 +417,14 @@ public class ScheduleServiceImpl implements ScheduleService {
         ZoneId zone=ZoneId.of(branch.getTimezone());
         var from=affected.start().atZoneSameInstant(zone).toLocalDate();
         var to=affected.end().atZoneSameInstant(zone).toLocalDate();
-        var barbers=store.queryDto(Barber.class,BarberDto::convertToDto,"from Barber b where b.branch.id=:id order by b.id", "id",branch.getId());
+        var barbers=barberRepository.findByBranchIdOrderByIdAsc(branch.getId()).stream().map(BarberDto::convertToDto).toList();
         for (var barber:barbers) {
-            var entries=store.calendarDtos(barber.getId(),affected);
+            var entries=barberScheduleRepository.findActiveInRange(barber.getId(), affected.start(), affected.end()).stream().map(BarberScheduleDto::convertToDto).toList();
             conflict(entries.stream().filter(s -> "BOOKING".equals(s.getType()))
                     .filter(s -> free.stream().noneMatch(r -> r.contains(TimeRange.from(s)))).toList());
             // Check weekly templates too, even when no concrete calendar rows have been generated yet.
             var working=new ArrayList<>(entries.stream().filter(s -> "WORKING".equals(s.getType())).map(TimeRange::from).toList());
-            for (var t:store.templateDtos(barber.getId(),from,to)) if ("WORKING".equals(t.getType())) {
+            for (var t:scheduleTemplateRepository.findActiveInRange(barber.getId(), from, to).stream().map(ScheduleTemplateDto::convertToDto).toList()) if ("WORKING".equals(t.getType())) {
                 for (var d=from;!d.isAfter(to);d=d.plusDays(1)) {
                     if (t.getDayOfWeek()!=d.getDayOfWeek().getValue() || d.isBefore(t.getEffectiveFrom())
                             || t.getEffectiveTo()!=null && d.isAfter(t.getEffectiveTo())) continue;
@@ -421,40 +439,39 @@ public class ScheduleServiceImpl implements ScheduleService {
     @Transactional
     @Override
     public void addPersonal(ScheduleRequests.Personal input) {
-        var barber=store.lockBarberDto(input.barberId());
-        var zone=ZoneId.of(store.getDto(Branch.class,barber.getBranchId(),BranchDto::convertToDto).getTimezone());
+        var barber=lockBarberDto(input.barberId());
+        var zone=ZoneId.of(getBranchDto(barber.getBranchId()).getTimezone());
         var r=new TimeRange(input.start().atZone(zone).toOffsetDateTime(),input.end().atZone(zone).toOffsetDateTime());
         var now=OffsetDateTime.now(clock);
         if (r.start().isBefore(now)) throw new ScheduleException("Chỉ thêm lịch bận tương lai.");
         expireBookingHolds(barber.getBranchId());
-        var calendar=store.calendarDtos(barber.getId(),r);
+        var calendar=barberScheduleRepository.findActiveInRange(barber.getId(), r.start(), r.end()).stream().map(BarberScheduleDto::convertToDto).toList();
         conflict(calendar.stream().filter(s -> "BOOKING".equals(s.getType())).toList());
         if (calendar.stream().anyMatch(s -> "PERSONAL".equals(s.getType()))) throw new ScheduleException("Khoảng PERSONAL bị chồng.");
         var s=new BarberScheduleDto(); s.setBarberId(barber.getId()); s.setStartsAt(r.start()); s.setEndsAt(r.end());
-        s.setType("PERSONAL"); s.setStatus("ACTIVE"); s.setNote(input.note()); s.setCreatedAt(now); s.setUpdatedAt(now); store.saveDto(s::convertToEntity,BarberScheduleDto::convertToDto);
+        s.setType("PERSONAL"); s.setStatus("ACTIVE"); s.setNote(input.note()); s.setCreatedAt(now); s.setUpdatedAt(now); BarberScheduleDto.convertToDto(barberScheduleRepository.save(s.convertToEntity(entityManager)));
     }
     @Transactional
     @Override
     public void cancelPersonal(Long id) {
-        var s=store.getDto(BarberSchedule.class,id,BarberScheduleDto::convertToDto); store.lockBarberDto(s.getBarberId()); s=store.refreshDto(BarberSchedule.class,id,BarberScheduleDto::convertToDto);
+        var s=BarberScheduleDto.convertToDto(barberScheduleRepository.findById(id).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu."))); lockBarberDto(s.getBarberId()); s=refreshDto(barberScheduleRepository.findById(id).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu.")), BarberScheduleDto::convertToDto);
         if (!"PERSONAL".equals(s.getType()) || s.getStartsAt().isBefore(OffsetDateTime.now(clock)))
             throw new ScheduleException("Chỉ hủy lịch PERSONAL chưa bắt đầu.");
-        s.setStatus("CANCELLED"); s.setUpdatedAt(OffsetDateTime.now(clock)); store.saveDto(s::convertToEntity,BarberScheduleDto::convertToDto);
+        s.setStatus("CANCELLED"); s.setUpdatedAt(OffsetDateTime.now(clock)); BarberScheduleDto.convertToDto(barberScheduleRepository.save(s.convertToEntity(entityManager)));
     }
 
     @Transactional
     @Override
     public void replaceRoster(ScheduleRequests.Roster request) {
-        var barber=store.lockBarberDto(request.barberId());
-        ZoneId zone=ZoneId.of(store.getDto(Branch.class,barber.getBranchId(),BranchDto::convertToDto).getTimezone());
+        var barber=lockBarberDto(request.barberId());
+        ZoneId zone=ZoneId.of(getBranchDto(barber.getBranchId()).getTimezone());
         var now=OffsetDateTime.now(clock);
         if (request.effectiveFrom().isBefore(now.atZoneSameInstant(zone).toLocalDate())
                 || request.effectiveTo().isBefore(request.effectiveFrom()))
             throw new ScheduleException("Ngày hiệu lực không được trong quá khứ; ngày kết thúc phải từ ngày bắt đầu.");
         validateWeekly(request.shifts());
         var from=request.effectiveFrom().atStartOfDay(zone).toOffsetDateTime();
-        var old=store.queryDto(BarberSchedule.class,BarberScheduleDto::convertToDto,"from BarberSchedule s where s.barber.id=:id and s.status='ACTIVE' "
-                + "and s.scheduleTemplate is not null and s.endsAt>:from", "id",barber.getId(),"from",from);
+        var old=barberScheduleRepository.findGeneratedAfter(barber.getId(), from).stream().map(BarberScheduleDto::convertToDto).toList();
         if (old.stream().anyMatch(s -> s.getStartsAt().isBefore(now)))
             throw new ScheduleException("Có ca đã bắt đầu trong ngày hiệu lực. Chọn từ ngày mai để giữ lịch sử.");
         expireBookingHolds(barber.getBranchId());
@@ -466,22 +483,21 @@ public class ScheduleServiceImpl implements ScheduleService {
             if (TimeRange.available(open,List.of(r),closed).stream().noneMatch(x -> x.contains(r)))
                 throw new ScheduleException("Ca ngày " + r.start().atZoneSameInstant(zone).toLocalDate() + " phải nằm trong giờ mở cửa. Cấu hình giờ chi nhánh trước.");
         }
-        var bookings=store.queryDto(BarberSchedule.class,BarberScheduleDto::convertToDto,"from BarberSchedule s where s.barber.id=:id and s.status='ACTIVE' "
-                + "and s.type='BOOKING' and s.endsAt>:from", "id",barber.getId(),"from",from);
+        var bookings=barberScheduleRepository.findActiveBookingsAfter(barber.getId(), from).stream().map(BarberScheduleDto::convertToDto).toList();
         var free=TimeRange.available(candidates.get("WORKING"),candidates.get("WORKING"),candidates.get("BREAK"));
         conflict(bookings.stream().filter(s -> free.stream().noneMatch(r -> r.contains(TimeRange.from(s)))).toList());
         // Closing an old version preserves its original effectiveFrom and past generated rows.
-        for (var t:store.templateDtos(barber.getId(),request.effectiveFrom(),LocalDate.of(9999,12,31))) {
+        for (var t:scheduleTemplateRepository.findActiveInRange(barber.getId(), request.effectiveFrom(), LocalDate.of(9999,12,31)).stream().map(ScheduleTemplateDto::convertToDto).toList()) {
             if (t.getEffectiveFrom().isBefore(request.effectiveFrom())) t.setEffectiveTo(request.effectiveFrom().minusDays(1));
             else t.setStatus("INACTIVE");
-            t.setUpdatedAt(now); store.saveDto(t::convertToEntity,ScheduleTemplateDto::convertToDto);
+            t.setUpdatedAt(now); ScheduleTemplateDto.convertToDto(scheduleTemplateRepository.save(t.convertToEntity(entityManager)));
         }
-        for (var s:old) { s.setStatus("CANCELLED"); s.setUpdatedAt(now); store.saveDto(s::convertToEntity,BarberScheduleDto::convertToDto); }
+        for (var s:old) { s.setStatus("CANCELLED"); s.setUpdatedAt(now); BarberScheduleDto.convertToDto(barberScheduleRepository.save(s.convertToEntity(entityManager))); }
         for (var shift:request.shifts()) {
             var t=new ScheduleTemplateDto(); t.setBarberId(barber.getId()); t.setDayOfWeek((short)shift.dayOfWeek());
             t.setStartsLocal(shift.start()); t.setEndsLocal(shift.end()); t.setType(shift.type());
             t.setEffectiveFrom(request.effectiveFrom()); t.setEffectiveTo(request.effectiveTo());
-            t.setStatus("ACTIVE"); t.setCreatedAt(now); t.setUpdatedAt(now); store.saveDto(t::convertToEntity,ScheduleTemplateDto::convertToDto);
+            t.setStatus("ACTIVE"); t.setCreatedAt(now); t.setUpdatedAt(now); ScheduleTemplateDto.convertToDto(scheduleTemplateRepository.save(t.convertToEntity(entityManager)));
         }
     }
 
@@ -516,35 +532,35 @@ public class ScheduleServiceImpl implements ScheduleService {
     @Transactional
     @Override
     public BarberLeaveDto requestLeave(Long barberId, ScheduleRequests.Leave request) {
-        var barber=store.lockBarberDto(barberId);
-        var zone=ZoneId.of(store.getDto(Branch.class,barber.getBranchId(),BranchDto::convertToDto).getTimezone());
+        var barber=lockBarberDto(barberId);
+        var zone=ZoneId.of(getBranchDto(barber.getBranchId()).getTimezone());
         var r=new TimeRange(request.start().atZone(zone).toOffsetDateTime(),request.end().atZone(zone).toOffsetDateTime());
         var now=OffsetDateTime.now(clock);
         if (!r.end().isAfter(now)) throw new ScheduleException("Không nhận khoảng nghỉ đã kết thúc.");
         if (request.reason()==null || request.reason().isBlank()) throw new ScheduleException("Vui lòng nhập lý do nghỉ.");
-        if (store.leaveDtos(barberId).stream().filter(l -> List.of("PENDING","APPROVED").contains(l.getStatus()))
+        if ((barberId == null ? barberLeaveRepository.findAllByOrderByCreatedAtDesc() : barberLeaveRepository.findByBarberIdOrderByCreatedAtDesc(barberId)).stream().map(BarberLeaveDto::convertToDto).filter(l -> List.of("PENDING","APPROVED").contains(l.getStatus()))
                 .anyMatch(l -> r.overlaps(new TimeRange(l.getStartsAt(),l.getEndsAt()))))
             throw new ScheduleException("Khoảng nghỉ chồng với đơn PENDING hoặc APPROVED.");
         var leave=new BarberLeaveDto(); leave.setBarberId(barber.getId()); leave.setStartsAt(r.start()); leave.setEndsAt(r.end());
         leave.setReason(request.reason()); leave.setStatus("PENDING"); leave.setCreatedAt(now); leave.setUpdatedAt(now);
-        return store.saveDto(leave::convertToEntity,BarberLeaveDto::convertToDto);
+        return BarberLeaveDto.convertToDto(barberLeaveRepository.save(leave.convertToEntity(entityManager)));
     }
     @Transactional
     @Override
     public void decideLeave(Long leaveId, Long adminId, ScheduleRequests.Decision request) {
-        var leave=store.getDto(BarberLeave.class,leaveId,BarberLeaveDto::convertToDto);
-        var barber=store.lockBarberDto(leave.getBarberId());
+        var leave=BarberLeaveDto.convertToDto(barberLeaveRepository.findById(leaveId).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu.")));
+        var barber=lockBarberDto(leave.getBarberId());
         // Reload after obtaining the serialization lock to avoid acting on a stale decision.
-        leave=store.refreshDto(BarberLeave.class,leaveId,BarberLeaveDto::convertToDto);
+        leave=refreshDto(barberLeaveRepository.findById(leaveId).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu.")), BarberLeaveDto::convertToDto);
         var now=OffsetDateTime.now(clock);
         if ("CANCELLED".equals(request.status())) {
             if (!List.of("PENDING","APPROVED").contains(leave.getStatus())) throw new ScheduleException("Đơn đã kết thúc xử lý.");
             if (!leave.getEndsAt().isAfter(now)) throw new ScheduleException("Không thu hồi kỳ nghỉ đã kết thúc.");
-            for (var s:store.queryDto(BarberSchedule.class,BarberScheduleDto::convertToDto,"from BarberSchedule s where s.barberLeave.id=:id and s.status='ACTIVE'", "id",leaveId)) {
+            for (var s:barberScheduleRepository.findActiveByLeave(leaveId).stream().map(BarberScheduleDto::convertToDto).toList()) {
                 // Keep elapsed leave time in the calendar when revoking an ongoing leave.
                 if (s.getStartsAt().isBefore(now)) s.setEndsAt(now);
                 else s.setStatus("CANCELLED");
-                s.setUpdatedAt(now); store.saveDto(s::convertToEntity,BarberScheduleDto::convertToDto);
+                s.setUpdatedAt(now); BarberScheduleDto.convertToDto(barberScheduleRepository.save(s.convertToEntity(entityManager)));
             }
         } else {
             if (!"PENDING".equals(leave.getStatus()) || !List.of("APPROVED","REJECTED").contains(request.status()))
@@ -553,74 +569,68 @@ public class ScheduleServiceImpl implements ScheduleService {
                 if (!leave.getEndsAt().isAfter(now)) throw new ScheduleException("Khoảng nghỉ đã kết thúc.");
                 expireBookingHolds(barber.getBranchId());
                 var r=new TimeRange(leave.getStartsAt(),leave.getEndsAt());
-                conflict(store.calendarDtos(leave.getBarberId(),r).stream().filter(s -> "BOOKING".equals(s.getType())).toList());
+                conflict(barberScheduleRepository.findActiveInRange(leave.getBarberId(), r.start(), r.end()).stream().map(BarberScheduleDto::convertToDto).filter(s -> "BOOKING".equals(s.getType())).toList());
                 var s=new BarberScheduleDto(); s.setBarberId(leave.getBarberId()); s.setBarberLeaveId(leave.getId());
                 s.setStartsAt(r.start()); s.setEndsAt(r.end()); s.setType("LEAVE"); s.setStatus("ACTIVE");
-                s.setCreatedAt(now); s.setUpdatedAt(now); store.saveDto(s::convertToEntity,BarberScheduleDto::convertToDto);
+                s.setCreatedAt(now); s.setUpdatedAt(now); BarberScheduleDto.convertToDto(barberScheduleRepository.save(s.convertToEntity(entityManager)));
             }
         }
-        leave.setStatus(request.status()); store.getDto(Admin.class,adminId,AdminDto::convertToDto); leave.setReviewedById(adminId);
-        leave.setReviewedAt(now); leave.setDecisionNote(request.note()); leave.setUpdatedAt(now); store.saveDto(leave::convertToEntity,BarberLeaveDto::convertToDto);
+        leave.setStatus(request.status()); AdminDto.convertToDto(adminRepository.findById(adminId).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu."))); leave.setReviewedById(adminId);
+        leave.setReviewedAt(now); leave.setDecisionNote(request.note()); leave.setUpdatedAt(now); BarberLeaveDto.convertToDto(barberLeaveRepository.save(leave.convertToEntity(entityManager)));
     }
 
     @Transactional
     @Override
     public BarberScheduleDto reserveBooking(Long detailId) {
-        var detail=store.getDto(AppointmentDetail.class,detailId,AppointmentDetailDto::convertToDto);
-        var barber=store.lockBarberDto(detail.getBarberId());
-        var visit=store.getDto(AppointmentSchedule.class,detail.getAppointmentScheduleId(),AppointmentScheduleDto::convertToDto);
-        var line=store.getDto(AppointmentService.class,visit.getAppointmentServiceId(),AppointmentServiceDto::convertToDto);
-        var appointment=store.getDto(Appointment.class,line.getAppointmentId(),AppointmentDto::convertToDto);
+        var detail=getAppointmentDetailDto(detailId);
+        var barber=lockBarberDto(detail.getBarberId());
+        var visit=getAppointmentScheduleDto(detail.getAppointmentScheduleId());
+        var line=getAppointmentServiceDto(visit.getAppointmentServiceId());
+        var appointment=getAppointmentDto(line.getAppointmentId());
         if (!appointment.getBranchId().equals(barber.getBranchId()))
             throw new ScheduleException("Thợ và lịch hẹn phải cùng chi nhánh.");
         if (!List.of("PENDING","CONFIRMED").contains(detail.getStatus()))
             throw new ScheduleException("Phân công không còn ở trạng thái nhận lịch.");
         if (!List.of("PENDING","CONFIRMED","CHECKED_IN","IN_PROGRESS").contains(appointment.getStatus())
-                || !store.queryDto(BookingHold.class,BookingHoldDto::convertToDto,
-                "from BookingHold h where h.appointment.id=:id and h.status='EXPIRED'","id",appointment.getId()).isEmpty())
+                || !bookingHoldRepository.findExpiredForAppointment(appointment.getId()).stream().map(BookingHoldDto::convertToDto).toList().isEmpty())
             throw new ScheduleException("Lịch hẹn đã hủy hoặc hết hạn giữ chỗ. Hãy tạo lịch hẹn mới.");
         var range=new TimeRange(detail.getStartsAt(),detail.getEndsAt());
         // A sequential service can contain 45-minute stages. Its internal boundary is not a new
         // customer-selected start: allow it only immediately after an already reserved stage.
-        var previous=store.queryDto(BarberSchedule.class,BarberScheduleDto::convertToDto,
-                "from BarberSchedule s where s.barber.id=:barber and s.type='BOOKING' and s.status='ACTIVE' "
-                + "and s.appointmentDetail.id<>:detail and s.endsAt=:start "
-                + "and s.appointmentDetail.appointmentSchedule.appointmentService.appointment.id=:appointment",
-                "barber",detail.getBarberId(),"detail",detailId,"start",range.start(),"appointment",appointment.getId());
+        var previous=barberScheduleRepository.findPreviousBooking(detail.getBarberId(), detailId, range.start(), appointment.getId()).stream().map(BarberScheduleDto::convertToDto).toList();
         requireAvailable(detail.getBarberId(),range,detailId,previous.isEmpty());
         // Availability may have expired this appointment's unpaid hold inside the same transaction.
-        var current=store.getDto(AppointmentDetail.class,detailId,AppointmentDetailDto::convertToDto);
+        var current=getAppointmentDetailDto(detailId);
         if (!List.of("PENDING","CONFIRMED").contains(current.getStatus()))
             throw new ScheduleException("Giữ chỗ đã hết hiệu lực. Hãy tạo lịch hẹn mới.");
-        var existing=store.queryDto(BarberSchedule.class,BarberScheduleDto::convertToDto,"from BarberSchedule s where s.appointmentDetail.id=:id", "id",detailId);
+        var existing=barberScheduleRepository.findByAppointmentDetailId(detailId).stream().map(BarberScheduleDto::convertToDto).toList();
         var s=existing.isEmpty() ? new BarberScheduleDto() : existing.getFirst();
         s.setBarberId(detail.getBarberId()); s.setAppointmentDetailId(detail.getId()); s.setStartsAt(range.start()); s.setEndsAt(range.end());
         s.setType("BOOKING"); s.setStatus("ACTIVE"); s.setUpdatedAt(OffsetDateTime.now(clock));
         if (existing.isEmpty()) s.setCreatedAt(s.getUpdatedAt());
-        var saved=store.saveDto(s::convertToEntity,BarberScheduleDto::convertToDto);
-        store.flush(); return saved;
+        var saved=BarberScheduleDto.convertToDto(barberScheduleRepository.save(s.convertToEntity(entityManager)));
+        entityManager.flush(); return saved;
     }
     @Transactional
     @Override
     public void releaseBooking(Long detailId) {
-        var detail=store.getDto(AppointmentDetail.class,detailId,AppointmentDetailDto::convertToDto); var barber=store.lockBarberDto(detail.getBarberId());
+        var detail=getAppointmentDetailDto(detailId); var barber=lockBarberDto(detail.getBarberId());
         if (!List.of("CANCELLED","REJECTED").contains(detail.getStatus()))
             throw new ScheduleException("Chỉ nhả phân công đã hủy hoặc bị từ chối.");
-        for (var s:store.queryDto(BarberSchedule.class,BarberScheduleDto::convertToDto,"from BarberSchedule s where s.appointmentDetail.id=:id", "id",detailId)) {
-            s.setStatus("CANCELLED"); s.setUpdatedAt(OffsetDateTime.now(clock)); store.saveDto(s::convertToEntity,BarberScheduleDto::convertToDto);
+        for (var s:barberScheduleRepository.findByAppointmentDetailId(detailId).stream().map(BarberScheduleDto::convertToDto).toList()) {
+            s.setStatus("CANCELLED"); s.setUpdatedAt(OffsetDateTime.now(clock)); BarberScheduleDto.convertToDto(barberScheduleRepository.save(s.convertToEntity(entityManager)));
         }
     }
-
 
     /** TV4 calls within the same transaction that saves appointment + BOOKING rows. */
     @Transactional
     @Override
     public BookingHoldDto createBookingHold(Long appointmentId, BigDecimal requiredAmount) {
-        var appointment=store.getDto(Appointment.class,appointmentId,AppointmentDto::convertToDto);
-        store.lockBranchDto(appointment.getBranchId());
-        var existing=store.queryDto(BookingHold.class,BookingHoldDto::convertToDto,"from BookingHold h where h.appointment.id=:id", "id", appointmentId);
+        var appointment=getAppointmentDto(appointmentId);
+        BranchDto.convertToDto(branchRepository.findByIdForUpdate(appointment.getBranchId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu.")));
+        var existing=bookingHoldRepository.findByAppointmentId(appointmentId).stream().map(BookingHoldDto::convertToDto).toList();
         if (!existing.isEmpty()) return existing.getFirst(); // retries never extend expiry
-        appointment=store.refreshDto(Appointment.class,appointmentId,AppointmentDto::convertToDto);
+        appointment=refreshDto(appointmentRepository.findById(appointmentId).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu.")), AppointmentDto::convertToDto);
         if (!"PENDING".equals(appointment.getStatus()) || requiredAmount==null || requiredAmount.signum()<=0)
             throw new ScheduleException("Chỉ tạo giữ chỗ cho lịch PENDING cần thanh toán số tiền dương.");
         // Match NUMERIC(14,2) without silently rounding the amount required to confirm a booking.
@@ -631,25 +641,25 @@ public class ScheduleServiceImpl implements ScheduleService {
         var hold=new BookingHoldDto();
         hold.setAppointmentId(appointment.getId()); hold.setRequiredAmount(requiredAmount.setScale(2));
         hold.setCreatedAt(now); hold.setExpiresAt(now.plusMinutes(HOLD_MINUTES)); hold.setStatus("WAITING");
-        return store.saveDto(hold::convertToEntity,BookingHoldDto::convertToDto);
+        return BookingHoldDto.convertToDto(bookingHoldRepository.save(hold.convertToEntity(entityManager)));
     }
 
     /** TV5 calls after persisting successful payments, using the same branch lock/transaction. */
     @Transactional
     @Override
     public void paymentRecorded(Long appointmentId) {
-        var appointment=store.getDto(Appointment.class,appointmentId,AppointmentDto::convertToDto);
-        store.lockBranchDto(appointment.getBranchId());
-        var holds=store.queryDto(BookingHold.class,BookingHoldDto::convertToDto,"from BookingHold h where h.appointment.id=:id", "id",appointmentId);
+        var appointment=getAppointmentDto(appointmentId);
+        BranchDto.convertToDto(branchRepository.findByIdForUpdate(appointment.getBranchId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu.")));
+        var holds=bookingHoldRepository.findByAppointmentId(appointmentId).stream().map(BookingHoldDto::convertToDto).toList();
         if (!holds.isEmpty()) resolve(holds.getFirst(), OffsetDateTime.now(clock));
     }
 
     @Override
     @Transactional
     public void adjustUnpaidInvoiceHold(Long holdId, BigDecimal invoiceTotal) {
-        var hold = store.get(BookingHold.class, holdId);
-        store.lockBranch(hold.getAppointment().getBranch().getId());
-        store.refresh(hold);
+        var hold = bookingHoldRepository.findById(holdId).orElseThrow(() -> new ScheduleException("Không tìm thấy giữ chỗ."));
+        branchRepository.findByIdForUpdate(hold.getAppointment().getBranch().getId()).orElseThrow(() -> new ScheduleException("Không tìm thấy chi nhánh."));
+        entityManager.refresh(hold);
         if (!"WAITING".equals(hold.getStatus())) return;
         var now = OffsetDateTime.now(clock);
         if (!now.isBefore(hold.getExpiresAt())) {
@@ -666,68 +676,55 @@ public class ScheduleServiceImpl implements ScheduleService {
     @Transactional
     @Override
     public void expireBookingHolds(Long branchId) {
-        store.lockBranchDto(branchId);
+        BranchDto.convertToDto(branchRepository.findByIdForUpdate(branchId).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu.")));
         var now=OffsetDateTime.now(clock);
-        for (var hold:store.queryDto(BookingHold.class,BookingHoldDto::convertToDto,
-                "from BookingHold h where h.appointment.branch.id=:id and h.status='WAITING'", "id", branchId))
+        for (var hold:bookingHoldRepository.findWaitingForBranch(branchId).stream().map(BookingHoldDto::convertToDto).toList())
             resolve(hold,now);
     }
 
     private void resolve(BookingHoldDto hold, OffsetDateTime now) {
-        hold=store.refreshDto(BookingHold.class,hold.getId(),BookingHoldDto::convertToDto);
+        hold=refreshDto(bookingHoldRepository.findById(hold.getId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu.")), BookingHoldDto::convertToDto);
         if (!"WAITING".equals(hold.getStatus())) return;
         // A successful, on-time collection protects the booking even when the cleanup job runs later.
-        List<PaymentDto> payments=store.queryDto(Payment.class,PaymentDto::convertToDto,
-                "from Payment p where p.appointment.id=:id and p.status='SUCCEEDED' and p.type='COLLECTION' "
-                + "and p.amount>0 and p.paidAt>=:created and p.paidAt<:expires and p.paidAt<=:now",
-                "id",hold.getAppointmentId(),"created",hold.getCreatedAt(),"expires",hold.getExpiresAt(),"now",now);
+        List<PaymentDto> payments=paymentRepository.findOnTimeCollections(hold.getAppointmentId(), hold.getCreatedAt(), hold.getExpiresAt(), now).stream().map(PaymentDto::convertToDto).toList();
         BigDecimal paid=payments.stream().map(PaymentDto::getAmount).reduce(BigDecimal.ZERO,BigDecimal::add);
         if (paid.compareTo(hold.getRequiredAmount())>=0) {
             confirmPaidBooking(hold.getAppointmentId(),now);
-            hold.setStatus("PAID"); hold.setResolvedAt(now); store.saveDto(hold::convertToEntity,BookingHoldDto::convertToDto); return;
+            hold.setStatus("PAID"); hold.setResolvedAt(now); BookingHoldDto.convertToDto(bookingHoldRepository.save(hold.convertToEntity(entityManager))); return;
         }
         if (now.isBefore(hold.getExpiresAt())) return;
         // Never cancel started/completed work. Such a transition must settle the hold first.
-        var details=store.queryDto(AppointmentDetail.class,AppointmentDetailDto::convertToDto,
-                "from AppointmentDetail d where d.appointmentSchedule.appointmentService.appointment.id=:id",
-                "id",hold.getAppointmentId());
+        var details=appointmentDetailRepository.findForAppointment(hold.getAppointmentId()).stream().map(AppointmentDetailDto::convertToDto).toList();
         if (details.stream().anyMatch(d -> List.of("IN_PROGRESS","COMPLETED").contains(d.getStatus()))) return;
-        hold.setStatus("EXPIRED"); hold.setResolvedAt(now); store.saveDto(hold::convertToEntity,BookingHoldDto::convertToDto);
-        for (var s:store.queryDto(BarberSchedule.class,BarberScheduleDto::convertToDto,
-                "from BarberSchedule s where s.appointmentDetail.appointmentSchedule.appointmentService.appointment.id=:id "
-                + "and s.type='BOOKING' and s.status='ACTIVE'", "id",hold.getAppointmentId())) {
-            s.setStatus("CANCELLED"); s.setUpdatedAt(now); store.saveDto(s::convertToEntity,BarberScheduleDto::convertToDto);
+        hold.setStatus("EXPIRED"); hold.setResolvedAt(now); BookingHoldDto.convertToDto(bookingHoldRepository.save(hold.convertToEntity(entityManager)));
+        for (var s:barberScheduleRepository.findActiveBookingsForAppointment(hold.getAppointmentId()).stream().map(BarberScheduleDto::convertToDto).toList()) {
+            s.setStatus("CANCELLED"); s.setUpdatedAt(now); BarberScheduleDto.convertToDto(barberScheduleRepository.save(s.convertToEntity(entityManager)));
         }
         for (var d:details) { if (List.of("PENDING","CONFIRMED").contains(d.getStatus())) {
-            d.setStatus("CANCELLED"); d.setUpdatedAt(now); store.saveDto(d::convertToEntity,AppointmentDetailDto::convertToDto);
+            d.setStatus("CANCELLED"); d.setUpdatedAt(now); AppointmentDetailDto.convertToDto(appointmentDetailRepository.save(d.convertToEntity(entityManager)));
         }}
-        for (var s:store.queryDto(AppointmentSchedule.class,AppointmentScheduleDto::convertToDto,
-                "from AppointmentSchedule s where s.appointmentService.appointment.id=:id", "id",hold.getAppointmentId())) {
-            if (List.of("PENDING","CONFIRMED").contains(s.getStatus())) { s.setStatus("CANCELLED"); s.setUpdatedAt(now); store.saveDto(s::convertToEntity,AppointmentScheduleDto::convertToDto); }
+        for (var s:appointmentScheduleRepository.findForAppointment(hold.getAppointmentId()).stream().map(AppointmentScheduleDto::convertToDto).toList()) {
+            if (List.of("PENDING","CONFIRMED").contains(s.getStatus())) { s.setStatus("CANCELLED"); s.setUpdatedAt(now); AppointmentScheduleDto.convertToDto(appointmentScheduleRepository.save(s.convertToEntity(entityManager))); }
         }
-        for (var line:store.queryDto(AppointmentService.class,AppointmentServiceDto::convertToDto,"from AppointmentService s where s.appointment.id=:id",
-                "id",hold.getAppointmentId())) {
-            if (List.of("PENDING","CONFIRMED").contains(line.getStatus())) { line.setStatus("CANCELLED"); line.setUpdatedAt(now); store.saveDto(line::convertToEntity,AppointmentServiceDto::convertToDto); }
+        for (var line:appointmentServiceRepository.findForAppointment(hold.getAppointmentId()).stream().map(AppointmentServiceDto::convertToDto).toList()) {
+            if (List.of("PENDING","CONFIRMED").contains(line.getStatus())) { line.setStatus("CANCELLED"); line.setUpdatedAt(now); AppointmentServiceDto.convertToDto(appointmentServiceRepository.save(line.convertToEntity(entityManager))); }
         }
-        var a=store.getDto(Appointment.class,hold.getAppointmentId(),AppointmentDto::convertToDto);
+        var a=getAppointmentDto(hold.getAppointmentId());
         if (List.of("PENDING","CONFIRMED").contains(a.getStatus())) {
             a.setStatus("CANCELLED"); a.setCancelledAt(now); a.setUpdatedAt(now);
-            a.setCancellationReason("Hết 15 phút giữ chỗ chờ thanh toán."); store.saveDto(a::convertToEntity,AppointmentDto::convertToDto);
+            a.setCancellationReason("Hết 15 phút giữ chỗ chờ thanh toán."); AppointmentDto.convertToDto(appointmentRepository.save(a.convertToEntity(entityManager)));
         }
     }
 
     /** F19: payment confirms the existing reservation; a barber never accepts it manually. */
     private void confirmPaidBooking(Long appointmentId, OffsetDateTime now) {
-        var appointment=store.refreshDto(Appointment.class,appointmentId,AppointmentDto::convertToDto);
+        var appointment=refreshDto(appointmentRepository.findById(appointmentId).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu.")), AppointmentDto::convertToDto);
         // Money received for a cancelled/finished appointment must be reconciled by TV5.
         // Never turn such an appointment back into a live booking.
         if (!List.of("PENDING","CONFIRMED").contains(appointment.getStatus())) return;
-        var lines=store.queryDto(AppointmentService.class,AppointmentServiceDto::convertToDto,
-                "from AppointmentService s where s.appointment.id=:id","id",appointmentId);
-        var visits=store.queryDto(AppointmentSchedule.class,AppointmentScheduleDto::convertToDto,
-                "from AppointmentSchedule s where s.appointmentService.appointment.id=:id","id",appointmentId);
-        var details=store.queryDto(AppointmentDetail.class,AppointmentDetailDto::convertToDto,
-                "from AppointmentDetail d where d.appointmentSchedule.appointmentService.appointment.id=:id","id",appointmentId);
+        var lines=appointmentServiceRepository.findForAppointment(appointmentId).stream().map(AppointmentServiceDto::convertToDto).toList();
+        var visits=appointmentScheduleRepository.findForAppointment(appointmentId).stream().map(AppointmentScheduleDto::convertToDto).toList();
+        var details=appointmentDetailRepository.findForAppointment(appointmentId).stream().map(AppointmentDetailDto::convertToDto).toList();
         if (lines.isEmpty() || visits.isEmpty() || details.isEmpty()
                 || lines.stream().anyMatch(l -> visits.stream().noneMatch(v -> v.getAppointmentServiceId().equals(l.getId())))
                 || visits.stream().anyMatch(v -> details.stream().noneMatch(d -> d.getAppointmentScheduleId().equals(v.getId()))))
@@ -737,9 +734,7 @@ public class ScheduleServiceImpl implements ScheduleService {
                 || visits.stream().anyMatch(v -> !live.contains(v.getStatus()))
                 || details.stream().anyMatch(d -> !live.contains(d.getStatus())))
             throw new ScheduleException("Lịch hẹn có phần đã hủy hoặc từ chối. Cần quản lý điều phối trước khi xác nhận.");
-        var locks=store.queryDto(BarberSchedule.class,BarberScheduleDto::convertToDto,
-                "from BarberSchedule s where s.appointmentDetail.appointmentSchedule.appointmentService.appointment.id=:id "
-                + "and s.type='BOOKING' and s.status='ACTIVE'","id",appointmentId);
+        var locks=barberScheduleRepository.findActiveBookingsForAppointment(appointmentId).stream().map(BarberScheduleDto::convertToDto).toList();
         var missing=details.stream().filter(d -> List.of("PENDING","CONFIRMED").contains(d.getStatus()))
                 .filter(d -> locks.stream().noneMatch(s -> d.getId().equals(s.getAppointmentDetailId())
                         && d.getBarberId().equals(s.getBarberId()) && d.getStartsAt().isEqual(s.getStartsAt())
@@ -747,28 +742,28 @@ public class ScheduleServiceImpl implements ScheduleService {
         if (!missing.isEmpty())
             throw new ScheduleException("Phân công chưa có khóa lịch hợp lệ. Cần kiểm tra trước khi xác nhận.",missing);
         for (var d:details) if ("PENDING".equals(d.getStatus())) {
-            d.setStatus("CONFIRMED"); d.setUpdatedAt(now); store.saveDto(d::convertToEntity,AppointmentDetailDto::convertToDto);
+            d.setStatus("CONFIRMED"); d.setUpdatedAt(now); AppointmentDetailDto.convertToDto(appointmentDetailRepository.save(d.convertToEntity(entityManager)));
         }
         for (var v:visits) if ("PENDING".equals(v.getStatus())) {
-            v.setStatus("CONFIRMED"); v.setUpdatedAt(now); store.saveDto(v::convertToEntity,AppointmentScheduleDto::convertToDto);
+            v.setStatus("CONFIRMED"); v.setUpdatedAt(now); AppointmentScheduleDto.convertToDto(appointmentScheduleRepository.save(v.convertToEntity(entityManager)));
         }
         for (var l:lines) if ("PENDING".equals(l.getStatus())) {
-            l.setStatus("CONFIRMED"); l.setUpdatedAt(now); store.saveDto(l::convertToEntity,AppointmentServiceDto::convertToDto);
+            l.setStatus("CONFIRMED"); l.setUpdatedAt(now); AppointmentServiceDto.convertToDto(appointmentServiceRepository.save(l.convertToEntity(entityManager)));
         }
         if ("PENDING".equals(appointment.getStatus())) {
             appointment.setStatus("CONFIRMED"); appointment.setUpdatedAt(now);
-            store.saveDto(appointment::convertToEntity,AppointmentDto::convertToDto);
+            AppointmentDto.convertToDto(appointmentRepository.save(appointment.convertToEntity(entityManager)));
         }
     }
 
     @Override
     public Catalog getCatalog() {
-        var branches=store.queryDto(Branch.class,BranchDto::convertToDto,"from Branch b where b.status='ACTIVE' order by b.name");
-        var barbers=store.queryDto(Barber.class,BarberDto::convertToDto,"from Barber b where b.status='ACTIVE' and b.account.status='ACTIVE' and b.branch.status='ACTIVE' order by b.id");
-        var stages=store.query(ServiceStage.class,"select distinct s from ServiceStage s left join fetch s.eligibleBarbers where s.service.status='ACTIVE' and s.service.branch.status='ACTIVE' order by s.sequenceOrder");
-        var skills=store.queryDto(BarberService.class,BarberServiceDto::convertToDto,"from BarberService");
-        var services=store.queryDto(com.BarbershopAppointmentBooking.mvc.entity.Service.class,ServiceDto::convertToDto,"from Service").stream().collect(Collectors.toMap(ServiceDto::getId,Function.identity()));
-        var accounts=store.queryDto(Account.class,AccountDto::convertToDto,"from Account a where a.status='ACTIVE'").stream().collect(Collectors.toMap(AccountDto::getId,Function.identity()));
+        var branches=branchRepository.findActiveOrderByName().stream().map(BranchDto::convertToDto).toList();
+        var barbers=barberRepository.findByStatusAndBranchStatusAndAccountStatusOrderByIdAsc("ACTIVE", "ACTIVE", "ACTIVE").stream().map(BarberDto::convertToDto).toList();
+        var stages=serviceStageRepository.findAvailableForSchedule();
+        var skills=barberServiceRepository.findAll().stream().map(BarberServiceDto::convertToDto).toList();
+        var services=serviceRepository.findAll().stream().map(ServiceDto::convertToDto).collect(Collectors.toMap(ServiceDto::getId,Function.identity()));
+        var accounts=accountRepository.findActiveForSchedule().stream().map(AccountDto::convertToDto).collect(Collectors.toMap(AccountDto::getId,Function.identity()));
         var people=barbers.stream().map(b->new BarberView(b.getId(),b.getBranchId(),accounts.get(b.getId()).getFullName())).toList();
         var offers=stages.stream().map(s->{
             var service=services.get(s.getService().getId());
@@ -784,34 +779,34 @@ public class ScheduleServiceImpl implements ScheduleService {
     @Transactional
     @Override
     public ScheduleAvailabilityDto getAvailability(Long branchId,Long barberId,Long stageId,LocalDate date) {
-        var stage=store.getDto(ServiceStage.class,stageId,ServiceStageDto::convertToDto);
-        var service=store.getDto(com.BarbershopAppointmentBooking.mvc.entity.Service.class,stage.getServiceId(),ServiceDto::convertToDto);
+        var stage=ServiceStageDto.convertToDto(serviceStageRepository.findById(stageId).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu.")));
+        var service=ServiceDto.convertToDto(serviceRepository.findById(stage.getServiceId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu.")));
         if (!service.getBranchId().equals(branchId) || !"ACTIVE".equals(service.getStatus())
-                || stages.findEligibleBarbers(stageId).stream().noneMatch(b -> b.getId().equals(barberId)))
+                || serviceStageRepository.findEligibleBarbers(stageId).stream().noneMatch(b -> b.getId().equals(barberId)))
             throw new ScheduleException("Thợ không đủ điều kiện thực hiện công đoạn tại chi nhánh này.");
         return getAvailableSlots(branchId,barberId,date,stage.getEstimatedDurationMinutes());
     }
     @Override
     public List<HoursView> getHours(Long branchId,LocalDate from,LocalDate to) {
-        var b=store.getDto(Branch.class,branchId,BranchDto::convertToDto);
-        return store.branchHoursDtos(branchId,days(from,to,b.getTimezone())).stream().map(HoursView::convertToDto).toList();
+        var b=getBranchDto(branchId);
+        return branchScheduleRepository.findActiveSchedulesInRange(branchId, days(from,to,b.getTimezone()).start(), days(from,to,b.getTimezone()).end()).stream().map(BranchScheduleDto::convertToDto).map(HoursView::convertToDto).toList();
     }
     @Override
     public List<TemplateView> getTemplates(Long barberId) {
-        return store.queryDto(ScheduleTemplate.class,ScheduleTemplateDto::convertToDto,"from ScheduleTemplate t where t.barber.id=:id order by t.effectiveFrom desc,t.dayOfWeek,t.startsLocal","id",barberId)
+        return scheduleTemplateRepository.findHistoryByBarber(barberId).stream().map(ScheduleTemplateDto::convertToDto).toList()
                 .stream().map(TemplateView::convertToDto).toList();
     }
     @Transactional
     @Override
     public List<CalendarView> getCalendar(Long barberId,LocalDate from,LocalDate to) {
-        var b=store.lockBarberDto(barberId);
-        var branch=store.getDto(Branch.class,b.getBranchId(),BranchDto::convertToDto);
+        var b=lockBarberDto(barberId);
+        var branch=getBranchDto(b.getBranchId());
         var range=days(from,to,branch.getTimezone());
         expireBookingHolds(b.getBranchId());materialize(b,from,to);
         var zone = ZoneId.of(branch.getTimezone());
         var offDuty = dailyRosters(branch.getId(), from, to).stream().filter(r -> !r.includes(barberId))
                 .map(BranchDailyRoster::getDate).collect(Collectors.toSet());
-        return store.calendarDtos(barberId,range).stream()
+        return barberScheduleRepository.findActiveInRange(barberId, range.start(), range.end()).stream().map(BarberScheduleDto::convertToDto)
                 .filter(s -> !Set.of("WORKING", "BREAK").contains(s.getType())
                         || !offDuty.contains(s.getStartsAt().atZoneSameInstant(zone).toLocalDate()))
                 .map(s -> CalendarView.convertToDto(s,
@@ -819,25 +814,25 @@ public class ScheduleServiceImpl implements ScheduleService {
     }
     @Override
     public List<LeaveView> getLeaves(Long barberId) {
-        return store.leaveDtos(barberId).stream().map(l -> {
-            var b=store.getDto(Barber.class,l.getBarberId(),BarberDto::convertToDto);
-            var branch=store.getDto(Branch.class,b.getBranchId(),BranchDto::convertToDto);
-            return LeaveView.convertToDto(l,store.getDto(Account.class,b.getId(),AccountDto::convertToDto).getFullName(),branch.getTimezone());
+        return (barberId == null ? barberLeaveRepository.findAllByOrderByCreatedAtDesc() : barberLeaveRepository.findByBarberIdOrderByCreatedAtDesc(barberId)).stream().map(BarberLeaveDto::convertToDto).map(l -> {
+            var b=getBarberDto(l.getBarberId());
+            var branch=getBranchDto(b.getBranchId());
+            return LeaveView.convertToDto(l,getAccountDto(b.getId()).getFullName(),branch.getTimezone());
         }).toList();
     }
     @Override
     public List<ConflictView> getConflicts(List<Long> ids) {
         if(ids.isEmpty())return List.of();
-        return store.queryDto(AppointmentDetail.class,AppointmentDetailDto::convertToDto,"from AppointmentDetail d where d.id in :ids","ids",ids).stream().map(d->{
-            var a=appointment(d.getId());var name=store.getDto(Account.class,d.getBarberId(),AccountDto::convertToDto).getFullName();
+        return appointmentDetailRepository.findAllById(ids).stream().map(AppointmentDetailDto::convertToDto).map(d->{
+            var a=appointment(d.getId());var name=getAccountDto(d.getBarberId()).getFullName();
             return new ConflictView(d.getId(),a.getId(),a.getAppointmentCode(),a.getContactName(),name,d.getStartsAt(),d.getEndsAt(),d.getStatus());
         }).toList();
     }
     private AppointmentDto appointment(Long detailId) {
-        var d=store.getDto(AppointmentDetail.class,detailId,AppointmentDetailDto::convertToDto);
-        var s=store.getDto(AppointmentSchedule.class,d.getAppointmentScheduleId(),AppointmentScheduleDto::convertToDto);
-        var line=store.getDto(AppointmentService.class,s.getAppointmentServiceId(),AppointmentServiceDto::convertToDto);
-        return store.getDto(Appointment.class,line.getAppointmentId(),AppointmentDto::convertToDto);
+        var d=getAppointmentDetailDto(detailId);
+        var s=getAppointmentScheduleDto(d.getAppointmentScheduleId());
+        var line=getAppointmentServiceDto(s.getAppointmentServiceId());
+        return getAppointmentDto(line.getAppointmentId());
     }
     private TimeRange days(LocalDate from,LocalDate to,String timezone) {
         if(to.isBefore(from))throw new ScheduleException("Ngày kết thúc phải từ ngày bắt đầu.");
@@ -847,6 +842,64 @@ public class ScheduleServiceImpl implements ScheduleService {
 
     @Override
     public List<BranchDto> getBranches() {
-        return store.queryDto(Branch.class, BranchDto::convertToDto, "from Branch");
+        return branchRepository.findAll().stream().map(BranchDto::convertToDto).toList();
+    }
+
+    private <E, D> D refreshDto(E entity, Function<E, D> convertToDto) {
+        entityManager.flush();
+        entityManager.refresh(entity);
+        return convertToDto.apply(entity);
+    }
+
+    private BarberDto lockBarberDto(Long id) {
+        var barber = getBarberDto(id);
+        branchRepository.findByIdForUpdate(barber.getBranchId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu."));
+        var locked = barberRepository.findByIdForUpdate(id).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu."));
+        entityManager.flush();
+        entityManager.refresh(locked);
+        return BarberDto.convertToDto(locked);
+    }
+    private AccountDto getAccountDto(Long id) {
+        return accountRepository.findById(id).map(AccountDto::convertToDto)
+                .orElseThrow(ScheduleServiceImpl::dataNotFound);
+    }
+
+    private AppointmentDetailDto getAppointmentDetailDto(Long id) {
+        return appointmentDetailRepository.findById(id).map(AppointmentDetailDto::convertToDto)
+                .orElseThrow(ScheduleServiceImpl::dataNotFound);
+    }
+
+    private AppointmentDto getAppointmentDto(Long id) {
+        return appointmentRepository.findById(id).map(AppointmentDto::convertToDto)
+                .orElseThrow(ScheduleServiceImpl::dataNotFound);
+    }
+
+    private AppointmentScheduleDto getAppointmentScheduleDto(Long id) {
+        return appointmentScheduleRepository.findById(id).map(AppointmentScheduleDto::convertToDto)
+                .orElseThrow(ScheduleServiceImpl::dataNotFound);
+    }
+
+    private AppointmentServiceDto getAppointmentServiceDto(Long id) {
+        return appointmentServiceRepository.findById(id).map(AppointmentServiceDto::convertToDto)
+                .orElseThrow(ScheduleServiceImpl::dataNotFound);
+    }
+
+    private BarberDto getBarberDto(Long id) {
+        return barberRepository.findById(id).map(BarberDto::convertToDto)
+                .orElseThrow(ScheduleServiceImpl::dataNotFound);
+    }
+
+    private BranchDto getBranchDto(Long id) {
+        return branchRepository.findById(id).map(BranchDto::convertToDto)
+                .orElseThrow(ScheduleServiceImpl::dataNotFound);
+    }
+
+    private BranchScheduleDto getBranchScheduleDto(Long id) {
+        return branchScheduleRepository.findById(id).map(BranchScheduleDto::convertToDto)
+                .orElseThrow(ScheduleServiceImpl::dataNotFound);
+    }
+
+    private static ScheduleException dataNotFound() {
+        return new ScheduleException("Không tìm thấy dữ liệu yêu cầu.");
     }
 }

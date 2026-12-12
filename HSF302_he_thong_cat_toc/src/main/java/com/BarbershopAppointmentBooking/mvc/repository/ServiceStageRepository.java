@@ -7,9 +7,9 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
-import java.util.Collection;
 
 @Repository
 public interface ServiceStageRepository extends JpaRepository<ServiceStage, Long> {
@@ -38,4 +38,11 @@ public interface ServiceStageRepository extends JpaRepository<ServiceStage, Long
     Optional<ServiceStage> findByIdAndServiceId(Long id, Long serviceId);
     boolean existsByServiceId(Long serviceId);
     long countByServiceId(Long serviceId);
+
+    @EntityGraph(attributePaths = "eligibleBarbers")
+    @Query("from ServiceStage s where s.service.status='ACTIVE' and s.service.branch.status='ACTIVE' order by s.service.name,s.sequenceOrder")
+    List<ServiceStage> findAvailableForSchedule();
+
+    @Query("from ServiceStage st join fetch st.service s join fetch s.branch order by s.name,st.sequenceOrder")
+    List<ServiceStage> findPayrollOptions();
 }

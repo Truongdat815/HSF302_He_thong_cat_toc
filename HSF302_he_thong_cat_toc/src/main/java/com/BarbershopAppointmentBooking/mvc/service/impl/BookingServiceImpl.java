@@ -28,6 +28,7 @@ import com.BarbershopAppointmentBooking.mvc.exception.BookingConflictException;
 import com.BarbershopAppointmentBooking.mvc.exception.BookingException;
 import com.BarbershopAppointmentBooking.mvc.exception.ScheduleException;
 import com.BarbershopAppointmentBooking.mvc.repository.AppointmentDetailRepository;
+import com.BarbershopAppointmentBooking.mvc.repository.AppointmentChangeProposalRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.AppointmentRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.AppointmentScheduleRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.AppointmentServiceRepository;
@@ -36,16 +37,13 @@ import com.BarbershopAppointmentBooking.mvc.repository.BarberServiceRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.BranchRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.CustomerRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.NotificationRepository;
-import com.BarbershopAppointmentBooking.mvc.repository.ScheduleRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.ServiceRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.ServiceStageRepository;
 import com.BarbershopAppointmentBooking.mvc.service.BookingService;
 import com.BarbershopAppointmentBooking.mvc.service.NotificationService;
 import com.BarbershopAppointmentBooking.mvc.service.PricingService;
 import com.BarbershopAppointmentBooking.mvc.service.ScheduleService;
-import lombok.RequiredArgsConstructor;
-import org.springframework.transaction.annotation.Transactional;
-
+import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.time.Clock;
@@ -55,7 +53,6 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
-import java.util.Locale;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -65,16 +62,22 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.function.Function;
+import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 
 @org.springframework.stereotype.Service
 @RequiredArgsConstructor
 public class BookingServiceImpl implements BookingService {
+    private final EntityManager entityManager;
+    private final AppointmentChangeProposalRepository proposals;
 
     protected static final int BOOKING_DAYS = 14;
     protected static final int SLOT_STEP_MINUTES = 30;
@@ -96,7 +99,6 @@ public class BookingServiceImpl implements BookingService {
     protected final PricingService pricingService;
     protected final NotificationService notificationService;
     protected final ScheduleService scheduleService;
-    protected final ScheduleRepository scheduleStore;
     protected final Clock clock;
 
     @Override
@@ -210,7 +212,7 @@ public class BookingServiceImpl implements BookingService {
         }
 
         Branch branch = resolveBranch(request.getBranchId());
-        scheduleStore.lockBranchDto(branch.getId());
+        branchRepository.findByIdForUpdate(branch.getId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu."));
         Customer customer = resolveCustomer(request.getCustomerId());
         ZoneId zone = resolveZone(branch);
         OffsetDateTime now = nowForZone(zone);
@@ -273,7 +275,7 @@ public class BookingServiceImpl implements BookingService {
         }
 
         Branch branch = resolveBranch(request.getBranchId());
-        scheduleStore.lockBranchDto(branch.getId());
+        branchRepository.findByIdForUpdate(branch.getId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu."));
         Customer customer = resolveCustomer(request.getCustomerId());
         ZoneId zone = resolveZone(branch);
         OffsetDateTime now = nowForZone(zone);
@@ -513,8 +515,8 @@ public class BookingServiceImpl implements BookingService {
                 .orElseThrow(() -> new BookingException("SCHEDULE_NOT_FOUND", "Không tìm thấy công đoạn cần đổi lịch."));
         var line = schedule.getAppointmentService();
         var branch = line.getAppointment().getBranch();
-        scheduleStore.lockBranch(branch.getId());
-        scheduleStore.refresh(schedule);
+        branchRepository.findByIdForUpdate(branch.getId()).orElseThrow(() -> new ScheduleException("Không tìm thấy chi nhánh."));
+        entityManager.refresh(schedule);
         scheduleService.expireBookingHolds(branch.getId());
         var zone = resolveZone(branch);
         var now = nowForZone(zone);
@@ -562,29 +564,25 @@ public class BookingServiceImpl implements BookingService {
         proposal.setNote(note);
         proposal.setStatus("PENDING");
         proposal.setCreatedAt(now);
-        scheduleStore.save(proposal);
+        proposals.save(proposal);
     }
 
     @Override
     @Transactional
     public void respondToReschedule(Long appointmentId, Long proposalId, Long customerId, boolean accept) {
-        var proposal = scheduleStore.query(AppointmentChangeProposal.class, """
-                from AppointmentChangeProposal p where p.id=:id
-                and p.detail.appointmentSchedule.appointmentService.appointment.id=:appointmentId
-                and p.detail.appointmentSchedule.appointmentService.appointment.customer.id=:customerId
-                """, "id", proposalId, "appointmentId", appointmentId, "customerId", customerId).stream().findFirst()
+        var proposal = proposals.findForCustomer(proposalId, appointmentId, customerId)
                 .orElseThrow(() -> new BookingException("APPOINTMENT_NOT_FOUND", "Không tìm thấy đề xuất đổi lịch."));
         var detail = proposal.getDetail();
         var schedule = detail.getAppointmentSchedule();
         var branch = schedule.getAppointmentService().getAppointment().getBranch();
-        scheduleStore.lockBranch(branch.getId());
+        branchRepository.findByIdForUpdate(branch.getId()).orElseThrow(() -> new ScheduleException("Không tìm thấy chi nhánh."));
         scheduleService.expireBookingHolds(branch.getId());
-        scheduleStore.refresh(proposal);
+        entityManager.refresh(proposal);
         var decision = accept ? "ACCEPTED" : "DECLINED";
         if (decision.equals(proposal.getStatus())) return;
         var zone = resolveZone(branch);
         var now = nowForZone(zone);
-        scheduleStore.refresh(detail);
+        entityManager.refresh(detail);
         if (!"PENDING".equals(proposal.getStatus()) || !List.of("PENDING", "CONFIRMED").contains(detail.getStatus())
                 || !detail.getStartsAt().isEqual(proposal.getOriginalStart())
                 || !detail.getBarber().getId().equals(proposal.getOriginalBarber().getId())) {
@@ -607,14 +605,7 @@ public class BookingServiceImpl implements BookingService {
     @Transactional(readOnly = true)
     public List<AppointmentChangeView> getLatestAppointmentChanges(List<Long> appointmentIds) {
         if (appointmentIds.isEmpty()) return List.of();
-        return scheduleStore.query(AppointmentChangeProposal.class, """
-                from AppointmentChangeProposal p join fetch p.detail d join fetch d.appointmentSchedule s
-                join fetch s.serviceStage join fetch p.originalBarber ob join fetch ob.account
-                join fetch p.proposedBarber pb join fetch pb.account
-                join fetch s.appointmentService l join fetch l.appointment a join fetch a.branch
-                where a.id in :ids and not exists (select 1 from AppointmentChangeProposal n where n.detail=d and n.id>p.id)
-                order by p.id desc
-                """, "ids", appointmentIds).stream().map(p -> {
+        return proposals.findLatestForAppointments(appointmentIds).stream().map(p -> {
             var stage = p.getDetail().getAppointmentSchedule();
             var appointment = stage.getAppointmentService().getAppointment();
             var zone = resolveZone(appointment.getBranch());
@@ -628,8 +619,7 @@ public class BookingServiceImpl implements BookingService {
     }
 
     private void cancelPendingProposals(Long detailId, OffsetDateTime now) {
-        scheduleStore.query(AppointmentChangeProposal.class,
-                "from AppointmentChangeProposal p where p.detail.id=:id and p.status='PENDING'", "id", detailId)
+        proposals.findByDetailIdAndStatus(detailId, "PENDING")
                 .forEach(p -> { p.setStatus("CANCELLED"); p.setResolvedAt(now); });
     }
 
@@ -645,8 +635,8 @@ public class BookingServiceImpl implements BookingService {
         AppointmentService appointmentService = schedule.getAppointmentService();
         Appointment appointment = appointmentService.getAppointment();
         Branch branch = appointment.getBranch();
-        scheduleStore.lockBranchDto(branch.getId());
-        var latestSchedule=scheduleStore.refreshDto(AppointmentSchedule.class,schedule.getId(),AppointmentScheduleDto::convertToDto);
+        branchRepository.findByIdForUpdate(branch.getId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu."));
+        var latestSchedule=refreshDto(appointmentScheduleRepository.findById(schedule.getId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu.")), AppointmentScheduleDto::convertToDto);
         if (!List.of("PENDING","CONFIRMED").contains(latestSchedule.getStatus()))
             throw new BookingException("SCHEDULE_IMMUTABLE", "Only pending or confirmed work can be rescheduled");
         ZoneId zone = resolveZone(branch);
@@ -754,11 +744,9 @@ public class BookingServiceImpl implements BookingService {
         Appointment appointment = appointmentRepository.findById(request.getAppointmentId())
                 .orElseThrow(() -> new BookingException("APPOINTMENT_NOT_FOUND", "Appointment not found: " + request.getAppointmentId()));
 
-        scheduleStore.lockBranchDto(appointment.getBranch().getId());
-        scheduleStore.refreshDto(Appointment.class,appointment.getId(),AppointmentDto::convertToDto);
-        if (scheduleStore.queryDto(AppointmentDetail.class,AppointmentDetailDto::convertToDto,
-                "from AppointmentDetail d where d.appointmentSchedule.appointmentService.appointment.id=:id",
-                "id",appointment.getId()).stream()
+        branchRepository.findByIdForUpdate(appointment.getBranch().getId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu."));
+        refreshDto(appointmentRepository.findById(appointment.getId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu.")), AppointmentDto::convertToDto);
+        if (appointmentDetailRepository.findForAppointment(appointment.getId()).stream().map(AppointmentDetailDto::convertToDto).toList().stream()
                 .anyMatch(d -> "IN_PROGRESS".equals(d.getStatus())))
             throw new BookingException("WORK_IN_PROGRESS", "Cannot cancel work currently in progress; contact the administrator");
         if (!isAdmin && (actorCustomerId == null || !Objects.equals(appointment.getCustomer().getId(), actorCustomerId))) {
@@ -844,11 +832,7 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional(readOnly = true)
     public boolean canBarberCancelPendingChange(Long detailId, Long barberId) {
-        return !scheduleStore.query(AppointmentChangeProposal.class, """
-                from AppointmentChangeProposal p where p.detail.id=:detailId and p.detail.barber.id=:barberId
-                and p.originalBarber.id=:barberId and p.status='PENDING'
-                and p.detail.status in ('PENDING', 'CONFIRMED')
-                """, "detailId", detailId, "barberId", barberId).isEmpty();
+        return proposals.countPendingForAssignedBarber(detailId, barberId) > 0;
     }
 
     @Override
@@ -860,7 +844,7 @@ public class BookingServiceImpl implements BookingService {
         var detail = appointmentDetailRepository.findById(detailId)
                 .orElseThrow(() -> new BookingException("DETAIL_NOT_FOUND", "Không tìm thấy phân công."));
         var appointment = detail.getAppointmentSchedule().getAppointmentService().getAppointment();
-        scheduleStore.lockBranch(appointment.getBranch().getId());
+        branchRepository.findByIdForUpdate(appointment.getBranch().getId()).orElseThrow(() -> new ScheduleException("Không tìm thấy chi nhánh."));
         if (!canBarberCancelPendingChange(detailId, barberId)) {
             throw new BookingException("BARBER_CANCEL_UNAVAILABLE", "Chỉ thợ phụ trách mới có thể hủy lịch đang chờ khách xác nhận đổi.");
         }
@@ -1527,5 +1511,11 @@ public class BookingServiceImpl implements BookingService {
             this.endsAt = endsAt;
             this.note = note;
         }
+    }
+
+    private <E, D> D refreshDto(E entity, Function<E, D> convertToDto) {
+        entityManager.flush();
+        entityManager.refresh(entity);
+        return convertToDto.apply(entity);
     }
 }

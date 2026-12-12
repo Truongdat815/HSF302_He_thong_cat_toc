@@ -9,6 +9,7 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Collection;
+import org.springframework.data.repository.query.Param;
 
 @Repository
 public interface BarberServiceRepository extends JpaRepository<BarberService, BarberServiceId> {
@@ -26,4 +27,7 @@ public interface BarberServiceRepository extends JpaRepository<BarberService, Ba
 
     @EntityGraph(attributePaths = "service")
     List<BarberService> findByIdBarberIdIn(Collection<Long> barberIds);
+
+    @Query("from BarberService b where b.barber.id=:barber and b.service.id=:service")
+    List<BarberService> findForBarberAndService(@Param("barber") Long barber, @Param("service") Long service);
 }

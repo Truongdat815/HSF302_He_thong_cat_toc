@@ -2,15 +2,15 @@ package com.BarbershopAppointmentBooking.mvc.repository;
 
 import com.BarbershopAppointmentBooking.mvc.entity.Barber;
 import jakarta.persistence.LockModeType;
-import org.springframework.data.jpa.repository.JpaRepository;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
-
-import java.util.Collection;
-import java.util.List;
 
 @Repository
 public interface BarberRepository extends JpaRepository<Barber, Long> {
@@ -31,4 +31,10 @@ public interface BarberRepository extends JpaRepository<Barber, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT b FROM Barber b WHERE b.id IN :ids ORDER BY b.id ASC")
     List<Barber> findAllByIdInOrderByIdAscForUpdate(@Param("ids") Collection<Long> ids);
+
+    @Query("from Barber b where b.branch.id=:id order by b.id")
+    List<Barber> findByBranchIdOrderByIdAsc(@Param("id") Long id);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select b from Barber b where b.id = :id")
+    Optional<Barber> findByIdForUpdate(@Param("id") Long id);
 }

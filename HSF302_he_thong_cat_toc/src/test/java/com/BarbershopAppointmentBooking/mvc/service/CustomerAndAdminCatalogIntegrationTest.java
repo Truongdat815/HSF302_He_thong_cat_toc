@@ -9,21 +9,19 @@ import com.BarbershopAppointmentBooking.mvc.entity.Review;
 import com.BarbershopAppointmentBooking.mvc.entity.Service;
 import com.BarbershopAppointmentBooking.mvc.entity.ServiceStage;
 import com.BarbershopAppointmentBooking.mvc.repository.AccountRepository;
-import com.BarbershopAppointmentBooking.mvc.repository.ScheduleRepository;
+import jakarta.persistence.EntityManager;
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.time.Clock;
-import java.time.LocalDate;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -37,8 +35,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WithMockUser(roles = "ADMIN") // TV1: các trang /admin/** cần đăng nhập ADMIN
 @Transactional
 class CustomerAndAdminCatalogIntegrationTest {
+    @Autowired EntityManager em;
+
     @Autowired MockMvc mvc;
-    @Autowired ScheduleRepository store;
     @Autowired ScheduleService schedules;
     @Autowired CatalogService catalog;
     @Autowired CatalogSettingsService settings;
@@ -53,7 +52,7 @@ class CustomerAndAdminCatalogIntegrationTest {
     @BeforeEach
     void setup() {
         fixture = new ScheduleIntegrationTest();
-        fixture.store = store;
+        fixture.em = em;
         fixture.scheduleService = schedules;
         fixture.clock = clock;
         fixture.setup();
@@ -85,7 +84,7 @@ class CustomerAndAdminCatalogIntegrationTest {
         nextSchedule.setStartsAt(firstSchedule.getEndsAt());
         nextSchedule.setEndsAt(nextSchedule.getStartsAt().plusMinutes(15));
         nextSchedule.setStatus("CONFIRMED");
-        store.save(nextSchedule);
+        persist(nextSchedule);
         var next = fixture.stamped(new AppointmentDetail());
         next.setAppointmentSchedule(nextSchedule);
         next.setBarber(fixture.barber);
@@ -93,8 +92,8 @@ class CustomerAndAdminCatalogIntegrationTest {
         next.setEndsAt(nextSchedule.getEndsAt());
         next.setTaskDescription("Công đoạn thứ hai");
         next.setStatus("CONFIRMED");
-        store.save(next);
-        store.flush();
+        persist(next);
+        em.flush();
 
         assertThat(catalog.home().services().getFirst().bookingCount()).isEqualTo(1);
         assertThat(catalog.home().barbers().getFirst().bookingCount()).isEqualTo(1);
@@ -108,7 +107,7 @@ class CustomerAndAdminCatalogIntegrationTest {
             service.setBasePrice(BigDecimal.TEN);
             service.setIsCombo(false);
             service.setStatus("ACTIVE");
-            store.save(service);
+            persist(service);
             var stage = fixture.stamped(new ServiceStage());
             stage.setService(service);
             stage.setName("Cắt");
@@ -116,9 +115,9 @@ class CustomerAndAdminCatalogIntegrationTest {
             stage.setEstimatedDurationMinutes(10);
             stage.setMinimumGapMinutes(0);
             stage.setIsRequired(true);
-            store.save(stage);
+            persist(stage);
         }
-        store.flush();
+        em.flush();
 
         mvc.perform(get("/customer/home")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Dịch vụ nổi bật")));
@@ -209,7 +208,7 @@ class CustomerAndAdminCatalogIntegrationTest {
         addReview((short) 5, "PUBLISHED", "09:00", "09:30");
         addReview((short) 3, "PUBLISHED", "10:00", "10:30");
         addReview((short) 1, "HIDDEN", "11:00", "11:30");
-        store.flush();
+        em.flush();
 
         var stats = reviews.getBarberStats(barberId);
         assertThat(stats.avgRating()).isEqualTo(4.0);
@@ -222,6 +221,10 @@ class CustomerAndAdminCatalogIntegrationTest {
         review.setAppointmentDetail(fixture.detail(start, end));
         review.setRating(rating);
         review.setStatus(status);
-        store.save(review);
+        persist(review);
+    }
+    private <T> T persist(T entity) {
+        em.persist(entity);
+        return entity;
     }
 }
