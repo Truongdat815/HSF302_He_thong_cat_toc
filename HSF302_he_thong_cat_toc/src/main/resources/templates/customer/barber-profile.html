@@ -89,7 +89,7 @@
             <div class="flex items-center gap-1.5">
               <span class="material-symbols-outlined star-filled text-xl text-muted-gold" aria-hidden="true">star</span>
               <span class="font-bold text-lg text-on-surface tabular-nums"
-                    th:text="${profile.barber.stats.avgRating != null ? #numbers.formatDecimal(profile.barber.stats.avgRating, 1, 1) : '—'}"></span>
+                    th:text="${profile.barber.stats.avgRating != null ? #numbers.formatDecimal(profile.barber.stats.avgRating, 1, 'POINT', 1, 'COMMA') : '—'}"></span>
               <span class="text-xs font-medium text-on-surface-variant tabular-nums"
                     th:text="|(${profile.barber.stats.reviewCount} đánh giá)|"></span>
             </div>
@@ -275,7 +275,7 @@
           <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center bg-surface-low rounded-2xl border border-outline-variant/70 p-5">
             <div class="md:col-span-4 text-center md:text-left space-y-1">
               <p class="font-serif text-4xl font-bold text-matte-black tabular-nums"
-                 th:text="${profile.barber.stats.avgRating != null ? #numbers.formatDecimal(profile.barber.stats.avgRating, 1, 1) : '—'}"></p>
+                 th:text="${profile.barber.stats.avgRating != null ? #numbers.formatDecimal(profile.barber.stats.avgRating, 1, 'POINT', 1, 'COMMA') : '—'}"></p>
               <div class="flex items-center justify-center md:justify-start gap-0.5 text-muted-gold" aria-hidden="true">
                 <span class="material-symbols-outlined star-filled text-lg">star</span>
                 <span class="material-symbols-outlined star-filled text-lg">star</span>
@@ -340,7 +340,7 @@
         <p id="sticky-slot-hint" class="text-xs text-on-surface-variant truncate tabular-nums">
           <span th:text="${profile.barber.branchName}"></span>
           <span th:if="${profile.barber.stats.avgRating != null}"
-                th:text="| • ${#numbers.formatDecimal(profile.barber.stats.avgRating, 1, 1)}★|"></span>
+                th:text="| • ${#numbers.formatDecimal(profile.barber.stats.avgRating, 1, 'POINT', 1, 'COMMA')}★|"></span>
         </p>
       </div>
       <a th:href="@{/booking(barberId=${profile.barber.id},branchId=${profile.barber.branchId})}"

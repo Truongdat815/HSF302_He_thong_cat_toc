@@ -75,7 +75,7 @@
                       data-design-text-token="label-sm" th:text="${row.categoryName}"></span></td>
                   <td class="py-gutter-md px-gutter-lg tabular-nums text-on-surface-variant" data-design-text-token="body-md" th:text="|${row.duration()} phút|"></td>
                   <td class="py-gutter-md px-gutter-lg text-right font-label text-label-lg tabular-nums" data-design-text-token="label-lg"
-                      th:text="|${#numbers.formatDecimal(row.service.basePrice, 1, 'POINT', row.service.basePrice.stripTrailingZeros().scale() > 0 ? 2 : 0, 'COMMA')}đ|"></td>
+                      th:text="|${#numbers.formatDecimal(row.service.basePrice, 1, 'POINT', row.service.basePrice.stripTrailingZeros().scale() > 0 ? 2 : 0, 'COMMA')} đ|"></td>
                   <td class="py-gutter-md px-gutter-lg">
                     <form method="post" th:action="@{/admin/services/{id}/status(id=${row.service.id})}">
                       <input type="hidden" name="active" th:value="${row.service.status != 'ACTIVE'}">
@@ -135,7 +135,7 @@
                   </td>
                   <td class="py-gutter-md px-gutter-lg tabular-nums text-on-surface-variant" data-design-text-token="body-md" th:text="|${row.duration()} phút|"></td>
                   <td class="py-gutter-md px-gutter-lg text-right font-label text-label-lg tabular-nums" data-design-text-token="label-lg"
-                      th:text="|${#numbers.formatDecimal(row.service.basePrice, 1, 'POINT', row.service.basePrice.stripTrailingZeros().scale() > 0 ? 2 : 0, 'COMMA')}đ|"></td>
+                      th:text="|${#numbers.formatDecimal(row.service.basePrice, 1, 'POINT', row.service.basePrice.stripTrailingZeros().scale() > 0 ? 2 : 0, 'COMMA')} đ|"></td>
                   <td class="py-gutter-md px-gutter-lg">
                     <span class="px-2.5 py-1 rounded-full bg-surface-container-high font-label text-label-sm tabular-nums text-on-surface-variant"
                           aria-label="Chưa có giá trị tiết kiệm">-</span>

@@ -78,7 +78,8 @@ public class ServiceManagementServiceImpl implements ServiceManagementService {
         form.setDescription(service.getDescription());
         form.setBranchId(service.getBranchId());
         form.setServiceCategoryId(service.getServiceCategoryId());
-        form.setBasePrice(service.getBasePrice());
+        var price = service.getBasePrice().stripTrailingZeros();
+        form.setBasePrice(price.scale() < 0 ? price.setScale(0) : price);
         form.setCombo(Boolean.TRUE.equals(service.getIsCombo()));
         return form;
     }

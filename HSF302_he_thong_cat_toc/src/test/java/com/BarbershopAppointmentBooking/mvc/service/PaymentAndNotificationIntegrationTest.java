@@ -701,8 +701,8 @@ class PaymentAndNotificationIntegrationTest {
         mvc.perform(get("/admin/payments").param("appointmentId", fx.appointment().getId().toString()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(fx.appointment().getAppointmentCode())))
-                .andExpect(content().string(containsString("150.000đ")))
-                .andExpect(content().string(containsString("WAITING")));
+                .andExpect(content().string(containsString("150.000 đ")))
+                .andExpect(content().string(containsString("Chờ cọc")));
 
         mvc.perform(get("/api/admin/payments/appointments/" + fx.appointment().getId() + "/summary"))
                 .andExpect(status().isOk())
@@ -742,6 +742,11 @@ class PaymentAndNotificationIntegrationTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin/payments?appointmentId=" + fx.appointment().getId()))
                 .andExpect(flash().attributeExists("notice"));
+
+        mvc.perform(get("/admin/payments").param("appointmentId", fx.appointment().getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Đã hoàn: 40.000 đ")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("-40.000"))));
 
         mvc.perform(get("/admin/payments").param("appointmentId", "999999"))
                 .andExpect(status().isOk())

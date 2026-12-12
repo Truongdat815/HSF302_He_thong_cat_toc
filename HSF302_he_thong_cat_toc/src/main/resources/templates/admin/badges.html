@@ -182,7 +182,7 @@
                   <td class="py-gutter-md px-gutter-md text-on-surface-variant" th:text="${p.levelName ?: '—'}"></td>
                   <td class="py-gutter-md px-gutter-md tabular-nums" th:text="${p.reviewCount}"></td>
                   <td class="py-gutter-md px-gutter-md tabular-nums"
-                      th:text="${p.avgRating != null ? #numbers.formatDecimal(p.avgRating, 1, 2) + '★' : '—'}"></td>
+                      th:text="${p.avgRating != null ? #numbers.formatDecimal(p.avgRating, 1, 'POINT', 1, 'COMMA') + '★' : '—'}"></td>
                   <td class="py-gutter-md px-gutter-md">
                     <span th:if="${!#strings.isEmpty(p.qualifiedBadgeName)}"
                           th:text="${p.qualifiedBadgeName}"
