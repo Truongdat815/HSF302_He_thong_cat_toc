@@ -1,126 +1,67 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<head th:replace="~{customer/portal-fragments :: portalHead('Lịch hẹn của tôi — 4M1W Barbershop')}">
   <title>Lịch hẹn của tôi — 4M1W Barbershop</title>
-  <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" th:href="@{/css/barberhub-premium.css}">
-  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            'matte-black': '#1C1C1E',
-            'muted-gold': '#C9A227',
-            'muted-gold-soft': '#FFEFCE',
-            'deep-red': '#7A1F1F',
-            'deep-red-soft': '#FFEDEB',
-            'surface': '#FFF8F2',
-            'surface-low': '#FBF2E7',
-            'surface-container': '#F5EDE1',
-            'on-surface': '#1F1B15',
-            'on-surface-variant': '#46464A',
-            'outline-variant': '#D6D0C8'
-          },
-          fontFamily: {
-            serif: ['"Playfair Display"', 'Georgia', 'serif'],
-            sans: ['Montserrat', 'sans-serif']
-          }
-        }
-      }
-    };
-  </script>
-  <style>.material-symbols-outlined { vertical-align: middle; }</style>
 </head>
-<body class="bg-surface text-on-surface font-sans antialiased">
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col lg:flex-row">
+    <aside th:replace="~{customer/portal-fragments :: portalSidebar('appointments')}"></aside>
+    <header th:replace="~{customer/portal-fragments :: portalMobileHeader('Lịch hẹn của tôi', 'appointments')}"></header>
 
-  <header class="sticky top-0 z-40 bg-matte-black text-white border-b border-white/10">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-      <a th:href="@{/}" class="flex items-center gap-2 shrink-0">
-        <img th:src="@{/img/logo-4m1w.svg}" alt="4M1W Barbershop" class="h-10 w-auto rounded-sm object-contain">
-      </a>
-      <nav class="hidden md:flex items-center gap-6 text-sm font-semibold">
-        <a th:href="@{/customer/home}" class="text-white/80 hover:text-muted-gold transition">Trang chủ</a>
-        <a th:href="@{/customer/barbers}" class="text-white/80 hover:text-muted-gold transition">Thợ cắt tóc</a>
-        <a th:href="@{/customer/articles}" class="text-white/80 hover:text-muted-gold transition">Cẩm nang</a>
-        <a th:href="@{/booking}" class="text-white/80 hover:text-muted-gold transition">Đặt lịch</a>
-        <a th:href="@{/my-appointments}" class="text-muted-gold">Lịch hẹn của tôi</a>
-        <a th:if="${currentUser != null and currentUser.role() == 'ADMIN'}" th:href="@{/admin/appointments}" class="text-white/80 hover:text-muted-gold transition">Quản trị lịch</a>
-      </nav>
-      <div class="flex items-center gap-3">
-        <th:block th:replace="~{fragments/user-menu :: userMenu}"></th:block>
-        <a th:href="@{/booking}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-muted-gold text-matte-black font-bold text-xs hover:brightness-105 transition">
-          <span class="material-symbols-outlined text-[16px]">calendar_add_on</span>
-          Đặt lịch mới
-        </a>
-      </div>
-    </div>
-  </header>
+    <main class="flex-1 min-w-0 p-4 sm:p-5 lg:p-6">
+      <div class="max-w-7xl mx-auto space-y-5">
 
-  <section class="bg-matte-black text-white pt-10 pb-10 border-b border-white/10">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
-      <div>
-        <nav class="text-xs text-white/60 mb-2 flex items-center gap-1.5">
-          <a th:href="@{/}" class="hover:text-muted-gold">Trang chủ</a>
-          <span>/</span>
-          <span class="text-muted-gold font-semibold">Lịch hẹn của tôi</span>
-        </nav>
-        <h1 class="font-serif text-3xl sm:text-4xl font-bold">Lịch hẹn của tôi</h1>
-        <p class="text-sm text-white/70 mt-1.5">Quản lý lịch hẹn sắp tới, dời lịch, hủy lịch, tải file lịch (.ics) và đặt lại nhanh.</p>
-      </div>
-      <a th:href="@{/booking}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-muted-gold text-matte-black font-bold text-sm hover:brightness-105 transition self-start">
-        <span class="material-symbols-outlined text-[18px]">calendar_add_on</span> Đặt lịch mới
-      </a>
-    </div>
-  </section>
-
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+        <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div class="space-y-1">
+            <h1 class="font-display text-2xl sm:text-3xl font-bold text-on-surface">Lịch hẹn của tôi</h1>
+            <p class="font-body text-body-md text-on-surface-variant">Quản lý lịch hẹn sắp tới, dời lịch, hủy lịch, thêm vào lịch cá nhân và đặt lại nhanh.</p>
+          </div>
+          <a th:unless="${#lists.isEmpty(appointments)}" th:href="@{/booking}"
+             class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-DEFAULT bg-accent text-on-accent font-label text-label-sm hover:bg-secondary hover:text-on-secondary transition self-start shrink-0">
+            <span class="material-symbols-outlined notranslate text-[18px]" translate="no" aria-hidden="true">calendar_add_on</span>
+            <span>Đặt lịch mới</span>
+          </a>
+        </header>
 
     <div th:if="${successMessage}" class="rounded-2xl p-4 bg-[#E6F4EA] border border-[#1E6B38]/30 text-[#1E6B38] text-sm font-semibold" th:text="${successMessage}"></div>
     <div th:if="${conflictMessage}" class="rounded-2xl p-4 bg-deep-red-soft border border-deep-red text-deep-red text-sm font-semibold" th:text="${conflictMessage}"></div>
     <div th:if="${errorMessage}" class="rounded-2xl p-4 bg-deep-red-soft border border-deep-red/40 text-deep-red text-sm font-semibold" th:text="${errorMessage}"></div>
 
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="bg-white rounded-2xl border border-outline-variant/80 p-4 flex items-center justify-between shadow-sm">
-        <div>
+      <div class="bg-white rounded-2xl border border-outline-variant/80 p-4 flex items-center justify-between gap-3 shadow-sm overflow-hidden">
+        <div class="min-w-0">
           <p class="text-xs font-semibold text-on-surface-variant">Tổng lịch hẹn</p>
           <p class="font-serif text-3xl font-bold mt-1 tabular-nums text-matte-black" th:text="${allCount}"></p>
         </div>
-        <span class="w-11 h-11 rounded-xl bg-surface-low flex items-center justify-center text-matte-black">
-          <span class="material-symbols-outlined text-2xl">calendar_month</span>
+        <span class="w-11 h-11 rounded-xl bg-surface-low flex items-center justify-center shrink-0 overflow-hidden text-matte-black">
+          <span class="material-symbols-outlined notranslate text-[22px]" translate="no" aria-hidden="true">calendar_month</span>
         </span>
       </div>
-      <div class="bg-white rounded-2xl border border-outline-variant/80 p-4 flex items-center justify-between shadow-sm">
-        <div>
+      <div class="bg-white rounded-2xl border border-outline-variant/80 p-4 flex items-center justify-between gap-3 shadow-sm overflow-hidden">
+        <div class="min-w-0">
           <p class="text-xs font-semibold text-on-surface-variant">Sắp tới</p>
           <p class="font-serif text-3xl font-bold mt-1 tabular-nums text-[#1E6B38]" th:text="${upcomingCount}"></p>
         </div>
-        <span class="w-11 h-11 rounded-xl bg-surface-low flex items-center justify-center text-[#1E6B38]">
-          <span class="material-symbols-outlined text-2xl">event_available</span>
+        <span class="w-11 h-11 rounded-xl bg-surface-low flex items-center justify-center shrink-0 overflow-hidden text-[#1E6B38]">
+          <span class="material-symbols-outlined notranslate text-[22px]" translate="no" aria-hidden="true">event_available</span>
         </span>
       </div>
-      <div class="bg-white rounded-2xl border border-outline-variant/80 p-4 flex items-center justify-between shadow-sm">
-        <div>
+      <div class="bg-white rounded-2xl border border-outline-variant/80 p-4 flex items-center justify-between gap-3 shadow-sm overflow-hidden">
+        <div class="min-w-0">
           <p class="text-xs font-semibold text-on-surface-variant">Đã hoàn thành</p>
           <p class="font-serif text-3xl font-bold mt-1 tabular-nums text-muted-gold" th:text="${completedCount}"></p>
         </div>
-        <span class="w-11 h-11 rounded-xl bg-surface-low flex items-center justify-center text-muted-gold">
-          <span class="material-symbols-outlined text-2xl">task_alt</span>
+        <span class="w-11 h-11 rounded-xl bg-surface-low flex items-center justify-center shrink-0 overflow-hidden text-muted-gold">
+          <span class="material-symbols-outlined notranslate text-[22px]" translate="no" aria-hidden="true">task_alt</span>
         </span>
       </div>
-      <div class="bg-white rounded-2xl border border-outline-variant/80 p-4 flex items-center justify-between shadow-sm">
-        <div>
+      <div class="bg-white rounded-2xl border border-outline-variant/80 p-4 flex items-center justify-between gap-3 shadow-sm overflow-hidden">
+        <div class="min-w-0">
           <p class="text-xs font-semibold text-on-surface-variant">Đã hủy</p>
           <p class="font-serif text-3xl font-bold mt-1 tabular-nums text-deep-red" th:text="${cancelledCount}"></p>
         </div>
-        <span class="w-11 h-11 rounded-xl bg-surface-low flex items-center justify-center text-deep-red">
-          <span class="material-symbols-outlined text-2xl">event_busy</span>
+        <span class="w-11 h-11 rounded-xl bg-surface-low flex items-center justify-center shrink-0 overflow-hidden text-deep-red">
+          <span class="material-symbols-outlined notranslate text-[22px]" translate="no" aria-hidden="true">event_busy</span>
         </span>
       </div>
     </div>
@@ -160,8 +101,13 @@
                class="bg-white rounded-2xl border border-outline-variant/80 p-5 shadow-sm hover:border-muted-gold/70 transition flex flex-col lg:flex-row lg:items-center justify-between gap-5">
         <div class="space-y-2">
           <div class="flex flex-wrap items-center gap-2">
-            <span class="text-xs font-bold text-deep-red tabular-nums" th:text="${appt.appointmentCode}"></span>
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border bg-surface-low text-on-surface" th:text="${appt.status}"></span>
+            <a class="text-xs font-bold text-deep-red tabular-nums underline" th:text="${appt.appointmentCode}"
+               th:href="@{/my-appointments/{id}(id=${appt.appointmentId})}"></a>
+            <a th:if="${pendingChanges.contains(appt.appointmentId)}" th:href="@{/my-appointments/{id}(id=${appt.appointmentId})}"
+               class="text-xs font-bold underline">Xem đề xuất đổi lịch</a>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap"
+                  th:classappend="${appt.status == 'COMPLETED' ? 'bg-[#E6F4EA] text-[#1E6B38] border border-[#1E6B38]/25' : (appt.status == 'CONFIRMED' ? 'bg-matte-black text-white' : (appt.status == 'IN_PROGRESS' ? 'bg-secondary-container text-on-secondary-container border border-secondary/30' : (appt.status == 'CANCELLED' or appt.status == 'NO_SHOW' ? 'bg-deep-red-soft text-deep-red border border-deep-red/25' : 'bg-muted-gold-soft text-on-muted-gold-soft border border-muted-gold/40')))}"
+                  th:text="${appt.status == 'COMPLETED' ? 'Hoàn thành' : (appt.status == 'CONFIRMED' ? 'Đã xác nhận' : (appt.status == 'IN_PROGRESS' ? 'Đang phục vụ' : (appt.status == 'CANCELLED' ? 'Đã hủy' : (appt.status == 'NO_SHOW' ? 'Vắng mặt' : 'Chờ xác nhận'))))}"></span>
             <span th:if="${appt.firstStartsAt != null}" class="text-xs text-on-surface-variant tabular-nums"
                   th:text="'• ' + ${#temporals.format(appt.firstStartsAt, 'dd/MM/yyyy HH:mm')}"></span>
           </div>
@@ -198,24 +144,30 @@
             <p class="text-[11px] text-on-surface-variant tabular-nums" th:text="${appt.totalDurationMinutes} + ' phút'"></p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <a th:if="${!#lists.isEmpty(appt.schedules)}"
+            <a th:if="${appt.status != 'CANCELLED' and !#lists.isEmpty(appt.schedules)}"
                th:href="@{/booking/ics/{id}(id=${appt.schedules[0].scheduleId})}"
-               class="px-3 py-1.5 rounded-xl border border-outline-variant text-xs font-bold hover:border-matte-black transition">Tải .ics</a>
+               title="Tải file .ics để lưu vào Google Calendar / Apple Calendar / Outlook"
+               class="inline-flex items-center gap-1 whitespace-nowrap px-3 py-1.5 rounded-xl border border-outline-variant text-xs font-bold hover:border-matte-black transition">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">event</span>
+              <span>Lưu vào lịch</span>
+            </a>
             <a th:href="@{/my-appointments/{id}/rebook(id=${appt.appointmentId})}"
-               class="px-3 py-1.5 rounded-xl bg-muted-gold-soft text-matte-black text-xs font-bold hover:brightness-95 transition">Đặt lại</a>
+               class="inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-xl bg-muted-gold-soft text-matte-black text-xs font-bold hover:brightness-95 transition">Đặt lại</a>
             <button type="button"
                     th:if="${appt.canCancelOrReschedule and !#lists.isEmpty(appt.schedules)}"
-                    th:attr="data-schedule-id=${appt.schedules[0].scheduleId},data-barber-id=${appt.primaryBarberId}"
-                    class="open-reschedule-btn px-3 py-1.5 rounded-xl bg-matte-black text-muted-gold text-xs font-bold hover:opacity-90 transition">Đổi giờ</button>
+                    th:attr="data-schedule-id=${appt.schedules[0].scheduleId}"
+                    class="open-reschedule-btn inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-xl bg-matte-black text-muted-gold text-xs font-bold hover:opacity-90 transition">Đổi giờ</button>
             <button type="button"
                     th:if="${appt.canCancelOrReschedule}"
                     th:attr="data-appt-id=${appt.appointmentId},data-appt-code=${appt.appointmentCode}"
-                    class="open-cancel-btn px-3 py-1.5 rounded-xl bg-deep-red-soft text-deep-red border border-deep-red/30 text-xs font-bold hover:bg-deep-red hover:text-white transition">Hủy lịch</button>
+                    class="open-cancel-btn inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-xl bg-deep-red-soft text-deep-red border border-deep-red/30 text-xs font-bold hover:bg-deep-red hover:text-white transition">Hủy lịch</button>
           </div>
         </div>
       </article>
     </div>
-  </main>
+      </div>
+    </main>
+  </div>
 
   <div id="cancel-modal" class="hidden fixed inset-0 z-50 bg-matte-black/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true">
     <form id="cancel-form" th:action="@{/my-appointments}" method="post" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 border border-outline-variant shadow-2xl">
@@ -244,6 +196,7 @@
       <label class="block space-y-1.5">
         <span class="text-xs font-bold">Thợ cắt tóc</span>
         <select id="reschedule-barber-id" name="newBarberId" class="w-full rounded-xl border-outline-variant bg-surface-low text-sm">
+          <option value="">Giữ thợ hiện tại</option>
           <option th:each="barber : ${barbers}" th:value="${barber.id}"
                   th:text="${barber.account != null ? barber.account.fullName : 'Barber #' + barber.id}"></option>
         </select>
@@ -329,8 +282,7 @@
       document.querySelectorAll('.open-reschedule-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           rescheduleScheduleInput.value = btn.getAttribute('data-schedule-id');
-          const barberId = btn.getAttribute('data-barber-id');
-          if (barberId) rescheduleBarberSelect.value = barberId;
+          rescheduleBarberSelect.value = '';
           rescheduleModal.classList.remove('hidden');
         });
       });

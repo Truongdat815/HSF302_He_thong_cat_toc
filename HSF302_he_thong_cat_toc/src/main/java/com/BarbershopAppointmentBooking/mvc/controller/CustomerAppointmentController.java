@@ -8,11 +8,18 @@ import com.BarbershopAppointmentBooking.mvc.dto.booking.CancelRequestDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.RescheduleRequestDto;
 import com.BarbershopAppointmentBooking.mvc.exception.BookingConflictException;
 import com.BarbershopAppointmentBooking.mvc.exception.BookingException;
+import com.BarbershopAppointmentBooking.mvc.security.AccountPrincipal;
+import com.BarbershopAppointmentBooking.mvc.security.Roles;
 import com.BarbershopAppointmentBooking.mvc.service.BookingService;
+import com.BarbershopAppointmentBooking.mvc.service.PaymentService;
 import com.BarbershopAppointmentBooking.mvc.service.ReviewService;
+import com.BarbershopAppointmentBooking.mvc.utils.BookingMessages;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,12 +28,14 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Controller
 @RequestMapping("/my-appointments")
@@ -35,6 +44,35 @@ public class CustomerAppointmentController {
 
     private final BookingService bookingService;
     private final ReviewService reviewService;
+    private final PaymentService paymentService;
+
+    @GetMapping("/{id}")
+    public String appointmentDetail(@PathVariable Long id, HttpSession session, Model model) {
+        AppointmentViewDto appointment;
+        try {
+            appointment = bookingService.getCustomerAppointment(id, resolveSessionCustomerId(session));
+        } catch (BookingException ex) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy lịch hẹn.");
+        }
+        model.addAttribute("appointment", appointment);
+        model.addAttribute("payment", paymentService.getAppointmentSummary(id));
+        model.addAttribute("changes", bookingService.getLatestAppointmentChanges(List.of(id)));
+        return "customer/appointment-detail";
+    }
+
+    @PostMapping("/{id}/changes/{proposalId}/response")
+    public String respondToChange(@PathVariable Long id, @PathVariable Long proposalId, @RequestParam boolean accept,
+                                  HttpSession session, RedirectAttributes redirect) {
+        try {
+            bookingService.respondToReschedule(id, proposalId, resolveSessionCustomerId(session), accept);
+            redirect.addFlashAttribute("successMessage", accept ? "Đã xác nhận lịch mới." : "Đã từ chối đề xuất. Lịch hiện tại vẫn được giữ.");
+        } catch (BookingConflictException ex) {
+            redirect.addFlashAttribute("errorMessage", "Khung giờ đề xuất vừa hết chỗ. Vui lòng liên hệ chi nhánh để chọn lịch khác.");
+        } catch (BookingException ex) {
+            redirect.addFlashAttribute("errorMessage", BookingMessages.localize(ex));
+        }
+        return "redirect:/my-appointments/" + id;
+    }
 
     @GetMapping
     public String listMyAppointments(@RequestParam(defaultValue = "UPCOMING") String tab,
@@ -59,6 +97,10 @@ public class CustomerAppointmentController {
         long cancelledCount = all.stream().filter(a -> "CANCELLED".equalsIgnoreCase(a.getStatus()) || "NO_SHOW".equalsIgnoreCase(a.getStatus())).count();
 
         model.addAttribute("appointments", appointments);
+        model.addAttribute("pendingChanges", bookingService.getLatestAppointmentChanges(
+                appointments.stream().map(AppointmentViewDto::getAppointmentId).toList()).stream()
+                .filter(change -> "PENDING".equals(change.status())).map(change -> change.appointmentId())
+                .collect(Collectors.toSet()));
         model.addAttribute("reviewsByDetailId", reviewsByDetailId);
         model.addAttribute("reviewDetailId", reviewDetailId);
         model.addAttribute("activeTab", tab.toUpperCase());
@@ -74,6 +116,7 @@ public class CustomerAppointmentController {
     @PostMapping("/{id}/cancel")
     public String cancelMyAppointment(@PathVariable Long id,
                                       @RequestParam(required = false) String reason,
+                                      @RequestParam(defaultValue = "false") boolean fromDetail,
                                       HttpSession session,
                                       RedirectAttributes redirectAttributes) {
         Long customerId = resolveSessionCustomerId(session);
@@ -83,11 +126,11 @@ public class CustomerAppointmentController {
                     .reason(reason)
                     .adminOverride(false)
                     .build(), customerId, false);
-            redirectAttributes.addFlashAttribute("successMessage", "Appointment cancelled successfully.");
+            redirectAttributes.addFlashAttribute("successMessage", "Đã hủy lịch hẹn thành công.");
         } catch (BookingException ex) {
-            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            redirectAttributes.addFlashAttribute("errorMessage", BookingMessages.localize(ex));
         }
-        return "redirect:/my-appointments";
+        return fromDetail ? "redirect:/my-appointments/" + id : "redirect:/my-appointments";
     }
 
     @PostMapping("/reschedule")
@@ -107,12 +150,12 @@ public class CustomerAppointmentController {
                     .newStartTime(newStartTime)
                     .reason(reason)
                     .build(), customerId, false);
-            redirectAttributes.addFlashAttribute("successMessage", "Appointment rescheduled successfully.");
+            redirectAttributes.addFlashAttribute("successMessage", "Đã dời lịch hẹn thành công.");
         } catch (BookingConflictException ex) {
             redirectAttributes.addFlashAttribute("conflictMessage", ex.getMessage());
             redirectAttributes.addFlashAttribute("refreshedSlots", ex.getRefreshedSlots());
         } catch (BookingException ex) {
-            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            redirectAttributes.addFlashAttribute("errorMessage", BookingMessages.localize(ex));
         }
         return "redirect:/my-appointments";
     }
@@ -127,7 +170,7 @@ public class CustomerAppointmentController {
             session.setAttribute(BookingController.SESSION_BOOKING_DRAFT, draft);
             return "redirect:/booking";
         } catch (BookingException ex) {
-            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            redirectAttributes.addFlashAttribute("errorMessage", BookingMessages.localize(ex));
             return "redirect:/my-appointments";
         }
     }
@@ -150,6 +193,11 @@ public class CustomerAppointmentController {
         Object userId = session.getAttribute("currentUserId");
         if (userId instanceof Long customerId) {
             return customerId;
+        }
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated() && auth.getPrincipal() instanceof AccountPrincipal principal
+                && Roles.CUSTOMER.equalsIgnoreCase(principal.getRole())) {
+            return principal.getAccountId();
         }
         return null;
     }

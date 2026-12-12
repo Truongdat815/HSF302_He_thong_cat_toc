@@ -199,8 +199,13 @@ public class PaymentServiceImpl implements PaymentService {
 
         List<AppointmentService> lines = appointmentServiceRepository.findByAppointmentIdOrderByLineNoAsc(appointmentId);
         Map<Long, BigDecimal> lineNetPaid = loadLineNetPaid(appointmentId);
-        BigDecimal apptNetPaid = loadNetPaidByAppointments(List.of(appointmentId))
-                .getOrDefault(appointmentId, BigDecimal.ZERO);
+        BigDecimal collected = BigDecimal.ZERO;
+        BigDecimal refunded = BigDecimal.ZERO;
+        for (var payment : paymentRepository.findByAppointmentIdInAndStatus(List.of(appointmentId), SUCCEEDED)) {
+            if (COLLECTION.equals(payment.getType())) collected = collected.add(payment.getAmount());
+            if (REFUND.equals(payment.getType())) refunded = refunded.add(payment.getAmount());
+        }
+        BigDecimal apptNetPaid = collected.subtract(refunded);
 
         BigDecimal agreedTotal = BigDecimal.ZERO;
         List<PaymentViews.ServiceLineSummary> lineSummaries = new ArrayList<>();
@@ -243,6 +248,8 @@ public class PaymentServiceImpl implements PaymentService {
                 appointment.getContactName(),
                 appointment.getContactPhone(),
                 agreedTotal,
+                collected,
+                refunded,
                 apptNetPaid,
                 apptRemaining,
                 holdInfo,

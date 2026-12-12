@@ -130,7 +130,7 @@
                       <input type="hidden" name="keyword" th:value="${pageData.keyword}">
                       <button type="submit"
                               th:text="${row.status == 'PUBLISHED' ? 'Ẩn đánh giá' : 'Hiện lại'}"
-                              th:class="${row.status == 'PUBLISHED' ? 'px-3 py-1.5 rounded-DEFAULT border border-error/40 text-error font-label text-label-sm hover:bg-deep-red-soft' : 'px-3 py-1.5 rounded-DEFAULT border border-success/40 text-success font-label text-label-sm hover:bg-[#E6F4EA]'}"></button>
+                              th:class="${row.status == 'PUBLISHED' ? 'inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg bg-deep-red-soft text-deep-red border border-deep-red/25 font-label text-xs font-bold leading-none hover:bg-deep-red hover:text-white transition' : 'inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg bg-[#E6F4EA] text-[#1E6B38] border border-[#1E6B38]/25 font-label text-xs font-bold leading-none hover:brightness-95 transition'}"></button>
                     </form>
                   </td>
                 </tr>
@@ -167,21 +167,21 @@
                     <input type="hidden" name="statusFilter" th:value="${pageData.statusFilter}">
                     <input type="hidden" name="barberId" th:value="${pageData.barberId}">
                     <input type="hidden" name="keyword" th:value="${pageData.keyword}">
-                    <button type="submit" class="px-3 py-1.5 rounded-DEFAULT bg-accent text-on-accent font-label text-label-sm">Công bố</button>
+                    <button type="submit" class="inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg bg-accent text-on-accent font-label text-xs font-bold leading-none hover:brightness-105 transition">Công bố</button>
                   </form>
                   <form th:if="${item.status != 'ARCHIVED'}" method="post" th:action="@{/admin/portfolios/{id}/status(id=${item.portfolioId})}">
                     <input type="hidden" name="status" value="ARCHIVED">
                     <input type="hidden" name="statusFilter" th:value="${pageData.statusFilter}">
                     <input type="hidden" name="barberId" th:value="${pageData.barberId}">
                     <input type="hidden" name="keyword" th:value="${pageData.keyword}">
-                    <button type="submit" class="px-3 py-1.5 rounded-DEFAULT border border-outline-variant font-label text-label-sm text-on-surface">Lưu trữ</button>
+                    <button type="submit" class="inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-low font-label text-xs font-bold leading-none text-on-surface hover:border-matte-black transition">Lưu trữ</button>
                   </form>
                   <form th:if="${item.status != 'DRAFT'}" method="post" th:action="@{/admin/portfolios/{id}/status(id=${item.portfolioId})}">
                     <input type="hidden" name="status" value="DRAFT">
                     <input type="hidden" name="statusFilter" th:value="${pageData.statusFilter}">
                     <input type="hidden" name="barberId" th:value="${pageData.barberId}">
                     <input type="hidden" name="keyword" th:value="${pageData.keyword}">
-                    <button type="submit" class="px-3 py-1.5 rounded-DEFAULT border border-outline-variant font-label text-label-sm text-on-surface-variant">Về nháp</button>
+                    <button type="submit" class="inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg border border-outline-variant font-label text-xs font-bold leading-none text-on-surface-variant hover:border-matte-black transition">Về nháp</button>
                   </form>
                 </div>
               </div>

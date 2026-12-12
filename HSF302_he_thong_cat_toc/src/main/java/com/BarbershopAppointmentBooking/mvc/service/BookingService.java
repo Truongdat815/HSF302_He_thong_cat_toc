@@ -1,5 +1,6 @@
 package com.BarbershopAppointmentBooking.mvc.service;
 
+import com.BarbershopAppointmentBooking.mvc.dto.booking.AppointmentChangeView;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.AppointmentViewDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.BookingDraftDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.BookingRequestDto;
@@ -16,6 +17,9 @@ import java.time.LocalDate;
 import java.util.List;
 
 public interface BookingService {
+    void proposeReschedule(RescheduleRequestDto request);
+    void respondToReschedule(Long appointmentId, Long proposalId, Long customerId, boolean accept);
+    List<AppointmentChangeView> getLatestAppointmentChanges(List<Long> appointmentIds);
     List<Branch> getActiveBranches();
 
     List<Service> getActiveServices(Long branchId);
@@ -39,12 +43,15 @@ public interface BookingService {
     List<AppointmentViewDto> getAdminAppointments(Long branchId, Long barberId, String status, LocalDate date, String keyword);
 
     AppointmentViewDto getAppointmentViewById(Long appointmentId);
+    AppointmentViewDto getCustomerAppointment(Long appointmentId, Long customerId);
 
     AppointmentViewDto getAppointmentViewByCode(String appointmentCode);
 
     AppointmentViewDto rescheduleSchedule(RescheduleRequestDto request, Long actorCustomerId, boolean isAdmin);
 
     AppointmentViewDto cancelAppointment(CancelRequestDto request, Long actorCustomerId, boolean isAdmin);
+    boolean canBarberCancelPendingChange(Long detailId, Long barberId);
+    void cancelPendingChangeAsBarber(Long detailId, Long barberId, String reason);
 
     BookingDraftDto prepareRebookDraft(Long appointmentId, Long customerId);
 

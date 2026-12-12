@@ -37,6 +37,8 @@ public final class PaymentViews {
             String contactName,
             String contactPhone,
             BigDecimal agreedTotal,
+            BigDecimal collectedTotal,
+            BigDecimal refundedTotal,
             BigDecimal netPaid,
             BigDecimal remaining,
             HoldInfo bookingHold,

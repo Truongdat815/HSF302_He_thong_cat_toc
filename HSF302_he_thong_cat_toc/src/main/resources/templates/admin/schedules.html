@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{admin/fragments :: adminHead('Quản lý lịch làm việc · 4M1W')}"></head>
-<body class="bg-surface text-on-surface font-body antialiased" th:attr="data-mode=${mode},data-api=@{/api/schedule},data-account-id=${accountId},data-appointments-url=@{/admin/appointments},data-task-url=@{/barber/appointments/}">
+<body class="bg-surface text-on-surface font-body antialiased" th:attr="data-mode=${mode},data-api=@{/api/schedule},data-account-id=${accountId},data-appointments-url=@{/admin/appointments}">
   <div class="min-h-screen flex flex-col lg:flex-row">
     <aside th:replace="~{admin/fragments :: adminSidebar('schedules')}"></aside>
     <div class="min-w-0 flex-1">

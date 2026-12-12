@@ -1,0 +1,26 @@
+package com.BarbershopAppointmentBooking.mvc.repository;
+
+import com.BarbershopAppointmentBooking.mvc.entity.BarberCommission;
+import java.time.LocalDate;
+import java.util.List;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+
+public interface BarberCommissionRepository extends JpaRepository<BarberCommission, Long> {
+    @Query("""
+            from BarberCommission c where c.barber.id=:barber and c.detail.appointmentSchedule.serviceStage.id=:stage
+              and c.commissionPercent is null and c.earnedMonth >= :from
+            """)
+    List<BarberCommission> findUnconfigured(Long barber, Long stage, LocalDate from);
+
+    @Query("""
+            from BarberCommission c join fetch c.barber b join fetch b.account
+            join fetch c.line l join fetch l.service join fetch l.appointment a join fetch a.branch
+            join fetch c.detail d join fetch d.appointmentSchedule s join fetch s.serviceStage
+            where (:barber is null or b.id=:barber) order by c.earnedAt,c.id
+            """)
+    List<BarberCommission> findCredits(Long barber);
+
+    @Query("select distinct c.line.appointment.branch.id from BarberCommission c where c.barber.id=:barber")
+    List<Long> findCreditBranches(Long barber);
+}

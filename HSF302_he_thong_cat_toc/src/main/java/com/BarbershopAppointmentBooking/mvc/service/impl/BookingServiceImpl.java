@@ -3,6 +3,7 @@ package com.BarbershopAppointmentBooking.mvc.service.impl;
 import com.BarbershopAppointmentBooking.mvc.dto.AppointmentDetailDto;
 import com.BarbershopAppointmentBooking.mvc.dto.AppointmentDto;
 import com.BarbershopAppointmentBooking.mvc.dto.AppointmentScheduleDto;
+import com.BarbershopAppointmentBooking.mvc.dto.booking.AppointmentChangeView;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.AppointmentScheduleViewDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.AppointmentViewDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.BookingDraftDto;
@@ -13,6 +14,7 @@ import com.BarbershopAppointmentBooking.mvc.dto.booking.StageBookingRequestDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.TimeSlotDto;
 import com.BarbershopAppointmentBooking.mvc.dto.request.ScheduleRequests;
 import com.BarbershopAppointmentBooking.mvc.entity.Appointment;
+import com.BarbershopAppointmentBooking.mvc.entity.AppointmentChangeProposal;
 import com.BarbershopAppointmentBooking.mvc.entity.AppointmentDetail;
 import com.BarbershopAppointmentBooking.mvc.entity.AppointmentSchedule;
 import com.BarbershopAppointmentBooking.mvc.entity.AppointmentService;
@@ -26,6 +28,7 @@ import com.BarbershopAppointmentBooking.mvc.exception.BookingConflictException;
 import com.BarbershopAppointmentBooking.mvc.exception.BookingException;
 import com.BarbershopAppointmentBooking.mvc.exception.ScheduleException;
 import com.BarbershopAppointmentBooking.mvc.repository.AppointmentDetailRepository;
+import com.BarbershopAppointmentBooking.mvc.repository.AppointmentChangeProposalRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.AppointmentRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.AppointmentScheduleRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.AppointmentServiceRepository;
@@ -34,16 +37,13 @@ import com.BarbershopAppointmentBooking.mvc.repository.BarberServiceRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.BranchRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.CustomerRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.NotificationRepository;
-import com.BarbershopAppointmentBooking.mvc.repository.ScheduleRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.ServiceRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.ServiceStageRepository;
 import com.BarbershopAppointmentBooking.mvc.service.BookingService;
 import com.BarbershopAppointmentBooking.mvc.service.NotificationService;
 import com.BarbershopAppointmentBooking.mvc.service.PricingService;
 import com.BarbershopAppointmentBooking.mvc.service.ScheduleService;
-import lombok.RequiredArgsConstructor;
-import org.springframework.transaction.annotation.Transactional;
-
+import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.time.Clock;
@@ -53,7 +53,6 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
-import java.util.Locale;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -63,16 +62,22 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.function.Function;
+import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 
 @org.springframework.stereotype.Service
 @RequiredArgsConstructor
 public class BookingServiceImpl implements BookingService {
+    private final EntityManager entityManager;
+    private final AppointmentChangeProposalRepository proposals;
 
     protected static final int BOOKING_DAYS = 14;
     protected static final int SLOT_STEP_MINUTES = 30;
@@ -94,7 +99,6 @@ public class BookingServiceImpl implements BookingService {
     protected final PricingService pricingService;
     protected final NotificationService notificationService;
     protected final ScheduleService scheduleService;
-    protected final ScheduleRepository scheduleStore;
     protected final Clock clock;
 
     @Override
@@ -121,20 +125,14 @@ public class BookingServiceImpl implements BookingService {
         if (serviceIds == null || serviceIds.isEmpty()) {
             return barbers;
         }
-        List<Barber> eligible = new ArrayList<>();
-        for (Barber barber : barbers) {
-            boolean canDoAll = true;
-            for (Long serviceId : serviceIds) {
-                if (!barberServiceRepository.existsByIdBarberIdAndIdServiceId(barber.getId(), serviceId)) {
-                    canDoAll = false;
-                    break;
-                }
-            }
-            if (canDoAll) {
-                eligible.add(barber);
-            }
-        }
-        return eligible.isEmpty() ? barbers : eligible;
+        var uniqueIds = new HashSet<>(serviceIds);
+        var withSkills = new HashSet<>(barberServiceRepository.findBarberIdsWithAllServices(uniqueIds, uniqueIds.size()));
+        var allowedByStage = serviceStageRepository.findByServiceIdInOrderBySequenceOrderAsc(uniqueIds).stream()
+                .filter(stage -> Boolean.TRUE.equals(stage.getIsRequired()) && Boolean.TRUE.equals(stage.getRestrictBarbers()))
+                .map(stage -> stage.getEligibleBarbers().stream().map(Barber::getId).collect(java.util.stream.Collectors.toSet()))
+                .toList();
+        return barbers.stream().filter(barber -> withSkills.contains(barber.getId()))
+                .filter(barber -> allowedByStage.stream().allMatch(ids -> ids.contains(barber.getId()))).toList();
     }
 
     @Override
@@ -214,7 +212,7 @@ public class BookingServiceImpl implements BookingService {
         }
 
         Branch branch = resolveBranch(request.getBranchId());
-        scheduleStore.lockBranchDto(branch.getId());
+        branchRepository.findByIdForUpdate(branch.getId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu."));
         Customer customer = resolveCustomer(request.getCustomerId());
         ZoneId zone = resolveZone(branch);
         OffsetDateTime now = nowForZone(zone);
@@ -252,6 +250,7 @@ public class BookingServiceImpl implements BookingService {
                 schedule = appointmentScheduleRepository.saveAndFlush(schedule);
 
                 AppointmentDetail detail = buildAppointmentDetail(schedule, assignedBarber, service.getName() + " - " + stage.getName(), stageStart, stageEnd, request.getNote(), initialStatus, now);
+                detail.setBarberRequested(request.getBarberId() != null);
                 detail = appointmentDetailRepository.saveAndFlush(detail);
 
                 reserveAppointmentDetail(detail.getId());
@@ -276,7 +275,7 @@ public class BookingServiceImpl implements BookingService {
         }
 
         Branch branch = resolveBranch(request.getBranchId());
-        scheduleStore.lockBranchDto(branch.getId());
+        branchRepository.findByIdForUpdate(branch.getId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu."));
         Customer customer = resolveCustomer(request.getCustomerId());
         ZoneId zone = resolveZone(branch);
         OffsetDateTime now = nowForZone(zone);
@@ -291,6 +290,7 @@ public class BookingServiceImpl implements BookingService {
             }
             Service service = serviceCache.computeIfAbsent(item.getServiceId(), id ->
                     serviceRepository.findById(id).orElseThrow(() -> new BookingException("SERVICE_NOT_FOUND", "Service not found: " + id)));
+            if (!"ACTIVE".equals(service.getStatus())) throw new BookingException("SERVICE_INACTIVE", "Dịch vụ đã ngừng hoạt động.");
             if (!Objects.equals(service.getBranch().getId(), branch.getId())) {
                 throw new BookingException("BRANCH_MISMATCH", "Service does not belong to selected branch");
             }
@@ -303,21 +303,13 @@ public class BookingServiceImpl implements BookingService {
             OffsetDateTime endsAt = startsAt.plusMinutes(stage.getEstimatedDurationMinutes());
             validateScheduleTimeRange(startsAt, now);
 
-            List<Barber> candidates;
-            if (item.getBarberId() != null) {
-                Barber barber = barberRepository.findById(item.getBarberId())
-                        .orElseThrow(() -> new BookingException("BARBER_NOT_FOUND", "Barber not found: " + item.getBarberId()));
-                candidates = List.of(barber);
-                lockBarberIds.add(barber.getId());
-            } else {
-                candidates = getEligibleBarbers(branch.getId(), List.of(service.getId()));
-                for (Barber candidate : candidates) {
-                    lockBarberIds.add(candidate.getId());
-                }
-            }
+            var candidates = serviceStageRepository.findEligibleBarbers(stage.getId()).stream()
+                    .filter(barber -> item.getBarberId() == null || barber.getId().equals(item.getBarberId())).toList();
             if (candidates.isEmpty()) {
+                if (item.getBarberId() != null) throw new BookingException("BARBER_UNAVAILABLE", "Thợ không đủ chuyên môn cho công đoạn này.");
                 throw new BookingException("NO_BARBER", "No eligible barber available for stage " + stage.getName());
             }
+            candidates.forEach(barber -> lockBarberIds.add(barber.getId()));
             plansByService.computeIfAbsent(service.getId(), k -> new ArrayList<>())
                     .add(new StagePlan(service, stage, item.getBarberId(), candidates, item.getAppointmentDate(), startsAt, endsAt, item.getNote()));
         }
@@ -355,6 +347,7 @@ public class BookingServiceImpl implements BookingService {
         }
 
         Map<Long, List<TimeInterval>> reservedInRequest = new HashMap<>();
+        scheduleService.expireBookingHolds(branch.getId());
         for (List<StagePlan> plans : plansByService.values()) {
             for (StagePlan plan : plans) {
                 Barber chosen = null;
@@ -365,7 +358,9 @@ public class BookingServiceImpl implements BookingService {
                         orderedCandidates.add(locked);
                     }
                 }
-                orderedCandidates.sort(Comparator.comparing(Barber::getId));
+                if (plan.requestedBarberId == null) {
+                    orderedCandidates = orderByMonthlyWorkload(orderedCandidates, plan.date, zone, reservedInRequest);
+                }
 
                 for (Barber candidate : orderedCandidates) {
                     if (isBarberFreeForInterval(branch, candidate, plan.date, plan.startsAt, plan.endsAt, null, zone)
@@ -375,9 +370,9 @@ public class BookingServiceImpl implements BookingService {
                     }
                 }
                 if (chosen == null) {
-                    List<TimeSlotDto> refreshed = computeSlotsForDuration(
+                    List<TimeSlotDto> refreshed = computeSlotsForCandidates(
                             branch,
-                            List.of(plan.service.getId()),
+                            plan.candidates,
                             plan.requestedBarberId,
                             plan.date,
                             plan.stage.getEstimatedDurationMinutes(),
@@ -412,6 +407,7 @@ public class BookingServiceImpl implements BookingService {
                 schedule = appointmentScheduleRepository.saveAndFlush(schedule);
 
                 AppointmentDetail detail = buildAppointmentDetail(schedule, plan.assignedBarber, service.getName() + " - " + plan.stage.getName(), plan.startsAt, plan.endsAt, plan.note, initialStatus, now);
+                detail.setBarberRequested(plan.requestedBarberId != null);
                 detail = appointmentDetailRepository.saveAndFlush(detail);
 
                 reserveAppointmentDetail(detail.getId());
@@ -495,10 +491,136 @@ public class BookingServiceImpl implements BookingService {
 
     @Override
     @Transactional(readOnly = true)
+    public AppointmentViewDto getCustomerAppointment(Long appointmentId, Long customerId) {
+        return appointmentRepository.findByIdAndCustomerId(appointmentId, customerId)
+                .map(this::mapToAppointmentView)
+                .orElseThrow(() -> new BookingException("APPOINTMENT_NOT_FOUND", "Appointment not found"));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public AppointmentViewDto getAppointmentViewByCode(String appointmentCode) {
         Appointment appointment = appointmentRepository.findByAppointmentCode(appointmentCode)
                 .orElseThrow(() -> new BookingException("APPOINTMENT_NOT_FOUND", "Appointment not found: " + appointmentCode));
         return mapToAppointmentView(appointment);
+    }
+
+    @Override
+    @Transactional
+    public void proposeReschedule(RescheduleRequestDto request) {
+        if (request == null || request.getAppointmentScheduleId() == null || request.getNewDate() == null || request.getNewStartTime() == null) {
+            throw new BookingException("INVALID_RESCHEDULE", "Cần công đoạn, ngày và giờ mới.");
+        }
+        var schedule = appointmentScheduleRepository.findById(request.getAppointmentScheduleId())
+                .orElseThrow(() -> new BookingException("SCHEDULE_NOT_FOUND", "Không tìm thấy công đoạn cần đổi lịch."));
+        var line = schedule.getAppointmentService();
+        var branch = line.getAppointment().getBranch();
+        branchRepository.findByIdForUpdate(branch.getId()).orElseThrow(() -> new ScheduleException("Không tìm thấy chi nhánh."));
+        entityManager.refresh(schedule);
+        scheduleService.expireBookingHolds(branch.getId());
+        var zone = resolveZone(branch);
+        var now = nowForZone(zone);
+        var detail = appointmentDetailRepository.findByAppointmentScheduleIdOrderByStartsAtAsc(schedule.getId()).stream()
+                .findFirst().orElseThrow(() -> new BookingException("DETAIL_NOT_FOUND", "Không tìm thấy thợ phụ trách."));
+        if (!List.of("PENDING", "CONFIRMED").contains(detail.getStatus()) || !detail.getStartsAt().isAfter(now)) {
+            throw new BookingException("SCHEDULE_IMMUTABLE", "Chỉ đề xuất cho công đoạn chưa bắt đầu.");
+        }
+
+        var newStart = request.getNewDate().atTime(request.getNewStartTime()).atZone(zone).toOffsetDateTime();
+        var newEnd = newStart.plus(Duration.between(schedule.getStartsAt(), schedule.getEndsAt()));
+        validateScheduleTimeRange(newStart, now);
+        validateSiblingStageOrdering(line.getId(), schedule, newStart, newEnd);
+        var original = detail.getBarber();
+        var requested = request.getNewBarberId();
+        var sameTime = newStart.isEqual(detail.getStartsAt());
+        // Existing rows have no recorded preference, so offer a new time with their assigned barber.
+        var fixedBarber = !Boolean.FALSE.equals(detail.getBarberRequested());
+        if (fixedBarber && requested != null && !original.getId().equals(requested)) {
+            throw new BookingException("BARBER_PREFERENCE", "Lịch này cần giữ thợ hiện tại. Hãy đề xuất một giờ khác.");
+        }
+        var eligible = serviceStageRepository.findEligibleBarbers(schedule.getServiceStage().getId()).stream()
+                .filter(b -> !fixedBarber || original.getId().equals(b.getId()))
+                .filter(b -> requested == null || requested.equals(b.getId()))
+                .filter(b -> !sameTime || !original.getId().equals(b.getId()))
+                .toList();
+        var ordered = orderByMonthlyWorkload(eligible, request.getNewDate(), zone, Map.of());
+        var proposedBarber = ordered.stream().filter(b -> isBarberFreeForInterval(branch, b,
+                        request.getNewDate(), newStart, newEnd, detail.getId(), zone)).findFirst()
+                .orElseThrow(() -> new BookingException("CHANGE_SLOT_UNAVAILABLE", fixedBarber
+                        ? "Thợ hiện tại chưa rảnh vào giờ này. Hãy chọn giờ khác."
+                        : "Không còn thợ phù hợp ở khung giờ này. Hãy chọn giờ khác."));
+
+        cancelPendingProposals(detail.getId(), now);
+        var proposal = new AppointmentChangeProposal();
+        proposal.setDetail(detail);
+        proposal.setOriginalBarber(original);
+        proposal.setProposedBarber(proposedBarber);
+        proposal.setOriginalStart(detail.getStartsAt());
+        proposal.setProposedStart(newStart);
+        var note = request.getReason();
+        if (note != null && note.length() > 400) {
+            throw new BookingException("INVALID_REQUEST", "Ghi chú tối đa 400 ký tự.");
+        }
+        proposal.setNote(note);
+        proposal.setStatus("PENDING");
+        proposal.setCreatedAt(now);
+        proposals.save(proposal);
+    }
+
+    @Override
+    @Transactional
+    public void respondToReschedule(Long appointmentId, Long proposalId, Long customerId, boolean accept) {
+        var proposal = proposals.findForCustomer(proposalId, appointmentId, customerId)
+                .orElseThrow(() -> new BookingException("APPOINTMENT_NOT_FOUND", "Không tìm thấy đề xuất đổi lịch."));
+        var detail = proposal.getDetail();
+        var schedule = detail.getAppointmentSchedule();
+        var branch = schedule.getAppointmentService().getAppointment().getBranch();
+        branchRepository.findByIdForUpdate(branch.getId()).orElseThrow(() -> new ScheduleException("Không tìm thấy chi nhánh."));
+        scheduleService.expireBookingHolds(branch.getId());
+        entityManager.refresh(proposal);
+        var decision = accept ? "ACCEPTED" : "DECLINED";
+        if (decision.equals(proposal.getStatus())) return;
+        var zone = resolveZone(branch);
+        var now = nowForZone(zone);
+        entityManager.refresh(detail);
+        if (!"PENDING".equals(proposal.getStatus()) || !List.of("PENDING", "CONFIRMED").contains(detail.getStatus())
+                || !detail.getStartsAt().isEqual(proposal.getOriginalStart())
+                || !detail.getBarber().getId().equals(proposal.getOriginalBarber().getId())) {
+            throw new BookingException("CHANGE_UNAVAILABLE", "Đề xuất này đã hết hiệu lực.");
+        }
+        proposal.setStatus(decision);
+        proposal.setResolvedAt(now);
+        if (accept) {
+            if (!detail.getStartsAt().isAfter(now)) {
+                throw new BookingException("CHANGE_UNAVAILABLE", "Giờ của lịch hẹn gốc đã qua. Vui lòng liên hệ chi nhánh.");
+            }
+            var time = proposal.getProposedStart().atZoneSameInstant(zone);
+            rescheduleSchedule(RescheduleRequestDto.builder().appointmentScheduleId(schedule.getId())
+                    .newBarberId(proposal.getProposedBarber().getId()).newDate(time.toLocalDate())
+                    .newStartTime(time.toLocalTime()).reason(proposal.getNote()).build(), customerId, true);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AppointmentChangeView> getLatestAppointmentChanges(List<Long> appointmentIds) {
+        if (appointmentIds.isEmpty()) return List.of();
+        return proposals.findLatestForAppointments(appointmentIds).stream().map(p -> {
+            var stage = p.getDetail().getAppointmentSchedule();
+            var appointment = stage.getAppointmentService().getAppointment();
+            var zone = resolveZone(appointment.getBranch());
+            String status = p.getStatus();
+            if ("PENDING".equals(status) && !List.of("PENDING", "CONFIRMED").contains(p.getDetail().getStatus())) status = "CANCELLED";
+            return new AppointmentChangeView(p.getId(), appointment.getId(), p.getDetail().getId(),
+                    stage.getServiceStage().getName(), p.getOriginalBarber().getAccount().getFullName(),
+                    p.getProposedBarber().getAccount().getFullName(), p.getOriginalStart().atZoneSameInstant(zone).toOffsetDateTime(),
+                    p.getProposedStart().atZoneSameInstant(zone).toOffsetDateTime(), p.getNote(), status);
+        }).toList();
+    }
+
+    private void cancelPendingProposals(Long detailId, OffsetDateTime now) {
+        proposals.findByDetailIdAndStatus(detailId, "PENDING")
+                .forEach(p -> { p.setStatus("CANCELLED"); p.setResolvedAt(now); });
     }
 
     @Override
@@ -513,8 +635,8 @@ public class BookingServiceImpl implements BookingService {
         AppointmentService appointmentService = schedule.getAppointmentService();
         Appointment appointment = appointmentService.getAppointment();
         Branch branch = appointment.getBranch();
-        scheduleStore.lockBranchDto(branch.getId());
-        var latestSchedule=scheduleStore.refreshDto(AppointmentSchedule.class,schedule.getId(),AppointmentScheduleDto::convertToDto);
+        branchRepository.findByIdForUpdate(branch.getId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu."));
+        var latestSchedule=refreshDto(appointmentScheduleRepository.findById(schedule.getId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu.")), AppointmentScheduleDto::convertToDto);
         if (!List.of("PENDING","CONFIRMED").contains(latestSchedule.getStatus()))
             throw new BookingException("SCHEDULE_IMMUTABLE", "Only pending or confirmed work can be rescheduled");
         ZoneId zone = resolveZone(branch);
@@ -569,14 +691,14 @@ public class BookingServiceImpl implements BookingService {
         if (!Objects.equals(targetBarber.getBranch().getId(), branch.getId())) {
             throw new BookingException("BRANCH_MISMATCH", "Selected barber does not belong to this branch");
         }
-        if (getEligibleBarbers(branch.getId(),List.of(appointmentService.getService().getId())).stream()
+        if (serviceStageRepository.findEligibleBarbers(schedule.getServiceStage().getId()).stream()
                 .noneMatch(b->b.getId().equals(targetBarberId)))
             throw new BookingException("BARBER_UNAVAILABLE", "Selected barber is not eligible for this service");
 
         if (!isBarberFreeForInterval(branch, targetBarber, request.getNewDate(), newStartsAt, newEndsAt, detail.getId(), zone)) {
-            List<TimeSlotDto> refreshed = computeSlotsForDuration(
+            List<TimeSlotDto> refreshed = computeSlotsForCandidates(
                     branch,
-                    List.of(appointmentService.getService().getId()),
+                    List.of(targetBarber),
                     targetBarber.getId(),
                     request.getNewDate(),
                     durationMinutes,
@@ -597,9 +719,11 @@ public class BookingServiceImpl implements BookingService {
         detail.setStartsAt(newStartsAt);
         detail.setEndsAt(newEndsAt);
         detail.setUpdatedAt(now);
+        if (!isAdmin && request.getNewBarberId() != null) detail.setBarberRequested(true);
         detail = appointmentDetailRepository.saveAndFlush(detail);
 
         reserveAppointmentDetail(detail.getId());
+        cancelPendingProposals(detail.getId(), now);
 
         appointment.setUpdatedAt(now);
         appointmentRepository.save(appointment);
@@ -620,11 +744,9 @@ public class BookingServiceImpl implements BookingService {
         Appointment appointment = appointmentRepository.findById(request.getAppointmentId())
                 .orElseThrow(() -> new BookingException("APPOINTMENT_NOT_FOUND", "Appointment not found: " + request.getAppointmentId()));
 
-        scheduleStore.lockBranchDto(appointment.getBranch().getId());
-        scheduleStore.refreshDto(Appointment.class,appointment.getId(),AppointmentDto::convertToDto);
-        if (scheduleStore.queryDto(AppointmentDetail.class,AppointmentDetailDto::convertToDto,
-                "from AppointmentDetail d where d.appointmentSchedule.appointmentService.appointment.id=:id",
-                "id",appointment.getId()).stream()
+        branchRepository.findByIdForUpdate(appointment.getBranch().getId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu."));
+        refreshDto(appointmentRepository.findById(appointment.getId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu.")), AppointmentDto::convertToDto);
+        if (appointmentDetailRepository.findForAppointment(appointment.getId()).stream().map(AppointmentDetailDto::convertToDto).toList().stream()
                 .anyMatch(d -> "IN_PROGRESS".equals(d.getStatus())))
             throw new BookingException("WORK_IN_PROGRESS", "Cannot cancel work currently in progress; contact the administrator");
         if (!isAdmin && (actorCustomerId == null || !Objects.equals(appointment.getCustomer().getId(), actorCustomerId))) {
@@ -680,6 +802,7 @@ public class BookingServiceImpl implements BookingService {
                         detail.setUpdatedAt(now);
                         appointmentDetailRepository.saveAndFlush(detail);
                         scheduleService.releaseBooking(detail.getId());
+                        cancelPendingProposals(detail.getId(), now);
                     }
                 }
                 cancelPendingNotifications(schedule.getId(), now);
@@ -704,6 +827,29 @@ public class BookingServiceImpl implements BookingService {
         }
 
         return mapToAppointmentView(appointment);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean canBarberCancelPendingChange(Long detailId, Long barberId) {
+        return proposals.countPendingForAssignedBarber(detailId, barberId) > 0;
+    }
+
+    @Override
+    @Transactional
+    public void cancelPendingChangeAsBarber(Long detailId, Long barberId, String reason) {
+        if (reason == null || reason.isBlank() || reason.length() > 400) {
+            throw new BookingException("BARBER_CANCEL_REASON", "Nhập lý do hủy, tối đa 400 ký tự.");
+        }
+        var detail = appointmentDetailRepository.findById(detailId)
+                .orElseThrow(() -> new BookingException("DETAIL_NOT_FOUND", "Không tìm thấy phân công."));
+        var appointment = detail.getAppointmentSchedule().getAppointmentService().getAppointment();
+        branchRepository.findByIdForUpdate(appointment.getBranch().getId()).orElseThrow(() -> new ScheduleException("Không tìm thấy chi nhánh."));
+        if (!canBarberCancelPendingChange(detailId, barberId)) {
+            throw new BookingException("BARBER_CANCEL_UNAVAILABLE", "Chỉ thợ phụ trách mới có thể hủy lịch đang chờ khách xác nhận đổi.");
+        }
+        cancelAppointment(CancelRequestDto.builder().appointmentId(appointment.getId())
+                .reason("Thợ phụ trách hủy: " + reason.trim()).build(), null, true);
     }
 
     @Override
@@ -898,10 +1044,15 @@ public class BookingServiceImpl implements BookingService {
                                                         int durationMinutes,
                                                         Long excludeDetailId,
                                                         ZoneId zone) {
+        return computeSlotsForCandidates(branch, getEligibleBarbers(branch.getId(), serviceIds),
+                barberId, date, durationMinutes, excludeDetailId, zone);
+    }
+
+    private List<TimeSlotDto> computeSlotsForCandidates(Branch branch, List<Barber> candidates, Long barberId,
+                                                        LocalDate date, int durationMinutes, Long excludeDetailId, ZoneId zone) {
         ZoneId branchZone=ZoneId.of(branch.getTimezone());
         LocalDate today=LocalDate.now(clock.withZone(branchZone));
         if (date==null || date.isBefore(today) || date.isAfter(today.plusDays(14))) return List.of();
-        List<Barber> candidates=getEligibleBarbers(branch.getId(),serviceIds);
         if (barberId!=null) candidates=candidates.stream().filter(b->barberId.equals(b.getId())).toList();
         var available=new java.util.TreeMap<OffsetDateTime,TimeSlotDto>();
         for (Barber candidate:candidates) {
@@ -949,6 +1100,11 @@ public class BookingServiceImpl implements BookingService {
         Collections.sort(lockIds);
         List<Barber> lockedBarbers = barberRepository.findAllByIdInOrderByIdAscForUpdate(lockIds);
 
+        if (requestedBarberId == null) {
+            scheduleService.expireBookingHolds(branch.getId());
+            lockedBarbers = orderByMonthlyWorkload(lockedBarbers, date, zone, Map.of());
+        }
+
         for (Barber candidate : lockedBarbers) {
             if (!"ACTIVE".equalsIgnoreCase(candidate.getStatus())) {
                 continue;
@@ -974,6 +1130,34 @@ public class BookingServiceImpl implements BookingService {
                                               ZoneId zone) {
         return scheduleService.isBookingIntervalAvailable(new ScheduleRequests.AvailabilityCheck(
                 branch.getId(),barber.getId(),startsAt,endsAt,excludeDetailId));
+    }
+
+    private List<Barber> orderByMonthlyWorkload(List<Barber> candidates, LocalDate date, ZoneId zone,
+                                               Map<Long, List<TimeInterval>> reservedInRequest) {
+        if (candidates.size() < 2) return candidates;
+        var month = date.withDayOfMonth(1);
+        var from = month.atStartOfDay(zone).toOffsetDateTime();
+        var to = month.plusMonths(1).atStartOfDay(zone).toOffsetDateTime();
+        var ids = candidates.stream().map(Barber::getId).toList();
+        Map<Long, Long> workload = new HashMap<>();
+        for (var slot : appointmentDetailRepository.findBarberServiceTimes(ids, from, to)) {
+            workload.merge(slot.getBarberId(), serviceSeconds(slot.getStartsAt(), slot.getEndsAt(), from, to), Long::sum);
+        }
+        for (var id : ids) {
+            for (var reserved : reservedInRequest.getOrDefault(id, List.of())) {
+                workload.merge(id, serviceSeconds(reserved.start, reserved.end, from, to), Long::sum);
+            }
+        }
+        var ordered = new ArrayList<>(candidates);
+        Collections.shuffle(ordered, RANDOM);
+        ordered.sort(Comparator.comparingLong(barber -> workload.getOrDefault(barber.getId(), 0L)));
+        return ordered;
+    }
+
+    private static long serviceSeconds(OffsetDateTime start, OffsetDateTime end, OffsetDateTime from, OffsetDateTime to) {
+        var clippedStart = start.isBefore(from) ? from : start;
+        var clippedEnd = end.isAfter(to) ? to : end;
+        return Math.max(0, Duration.between(clippedStart, clippedEnd).getSeconds());
     }
 
     protected boolean overlapsInMemory(List<TimeInterval> intervals, OffsetDateTime start, OffsetDateTime end) {
@@ -1150,6 +1334,7 @@ public class BookingServiceImpl implements BookingService {
         AppointmentSchedule schedule = new AppointmentSchedule();
         schedule.setAppointmentService(appointmentService);
         schedule.setServiceStage(stage);
+        schedule.setCommissionBaseAmount(stage.getCommissionBaseAmount());
         schedule.setStartsAt(startsAt);
         schedule.setEndsAt(endsAt);
         schedule.setStatus(status);
@@ -1197,6 +1382,7 @@ public class BookingServiceImpl implements BookingService {
     }
 
     protected AppointmentViewDto mapToAppointmentView(Appointment appointment) {
+        ZoneId zone = resolveZone(appointment.getBranch());
         List<AppointmentService> appServices = appointmentServiceRepository.findByAppointmentIdOrderByLineNoAsc(appointment.getId());
         List<AppointmentScheduleViewDto> scheduleViews = new ArrayList<>();
         List<String> serviceNames = new ArrayList<>();
@@ -1221,13 +1407,18 @@ public class BookingServiceImpl implements BookingService {
                     primaryBarberName = barberName;
                     primaryBarberId = barber.getId();
                 }
-                int minutes = (int) Duration.between(schedule.getStartsAt(), schedule.getEndsAt()).toMinutes();
+                OffsetDateTime localStartsAt = schedule.getStartsAt() != null
+                        ? schedule.getStartsAt().atZoneSameInstant(zone).toOffsetDateTime() : null;
+                OffsetDateTime localEndsAt = schedule.getEndsAt() != null
+                        ? schedule.getEndsAt().atZoneSameInstant(zone).toOffsetDateTime() : null;
+                int minutes = (localStartsAt != null && localEndsAt != null)
+                        ? (int) Duration.between(localStartsAt, localEndsAt).toMinutes() : 0;
                 totalDuration += Math.max(minutes, 0);
-                if (firstStartsAt == null || schedule.getStartsAt().isBefore(firstStartsAt)) {
-                    firstStartsAt = schedule.getStartsAt();
+                if (localStartsAt != null && (firstStartsAt == null || localStartsAt.isBefore(firstStartsAt))) {
+                    firstStartsAt = localStartsAt;
                 }
-                if (lastEndsAt == null || schedule.getEndsAt().isAfter(lastEndsAt)) {
-                    lastEndsAt = schedule.getEndsAt();
+                if (localEndsAt != null && (lastEndsAt == null || localEndsAt.isAfter(lastEndsAt))) {
+                    lastEndsAt = localEndsAt;
                 }
                 scheduleViews.add(AppointmentScheduleViewDto.builder()
                         .scheduleId(schedule.getId())
@@ -1241,8 +1432,8 @@ public class BookingServiceImpl implements BookingService {
                         .sequenceOrder(schedule.getServiceStage().getSequenceOrder())
                         .barberId(barber != null ? barber.getId() : null)
                         .barberName(barberName)
-                        .startsAt(schedule.getStartsAt())
-                        .endsAt(schedule.getEndsAt())
+                        .startsAt(localStartsAt)
+                        .endsAt(localEndsAt)
                         .status(schedule.getStatus())
                         .agreedPrice(appService.getAgreedPrice())
                         .durationMinutes(minutes)
@@ -1250,7 +1441,6 @@ public class BookingServiceImpl implements BookingService {
             }
         }
 
-        ZoneId zone = resolveZone(appointment.getBranch());
         OffsetDateTime now = nowForZone(zone);
         int noticeMinutes = appointment.getCancelNoticeMinutes() != null ? appointment.getCancelNoticeMinutes() : 120;
         boolean statusModifiable = "PENDING".equalsIgnoreCase(appointment.getStatus()) || "CONFIRMED".equalsIgnoreCase(appointment.getStatus());
@@ -1278,7 +1468,8 @@ public class BookingServiceImpl implements BookingService {
                 .firstStartsAt(firstStartsAt)
                 .lastEndsAt(lastEndsAt)
                 .schedules(scheduleViews)
-                .createdAt(appointment.getCreatedAt())
+                .createdAt(appointment.getCreatedAt() != null
+                        ? appointment.getCreatedAt().atZoneSameInstant(zone).toOffsetDateTime() : null)
                 .build();
     }
 
@@ -1320,5 +1511,11 @@ public class BookingServiceImpl implements BookingService {
             this.endsAt = endsAt;
             this.note = note;
         }
+    }
+
+    private <E, D> D refreshDto(E entity, Function<E, D> convertToDto) {
+        entityManager.flush();
+        entityManager.refresh(entity);
+        return convertToDto.apply(entity);
     }
 }

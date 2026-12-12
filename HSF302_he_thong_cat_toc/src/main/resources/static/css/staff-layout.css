@@ -5,7 +5,7 @@
   --staff-border:#c7c6ca; --staff-text:#1f1b15; --staff-muted:#46464a;
   --staff-gold:#c9a227; --staff-gold-soft:#ffefce; --staff-gold-text:#3d2e00;
   --staff-danger:#7a1f1f; --staff-danger-soft:#ffedeb;
-  --staff-radius:12px; --staff-sidebar-width:16rem;
+  --staff-radius:12px; --staff-sidebar-width:15rem;
 }
 .staff-sidebar {
   position:sticky; top:0; align-self:flex-start; flex-shrink:0;

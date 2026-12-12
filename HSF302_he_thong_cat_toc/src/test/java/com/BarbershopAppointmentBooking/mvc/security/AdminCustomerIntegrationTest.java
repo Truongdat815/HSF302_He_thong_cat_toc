@@ -124,7 +124,7 @@ class AdminCustomerIntegrationTest {
         mvc.perform(post("/admin/customers/{id}/status", binh.getId()).with(csrf()).with(admin).param("active", "true"));
         assertEquals("ACTIVE", accounts.findById(binh.getId()).orElseThrow().getStatus());
         mvc.perform(formLogin("/login").user("phoneNumber", "0931000002").password("password", "secret1"))
-                .andExpect(redirectedUrl("/my-appointments"));
+                .andExpect(redirectedUrl("/customer/dashboard"));
     }
 
     @Test

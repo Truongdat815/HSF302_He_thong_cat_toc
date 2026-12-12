@@ -33,6 +33,9 @@ public class AppointmentDetail {
     @JoinColumn(name = "barber_id", nullable = false)
     private Barber barber;
 
+    @Column(name = "barber_requested")
+    private Boolean barberRequested;
+
     @NotNull
     @Column(name = "task_description", nullable = false, length = Integer.MAX_VALUE)
     private String taskDescription;

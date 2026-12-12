@@ -18,6 +18,9 @@ public interface ServiceRepository extends JpaRepository<Service, Long> {
 
     List<Service> findByStatusOrderByIdAsc(String status);
 
+    @Query("select s.branch.id from Service s where s.id = :id")
+    Optional<Long> findBranchId(Long id);
+
     boolean existsByServiceCategoryIdAndStatus(Long serviceCategoryId, String status);
 
     @EntityGraph(attributePaths = {"branch", "serviceCategory"})

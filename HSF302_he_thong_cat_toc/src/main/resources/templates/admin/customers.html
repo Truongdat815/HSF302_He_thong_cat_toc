@@ -8,9 +8,9 @@
     <aside th:replace="~{admin/fragments :: adminSidebar('customers')}"></aside>
     <header th:replace="~{admin/fragments :: adminMobileHeader('Khách hàng', 'customers')}"></header>
 
-    <main class="flex-1 min-w-0 p-page-margin md:p-gutter-xl lg:p-section"
+    <main class="flex-1 min-w-0 p-page-margin md:p-gutter-xl lg:px-6 lg:py-6"
           th:with="returnUrl=@{/admin/customers(q=${customers.query()},tierId=${customers.tierId()},status=${customers.status()},page=${customers.page()})}">
-      <div class="max-w-6xl mx-auto flex flex-col gap-gutter-xl">
+      <div class="max-w-7xl mx-auto flex flex-col gap-5">
 
         <header class="flex flex-col lg:flex-row lg:items-end justify-between gap-gutter-md">
           <div class="flex flex-col gap-gutter-xs">
@@ -89,18 +89,18 @@
                         <option th:each="tier : ${tiers}" th:if="${tier.active()}" th:value="${tier.id()}" th:text="${tier.name()}"
                                 th:selected="${row.tierId() != null and row.tierId() == tier.id()}">VIP</option>
                       </select>
-                      <button type="submit" class="px-3 py-1.5 rounded-DEFAULT border border-outline-variant font-label text-label-sm hover:border-secondary">Lưu</button>
+                      <button type="submit" class="inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg bg-matte-black text-muted-gold font-label text-xs font-bold leading-none hover:opacity-90 transition">Lưu</button>
                     </form>
                   </td>
-                  <td class="py-gutter-sm px-gutter-md">
-                    <form method="post" th:action="@{/admin/customers/{id}/status(id=${row.customerId()})}" class="flex flex-col items-start gap-1">
+                  <td class="py-gutter-sm px-gutter-md whitespace-nowrap">
+                    <form method="post" th:action="@{/admin/customers/{id}/status(id=${row.customerId()})}" class="flex flex-col items-start gap-1.5">
                       <input type="hidden" name="returnUrl" th:value="${returnUrl}">
                       <input type="hidden" name="active" th:value="${!row.active()}">
                       <span th:text="${row.active()} ? 'Đang hoạt động' : 'Đã khóa'"
-                            th:class="${row.active()} ? 'font-label text-label-sm text-success' : 'font-label text-label-sm text-deep-red'">Đang hoạt động</span>
-                      <button type="submit" th:text="${row.active()} ? 'Khóa' : 'Mở khóa'"
+                            th:class="${row.active()} ? 'px-2 py-0.5 rounded-full bg-[#E6F4EA] text-[#1E6B38] font-label text-[11px] font-bold whitespace-nowrap' : 'px-2 py-0.5 rounded-full bg-deep-red-soft text-deep-red font-label text-[11px] font-bold whitespace-nowrap'">Đang hoạt động</span>
+                      <button type="submit" th:text="${row.active()} ? 'Khóa tài khoản' : 'Mở khóa'"
                               th:attr="onclick=${row.active()} ? 'return confirm(\'Khóa tài khoản này? Khách sẽ không đăng nhập được.\')' : null"
-                              class="font-label text-label-sm text-secondary hover:underline">Khóa</button>
+                              th:class="${row.active()} ? 'inline-flex items-center whitespace-nowrap px-2.5 py-1 rounded-lg bg-deep-red-soft text-deep-red border border-deep-red/25 font-label text-xs font-bold leading-none hover:bg-deep-red hover:text-white transition' : 'inline-flex items-center whitespace-nowrap px-2.5 py-1 rounded-lg bg-[#E6F4EA] text-[#1E6B38] border border-[#1E6B38]/25 font-label text-xs font-bold leading-none hover:brightness-95 transition'">Khóa</button>
                     </form>
                   </td>
                 </tr>
@@ -148,17 +148,17 @@
                              class="rounded-DEFAULT border-outline-variant bg-surface text-body-md py-1.5 sm:w-44">
                       <input type="text" name="description" th:value="${tier.description()}" maxlength="500" placeholder="Mô tả"
                              class="flex-1 rounded-DEFAULT border-outline-variant bg-surface text-body-md py-1.5">
-                      <button type="submit" class="px-3 py-1.5 rounded-DEFAULT border border-outline-variant font-label text-label-sm hover:border-secondary">Lưu</button>
+                      <button type="submit" class="inline-flex items-center whitespace-nowrap px-3.5 py-1.5 rounded-lg bg-matte-black text-muted-gold font-label text-xs font-bold leading-none hover:opacity-90 transition">Lưu</button>
                     </form>
                   </td>
                   <td class="py-gutter-sm px-gutter-md text-right tabular-nums" th:text="${tier.customerCount()}">3</td>
-                  <td class="py-gutter-sm px-gutter-md">
-                    <form method="post" th:action="@{/admin/customers/tiers/{id}/status(id=${tier.id()})}" class="flex flex-col items-start gap-1">
+                  <td class="py-gutter-sm px-gutter-md whitespace-nowrap">
+                    <form method="post" th:action="@{/admin/customers/tiers/{id}/status(id=${tier.id()})}" class="flex flex-col items-start gap-1.5">
                       <input type="hidden" name="active" th:value="${!tier.active()}">
                       <span th:text="${tier.active()} ? 'Đang dùng' : 'Ngừng dùng'"
-                            th:class="${tier.active()} ? 'font-label text-label-sm text-success' : 'font-label text-label-sm text-on-surface-variant'">Đang dùng</span>
+                            th:class="${tier.active()} ? 'px-2 py-0.5 rounded-full bg-[#E6F4EA] text-[#1E6B38] font-label text-[11px] font-bold whitespace-nowrap' : 'px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-[11px] font-bold whitespace-nowrap'">Đang dùng</span>
                       <button type="submit" th:text="${tier.active()} ? 'Ngừng dùng' : 'Dùng lại'"
-                              class="font-label text-label-sm text-secondary hover:underline">Ngừng dùng</button>
+                              class="inline-flex items-center whitespace-nowrap px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container-low font-label text-xs font-bold leading-none text-on-surface hover:border-matte-black transition">Ngừng dùng</button>
                     </form>
                   </td>
                 </tr>

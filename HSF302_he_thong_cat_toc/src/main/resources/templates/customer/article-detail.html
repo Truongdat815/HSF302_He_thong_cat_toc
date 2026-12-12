@@ -1,48 +1,21 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<head th:replace="~{customer/portal-fragments :: portalHead(|${article.title} - 4M1W Barbershop|)}">
   <title th:text="|${article.title} - 4M1W Barbershop|">Bài viết - 4M1W Barbershop</title>
-  <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" th:href="@{/css/barberhub-typography.css}">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" th:href="@{/css/barberhub-premium.css}">
-  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            'matte-black': '#1C1C1E',
-            'muted-gold': '#C9A227',
-            'muted-gold-soft': '#FFEFCE',
-            'deep-red': '#7A1F1F',
-            'deep-red-soft': '#FFEDEB',
-            'surface': '#FFF8F2',
-            'surface-low': '#FBF2E7',
-            'surface-container': '#F5EDE1',
-            'on-surface': '#1F1B15',
-            'on-surface-variant': '#46464A',
-            'outline-variant': '#C7C6CA',
-          },
-          fontFamily: {
-            serif: ['var(--bh-font-display)'],
-            sans: ['var(--bh-font-body)'],
-          }
-        }
-      }
-    }
-  </script>
-  <style>.material-symbols-outlined { vertical-align: middle; }</style>
 </head>
-<body class="bg-surface text-on-surface font-sans antialiased">
+<body class="bg-surface text-on-surface font-body antialiased"
+      th:with="isCustomer=${currentUser != null and currentUser.role() == 'CUSTOMER'}">
+  <div th:class="${isCustomer} ? 'min-h-screen flex flex-col lg:flex-row' : 'min-h-screen flex flex-col'">
+    <th:block th:if="${isCustomer}">
+      <aside th:replace="~{customer/portal-fragments :: portalSidebar('articles')}"></aside>
+      <header th:replace="~{customer/portal-fragments :: portalMobileHeader('Chi tiết bài viết', 'articles')}"></header>
+    </th:block>
+    <th:block th:unless="${isCustomer}">
+      <div th:replace="~{customer/catalog-fragments :: appNavigation('articles')}"></div>
+    </th:block>
 
-  <div th:replace="~{customer/catalog-fragments :: navigation('articles')}"></div>
-
-  <section class="bg-matte-black text-white pt-24 pb-10 sm:pt-28 sm:pb-12 border-b border-white/10">
+    <div class="flex-1 min-w-0 flex flex-col">
+  <section class="bg-matte-black text-white py-5 sm:py-6 border-b border-white/10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
       <nav class="text-xs text-white/60 flex flex-wrap items-center gap-1.5">
         <a th:href="@{/customer/home}" class="hover:text-muted-gold">Trang chủ</a>
@@ -76,7 +49,7 @@
     </div>
   </section>
 
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-12">
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
 
       <article class="lg:col-span-8 space-y-6">
@@ -198,7 +171,11 @@
     </section>
   </main>
 
-  <footer th:replace="~{customer/catalog-fragments :: footer}"></footer>
+  <th:block th:unless="${isCustomer}">
+    <footer th:replace="~{customer/catalog-fragments :: footer}"></footer>
+  </th:block>
+    </div>
+  </div>
   <script th:src="@{/js/premium-fx.js}" defer></script>
 </body>
 </html>

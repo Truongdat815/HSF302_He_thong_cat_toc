@@ -1,72 +1,15 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<head th:replace="~{admin/fragments :: adminHead('Quản lý Lịch hẹn — 4M1W Barbershop Admin')}">
   <title>Quản lý Lịch hẹn — 4M1W Barbershop Admin</title>
-  <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
-  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            'matte-black': '#1C1C1E',
-            'muted-gold': '#C9A227',
-            'muted-gold-soft': '#FFEFCE',
-            'deep-red': '#7A1F1F',
-            'deep-red-soft': '#FFEDEB',
-            'primary': '#1C1C1E',
-            'on-primary': '#FFFFFF',
-            'primary-container': '#303032',
-            'on-primary-container': '#E4E2E4',
-            'accent': '#C9A227',
-            'on-accent': '#1C1C1E',
-            'surface': '#FFF8F2',
-            'surface-low': '#FBF2E7',
-            'surface-container': '#F5EDE1',
-            'on-surface': '#1F1B15',
-            'on-surface-variant': '#46464A',
-            'outline-variant': '#D6D0C8'
-          },
-          borderRadius: {
-            'DEFAULT': '12px'
-          },
-          spacing: {
-            'gutter-xs': '4px',
-            'gutter-sm': '8px',
-            'gutter-md': '12px',
-            'gutter-lg': '16px',
-            'gutter-xl': '24px',
-            'page-margin': '16px'
-          },
-          fontFamily: {
-            serif: ['"Playfair Display"', 'Georgia', 'serif'],
-            headline: ['"Playfair Display"', 'Georgia', 'serif'],
-            sans: ['Montserrat', 'sans-serif'],
-            label: ['Montserrat', 'sans-serif']
-          },
-          fontSize: {
-            'title-lg': ['18px', { lineHeight: '26px', fontWeight: '600' }],
-            'title-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
-            'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
-            'label-sm': ['12px', { lineHeight: '16px', fontWeight: '600' }]
-          }
-        }
-      }
-    };
-  </script>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
-  <style>.material-symbols-outlined { vertical-align: middle; }</style>
 </head>
-<body class="bg-surface text-on-surface font-sans antialiased">
+<body class="bg-surface text-on-surface font-body antialiased">
   <div class="min-h-screen flex flex-col lg:flex-row">
 
     <aside th:replace="~{admin/fragments :: adminSidebar('appointments')}"></aside>
     <header th:replace="~{admin/fragments :: adminMobileHeader('Quản lý Lịch hẹn', 'appointments')}"></header>
 
-    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-10">
+    <main class="flex-1 min-w-0 p-page-margin md:p-gutter-xl lg:px-6 lg:py-6">
       <div class="max-w-7xl mx-auto space-y-6">
 
         <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -150,16 +93,16 @@
 
         <section class="bg-white border border-outline-variant rounded-2xl overflow-hidden shadow-sm">
           <div class="overflow-x-auto">
-            <table class="w-full min-w-[960px] text-left border-collapse">
+            <table class="w-full min-w-[1040px] text-left border-collapse">
               <thead>
                 <tr class="bg-surface-low border-b border-outline-variant text-xs font-bold text-on-surface-variant">
-                  <th class="py-3 px-4">Mã &amp; Khách hàng</th>
-                  <th class="py-3 px-4">Dịch vụ</th>
-                  <th class="py-3 px-4">Thợ cắt tóc</th>
-                  <th class="py-3 px-4">Thời gian</th>
-                  <th class="py-3 px-4 text-right">Tổng tiền</th>
-                  <th class="py-3 px-4">Trạng thái</th>
-                  <th class="py-3 px-4 text-right">Thao tác</th>
+                  <th class="py-3.5 px-4 whitespace-nowrap">Mã &amp; Khách hàng</th>
+                  <th class="py-3.5 px-4">Dịch vụ</th>
+                  <th class="py-3.5 px-4 whitespace-nowrap">Thợ cắt tóc</th>
+                  <th class="py-3.5 px-4 whitespace-nowrap">Thời gian</th>
+                  <th class="py-3.5 px-4 text-right whitespace-nowrap">Tổng tiền</th>
+                  <th class="py-3.5 px-4 whitespace-nowrap">Trạng thái</th>
+                  <th class="py-3.5 px-4 text-right whitespace-nowrap">Thao tác</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-surface-container text-sm">
@@ -167,35 +110,58 @@
                   <td colspan="7" class="py-10 text-center text-on-surface-variant">Không có lịch hẹn nào khớp bộ lọc.</td>
                 </tr>
                 <tr th:each="appt : ${appointments}" class="hover:bg-surface-low/50 transition">
-                  <td class="py-3 px-4">
+                  <td class="py-3.5 px-4 whitespace-nowrap">
                     <div class="font-bold text-on-surface" th:text="${appt.contactName}"></div>
                     <div class="text-xs text-on-surface-variant tabular-nums" th:text="${appt.appointmentCode} + ' • ' + ${appt.contactPhone}"></div>
                   </td>
-                  <td class="py-3 px-4 text-on-surface-variant" th:text="${#strings.listJoin(appt.serviceNames, ', ')}"></td>
-                  <td class="py-3 px-4 font-semibold" th:text="${appt.primaryBarberName}"></td>
-                  <td class="py-3 px-4 text-xs tabular-nums text-on-surface-variant"
+                  <td class="py-3.5 px-4 text-on-surface-variant max-w-[220px]" th:text="${#strings.listJoin(appt.serviceNames, ', ')}"></td>
+                  <td class="py-3.5 px-4 font-semibold whitespace-nowrap" th:text="${appt.primaryBarberName}"></td>
+                  <td class="py-3.5 px-4 text-xs tabular-nums text-on-surface-variant whitespace-nowrap"
                       th:text="${appt.firstStartsAt != null ? #temporals.format(appt.firstStartsAt, 'HH:mm • dd/MM/yyyy') : ''}"></td>
-                  <td class="py-3 px-4 text-right font-bold tabular-nums"
+                  <td class="py-3.5 px-4 text-right font-bold tabular-nums whitespace-nowrap"
                       th:text="${#numbers.formatDecimal(appt.totalPrice, 1, 'POINT', 0, 'COMMA')} + 'đ'"></td>
-                  <td class="py-3 px-4">
-                    <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-surface-container text-on-surface" th:text="${appt.status}"></span>
+                  <td class="py-3.5 px-4 whitespace-nowrap">
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap"
+                          th:classappend="${appt.status == 'COMPLETED' ? 'bg-[#E6F4EA] text-[#1E6B38] border border-[#1E6B38]/25' : (appt.status == 'CONFIRMED' ? 'bg-matte-black text-white' : (appt.status == 'IN_PROGRESS' ? 'bg-secondary-container text-on-secondary-container border border-secondary/30' : (appt.status == 'CANCELLED' or appt.status == 'NO_SHOW' ? 'bg-deep-red-soft text-deep-red border border-deep-red/25' : 'bg-muted-gold-soft text-on-muted-gold-soft border border-muted-gold/40')))}"
+                          th:text="${appt.status == 'COMPLETED' ? 'Hoàn thành' : (appt.status == 'CONFIRMED' ? 'Đã xác nhận' : (appt.status == 'IN_PROGRESS' ? 'Đang phục vụ' : (appt.status == 'CANCELLED' ? 'Đã hủy' : (appt.status == 'NO_SHOW' ? 'Vắng mặt' : 'Chờ xác nhận'))))}"></span>
                   </td>
-                  <td class="py-3 px-4 text-right">
-                    <div class="inline-flex items-center gap-1.5">
+                  <td class="py-3.5 px-4 text-right">
+                    <div th:each="change : ${appointmentChanges.get(appt.appointmentId)}" class="mb-1 text-xs">
+                      <span th:text="|${change.stageName} · |"></span>
+                      <span th:switch="${change.status}">
+                        <span th:case="'PENDING'">Chờ khách xác nhận</span><span th:case="'ACCEPTED'">Khách đã xác nhận</span>
+                        <span th:case="'DECLINED'">Khách đã từ chối</span><span th:case="'CANCELLED'">Đề xuất đã hết hiệu lực</span>
+                      </span>
+                    </div>
+                    <div class="inline-flex items-center justify-end gap-1.5 flex-wrap">
                       <a th:if="${appt.status != 'CANCELLED'}"
                          th:href="@{/admin/payments(appointmentId=${appt.appointmentId})}"
-                         class="px-2.5 py-1 rounded-lg bg-muted-gold text-matte-black text-xs font-bold hover:brightness-105">Thanh toán</a>
-                      <a th:if="${!#lists.isEmpty(appt.schedules)}"
-                         th:href="@{/booking/ics/{id}(id=${appt.schedules[0].scheduleId})}"
-                         class="px-2.5 py-1 rounded-lg border border-outline-variant text-xs font-semibold hover:border-matte-black">.ics</a>
+                         class="inline-flex items-center gap-1 whitespace-nowrap px-3 py-1.5 rounded-lg bg-muted-gold text-matte-black text-xs font-bold leading-none hover:brightness-105 transition">
+                        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">payments</span>
+                        <span>Thanh toán</span>
+                      </a>
+                      <button type="button" th:each="stage : ${appt.schedules}"
+                              th:if="${(stage.detailStatus == 'PENDING' or stage.detailStatus == 'CONFIRMED') and stage.startsAt != null}"
+                              th:attr="data-schedule-id=${stage.scheduleId},data-date=${#temporals.format(stage.startsAt, 'yyyy-MM-dd')},data-time=${#temporals.format(stage.startsAt, 'HH:mm')}"
+                              class="admin-reschedule-btn inline-flex items-center gap-1 whitespace-nowrap px-3 py-1.5 rounded-lg bg-matte-black text-muted-gold text-xs font-bold leading-none hover:opacity-90 transition">
+                        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">edit_calendar</span>
+                        <span th:text="|Đề xuất · ${stage.stageName}|"></span>
+                      </button>
                       <button type="button"
-                              th:if="${appt.status != 'CANCELLED' and appt.status != 'COMPLETED' and !#lists.isEmpty(appt.schedules)}"
-                              th:attr="data-schedule-id=${appt.schedules[0].scheduleId},data-barber-id=${appt.primaryBarberId}"
-                              class="admin-reschedule-btn px-2.5 py-1 rounded-lg bg-matte-black text-muted-gold text-xs font-bold">Đổi lịch</button>
-                      <button type="button"
-                              th:if="${appt.status != 'CANCELLED'}"
+                              th:if="${appt.status != 'CANCELLED' and appt.status != 'COMPLETED'}"
                               th:attr="data-appt-id=${appt.appointmentId},data-appt-code=${appt.appointmentCode}"
-                              class="admin-cancel-btn px-2.5 py-1 rounded-lg bg-deep-red-soft text-deep-red text-xs font-bold">Hủy</button>
+                              class="admin-cancel-btn inline-flex items-center gap-1 whitespace-nowrap px-3 py-1.5 rounded-lg bg-deep-red-soft text-deep-red border border-deep-red/25 text-xs font-bold leading-none hover:bg-deep-red hover:text-white transition">
+                        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">cancel</span>
+                        <span>Hủy</span>
+                      </button>
+                      <a th:if="${appt.status != 'CANCELLED' and appt.status != 'COMPLETED' and !#lists.isEmpty(appt.schedules)}"
+                         th:href="@{/booking/ics/{id}(id=${appt.schedules[0].scheduleId})}"
+                         title="Tải file lịch (.ics) để thêm vào Google Calendar / Outlook"
+                         aria-label="Tải file lịch (.ics)"
+                         class="inline-flex items-center justify-center w-7 h-7 rounded-lg border border-outline-variant text-on-surface-variant hover:border-matte-black hover:text-matte-black transition">
+                        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">event</span>
+                      </a>
+                      <span th:if="${appt.status == 'CANCELLED'}" class="text-xs text-on-surface-variant italic">—</span>
                     </div>
                   </td>
                 </tr>
@@ -227,14 +193,16 @@
   <div id="admin-reschedule-modal" class="hidden fixed inset-0 z-50 bg-matte-black/75 flex items-center justify-center p-4" role="dialog" aria-modal="true">
     <form th:action="@{/admin/appointments/reschedule}" method="post" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
       <input type="hidden" id="admin-reschedule-schedule-id" name="appointmentScheduleId">
-      <h3 class="font-bold text-lg">Điều phối / Đổi giờ lịch hẹn</h3>
+      <h3 class="font-bold text-lg">Đề xuất đổi lịch cho khách</h3>
       <label class="block space-y-1">
         <span class="text-xs font-bold">Thợ cắt tóc</span>
         <select id="admin-reschedule-barber-id" name="newBarberId" class="w-full rounded-xl border-outline-variant bg-surface-low text-sm">
+          <option value="">Tự chọn theo yêu cầu của khách</option>
           <option th:each="br : ${barbers}" th:value="${br.id}"
                   th:text="${br.account != null ? br.account.fullName : 'Barber #' + br.id}"></option>
         </select>
       </label>
+      <p class="text-xs text-on-surface-variant">Nếu khách chỉ định thợ, giữ thợ hiện tại và chọn giờ khác. Lịch gốc vẫn có hiệu lực trong khi chờ khách phản hồi.</p>
       <div class="grid grid-cols-2 gap-3">
         <label class="block space-y-1">
           <span class="text-xs font-bold">Ngày mới *</span>
@@ -247,11 +215,11 @@
       </div>
       <label class="block space-y-1">
         <span class="text-xs font-bold">Ghi chú điều phối</span>
-        <input type="text" name="reason" placeholder="Khách gọi đổi giờ..." class="w-full rounded-xl border-outline-variant bg-surface-low text-sm">
+        <input type="text" name="reason" maxlength="400" class="w-full rounded-xl border-outline-variant bg-surface-low text-sm">
       </label>
       <div class="flex justify-end gap-2">
         <button type="button" id="admin-reschedule-close" class="px-4 py-2 rounded-xl border border-outline-variant text-sm font-semibold">Đóng</button>
-        <button type="submit" class="px-4 py-2 rounded-xl bg-muted-gold text-matte-black text-sm font-bold">Lưu</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-muted-gold text-matte-black text-sm font-bold">Gửi đề xuất</button>
       </div>
     </form>
   </div>
@@ -335,8 +303,9 @@
       document.querySelectorAll('.admin-reschedule-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           rescheduleScheduleInput.value = btn.getAttribute('data-schedule-id');
-          const barberId = btn.getAttribute('data-barber-id');
-          if (barberId) rescheduleBarberSelect.value = barberId;
+          rescheduleBarberSelect.value = '';
+          rescheduleScheduleInput.form.elements.newDate.value = btn.dataset.date;
+          rescheduleScheduleInput.form.elements.newStartTime.value = btn.dataset.time;
           rescheduleModal.classList.remove('hidden');
         });
       });

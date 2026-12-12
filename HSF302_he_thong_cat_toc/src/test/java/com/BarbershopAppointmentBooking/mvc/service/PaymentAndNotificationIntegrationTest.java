@@ -26,25 +26,7 @@ import com.BarbershopAppointmentBooking.mvc.exception.Tv5ValidationException;
 import com.BarbershopAppointmentBooking.mvc.repository.BookingHoldRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.NotificationRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.PaymentRepository;
-import com.BarbershopAppointmentBooking.mvc.repository.ScheduleRepository;
 import jakarta.persistence.EntityManager;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.springframework.security.test.context.support.WithMockUser;
-import org.springframework.beans.BeanWrapperImpl;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.transaction.annotation.Transactional;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
-
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -56,10 +38,25 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
-
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.BeanWrapperImpl;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -100,7 +97,6 @@ class PaymentAndNotificationIntegrationTest {
     }
 
     @Autowired MockMvc mvc;
-    @Autowired ScheduleRepository store;
     @Autowired ScheduleService scheduleService;
     @Autowired PaymentService paymentService;
     @Autowired NotificationService notificationService;
@@ -125,31 +121,31 @@ class PaymentAndNotificationIntegrationTest {
     void setup() {
         MutableClockConfig.NOW.set(BASE_INSTANT);
 
-        branch = store.get(Branch.class, scheduleService.saveBranch(null,
+        branch = em.find(Branch.class, scheduleService.saveBranch(null,
                 new ScheduleRequests.BranchInput("4M1W Q1", "123 Lê Lợi", "0901111222", "q1@4m1w.vn", "Asia/Ho_Chi_Minh", 120)).getId());
 
         Admin admin = stamped(new Admin());
         admin.setAccount(account("Admin Pay", null));
-        store.save(admin);
+        persist(admin);
 
         barber = stamped(new Barber());
         barber.setAccount(account("Thợ Tuấn", null));
         barber.setBranch(branch);
         barber.setStatus("ACTIVE");
-        store.save(barber);
+        persist(barber);
 
         customerWithEmail = stamped(new Customer());
         customerWithEmail.setAccount(account("Nguyễn Văn A", "khach.a@example.com"));
-        store.save(customerWithEmail);
+        persist(customerWithEmail);
 
         customerPhoneOnly = stamped(new Customer());
         customerPhoneOnly.setAccount(account("Trần Văn B", null));
-        store.save(customerPhoneOnly);
+        persist(customerPhoneOnly);
 
         ServiceCategory category = stamped(new ServiceCategory());
         category.setName("Cắt & Gội");
         category.setStatus("ACTIVE");
-        store.save(category);
+        persist(category);
 
         serviceCut = createService(category, "Cắt tóc nam", "100000", 30);
         stageCut = createStage(serviceCut, "Cắt tạo kiểu", 30);
@@ -157,7 +153,7 @@ class PaymentAndNotificationIntegrationTest {
         serviceWash = createService(category, "Gội thư giãn", "50000", 30);
         stageWash = createStage(serviceWash, "Gội massage", 30);
 
-        store.flush();
+        em.flush();
 
         scheduleService.saveHours(null, new ScheduleRequests.Hours(
                 branch.getId(), bookingDate.atTime(8, 0), bookingDate.atTime(20, 0), "OPEN", null));
@@ -168,7 +164,7 @@ class PaymentAndNotificationIntegrationTest {
                         LocalTime.of(8, 0),
                         LocalTime.of(18, 0),
                         "WORKING"))));
-        store.flush();
+        em.flush();
     }
 
     private <T> T stamped(T entity) {
@@ -186,7 +182,7 @@ class PaymentAndNotificationIntegrationTest {
         a.setEmail(email);
         a.setPasswordHash("test-hash");
         a.setStatus("ACTIVE");
-        return store.save(a);
+        return persist(a);
     }
 
     private com.BarbershopAppointmentBooking.mvc.entity.Service createService(ServiceCategory category,
@@ -200,7 +196,7 @@ class PaymentAndNotificationIntegrationTest {
         svc.setBasePrice(new BigDecimal(price));
         svc.setIsCombo(false);
         svc.setStatus("ACTIVE");
-        return store.save(svc);
+        return persist(svc);
     }
 
     private ServiceStage createStage(com.BarbershopAppointmentBooking.mvc.entity.Service svc, String name, int minutes) {
@@ -211,8 +207,8 @@ class PaymentAndNotificationIntegrationTest {
         stage.setEstimatedDurationMinutes(minutes);
         stage.setMinimumGapMinutes(0);
         stage.setIsRequired(true);
-        store.save(stage);
-        store.flush();
+        persist(stage);
+        em.flush();
 
         BarberService skill = new BarberService();
         BarberServiceId id = new BarberServiceId();
@@ -221,7 +217,7 @@ class PaymentAndNotificationIntegrationTest {
         skill.setId(id);
         skill.setBarber(barber);
         skill.setService(svc);
-        store.save(skill);
+        persist(skill);
         return stage;
     }
 
@@ -249,7 +245,7 @@ class PaymentAndNotificationIntegrationTest {
         appt.setContactPhone(customer.getAccount().getPhone());
         appt.setCancelNoticeMinutes(120);
         appt.setPolicyAcceptedAt(OffsetDateTime.now(clock));
-        store.save(appt);
+        persist(appt);
 
         AppointmentService line1 = stamped(new AppointmentService());
         line1.setAppointment(appt);
@@ -259,7 +255,7 @@ class PaymentAndNotificationIntegrationTest {
         line1.setAgreedPrice(new BigDecimal("100000.00"));
         line1.setServiceNameSnapshot("Cắt tóc nam");
         line1.setStatus("PENDING");
-        store.save(line1);
+        persist(line1);
 
         AppointmentService line2 = stamped(new AppointmentService());
         line2.setAppointment(appt);
@@ -269,7 +265,7 @@ class PaymentAndNotificationIntegrationTest {
         line2.setAgreedPrice(new BigDecimal("50000.00"));
         line2.setServiceNameSnapshot("Gội thư giãn");
         line2.setStatus("PENDING");
-        store.save(line2);
+        persist(line2);
 
         AppointmentSchedule sch1 = stamped(new AppointmentSchedule());
         sch1.setAppointmentService(line1);
@@ -277,7 +273,7 @@ class PaymentAndNotificationIntegrationTest {
         sch1.setStartsAt(at(start1));
         sch1.setEndsAt(at(start1).plusMinutes(30));
         sch1.setStatus("PENDING");
-        store.save(sch1);
+        persist(sch1);
 
         AppointmentDetail det1 = stamped(new AppointmentDetail());
         det1.setAppointmentSchedule(sch1);
@@ -286,7 +282,7 @@ class PaymentAndNotificationIntegrationTest {
         det1.setStartsAt(sch1.getStartsAt());
         det1.setEndsAt(sch1.getEndsAt());
         det1.setStatus("PENDING");
-        store.save(det1);
+        persist(det1);
 
         AppointmentSchedule sch2 = stamped(new AppointmentSchedule());
         sch2.setAppointmentService(line2);
@@ -294,7 +290,7 @@ class PaymentAndNotificationIntegrationTest {
         sch2.setStartsAt(at(start2));
         sch2.setEndsAt(at(start2).plusMinutes(30));
         sch2.setStatus("PENDING");
-        store.save(sch2);
+        persist(sch2);
 
         AppointmentDetail det2 = stamped(new AppointmentDetail());
         det2.setAppointmentSchedule(sch2);
@@ -303,9 +299,9 @@ class PaymentAndNotificationIntegrationTest {
         det2.setStartsAt(sch2.getStartsAt());
         det2.setEndsAt(sch2.getEndsAt());
         det2.setStatus("PENDING");
-        store.save(det2);
+        persist(det2);
 
-        store.flush();
+        em.flush();
         if (reserveLocks) {
             scheduleService.reserveBooking(det1.getId());
             scheduleService.reserveBooking(det2.getId());
@@ -399,8 +395,8 @@ class PaymentAndNotificationIntegrationTest {
 
         Appointment cancelledAppt = createTwoLineBooking(customerWithEmail, "12:00", "12:30", false).appointment();
         cancelledAppt.setStatus("CANCELLED");
-        store.save(cancelledAppt);
-        store.flush();
+        persist(cancelledAppt);
+        em.flush();
 
         PaymentCollectionForm onCancelled = new PaymentCollectionForm();
         onCancelled.setAppointmentId(cancelledAppt.getId());
@@ -410,8 +406,8 @@ class PaymentAndNotificationIntegrationTest {
         assertThrows(Tv5ValidationException.class, () -> paymentService.recordCollection(onCancelled));
 
         fx.line2().setStatus("CANCELLED");
-        store.save(fx.line2());
-        store.flush();
+        persist(fx.line2());
+        em.flush();
 
         PaymentCollectionForm onCancelledLine = new PaymentCollectionForm();
         onCancelledLine.setAppointmentId(fx.appointment().getId());
@@ -604,8 +600,8 @@ class PaymentAndNotificationIntegrationTest {
         assertEquals(customerPhoneOnly.getAccount().getPhone(), smsNtf.getDestination());
 
         fx.schedule2().setStatus("CANCELLED");
-        store.save(fx.schedule2());
-        store.flush();
+        persist(fx.schedule2());
+        em.flush();
 
         NotificationDto staleReminder = notificationService.enqueue(
                 fx.schedule2().getId(), "REMINDER", now, "ntf-stale-1");
@@ -701,8 +697,8 @@ class PaymentAndNotificationIntegrationTest {
         mvc.perform(get("/admin/payments").param("appointmentId", fx.appointment().getId().toString()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(fx.appointment().getAppointmentCode())))
-                .andExpect(content().string(containsString("150.000đ")))
-                .andExpect(content().string(containsString("WAITING")));
+                .andExpect(content().string(containsString("150.000 đ")))
+                .andExpect(content().string(containsString("Chờ cọc")));
 
         mvc.perform(get("/api/admin/payments/appointments/" + fx.appointment().getId() + "/summary"))
                 .andExpect(status().isOk())
@@ -742,6 +738,11 @@ class PaymentAndNotificationIntegrationTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin/payments?appointmentId=" + fx.appointment().getId()))
                 .andExpect(flash().attributeExists("notice"));
+
+        mvc.perform(get("/admin/payments").param("appointmentId", fx.appointment().getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Đã hoàn: 40.000 đ")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("-40.000"))));
 
         mvc.perform(get("/admin/payments").param("appointmentId", "999999"))
                 .andExpect(status().isOk())
@@ -798,5 +799,9 @@ class PaymentAndNotificationIntegrationTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin/notifications"))
                 .andExpect(flash().attribute("notice", containsString("gửi 1")));
+    }
+    private <T> T persist(T entity) {
+        em.persist(entity);
+        return entity;
     }
 }

@@ -7,71 +7,327 @@
 <div class="staff-content">
 <header th:replace="~{barber/fragments :: mobileHeader('schedule')}"></header>
 <main th:fragment="scheduleContent" class="schedule-main" th:classappend="${mode == 'ADMIN' ? 'schedule-admin' : ''}">
-  <div class="eyebrow">4M1W / SCHEDULE</div>
-  <h1 th:text="${mode == 'ADMIN' ? 'Quản lý lịch làm việc' : 'Lịch làm việc của tôi'}"></h1>
-  <p class="intro" th:if="${mode == 'ADMIN'}">Phân ca, quản lý giờ mở cửa và duyệt nghỉ cho từng chi nhánh.</p>
-  <p class="intro" th:if="${mode == 'BARBER'}">Xem lịch được phân và gửi đơn xin nghỉ. Muốn thay đổi ca hoặc thu hồi đơn, hãy liên hệ quản lý.</p>
-  <div id="feedback" role="status" aria-live="polite" hidden></div>
-  <section id="conflicts" class="card conflict" hidden aria-label="Booking bị ảnh hưởng"><h2>Cần điều phối lịch hẹn</h2><p>Thay đổi chưa được lưu. Chuyển các lịch hẹn dưới đây cho quản lý điều phối; sau khi xử lý, thực hiện lại thao tác.</p><div id="conflict-list"></div></section>
+  <header class="schedule-header-block">
+    <div class="eyebrow">4M1W / LỊCH LÀM VIỆC</div>
+    <h1 th:text="${mode == 'ADMIN' ? 'Quản lý lịch làm việc nhân viên' : 'Lịch làm việc của tôi'}"></h1>
+    <p class="intro" th:if="${mode == 'ADMIN'}">Phân ca nhanh theo tuần cho từng thợ, theo dõi lịch theo ngày, cấu hình giờ mở cửa chi nhánh và duyệt đơn xin nghỉ.</p>
+    <p class="intro" th:if="${mode == 'BARBER'}">Xem lịch làm việc theo từng ngày và gửi đơn xin nghỉ. Muốn điều chỉnh ca làm, hãy liên hệ quản lý.</p>
+  </header>
 
-  <section class="card filters" aria-label="Bộ lọc lịch">
-    <label th:if="${mode != 'BARBER'}">Chi nhánh<select id="branch-select" required></select></label>
-    <label th:if="${mode != 'BARBER'}">Thợ<select id="barber-select" required></select></label>
-    <label>Từ ngày<input id="from-date" type="date" required></label>
-    <label >Đến ngày<input id="to-date" type="date" required></label>
-    <button id="reload" class="primary" type="button">Xem lịch</button>
-    <p id="zone-label" class="hint"></p>
+  <div id="feedback" role="status" aria-live="polite" hidden></div>
+  <section id="conflicts" class="card conflict" hidden aria-label="Booking bị ảnh hưởng">
+    <h2 style="margin-bottom:6px">Cần điều phối lịch hẹn</h2>
+    <p class="hint" style="color:inherit">Thay đổi chưa được lưu vì có lịch hẹn bị ảnh hưởng. Hãy điều phối các lịch dưới đây rồi thực hiện lại thao tác.</p>
+    <div id="conflict-list" class="list"></div>
   </section>
 
-  <div th:if="${mode == 'ADMIN'}" class="admin-grid">
-    <div class="schedule-admin-column">
-    <section class="card opening-hours-card">
-      <h2 id="opening-hours-title">Giờ mở cửa định kỳ</h2>
-      <p class="hint">Chọn nhiều thứ để áp dụng cùng một giờ mở–đóng. Lặp hằng tuần từ ngày hiệu lực, không cần nhập lại mỗi ngày. Các thứ không chọn giữ nguyên cấu hình.</p>
-      <div class="opening-hours-scroll" role="region" aria-labelledby="opening-hours-title" tabindex="0">
-      <form id="weekly-hours-form" class="stack">
-        <fieldset class="weekday-picker"><legend>Áp dụng cho các thứ</legend>
-          <div class="actions"><button type="button" id="opening-all">Cả tuần</button><button type="button" id="opening-weekdays">Thứ hai – Thứ sáu</button><button type="button" id="opening-clear">Bỏ chọn</button></div>
-          <div class="weekday-options" id="opening-days">
-            <label><input type="checkbox" name="daysOfWeek" value="1"><span>Thứ hai</span></label>
-            <label><input type="checkbox" name="daysOfWeek" value="2"><span>Thứ ba</span></label>
-            <label><input type="checkbox" name="daysOfWeek" value="3"><span>Thứ tư</span></label>
-            <label><input type="checkbox" name="daysOfWeek" value="4"><span>Thứ năm</span></label>
-            <label><input type="checkbox" name="daysOfWeek" value="5"><span>Thứ sáu</span></label>
-            <label><input type="checkbox" name="daysOfWeek" value="6"><span>Thứ bảy</span></label>
-            <label><input type="checkbox" name="daysOfWeek" value="7"><span>Chủ nhật</span></label>
-          </div>
-        </fieldset>
-        <div class="form-grid"><label>Giờ mở cửa<input name="opensAt" type="time" required></label><label>Giờ đóng cửa<input name="closesAt" type="time" required></label><label>Ngày bắt đầu áp dụng<input name="effectiveFrom" type="date" required></label></div>
-        <div><button class="primary">Áp dụng cho các thứ đã chọn</button></div>
-      </form>
-      <div id="weekly-hours-list" class="list" aria-live="polite"></div>
-      </div>
-      <details class="opening-hours-exceptions"><summary>Đóng cửa ngoại lệ / khoảng giờ theo ngày</summary>
-        <p class="hint">Dùng ngày cụ thể cho nghỉ lễ hoặc đóng cửa đột xuất. Giờ định kỳ có ưu tiên trên khoảng OPEN cũ của cùng ngày; CLOSED luôn khóa giờ.</p>
-        <form id="hours-form" class="form-grid"><input name="id" type="hidden"><label>Loại<select name="type"><option value="CLOSED">Đóng cửa ngoại lệ</option><option value="OPEN">Mở cửa theo ngày (khi chưa có mẫu định kỳ)</option></select></label><label>Bắt đầu<input name="start" type="datetime-local" required></label><label>Kết thúc<input name="end" type="datetime-local" required></label><label>Ghi chú<input name="note" maxlength="1000"></label><button class="primary">Lưu ngoại lệ</button><button type="button" id="hours-reset">Nhập mới</button></form>
-        <div id="hours-list" class="list"></div>
-      </details>
-    </section>
+  <!-- Filters bar -->
+  <section class="card filters" aria-label="Bộ lọc lịch">
+    <label th:if="${mode != 'BARBER'}">Chi nhánh
+      <select id="branch-select" required></select>
+    </label>
+    <label th:if="${mode != 'BARBER'}">Thợ cắt tóc
+      <select id="barber-select" required></select>
+    </label>
+    <label>Từ ngày
+      <input id="from-date" type="date" required>
+    </label>
+    <label>Đến ngày
+      <input id="to-date" type="date" required>
+    </label>
+    <button id="reload" class="primary" type="button">Xem lịch</button>
+    <div class="filter-meta">
+      <p id="zone-label" class="hint"></p>
+      <span id="roster-active-badge" class="badge" th:if="${mode == 'ADMIN'}">Đang tải mẫu ca...</span>
     </div>
+  </section>
+
+  <!-- Admin Workspace Tabs -->
+  <nav th:if="${mode == 'ADMIN'}" class="schedule-tabs" role="tablist" aria-label="Phân mục quản lý lịch">
+    <button type="button" role="tab" aria-selected="true" data-schedule-tab="roster" class="schedule-tab-btn is-active">
+      <span>Phân ca thợ &amp; Lịch ngày</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" data-schedule-tab="branch" class="schedule-tab-btn">
+      <span>Giờ mở cửa &amp; Chi nhánh</span>
+    </button>
+    <button type="button" role="tab" aria-selected="false" data-schedule-tab="leaves" class="schedule-tab-btn">
+      <span>Đơn xin nghỉ</span>
+      <span id="pending-leave-badge" class="schedule-tab-badge">0</span>
+    </button>
+  </nav>
+
+  <!-- TAB 1 (Admin) & Main View (Barber): Roster + Calendar + Personal -->
+  <div th:if="${mode == 'ADMIN'}" data-schedule-panel="roster" class="admin-grid">
+    <!-- Left Column: Weekly Roster CRUD with Quick Multi-Day Generator -->
     <div class="schedule-admin-column">
-    <section class="card">
-      <h2>Mẫu ca theo tuần</h2><p class="hint">Mẫu mới thay toàn bộ lịch mẫu từ ngày hiệu lực. Không chọn ca cho một thứ nghĩa là thợ nghỉ ngày đó. Ca phải nằm trong giờ mở cửa đã cấu hình.</p>
-      <form id="roster-form"><div class="form-grid"><label>Ngày hiệu lực<input name="effectiveFrom" type="date" required></label><label>Áp dụng đến ngày<input name="effectiveTo" type="date" required></label></div>
-        <div id="shift-rows" class="list"></div><div class="actions"><button type="button" id="add-shift">+ Thêm khoảng</button><button type="button" id="load-roster">Dùng mẫu hiện tại</button><button class="primary">Áp dụng mẫu</button></div>
-      </form><details><summary>Lịch sử mẫu ca</summary><div id="template-history" class="list"></div></details>
-    </section>
-    <section class="card"><h2>Lịch bận cá nhân</h2><form id="personal-form" class="form-grid"><label>Bắt đầu<input name="start" type="datetime-local" required></label><label>Kết thúc<input name="end" type="datetime-local" required></label><label>Lý do<input name="note" maxlength="1000" required></label><button class="primary">Thêm lịch bận</button></form></section>
-    <section class="card"><details><summary>Thông tin chi nhánh</summary><form id="branch-form" class="form-grid"><input name="id" type="hidden"><label>Tên<input name="name" maxlength="150" required></label><label>Địa chỉ<input name="address" maxlength="500" required></label><label>Số điện thoại<input name="phone" maxlength="20" required></label><label>Email<input name="email" type="email" maxlength="254"></label><label>Múi giờ<input name="timezone" value="Asia/Ho_Chi_Minh" required></label><label>Thời hạn hủy (phút)<input name="cancellationNoticeMinutes" type="number" min="0" required></label><button class="primary">Lưu chi nhánh</button><button id="new-branch" type="button">Tạo chi nhánh mới</button></form><div class="actions"><span id="branch-status" class="badge"></span><button id="toggle-branch" type="button">Ngừng hoạt động</button></div><p class="hint">Ngừng hoạt động giữ lịch sử. Các booking chưa phục vụ xong phải được điều phối trước.</p></details></section>
+      <section class="card">
+        <h2>Phân trực tự động</h2>
+        <p class="hint">Xếp 2 thợ mỗi ngày theo ca đã phân tại chi nhánh và khoảng ngày đang chọn.</p>
+        <button id="assign-daily-rosters" type="button" class="primary">Xếp 2 thợ mỗi ngày</button>
+        <div id="daily-roster-list" class="list" aria-live="polite"></div>
+      </section>
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>Mẫu ca theo tuần của thợ</h2>
+            <p class="hint">Chỉ các thứ có trong danh sách mới mở cho khách đặt lịch; thứ nào không thêm sẽ là ngày nghỉ.</p>
+          </div>
+          <button type="button" id="load-roster" class="btn-sm">Dùng mẫu hiện tại</button>
+        </div>
+
+        <!-- Quick Weekly Generator -->
+        <div class="quick-builder-box" aria-label="Tạo nhanh ca nhiều ngày">
+          <div class="quick-builder-header">
+            <span class="quick-builder-title">Điền nhanh ca nhiều ngày cùng lúc</span>
+            <div class="actions">
+              <button type="button" id="qb-all" class="btn-sm">Cả tuần</button>
+              <button type="button" id="qb-mon-sat" class="btn-sm">T2 – T7</button>
+              <button type="button" id="qb-weekdays" class="btn-sm">T2 – T6</button>
+              <button type="button" id="qb-clear" class="btn-sm">Bỏ chọn</button>
+            </div>
+          </div>
+
+          <div class="weekday-pills" id="qb-days">
+            <label><input type="checkbox" value="1" checked><span>T2</span></label>
+            <label><input type="checkbox" value="2" checked><span>T3</span></label>
+            <label><input type="checkbox" value="3" checked><span>T4</span></label>
+            <label><input type="checkbox" value="4" checked><span>T5</span></label>
+            <label><input type="checkbox" value="5" checked><span>T6</span></label>
+            <label><input type="checkbox" value="6" checked><span>T7</span></label>
+            <label><input type="checkbox" value="7"><span>CN</span></label>
+          </div>
+
+          <div class="form-grid">
+            <label>Giờ bắt đầu ca
+              <input id="qb-work-start" type="time" value="09:00">
+            </label>
+            <label>Giờ kết thúc ca
+              <input id="qb-work-end" type="time" value="19:00">
+            </label>
+            <label>Nghỉ trưa (tùy chọn)
+              <select id="qb-break-preset">
+                <option value="">Không thêm giờ nghỉ</option>
+                <option value="12:00-13:00">12:00 – 13:00</option>
+                <option value="12:30-13:30">12:30 – 13:30</option>
+              </select>
+            </label>
+            <button type="button" id="qb-apply" class="accent">Điền vào danh sách ca</button>
+          </div>
+        </div>
+
+        <form id="roster-form" class="stack" style="margin-top:14px">
+          <div class="form-grid">
+            <label>Ngày bắt đầu hiệu lực
+              <input name="effectiveFrom" type="date" required>
+            </label>
+            <label>Áp dụng đến ngày
+              <input name="effectiveTo" type="date" required>
+            </label>
+          </div>
+
+          <div class="section-heading">
+            <h3>Chi tiết từng khoảng ca / nghỉ</h3>
+            <button type="button" id="add-shift" class="btn-sm">+ Thêm khoảng lẻ</button>
+          </div>
+
+          <div id="shift-rows" class="shift-rows-list"></div>
+
+          <div class="actions" style="justify-content:space-between;padding-top:6px;border-top:1px solid #EFE7DC">
+            <span class="hint">Ca làm phải nằm trong giờ mở cửa của chi nhánh.</span>
+            <button type="submit" class="primary">Áp dụng mẫu ca</button>
+          </div>
+        </form>
+
+        <details>
+          <summary>Lịch sử các mẫu ca đã tạo</summary>
+          <div id="template-history" class="list"></div>
+        </details>
+      </section>
+    </div>
+
+    <!-- Right Column: Visual Calendar Grouped by Day + Personal Busy Block -->
+    <div class="schedule-admin-column">
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>Lịch theo ngày</h2>
+            <p class="hint">Hiển thị lịch thực tế của thợ đang chọn từ Từ ngày → Đến ngày.</p>
+          </div>
+          <div class="legend">
+            <span class="badge working">Ca làm</span>
+            <span class="badge booking">Phục vụ khách</span>
+            <span class="badge break">Giờ nghỉ / bận</span>
+          </div>
+        </div>
+        <div id="calendar" class="calendar-grid" aria-live="polite"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>Thêm lịch bận đột xuất</h2>
+            <p class="hint">Khóa nhanh một khoảng thời gian bận riêng của thợ (không nhận khách mới).</p>
+          </div>
+        </div>
+        <form id="personal-form" class="form-grid">
+          <label>Bắt đầu
+            <input name="start" type="datetime-local" required>
+          </label>
+          <label>Kết thúc
+            <input name="end" type="datetime-local" required>
+          </label>
+          <label>Lý do
+            <input name="note" maxlength="1000" placeholder="Ví dụ: Đi khám, họp nội bộ..." required>
+          </label>
+          <button type="submit" class="primary">Thêm lịch bận</button>
+        </form>
+      </section>
     </div>
   </div>
 
-  <section th:if="${mode == 'ADMIN' || mode == 'BARBER'}" class="card">
-    <div class="section-heading"><h2>Lịch theo ngày</h2><div class="legend"><span class="badge working">Ca làm</span><span class="badge booking">Phục vụ khách</span><span class="badge break">Giờ nghỉ / bận</span></div></div>
-    <div id="calendar" class="list" aria-live="polite"></div>
+  <!-- TAB 2 (Admin): Branch Opening Hours + Branch Settings -->
+  <div th:if="${mode == 'ADMIN'}" data-schedule-panel="branch" class="admin-grid" hidden>
+    <div class="schedule-admin-column">
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 id="opening-hours-title">Giờ mở cửa định kỳ theo tuần</h2>
+            <p class="hint">Lặp hằng tuần từ ngày hiệu lực. Các thứ không chọn sẽ giữ nguyên giờ hiện tại.</p>
+          </div>
+        </div>
+
+        <form id="weekly-hours-form" class="stack">
+          <fieldset class="weekday-picker">
+            <legend>Áp dụng cho các thứ</legend>
+            <div class="actions">
+              <button type="button" id="opening-all" class="btn-sm">Cả tuần</button>
+              <button type="button" id="opening-weekdays" class="btn-sm">Thứ hai – Thứ sáu</button>
+              <button type="button" id="opening-clear" class="btn-sm">Bỏ chọn</button>
+            </div>
+            <div class="weekday-options" id="opening-days">
+              <label><input type="checkbox" name="daysOfWeek" value="1"><span>Thứ hai</span></label>
+              <label><input type="checkbox" name="daysOfWeek" value="2"><span>Thứ ba</span></label>
+              <label><input type="checkbox" name="daysOfWeek" value="3"><span>Thứ tư</span></label>
+              <label><input type="checkbox" name="daysOfWeek" value="4"><span>Thứ năm</span></label>
+              <label><input type="checkbox" name="daysOfWeek" value="5"><span>Thứ sáu</span></label>
+              <label><input type="checkbox" name="daysOfWeek" value="6"><span>Thứ bảy</span></label>
+              <label><input type="checkbox" name="daysOfWeek" value="7"><span>Chủ nhật</span></label>
+            </div>
+          </fieldset>
+          <div class="form-grid">
+            <label>Giờ mở cửa<input name="opensAt" type="time" required></label>
+            <label>Giờ đóng cửa<input name="closesAt" type="time" required></label>
+            <label>Ngày bắt đầu áp dụng<input name="effectiveFrom" type="date" required></label>
+          </div>
+          <div>
+            <button type="submit" class="primary">Áp dụng cho các thứ đã chọn</button>
+          </div>
+        </form>
+
+        <div id="weekly-hours-list" class="list" aria-live="polite"></div>
+
+        <details class="opening-hours-exceptions">
+          <summary>Đóng cửa ngoại lệ / khoảng giờ theo ngày cụ thể</summary>
+          <p class="hint" style="margin-bottom:10px">Dùng cho ngày lễ hoặc đóng cửa đột xuất. CLOSED luôn khóa đặt lịch trong khoảng giờ đó.</p>
+          <form id="hours-form" class="form-grid">
+            <input name="id" type="hidden">
+            <label>Loại
+              <select name="type">
+                <option value="CLOSED">Đóng cửa ngoại lệ</option>
+                <option value="OPEN">Mở cửa theo ngày (khi chưa có mẫu định kỳ)</option>
+              </select>
+            </label>
+            <label>Bắt đầu<input name="start" type="datetime-local" required></label>
+            <label>Kết thúc<input name="end" type="datetime-local" required></label>
+            <label>Ghi chú<input name="note" maxlength="1000"></label>
+            <button type="submit" class="primary">Lưu ngoại lệ</button>
+            <button type="button" id="hours-reset">Nhập mới</button>
+          </form>
+          <div id="hours-list" class="list"></div>
+        </details>
+      </section>
+    </div>
+
+    <div class="schedule-admin-column">
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>Thông tin chi nhánh</h2>
+            <p class="hint">Cập nhật chi nhánh hoặc tạo chi nhánh mới. Ngừng hoạt động giữ lịch sử và yêu cầu điều phối booking trước.</p>
+          </div>
+          <span id="branch-status" class="badge"></span>
+        </div>
+
+        <form id="branch-form" class="form-grid">
+          <input name="id" type="hidden">
+          <label>Tên chi nhánh<input name="name" maxlength="150" required></label>
+          <label>Địa chỉ<input name="address" maxlength="500" required></label>
+          <label>Số điện thoại<input name="phone" maxlength="20" required></label>
+          <label>Email<input name="email" type="email" maxlength="254"></label>
+          <label>Múi giờ<input name="timezone" value="Asia/Ho_Chi_Minh" required></label>
+          <label>Thời hạn hủy (phút)<input name="cancellationNoticeMinutes" type="number" min="0" required></label>
+          <div class="actions" style="grid-column:1/-1;justify-content:space-between">
+            <div class="actions">
+              <button type="submit" class="primary">Lưu chi nhánh</button>
+              <button id="new-branch" type="button">Tạo chi nhánh mới</button>
+            </div>
+            <button id="toggle-branch" type="button" class="btn-danger">Ngừng hoạt động</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <!-- TAB 3 (Admin): Employee Leave Requests -->
+  <section th:if="${mode == 'ADMIN'}" data-schedule-panel="leaves" class="card" hidden>
+    <div class="card-header">
+      <div>
+        <h2>Đơn xin nghỉ của nhân viên</h2>
+        <p class="hint">Duyệt, từ chối hoặc thu hồi đơn xin nghỉ. Đơn được duyệt sẽ tự động khóa lịch nhận khách của thợ trong khoảng thời gian đó.</p>
+      </div>
+    </div>
+    <div id="leaves" class="list"></div>
   </section>
-  <section th:if="${mode == 'BARBER'}" class="card"><h2>Gửi đơn xin nghỉ</h2><p class="hint">Có thể chọn khoảng qua nhiều ngày. Đơn chờ duyệt chưa khóa lịch.</p><form id="leave-form" class="form-grid"><label>Bắt đầu<input name="start" type="datetime-local" required></label><label>Kết thúc<input name="end" type="datetime-local" required></label><label>Lý do<input name="reason" maxlength="1000" required></label><button class="primary">Gửi đơn</button></form></section>
-  <section th:if="${mode == 'ADMIN' || mode == 'BARBER'}" class="card"><h2 th:text="${mode == 'ADMIN' ? 'Đơn xin nghỉ của nhân viên' : 'Đơn xin nghỉ của tôi'}"></h2><div id="leaves" class="list"></div></section>
+
+  <!-- Barber View (non-tabbed, clean stacked cards) -->
+  <th:block th:if="${mode == 'BARBER'}">
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>Lịch theo ngày</h2>
+          <p class="hint">Các ca làm việc, lịch hẹn khách và giờ nghỉ của bạn.</p>
+        </div>
+        <div class="legend">
+          <span class="badge working">Ca làm</span>
+          <span class="badge booking">Phục vụ khách</span>
+          <span class="badge break">Giờ nghỉ / bận</span>
+        </div>
+      </div>
+      <div id="calendar" class="calendar-grid" aria-live="polite"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>Gửi đơn xin nghỉ</h2>
+          <p class="hint">Có thể chọn khoảng qua nhiều ngày. Đơn chờ duyệt chưa khóa lịch cho tới khi quản lý duyệt.</p>
+        </div>
+      </div>
+      <form id="leave-form" class="form-grid">
+        <label>Bắt đầu<input name="start" type="datetime-local" required></label>
+        <label>Kết thúc<input name="end" type="datetime-local" required></label>
+        <label>Lý do<input name="reason" maxlength="1000" placeholder="Ví dụ: Việc gia đình, khám sức khỏe..." required></label>
+        <button type="submit" class="primary">Gửi đơn</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>Đơn xin nghỉ của tôi</h2>
+      </div>
+      <div id="leaves" class="list"></div>
+    </section>
+  </th:block>
 </main>
 <footer class="schedule-footer">4M1W Barbershop · Thời gian hiển thị theo múi giờ chi nhánh</footer>
 </div></div>

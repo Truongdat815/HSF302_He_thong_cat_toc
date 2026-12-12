@@ -60,6 +60,15 @@ public interface PaymentAllocationRepository extends JpaRepository<PaymentAlloca
 
     @Query("""
             select pa.appointmentService.id as appointmentServiceId,
+                   sum(case when p.type = 'COLLECTION' then pa.amount else -pa.amount end) as amount
+            from PaymentAllocation pa join pa.payment p
+            where pa.appointmentService.id in :lineIds and p.status='SUCCEEDED' and p.type in ('COLLECTION','REFUND')
+            group by pa.appointmentService.id
+            """)
+    List<ServiceLineAmountProjection> summarizeNetPaidByServiceLines(Collection<Long> lineIds);
+
+    @Query("""
+            select pa.appointmentService.id as appointmentServiceId,
                    sum(pa.amount) as amount
             from PaymentAllocation pa
             join pa.payment p

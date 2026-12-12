@@ -1,0 +1,23 @@
+package com.BarbershopAppointmentBooking.mvc.repository;
+
+import com.BarbershopAppointmentBooking.mvc.entity.BarberPayRate;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+
+public interface BarberPayRateRepository extends JpaRepository<BarberPayRate, Long> {
+    Optional<BarberPayRate> findByBarberIdAndStageIdAndEffectiveFrom(Long barber, Long stage, LocalDate from);
+    Optional<BarberPayRate> findFirstByBarberIdAndStageIdAndEffectiveFromLessThanEqualOrderByEffectiveFromDesc(
+            Long barber, Long stage, LocalDate day);
+
+    @Query("""
+            from BarberPayRate r join fetch r.barber b join fetch b.account join fetch r.stage st join fetch st.service
+            where (:barber is null or b.id=:barber) and r.effectiveFrom <= :until
+            and not exists (select 1 from BarberPayRate newer where newer.barber=r.barber and newer.stage=r.stage
+                and newer.effectiveFrom <= :until and newer.effectiveFrom > r.effectiveFrom)
+            order by b.id,st.id
+            """)
+    List<BarberPayRate> findLatestRates(Long barber, LocalDate until);
+}
