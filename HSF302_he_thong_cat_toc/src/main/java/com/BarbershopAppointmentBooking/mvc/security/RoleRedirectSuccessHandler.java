@@ -1,6 +1,7 @@
 package com.BarbershopAppointmentBooking.mvc.security;
 
 import com.BarbershopAppointmentBooking.mvc.controller.BookingController;
+import com.BarbershopAppointmentBooking.mvc.dto.booking.BookingDraftDto;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -49,7 +50,10 @@ public class RoleRedirectSuccessHandler implements AuthenticationSuccessHandler 
         }
         if (target == null) {
             if (Roles.CUSTOMER.equals(role) && session.getAttribute(BookingController.SESSION_BOOKING_DRAFT) != null) {
-                target = request.getContextPath() + "/booking/step4";
+                var draft = session.getAttribute(BookingController.SESSION_BOOKING_DRAFT);
+                boolean openReview = draft instanceof BookingDraftDto bookingDraft
+                        && bookingDraft.isReviewPending();
+                target = request.getContextPath() + (openReview ? "/booking" : "/booking/step4");
             } else {
                 target = request.getContextPath() + Roles.homePath(role);
             }

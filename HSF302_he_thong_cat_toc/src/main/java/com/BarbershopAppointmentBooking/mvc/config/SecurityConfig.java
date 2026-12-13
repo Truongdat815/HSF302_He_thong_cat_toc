@@ -59,8 +59,8 @@ public class SecurityConfig {
                         "/customer/booking-step3-time", "/customer/booking-step3-time.html").permitAll()
                 // Đặt lịch: xem và chọn tự do, đăng nhập khi xác nhận
                 .requestMatchers(HttpMethod.GET, "/", "/booking", "/booking/step2", "/booking/step3",
-                        "/api/booking/slots").permitAll()
-                .requestMatchers(HttpMethod.POST, "/booking/step1", "/booking/step2", "/booking/step3").permitAll()
+                        "/api/booking/slots", "/api/booking/quote").permitAll()
+                .requestMatchers(HttpMethod.POST, "/booking/step1", "/booking/step2", "/booking/step3", "/booking/save-draft").permitAll()
                 .requestMatchers("/booking/step4", "/booking/confirm", "/booking/confirm-multi-stage",
                         "/my-appointments", "/my-appointments/**",
                         "/customer/dashboard", "/customer/dashboard.html",

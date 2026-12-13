@@ -9,13 +9,14 @@ import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.io.Serializable;
 
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class StageBookingRequestDto {
+public class StageBookingRequestDto implements Serializable {
     private Long serviceId;
     private Long serviceStageId;
     private Long barberId;

@@ -1,5 +1,6 @@
 package com.BarbershopAppointmentBooking.mvc.service;
 
+import com.BarbershopAppointmentBooking.mvc.controller.BookingController;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.AppointmentViewDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.BookingDraftDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.BookingRequestDto;
@@ -38,6 +39,7 @@ import com.BarbershopAppointmentBooking.mvc.repository.BarberScheduleRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.BookingHoldRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.NotificationRepository;
 import com.BarbershopAppointmentBooking.mvc.security.AuthSessionKeys;
+import com.BarbershopAppointmentBooking.mvc.security.AccountPrincipal;
 import com.BarbershopAppointmentBooking.mvc.security.Roles;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
@@ -809,10 +811,45 @@ class BookingIntegrationTest {
 
         mvc.perform(get("/booking").param("branchId", fx.branch.getId().toString()))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("confirm-multi-stage")))
+                .andExpect(content().string(containsString("/booking/save-draft")))
                 .andExpect(content().string(containsString("STAGE_CATALOG")))
                 .andExpect(content().string(containsString("Đăng nhập")))
                 .andExpect(content().string(containsString("</html>")));
+
+        var account = fx.customer1.getAccount();
+        var principal = new AccountPrincipal(account.getId(), account.getPhone(), account.getPasswordHash(),
+                account.getFullName(), Roles.CUSTOMER, true);
+        mvc.perform(get("/booking").param("branchId", fx.branch.getId().toString())
+                        .with(user(principal))
+                        .sessionAttr(AuthSessionKeys.LOGGED_IN_CUSTOMER_ID, fx.customer1.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("customer-booking.js")))
+                .andExpect(content().string(containsString("/booking/confirm-multi-stage")));
+    }
+
+    @Test
+    void guestCanSaveComboChoicesBeforeSigningIn() throws Exception {
+        Fixture fx = seedFixture();
+        var saved = mvc.perform(post("/booking/save-draft").with(csrf())
+                        .param("branchId", fx.branch.getId().toString())
+                        .param("stageBookings[0].serviceId", fx.multiStageService.getId().toString())
+                        .param("stageBookings[0].serviceStageId", fx.stage1.getId().toString())
+                        .param("stageBookings[0].barberId", fx.masterBarber.getId().toString())
+                        .param("stageBookings[0].appointmentDate", bookingDate.toString())
+                        .param("stageBookings[0].startTime", "09:00")
+                        .param("depositAmount", "50000"))
+                .andExpect(redirectedUrl("/login?loginRequired")).andReturn();
+        var session = (org.springframework.mock.web.MockHttpSession) saved.getRequest().getSession(false);
+        var draft = (BookingDraftDto) session.getAttribute(BookingController.SESSION_BOOKING_DRAFT);
+        assertTrue(draft.isReviewPending());
+        assertEquals(fx.masterBarber.getId(), draft.getStageBookings().getFirst().getBarberId());
+        assertEquals(LocalTime.of(9, 0), draft.getStageBookings().getFirst().getStartTime());
+        assertEquals(new BigDecimal("50000"), draft.getDepositAmount());
+
+        mvc.perform(get("/booking").session(session))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("bookingStartStep", 3))
+                .andExpect(content().string(containsString("BOOKING_STAGE_DRAFT")));
     }
 
     private Fixture seedFixture() {
