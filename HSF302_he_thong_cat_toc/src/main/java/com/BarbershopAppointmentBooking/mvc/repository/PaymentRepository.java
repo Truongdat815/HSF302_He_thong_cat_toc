@@ -135,4 +135,18 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     @Query("from Payment p where p.appointment.id=:id and p.status='SUCCEEDED' and p.type='COLLECTION' and p.amount>0 and p.paidAt>=:created and p.paidAt<:expires and p.paidAt<=:now")
     List<Payment> findOnTimeCollections(@Param("id") Long id, @Param("created") OffsetDateTime created, @Param("expires") OffsetDateTime expires, @Param("now") OffsetDateTime now);
+
+    @Query("""
+            select sum(p.amount) from Payment p
+            where p.originalPayment.id in :collectionIds
+              and p.type = 'REFUND' and p.status = 'SUCCEEDED' and p.paidAt <= :now
+            """)
+    BigDecimal sumSucceededRefundsForCollections(Collection<Long> collectionIds, OffsetDateTime now);
+
+    default BigDecimal netCollected(List<Payment> collections, OffsetDateTime now) {
+        if (collections.isEmpty()) return BigDecimal.ZERO;
+        BigDecimal collected = collections.stream().map(Payment::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal refunded = sumSucceededRefundsForCollections(collections.stream().map(Payment::getId).toList(), now);
+        return refunded == null ? collected : collected.subtract(refunded);
+    }
 }

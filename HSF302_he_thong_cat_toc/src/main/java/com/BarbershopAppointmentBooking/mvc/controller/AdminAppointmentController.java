@@ -22,6 +22,9 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.Clock;
+import java.time.ZoneId;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -32,6 +35,7 @@ public class AdminAppointmentController {
 
     private final BookingService bookingService;
     private final CustomerService customerService;
+    private final Clock clock;
 
     @GetMapping
     public String listAdminAppointments(@RequestParam(required = false) Long branchId,
@@ -39,30 +43,45 @@ public class AdminAppointmentController {
                                         @RequestParam(required = false) String status,
                                         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
                                         @RequestParam(required = false) String keyword,
+                                        @RequestParam(required = false) String view,
                                         Model model) {
-        List<AppointmentViewDto> appointments = bookingService.getAdminAppointments(branchId, barberId, status, date, keyword);
-        List<AppointmentViewDto> all = bookingService.getAdminAppointments(branchId, null, null, null, null);
-
-        long confirmedCount = all.stream().filter(a -> "CONFIRMED".equalsIgnoreCase(a.getStatus()) || "PENDING".equalsIgnoreCase(a.getStatus())).count();
-        long completedCount = all.stream().filter(a -> "COMPLETED".equalsIgnoreCase(a.getStatus())).count();
-        long cancelledCount = all.stream().filter(a -> "CANCELLED".equalsIgnoreCase(a.getStatus())).count();
-
-        model.addAttribute("appointments", appointments);
-        model.addAttribute("appointmentChanges", bookingService.getLatestAppointmentChanges(
+        var branches = bookingService.getActiveBranches();
+        var timezone = branches.stream().filter(branch -> branch.getId().equals(branchId)).findFirst()
+                .map(branch -> branch.getTimezone()).orElse("Asia/Ho_Chi_Minh");
+        var today = LocalDate.now(clock.withZone(ZoneId.of(timezone)));
+        boolean unfiltered = view == null && date == null && branchId == null && barberId == null && status == null && keyword == null;
+        var filterDate = unfiltered ? today : date;
+        var section = view == null ? "all" : view;
+        List<AppointmentViewDto> appointments = bookingService.getAdminAppointments(branchId, barberId, status, filterDate, keyword);
+        var changes = bookingService.getLatestAppointmentChanges(
                 appointments.stream().map(AppointmentViewDto::getAppointmentId).toList()).stream()
-                .collect(Collectors.groupingBy(change -> change.appointmentId())));
-        model.addAttribute("branches", bookingService.getActiveBranches());
+                .collect(Collectors.groupingBy(change -> change.appointmentId()));
+        var shown = appointments.stream().filter(appointment -> switch (section) {
+            case "waiting" -> changes.getOrDefault(appointment.getAppointmentId(), List.of()).stream()
+                    .anyMatch(change -> "PENDING".equals(change.status()));
+            case "attention" -> !"CANCELLED".equals(appointment.getStatus()) && !"COMPLETED".equals(appointment.getStatus())
+                    && changes.getOrDefault(appointment.getAppointmentId(), List.of()).stream()
+                    .anyMatch(change -> "DECLINED".equals(change.status()));
+            default -> true;
+        });
+        if (filterDate != null) {
+            shown = shown.sorted(Comparator.comparing(appointment -> appointment.getSchedules().stream()
+                    .filter(stage -> stage.getStartsAt() != null && stage.getStartsAt().toLocalDate().equals(filterDate))
+                    .map(stage -> stage.getStartsAt()).min(Comparator.naturalOrder()).orElse(appointment.getFirstStartsAt()),
+                    Comparator.nullsLast(Comparator.naturalOrder())));
+        }
+        model.addAttribute("appointments", shown.toList());
+        model.addAttribute("appointmentChanges", changes);
+        model.addAttribute("branches", branches);
         model.addAttribute("barbers", bookingService.getEligibleBarbers(branchId, null));
         model.addAttribute("services", bookingService.getActiveServices(branchId));
         model.addAttribute("selectedBranchId", branchId);
         model.addAttribute("selectedBarberId", barberId);
         model.addAttribute("selectedStatus", status != null ? status : "ALL");
-        model.addAttribute("selectedDate", date);
+        model.addAttribute("selectedDate", filterDate);
         model.addAttribute("keyword", keyword != null ? keyword : "");
-        model.addAttribute("totalCount", all.size());
-        model.addAttribute("confirmedCount", confirmedCount);
-        model.addAttribute("completedCount", completedCount);
-        model.addAttribute("cancelledCount", cancelledCount);
+        model.addAttribute("view", section);
+        model.addAttribute("today", today);
         return "admin/appointments";
     }
 
@@ -89,6 +108,9 @@ public class AdminAppointmentController {
                                              @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate newDate,
                                              @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime newStartTime,
                                              @RequestParam(required = false) String reason,
+                                             @RequestParam(defaultValue = "false") boolean dutySubstitution,
+                                             @RequestParam(required = false) Long returnBranchId,
+                                             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate returnDate,
                                              RedirectAttributes redirectAttributes) {
         try {
             bookingService.proposeReschedule(RescheduleRequestDto.builder()
@@ -97,11 +119,14 @@ public class AdminAppointmentController {
                     .newDate(newDate)
                     .newStartTime(newStartTime)
                     .reason(reason)
+                    .dutySubstitution(dutySubstitution)
                     .build());
             redirectAttributes.addFlashAttribute("successMessage", "Đã gửi đề xuất. Lịch hẹn sẽ đổi sau khi khách xác nhận.");
         } catch (BookingException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", BookingMessages.localize(ex));
         }
+        if (returnBranchId != null) redirectAttributes.addAttribute("branchId", returnBranchId);
+        if (returnDate != null) redirectAttributes.addAttribute("date", returnDate);
         return "redirect:/admin/appointments";
     }
 

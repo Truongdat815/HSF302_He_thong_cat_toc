@@ -7,7 +7,7 @@ import java.util.List;
 
 /** Response DTOs for schedule pages. */
 public final class ScheduleViews {
-    public record DailyRosterView(java.time.LocalDate date, List<String> barbers) {}
+    public record DailyRosterView(java.time.LocalDate date, List<String> barbers, List<Long> barberIds) {}
     private ScheduleViews() {}
     public record BarberView(Long id,Long branchId,String name) {}
     public record StageView(Long id,Long serviceId,Long branchId,String name,int durationMinutes,List<Long> barberIds) {}

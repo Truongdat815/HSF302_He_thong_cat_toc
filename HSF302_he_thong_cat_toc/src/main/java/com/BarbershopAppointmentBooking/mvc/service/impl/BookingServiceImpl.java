@@ -41,6 +41,7 @@ import com.BarbershopAppointmentBooking.mvc.repository.ServiceRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.ServiceStageRepository;
 import com.BarbershopAppointmentBooking.mvc.service.BookingService;
 import com.BarbershopAppointmentBooking.mvc.service.NotificationService;
+import com.BarbershopAppointmentBooking.mvc.service.PayrollService;
 import com.BarbershopAppointmentBooking.mvc.service.PricingService;
 import com.BarbershopAppointmentBooking.mvc.service.ScheduleService;
 import jakarta.persistence.EntityManager;
@@ -99,6 +100,7 @@ public class BookingServiceImpl implements BookingService {
     protected final PricingService pricingService;
     protected final NotificationService notificationService;
     protected final ScheduleService scheduleService;
+    private final PayrollService payroll;
     protected final Clock clock;
 
     @Override
@@ -533,6 +535,12 @@ public class BookingServiceImpl implements BookingService {
         var original = detail.getBarber();
         var requested = request.getNewBarberId();
         var sameTime = newStart.isEqual(detail.getStartsAt());
+        var dutySubstitution = request.isDutySubstitution();
+        if (dutySubstitution && (requested == null || !request.getNewDate().equals(detail.getStartsAt().atZoneSameInstant(zone).toLocalDate())
+                || !request.getNewDate().equals(newEnd.minusNanos(1).atZoneSameInstant(zone).toLocalDate())
+                || !scheduleService.isDutySubstitution(branch.getId(), request.getNewDate(), original.getId(), requested))) {
+            throw new BookingException("INVALID_DUTY_SUBSTITUTION", "Chọn rõ thợ dự phòng ngoài danh sách trực và giữ công đoạn trong cùng ngày.");
+        }
         // Existing rows have no recorded preference, so offer a new time with their assigned barber.
         var fixedBarber = !Boolean.FALSE.equals(detail.getBarberRequested());
         if (fixedBarber && requested != null && !original.getId().equals(requested)) {
@@ -544,8 +552,9 @@ public class BookingServiceImpl implements BookingService {
                 .filter(b -> !sameTime || !original.getId().equals(b.getId()))
                 .toList();
         var ordered = orderByMonthlyWorkload(eligible, request.getNewDate(), zone, Map.of());
-        var proposedBarber = ordered.stream().filter(b -> isBarberFreeForInterval(branch, b,
-                        request.getNewDate(), newStart, newEnd, detail.getId(), zone)).findFirst()
+        var proposedBarber = ordered.stream().filter(b -> scheduleService.isBookingIntervalAvailable(
+                        new ScheduleRequests.AvailabilityCheck(branch.getId(), b.getId(), newStart, newEnd, detail.getId()),
+                        dutySubstitution)).findFirst()
                 .orElseThrow(() -> new BookingException("CHANGE_SLOT_UNAVAILABLE", fixedBarber
                         ? "Thợ hiện tại chưa rảnh vào giờ này. Hãy chọn giờ khác."
                         : "Không còn thợ phù hợp ở khung giờ này. Hãy chọn giờ khác."));
@@ -557,6 +566,7 @@ public class BookingServiceImpl implements BookingService {
         proposal.setProposedBarber(proposedBarber);
         proposal.setOriginalStart(detail.getStartsAt());
         proposal.setProposedStart(newStart);
+        proposal.setDutySubstitution(dutySubstitution);
         var note = request.getReason();
         if (note != null && note.length() > 400) {
             throw new BookingException("INVALID_REQUEST", "Ghi chú tối đa 400 ký tự.");
@@ -597,7 +607,8 @@ public class BookingServiceImpl implements BookingService {
             var time = proposal.getProposedStart().atZoneSameInstant(zone);
             rescheduleSchedule(RescheduleRequestDto.builder().appointmentScheduleId(schedule.getId())
                     .newBarberId(proposal.getProposedBarber().getId()).newDate(time.toLocalDate())
-                    .newStartTime(time.toLocalTime()).reason(proposal.getNote()).build(), customerId, true);
+                    .newStartTime(time.toLocalTime()).reason(proposal.getNote()).build(), customerId, true,
+                    proposal.isDutySubstitution());
         }
     }
 
@@ -626,6 +637,11 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional
     public AppointmentViewDto rescheduleSchedule(RescheduleRequestDto request, Long actorCustomerId, boolean isAdmin) {
+        return rescheduleSchedule(request, actorCustomerId, isAdmin, false);
+    }
+
+    private AppointmentViewDto rescheduleSchedule(RescheduleRequestDto request, Long actorCustomerId, boolean isAdmin,
+                                                   boolean approvedDutySubstitution) {
         if (request == null || request.getAppointmentScheduleId() == null || request.getNewDate() == null || request.getNewStartTime() == null) {
             throw new BookingException("INVALID_RESCHEDULE", "Schedule, new date, and new start time are required");
         }
@@ -695,7 +711,11 @@ public class BookingServiceImpl implements BookingService {
                 .noneMatch(b->b.getId().equals(targetBarberId)))
             throw new BookingException("BARBER_UNAVAILABLE", "Selected barber is not eligible for this service");
 
-        if (!isBarberFreeForInterval(branch, targetBarber, request.getNewDate(), newStartsAt, newEndsAt, detail.getId(), zone)) {
+        boolean dutySubstitution = approvedDutySubstitution
+                && request.getNewDate().equals(newEndsAt.minusNanos(1).atZoneSameInstant(zone).toLocalDate())
+                && scheduleService.isDutySubstitution(branch.getId(), request.getNewDate(), oldBarber.getId(), targetBarberId);
+        var availability = new ScheduleRequests.AvailabilityCheck(branch.getId(), targetBarberId, newStartsAt, newEndsAt, detail.getId());
+        if (!scheduleService.isBookingIntervalAvailable(availability, dutySubstitution)) {
             List<TimeSlotDto> refreshed = computeSlotsForCandidates(
                     branch,
                     List.of(targetBarber),
@@ -722,7 +742,7 @@ public class BookingServiceImpl implements BookingService {
         if (!isAdmin && request.getNewBarberId() != null) detail.setBarberRequested(true);
         detail = appointmentDetailRepository.saveAndFlush(detail);
 
-        reserveAppointmentDetail(detail.getId());
+        reserveAppointmentDetail(detail.getId(), dutySubstitution);
         cancelPendingProposals(detail.getId(), now);
 
         appointment.setUpdatedAt(now);
@@ -755,6 +775,9 @@ public class BookingServiceImpl implements BookingService {
         if ("CANCELLED".equalsIgnoreCase(appointment.getStatus())) {
             throw new BookingException("ALREADY_CANCELLED", "Appointment is already cancelled");
         }
+        if ("COMPLETED".equals(appointment.getStatus())) {
+            throw new BookingException("ALREADY_COMPLETED", "Lịch đã phục vụ xong. Hãy xử lý hoàn tiền trên hóa đơn nếu cần.");
+        }
 
         ZoneId zone = resolveZone(appointment.getBranch());
         OffsetDateTime now = nowForZone(zone);
@@ -778,15 +801,25 @@ public class BookingServiceImpl implements BookingService {
             throw new BookingException("REASON_REQUIRED", "Cancellation reason is required for admin override");
         }
 
-        boolean hasCompletedSchedule = false;
         AppointmentSchedule notificationTarget = null;
+        List<Long> partiallyCompletedLines = new ArrayList<>();
         for (AppointmentService appService : appServices) {
-            List<AppointmentSchedule> schedules = appointmentScheduleRepository.findByAppointmentServiceIdOrderByStartsAtAsc(appService.getId());
-            boolean serviceHasCompleted = false;
+            var schedules = allSchedules.stream()
+                    .filter(s -> s.getAppointmentService().getId().equals(appService.getId())).toList();
+            var completed = schedules.stream().filter(s -> "COMPLETED".equals(s.getStatus())).toList();
+            if (!completed.isEmpty() && completed.size() < schedules.size()) {
+                if (completed.stream().anyMatch(s -> s.getCommissionBaseAmount() == null)) {
+                    throw new BookingException("STAGE_PRICE_REQUIRED", "Cần cấu hình giá cho các công đoạn đã phục vụ trước khi chốt hủy.");
+                }
+                var servedPrice = completed.stream().map(AppointmentSchedule::getCommissionBaseAmount)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+                appService.setAgreedPrice(servedPrice.min(appService.getAgreedPrice()));
+                appService.setStatus("COMPLETED");
+                appService.setUpdatedAt(now);
+                partiallyCompletedLines.add(appService.getId());
+            }
             for (AppointmentSchedule schedule : schedules) {
                 if ("COMPLETED".equalsIgnoreCase(schedule.getStatus())) {
-                    serviceHasCompleted = true;
-                    hasCompletedSchedule = true;
                     continue;
                 }
                 if (!"CANCELLED".equalsIgnoreCase(schedule.getStatus())) {
@@ -807,20 +840,21 @@ public class BookingServiceImpl implements BookingService {
                 }
                 cancelPendingNotifications(schedule.getId(), now);
             }
-            if (!serviceHasCompleted && !"CANCELLED".equalsIgnoreCase(appService.getStatus())) {
+            if (completed.isEmpty() && !"CANCELLED".equalsIgnoreCase(appService.getStatus())) {
                 appService.setStatus("CANCELLED");
                 appService.setUpdatedAt(now);
                 appointmentServiceRepository.save(appService);
             }
         }
 
-        appointment.setStatus(hasCompletedSchedule ? "COMPLETED" : "CANCELLED");
+        appointment.setStatus("CANCELLED");
         appointment.setCancelledAt(now);
         appointment.setCancellationReason(request.getReason() != null && !request.getReason().isBlank()
                 ? request.getReason().trim()
                 : "Cancelled by customer");
         appointment.setUpdatedAt(now);
-        appointmentRepository.save(appointment);
+        appointmentRepository.saveAndFlush(appointment);
+        partiallyCompletedLines.forEach(lineId -> payroll.creditCompletedParts(lineId, now));
 
         if (notificationTarget != null) {
             enqueueNotification(notificationTarget, appointment, "CANCELLED", now);
@@ -1070,8 +1104,12 @@ public class BookingServiceImpl implements BookingService {
     }
 
     private void reserveAppointmentDetail(Long detailId) {
+        reserveAppointmentDetail(detailId, false);
+    }
+
+    private void reserveAppointmentDetail(Long detailId, boolean dutySubstitution) {
         try {
-            scheduleService.reserveBooking(detailId);
+            scheduleService.reserveBooking(detailId, dutySubstitution);
         } catch (ScheduleException ex) {
             throw new BookingConflictException(ex.getMessage(),List.of());
         }
@@ -1432,6 +1470,7 @@ public class BookingServiceImpl implements BookingService {
                         .sequenceOrder(schedule.getServiceStage().getSequenceOrder())
                         .barberId(barber != null ? barber.getId() : null)
                         .barberName(barberName)
+                        .barberRequested(details.isEmpty() ? null : details.getFirst().getBarberRequested())
                         .startsAt(localStartsAt)
                         .endsAt(localEndsAt)
                         .status(schedule.getStatus())

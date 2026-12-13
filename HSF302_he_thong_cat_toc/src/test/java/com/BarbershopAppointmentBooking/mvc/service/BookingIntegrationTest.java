@@ -1,5 +1,6 @@
 package com.BarbershopAppointmentBooking.mvc.service;
 
+import com.BarbershopAppointmentBooking.mvc.controller.BookingController;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.AppointmentViewDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.BookingDraftDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.BookingRequestDto;
@@ -12,6 +13,8 @@ import com.BarbershopAppointmentBooking.mvc.dto.request.BarberPayRateForm;
 import com.BarbershopAppointmentBooking.mvc.dto.request.BarberPortalRequests;
 import com.BarbershopAppointmentBooking.mvc.dto.request.PaymentCollectionForm;
 import com.BarbershopAppointmentBooking.mvc.dto.request.PaymentRefundForm;
+import com.BarbershopAppointmentBooking.mvc.exception.Tv5ValidationException;
+import com.BarbershopAppointmentBooking.mvc.exception.ScheduleException;
 import com.BarbershopAppointmentBooking.mvc.dto.request.ServiceLevelPriceForm;
 import com.BarbershopAppointmentBooking.mvc.entity.Account;
 import com.BarbershopAppointmentBooking.mvc.entity.Admin;
@@ -36,6 +39,7 @@ import com.BarbershopAppointmentBooking.mvc.repository.BarberScheduleRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.BookingHoldRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.NotificationRepository;
 import com.BarbershopAppointmentBooking.mvc.security.AuthSessionKeys;
+import com.BarbershopAppointmentBooking.mvc.security.AccountPrincipal;
 import com.BarbershopAppointmentBooking.mvc.security.Roles;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
@@ -212,6 +216,41 @@ class BookingIntegrationTest {
     }
 
     @Test
+    void depositCannotExceedInvoiceAndZeroPriceNeedsNoPayment() {
+        Fixture fx = seedFixture();
+        var edit = serviceManagement.getEditForm(fx.singleService.getId());
+        edit.setBasePrice(new BigDecimal("40000"));
+        serviceManagement.update(fx.singleService.getId(), edit);
+        var booking = BookingRequestDto.builder().branchId(fx.branch.getId()).customerId(fx.customer1.getId())
+                .serviceIds(List.of(fx.singleService.getId())).appointmentDate(bookingDate)
+                .barberId(fx.seniorBarber.getId()).depositAmount(new BigDecimal("50000"))
+                .contactName("Khách Test").contactPhone("0911112222").policyAccepted(true);
+        var capped = bookingService.createBooking(booking.startTime(LocalTime.of(9, 0)).build());
+        assertEquals("PENDING", capped.getStatus());
+        assertEquals(0, new BigDecimal("40000").compareTo(payments.getAppointmentSummary(capped.getAppointmentId())
+                .bookingHold().requiredAmount()));
+        // A hold created before this fix can already carry the old fixed amount.
+        bookingHoldRepository.findByAppointmentId(capped.getAppointmentId()).orElseThrow()
+                .setRequiredAmount(new BigDecimal("50000"));
+        em.flush();
+
+        var collection = new PaymentCollectionForm();
+        collection.setAppointmentId(capped.getAppointmentId());
+        collection.setMethod("CASH");
+        collection.setAmount(new BigDecimal("40000"));
+        collection.setIdempotencyKey("collect-capped-deposit");
+        assertEquals("PAID", payments.recordCollection(collection).holdStatus());
+        assertEquals(0, new BigDecimal("40000").compareTo(payments.getAppointmentSummary(capped.getAppointmentId())
+                .bookingHold().requiredAmount()));
+
+        edit.setBasePrice(BigDecimal.ZERO);
+        serviceManagement.update(fx.singleService.getId(), edit);
+        var free = bookingService.createBooking(booking.startTime(LocalTime.of(10, 0)).build());
+        assertEquals("CONFIRMED", free.getStatus());
+        assertEquals("WAIVED", bookingHoldRepository.findByAppointmentId(free.getAppointmentId()).orElseThrow().getStatus());
+    }
+
+    @Test
     void automaticAssignmentPrefersLessBookedBarberWhileExplicitChoiceIsRespected() {
         Fixture fx = seedFixture();
         var first = BookingRequestDto.builder().branchId(fx.branch.getId()).customerId(fx.customer1.getId())
@@ -269,6 +308,55 @@ class BookingIntegrationTest {
         assertEquals("WAIVED", noCharge.bookingHold().status());
         assertEquals(0, noCharge.collectedTotal().signum());
         assertEquals(0, noCharge.remaining().signum());
+    }
+
+    @Test
+    void cancellationAfterFirstComboPartChargesAndCreditsOnlyServedPart() throws Exception {
+        Fixture fx = seedFixture();
+        var edit = serviceManagement.getEditForm(fx.multiStageService.getId());
+        edit.setBasePrice(new BigDecimal("500000"));
+        serviceManagement.update(fx.multiStageService.getId(), edit);
+        var first = serviceManagement.getStageEditForm(fx.multiStageService.getId(), fx.stage1.getId());
+        first.setCommissionBaseAmount(new BigDecimal("100000"));
+        serviceManagement.saveStage(fx.multiStageService.getId(), fx.stage1.getId(), first);
+        var firstPart = StageBookingRequestDto.builder().serviceId(fx.multiStageService.getId())
+                .serviceStageId(fx.stage1.getId()).barberId(fx.masterBarber.getId())
+                .appointmentDate(bookingDate).startTime(LocalTime.of(9, 0)).build();
+        var secondPart = StageBookingRequestDto.builder().serviceId(fx.multiStageService.getId())
+                .serviceStageId(fx.stage2WithGap.getId()).barberId(fx.seniorBarber.getId())
+                .appointmentDate(bookingDate).startTime(LocalTime.of(14, 0)).build();
+        var booked = bookingService.createMultiStageBooking(BookingRequestDto.builder().branchId(fx.branch.getId())
+                .customerId(fx.customer1.getId()).contactName("Khách Test").contactPhone("0911112222")
+                .policyAccepted(true).stageBookings(List.of(firstPart, secondPart)).build());
+        var pay = new PaymentCollectionForm();
+        pay.setAppointmentId(booked.getAppointmentId());
+        pay.setAmount(new BigDecimal("500000"));
+        pay.setMethod("CASH");
+        pay.setIdempotencyKey("partial-combo-collection");
+        var collection = payments.recordCollection(pay);
+        payroll.saveRate(fx.masterBarber.getId(), fx.stage1.getId(), bookingDate.withDayOfMonth(1),
+                new BarberPayRateForm(new BigDecimal("30")));
+        finishPayrollPart(booked.getSchedules().getFirst().getAppointmentDetailId(), fx.masterBarber.getId());
+
+        var cancelled = bookingService.cancelAppointment(CancelRequestDto.builder().appointmentId(booked.getAppointmentId())
+                .reason("Khách dừng sau công đoạn đầu").build(), null, true);
+        assertEquals("CANCELLED", cancelled.getStatus());
+        var summary = payments.getAppointmentSummary(booked.getAppointmentId());
+        assertEquals(0, new BigDecimal("100000").compareTo(summary.agreedTotal()));
+        assertEquals(0, new BigDecimal("400000").compareTo(summary.refundDue()));
+        var credits = payroll.month(YearMonth.from(bookingDate), null).credits();
+        assertEquals(1, credits.size());
+        assertEquals(new BigDecimal("30000"), payroll.month(YearMonth.from(bookingDate), fx.masterBarber.getId())
+                .totals().getFirst().earnedInMonth());
+
+        var refund = new PaymentRefundForm();
+        refund.setMethod("CASH");
+        refund.setAmount(new BigDecimal("400001"));
+        refund.setIdempotencyKey("partial-combo-refund");
+        assertThrows(Tv5ValidationException.class, () -> payments.recordRefund(collection.payment().getId(), refund));
+        refund.setAmount(new BigDecimal("400000"));
+        payments.recordRefund(collection.payment().getId(), refund);
+        assertEquals(0, payments.getAppointmentSummary(booked.getAppointmentId()).refundDue().signum());
     }
 
     @Test
@@ -549,6 +637,49 @@ class BookingIntegrationTest {
     }
 
     @Test
+    void customersApproveBackupAppointmentsBeforeAdminReplacesDailyDuty() {
+        Fixture fx = seedFixture();
+        var request = BookingRequestDto.builder().branchId(fx.branch.getId()).customerId(fx.customer1.getId())
+                .serviceIds(List.of(fx.singleService.getId())).appointmentDate(bookingDate)
+                .contactName("Khách Test").contactPhone("0911112222").policyAccepted(true);
+        var original = bookingService.createBooking(request.startTime(LocalTime.of(10, 0)).build());
+        var outgoing = original.getPrimaryBarberId();
+        var unresolved = bookingService.createBooking(request.barberId(outgoing).startTime(LocalTime.of(11, 0)).build());
+        var range = new ScheduleRequests.DailyRoster(fx.branch.getId(), bookingDate, bookingDate);
+        var roster = scheduleService.assignDailyRosters(range).getFirst();
+
+        var backup = barber("Thợ dự phòng", "0999000465", "coverage-test@example.test", fx.branch,
+                fx.seniorBarber.getBarberLevel(), OffsetDateTime.now(clock));
+        linkSkill(backup, fx.singleService);
+        scheduleService.replaceRoster(new ScheduleRequests.Roster(backup.getId(), bookingDate, bookingDate, List.of(
+                new ScheduleRequests.Shift(bookingDate.getDayOfWeek().getValue(), LocalTime.of(8, 0),
+                        LocalTime.of(20, 0), "WORKING"))));
+        var replacement = new ScheduleRequests.DutyReplacement(fx.branch.getId(), bookingDate, outgoing, backup.getId());
+        var stage = original.getSchedules().getFirst();
+        assertThrows(ScheduleException.class, () -> scheduleService.replaceDailyRosterBarber(replacement));
+        bookingService.proposeReschedule(RescheduleRequestDto.builder().appointmentScheduleId(stage.getScheduleId())
+                .newDate(bookingDate).newStartTime(LocalTime.of(10, 0)).newBarberId(backup.getId()).dutySubstitution(true).build());
+        var proposal = bookingService.getLatestAppointmentChanges(List.of(original.getAppointmentId())).getFirst();
+        assertEquals(outgoing, barberScheduleRepository.findByAppointmentDetailId(stage.getAppointmentDetailId())
+                .orElseThrow().getBarber().getId());
+        bookingService.respondToReschedule(original.getAppointmentId(), proposal.id(), fx.customer1.getId(), true);
+        assertEquals(backup.getId(), barberScheduleRepository.findByAppointmentDetailId(stage.getAppointmentDetailId())
+                .orElseThrow().getBarber().getId());
+        assertEquals(roster, scheduleService.getDailyRosters(fx.branch.getId(), bookingDate, bookingDate).getFirst());
+        var interval = new ScheduleRequests.AvailabilityCheck(fx.branch.getId(), backup.getId(),
+                bookingDate.atTime(13, 0).atZone(zone).toOffsetDateTime(),
+                bookingDate.atTime(13, 30).atZone(zone).toOffsetDateTime(), null);
+        assertFalse(scheduleService.isBookingIntervalAvailable(interval));
+
+        bookingService.cancelAppointment(CancelRequestDto.builder().appointmentId(unresolved.getAppointmentId())
+                .reason("Thợ bận, khách đồng ý hủy").build(), null, true);
+        var updated = scheduleService.replaceDailyRosterBarber(replacement);
+        assertEquals(2, updated.barbers().size());
+        assertTrue(updated.barbers().contains("Thợ dự phòng"));
+        assertTrue(scheduleService.isBookingIntervalAvailable(interval));
+    }
+
+    @Test
     void customerWithChosenBarberCanDeclineNewTimeWithSameBarber() {
         Fixture fx = seedFixture();
         var created = bookingService.createBooking(BookingRequestDto.builder().branchId(fx.branch.getId())
@@ -680,10 +811,45 @@ class BookingIntegrationTest {
 
         mvc.perform(get("/booking").param("branchId", fx.branch.getId().toString()))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("confirm-multi-stage")))
+                .andExpect(content().string(containsString("/booking/save-draft")))
                 .andExpect(content().string(containsString("STAGE_CATALOG")))
                 .andExpect(content().string(containsString("Đăng nhập")))
                 .andExpect(content().string(containsString("</html>")));
+
+        var account = fx.customer1.getAccount();
+        var principal = new AccountPrincipal(account.getId(), account.getPhone(), account.getPasswordHash(),
+                account.getFullName(), Roles.CUSTOMER, true);
+        mvc.perform(get("/booking").param("branchId", fx.branch.getId().toString())
+                        .with(user(principal))
+                        .sessionAttr(AuthSessionKeys.LOGGED_IN_CUSTOMER_ID, fx.customer1.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("customer-booking.js")))
+                .andExpect(content().string(containsString("/booking/confirm-multi-stage")));
+    }
+
+    @Test
+    void guestCanSaveComboChoicesBeforeSigningIn() throws Exception {
+        Fixture fx = seedFixture();
+        var saved = mvc.perform(post("/booking/save-draft").with(csrf())
+                        .param("branchId", fx.branch.getId().toString())
+                        .param("stageBookings[0].serviceId", fx.multiStageService.getId().toString())
+                        .param("stageBookings[0].serviceStageId", fx.stage1.getId().toString())
+                        .param("stageBookings[0].barberId", fx.masterBarber.getId().toString())
+                        .param("stageBookings[0].appointmentDate", bookingDate.toString())
+                        .param("stageBookings[0].startTime", "09:00")
+                        .param("depositAmount", "50000"))
+                .andExpect(redirectedUrl("/login?loginRequired")).andReturn();
+        var session = (org.springframework.mock.web.MockHttpSession) saved.getRequest().getSession(false);
+        var draft = (BookingDraftDto) session.getAttribute(BookingController.SESSION_BOOKING_DRAFT);
+        assertTrue(draft.isReviewPending());
+        assertEquals(fx.masterBarber.getId(), draft.getStageBookings().getFirst().getBarberId());
+        assertEquals(LocalTime.of(9, 0), draft.getStageBookings().getFirst().getStartTime());
+        assertEquals(new BigDecimal("50000"), draft.getDepositAmount());
+
+        mvc.perform(get("/booking").session(session))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("bookingStartStep", 3))
+                .andExpect(content().string(containsString("BOOKING_STAGE_DRAFT")));
     }
 
     private Fixture seedFixture() {

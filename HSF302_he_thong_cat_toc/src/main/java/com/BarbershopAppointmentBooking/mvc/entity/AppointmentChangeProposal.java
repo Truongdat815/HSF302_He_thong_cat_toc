@@ -36,6 +36,9 @@ public class AppointmentChangeProposal {
     @Column(name = "proposed_start", nullable = false)
     private OffsetDateTime proposedStart;
 
+    @Column(name = "duty_substitution", nullable = false, columnDefinition = "boolean default false")
+    private boolean dutySubstitution;
+
     @Column(name = "note", length = 400)
     private String note;
 

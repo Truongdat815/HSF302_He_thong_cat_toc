@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{barber/fragments :: head('Hồ sơ và portfolio')}"></head>
-<body class="barber-portal" th:attr="data-api=@{/api/barber}">
+<body class="workspace-ui barber-portal" th:attr="data-api=@{/api/barber}">
 <div class="staff-shell">
 <aside th:replace="~{barber/fragments :: sidebar('profile')}"></aside>
 <div class="staff-content">
 <header th:replace="~{barber/fragments :: mobileHeader('profile')}"></header>
-<main class="portal-main">
+<main class="workspace-page portal-main">
   <div class="page-heading"><div><p class="eyebrow">BARBER / HỒ SƠ</p><h1>Hồ sơ cá nhân</h1><p class="muted">Cập nhật giới thiệu và lưu lại những tác phẩm bạn đã thực hiện.</p></div></div>
   <div id="portal-feedback" role="status" aria-live="polite" hidden></div>
   <div class="profile-layout">

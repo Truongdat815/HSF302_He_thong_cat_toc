@@ -109,22 +109,25 @@ public class ScheduleServiceImpl implements ScheduleService {
     @Override
     @Transactional
     public boolean isBookingIntervalAvailable(ScheduleRequests.AvailabilityCheck input) {
+        return isBookingIntervalAvailable(input, false);
+    }
+
+    @Override
+    @Transactional
+    public boolean isBookingIntervalAvailable(ScheduleRequests.AvailabilityCheck input, boolean dutySubstitution) {
         var barber=lockBarberDto(input.barberId());
         if (!barber.getBranchId().equals(input.branchId())) return false;
         // A normal unavailable slot must not mark the caller's booking transaction rollback-only.
         try {
-            requireAvailable(input.barberId(),new TimeRange(input.start(),input.end()),input.excludingDetailId());
+            requireAvailable(input.barberId(),new TimeRange(input.start(),input.end()),input.excludingDetailId(),true,dutySubstitution);
             return true;
         } catch (ScheduleException ex) {
             return false;
         }
     }
 
-    private void requireAvailable(Long barberId, TimeRange desired, Long excludingDetailId) {
-        requireAvailable(barberId,desired,excludingDetailId,true);
-    }
-
-    private void requireAvailable(Long barberId, TimeRange desired, Long excludingDetailId, boolean requireGrid) {
+    private void requireAvailable(Long barberId, TimeRange desired, Long excludingDetailId, boolean requireGrid,
+                                  boolean dutySubstitution) {
         var barber=lockBarberDto(barberId);
         var now=OffsetDateTime.now(clock);
         var local=desired.start().atZoneSameInstant(ZoneId.of(getBranchDto(barber.getBranchId()).getTimezone()));
@@ -134,11 +137,15 @@ public class ScheduleServiceImpl implements ScheduleService {
             throw new ScheduleException("Giờ bắt đầu phải theo bước 30 phút.");
         expireBookingHolds(barber.getBranchId());
         materialize(barber,local.toLocalDate(),desired.end().atZoneSameInstant(local.getZone()).toLocalDate());
-        if (free(barber,desired,excludingDetailId).stream().noneMatch(r -> r.contains(desired)))
+        if (free(barber,desired,excludingDetailId,dutySubstitution).stream().noneMatch(r -> r.contains(desired)))
             throw new ScheduleException("Khoảng giờ không còn khả dụng. Vui lòng chọn lại.");
     }
 
     private List<TimeRange> free(BarberDto barber, TimeRange query, Long excludingDetailId) {
+        return free(barber, query, excludingDetailId, false);
+    }
+
+    private List<TimeRange> free(BarberDto barber, TimeRange query, Long excludingDetailId, boolean dutySubstitution) {
         var hours=effectiveHours(barber.getBranchId(),query);
         var calendar=barberScheduleRepository.findActiveInRange(barber.getId(), query.start(), query.end()).stream().map(BarberScheduleDto::convertToDto).toList();
         var open=hours.stream().filter(s -> "OPEN".equals(s.getType())).map(TimeRange::from).toList();
@@ -150,8 +157,10 @@ public class ScheduleServiceImpl implements ScheduleService {
         var zone = ZoneId.of(getBranchDto(barber.getBranchId()).getTimezone());
         var from = query.start().atZoneSameInstant(zone).toLocalDate();
         var to = query.end().minusNanos(1).atZoneSameInstant(zone).toLocalDate();
-        dailyRosters(barber.getBranchId(), from, to).stream().filter(roster -> !roster.includes(barber.getId()))
-                .map(roster -> days(roster.getDate(), roster.getDate(), zone.getId())).forEach(blocked::add);
+        if (!dutySubstitution) {
+            dailyRosters(barber.getBranchId(), from, to).stream().filter(roster -> !roster.includes(barber.getId()))
+                    .map(roster -> days(roster.getDate(), roster.getDate(), zone.getId())).forEach(blocked::add);
+        }
         return TimeRange.available(open,working,blocked);
     }
 
@@ -222,13 +231,68 @@ public class ScheduleServiceImpl implements ScheduleService {
         return dailyRosters(branchId, from, to).stream().map(this::dailyRosterView).toList();
     }
 
+    @Override
+    public boolean isDutySubstitution(Long branchId, LocalDate date, Long outgoingId, Long replacementId) {
+        return dailyRosters(branchId, date, date).stream()
+                .anyMatch(roster -> roster.includes(outgoingId) && !roster.includes(replacementId));
+    }
+
+    @Override
+    @Transactional
+    public DailyRosterView replaceDailyRosterBarber(ScheduleRequests.DutyReplacement request) {
+        var branch = branchRepository.findByIdForUpdate(request.branchId())
+                .orElseThrow(() -> new ScheduleException("Không tìm thấy chi nhánh."));
+        var now = OffsetDateTime.now(clock);
+        var day = request.date();
+        if (!"ACTIVE".equals(branch.getStatus())
+                || day.isBefore(now.atZoneSameInstant(ZoneId.of(branch.getTimezone())).toLocalDate())) {
+            throw new ScheduleException("Chỉ thay thợ trực từ hôm nay tại chi nhánh đang hoạt động.");
+        }
+        var roster = dailyRosters(branch.getId(), day, day).stream().findFirst()
+                .orElseThrow(() -> new ScheduleException("Ngày này chưa phân hai thợ trực."));
+        if (!roster.includes(request.outgoingBarberId()) || roster.includes(request.replacementBarberId())) {
+            throw new ScheduleException("Chọn một thợ đang trực và một thợ thay thế ngoài danh sách.");
+        }
+        var replacement = lockBarberDto(request.replacementBarberId());
+        if (!branch.getId().equals(replacement.getBranchId()) || !active(replacement)) {
+            throw new ScheduleException("Thợ thay thế phải đang hoạt động tại cùng chi nhánh.");
+        }
+        expireBookingHolds(branch.getId());
+        var range = days(day, day, branch.getTimezone());
+        var conflicts = barberScheduleRepository.findActiveBookingsForBranch(branch.getId(), range.start(), range.end())
+                .stream().filter(s -> List.of("PENDING", "CONFIRMED", "IN_PROGRESS").contains(s.getAppointmentDetail().getStatus()))
+                .filter(s -> s.getBarber().getId().equals(request.outgoingBarberId())
+                        || (!roster.includes(s.getBarber().getId()) && !s.getBarber().getId().equals(replacement.getId())))
+                .map(s -> s.getAppointmentDetail().getId()).distinct().toList();
+        if (!conflicts.isEmpty()) {
+            throw new ScheduleException("Cần xử lý hết lịch còn hiệu lực của thợ rời ca và lịch giao cho thợ dự phòng khác.", conflicts);
+        }
+        materialize(replacement, day, day);
+        if (free(replacement, range, null, true).stream().noneMatch(slot -> slot.end().isAfter(now))) {
+            // Existing appointments can fill the replacement's entire working window.
+            var bookings = barberScheduleRepository.findActiveBookingsForBranch(branch.getId(), range.start(), range.end());
+            if (bookings.stream().noneMatch(s -> s.getBarber().getId().equals(replacement.getId())
+                    && s.getEndsAt().isAfter(now) && List.of("PENDING", "CONFIRMED", "IN_PROGRESS").contains(s.getAppointmentDetail().getStatus()))) {
+                throw new ScheduleException("Thợ thay thế không còn ca làm khả dụng trong ngày này.");
+            }
+        }
+        var barber = barberRepository.getReferenceById(replacement.getId());
+        if (roster.getFirstBarber().getId().equals(request.outgoingBarberId())) {
+            roster.setFirstBarber(barber);
+        } else {
+            roster.setSecondBarber(barber);
+        }
+        return dailyRosterView(roster);
+    }
+
     private List<BranchDailyRoster> dailyRosters(Long branchId, LocalDate from, LocalDate to) {
         return dailyRosterRepository.findByBranchIdAndDateBetweenOrderByDate(branchId, from, to);
     }
 
     private DailyRosterView dailyRosterView(BranchDailyRoster roster) {
         return new DailyRosterView(roster.getDate(), List.of(roster.getFirstBarber().getAccount().getFullName(),
-                roster.getSecondBarber().getAccount().getFullName()));
+                roster.getSecondBarber().getAccount().getFullName()),
+                List.of(roster.getFirstBarber().getId(), roster.getSecondBarber().getId()));
     }
 
     /** Caller holds branch/barber locks. Expands only the dates actually requested. */
@@ -582,6 +646,12 @@ public class ScheduleServiceImpl implements ScheduleService {
     @Transactional
     @Override
     public BarberScheduleDto reserveBooking(Long detailId) {
+        return reserveBooking(detailId, false);
+    }
+
+    @Transactional
+    @Override
+    public BarberScheduleDto reserveBooking(Long detailId, boolean dutySubstitution) {
         var detail=getAppointmentDetailDto(detailId);
         var barber=lockBarberDto(detail.getBarberId());
         var visit=getAppointmentScheduleDto(detail.getAppointmentScheduleId());
@@ -598,7 +668,7 @@ public class ScheduleServiceImpl implements ScheduleService {
         // A sequential service can contain 45-minute stages. Its internal boundary is not a new
         // customer-selected start: allow it only immediately after an already reserved stage.
         var previous=barberScheduleRepository.findPreviousBooking(detail.getBarberId(), detailId, range.start(), appointment.getId()).stream().map(BarberScheduleDto::convertToDto).toList();
-        requireAvailable(detail.getBarberId(),range,detailId,previous.isEmpty());
+        requireAvailable(detail.getBarberId(),range,detailId,previous.isEmpty(),dutySubstitution);
         // Availability may have expired this appointment's unpaid hold inside the same transaction.
         var current=getAppointmentDetailDto(detailId);
         if (!List.of("PENDING","CONFIRMED").contains(current.getStatus()))
@@ -637,10 +707,20 @@ public class ScheduleServiceImpl implements ScheduleService {
         if (requiredAmount.stripTrailingZeros().scale()>2
                 || requiredAmount.compareTo(new BigDecimal("999999999999.99"))>0)
             throw new ScheduleException("Số tiền cọc phải có tối đa 12 chữ số phần nguyên và 2 chữ số thập phân.");
+        var invoiceTotal = appointmentServiceRepository.sumInvoiceTotals(List.of(appointmentId)).stream()
+                .map(AppointmentServiceRepository.InvoiceTotal::getTotal)
+                .findFirst().orElseThrow(() -> new ScheduleException("Lịch hẹn chưa có dịch vụ để tính tiền cọc."));
         var now=OffsetDateTime.now(clock);
         var hold=new BookingHoldDto();
-        hold.setAppointmentId(appointment.getId()); hold.setRequiredAmount(requiredAmount.setScale(2));
+        hold.setAppointmentId(appointment.getId());
+        hold.setRequiredAmount((invoiceTotal.signum() == 0 ? requiredAmount : requiredAmount.min(invoiceTotal)).setScale(2));
         hold.setCreatedAt(now); hold.setExpiresAt(now.plusMinutes(HOLD_MINUTES)); hold.setStatus("WAITING");
+        if (invoiceTotal.signum() == 0) {
+            confirmPaidBooking(appointmentId, now);
+            // The waived hold keeps the requested amount for audit, as with a price change to zero.
+            hold.setStatus("WAIVED");
+            hold.setResolvedAt(now);
+        }
         return BookingHoldDto.convertToDto(bookingHoldRepository.save(hold.convertToEntity(entityManager)));
     }
 
@@ -650,8 +730,16 @@ public class ScheduleServiceImpl implements ScheduleService {
     public void paymentRecorded(Long appointmentId) {
         var appointment=getAppointmentDto(appointmentId);
         BranchDto.convertToDto(branchRepository.findByIdForUpdate(appointment.getBranchId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu.")));
-        var holds=bookingHoldRepository.findByAppointmentId(appointmentId).stream().map(BookingHoldDto::convertToDto).toList();
-        if (!holds.isEmpty()) resolve(holds.getFirst(), OffsetDateTime.now(clock));
+        var hold = bookingHoldRepository.findByAppointmentId(appointmentId).orElse(null);
+        if (hold == null || !"WAITING".equals(hold.getStatus())) return;
+        var now = OffsetDateTime.now(clock);
+        // Holds created by earlier versions may still ask for more than the invoice.
+        appointmentServiceRepository.sumInvoiceTotals(List.of(appointmentId)).stream()
+                .map(AppointmentServiceRepository.InvoiceTotal::getTotal)
+                .filter(total -> total.signum() > 0 && total.compareTo(hold.getRequiredAmount()) < 0)
+                .findFirst().ifPresent(hold::setRequiredAmount);
+        entityManager.flush();
+        resolve(BookingHoldDto.convertToDto(hold), now);
     }
 
     @Override
@@ -685,9 +773,9 @@ public class ScheduleServiceImpl implements ScheduleService {
     private void resolve(BookingHoldDto hold, OffsetDateTime now) {
         hold=refreshDto(bookingHoldRepository.findById(hold.getId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu.")), BookingHoldDto::convertToDto);
         if (!"WAITING".equals(hold.getStatus())) return;
-        // A successful, on-time collection protects the booking even when the cleanup job runs later.
-        List<PaymentDto> payments=paymentRepository.findOnTimeCollections(hold.getAppointmentId(), hold.getCreatedAt(), hold.getExpiresAt(), now).stream().map(PaymentDto::convertToDto).toList();
-        BigDecimal paid=payments.stream().map(PaymentDto::getAmount).reduce(BigDecimal.ZERO,BigDecimal::add);
+        // On-time collections still count when cleanup runs later, less any completed refunds.
+        var collections = paymentRepository.findOnTimeCollections(hold.getAppointmentId(), hold.getCreatedAt(), hold.getExpiresAt(), now);
+        BigDecimal paid = paymentRepository.netCollected(collections, now);
         if (paid.compareTo(hold.getRequiredAmount())>=0) {
             confirmPaidBooking(hold.getAppointmentId(),now);
             hold.setStatus("PAID"); hold.setResolvedAt(now); BookingHoldDto.convertToDto(bookingHoldRepository.save(hold.convertToEntity(entityManager))); return;

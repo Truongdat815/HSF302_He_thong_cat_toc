@@ -138,6 +138,9 @@ public class PayrollServiceImpl implements PayrollService {
             var received = netByLine.getOrDefault(c.getLine().getId(), BigDecimal.ZERO).max(BigDecimal.ZERO).min(invoice);
             var stages = bookedStages.get(c.getLine().getId());
             var isMultiPart = stages.size() > 1;
+            if ("CANCELLED".equals(c.getLine().getAppointment().getStatus())) {
+                stages = stages.stream().filter(s -> "COMPLETED".equals(s.getStatus())).toList();
+            }
             var ready = !isMultiPart || stages.stream().allMatch(s -> s.getCommissionBaseAmount() != null);
             BigDecimal stageValue = isMultiPart ? c.getDetail().getAppointmentSchedule().getCommissionBaseAmount() : invoice;
             BigDecimal denominator = !isMultiPart || !ready ? invoice : stages.stream().map(AppointmentSchedule::getCommissionBaseAmount)

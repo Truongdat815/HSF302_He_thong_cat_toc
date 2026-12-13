@@ -91,10 +91,14 @@ public class BookingController {
             draft.setServiceIds(new ArrayList<>());
             draft.setBarberId(null);
             draft.setStartTime(null);
+            draft.setStageBookings(List.of());
+            draft.setReviewPending(false);
         }
 
         if (serviceId != null) {
             draft.setServiceIds(new ArrayList<>(List.of(serviceId)));
+            draft.setStageBookings(List.of());
+            draft.setReviewPending(false);
         }
         if (barberId != null) {
             draft.setBarberId(barberId);
@@ -158,6 +162,8 @@ public class BookingController {
         model.addAttribute("barberOptions", barberOptions);
         model.addAttribute("totalDuration", bookingService.calculateTotalDurationMinutes(draft.getServiceIds()));
         model.addAttribute("estimatedTotal", computeEstimatedTotal(draft.getServiceIds(), draft.getBarberId()));
+        model.addAttribute("bookingStartStep", model.containsAttribute("conflictMessage") || model.containsAttribute("errorMessage")
+                ? 2 : draft.isReviewPending() ? 3 : 1);
         return "customer/booking";
     }
 
@@ -330,6 +336,7 @@ public class BookingController {
             }
         }
         syncDraftFromRequest(draft, request);
+        draft.setStageBookings(List.of());
         session.setAttribute(SESSION_BOOKING_DRAFT, draft);
         // TV1: chủ lịch hẹn luôn lấy từ session do backend xác thực, bỏ qua customerId client gửi lên.
         Long sessionCustomerId = resolveSessionCustomerId(session);
@@ -343,7 +350,8 @@ public class BookingController {
             session.removeAttribute(SESSION_BOOKING_DRAFT);
             return "redirect:/booking/success/" + created.getAppointmentCode();
         } catch (BookingConflictException ex) {
-            redirectAttributes.addFlashAttribute("conflictMessage", ex.getMessage());
+            draft.setStartTime(null);
+            redirectAttributes.addFlashAttribute("conflictMessage", "Giờ vừa chọn đã hết. Bạn có thể chọn giờ khác.");
             redirectAttributes.addFlashAttribute("refreshedSlots", ex.getRefreshedSlots());
             return "single".equalsIgnoreCase(source) ? "redirect:/booking" : "redirect:/booking/step3";
         } catch (BookingException ex) {
@@ -358,6 +366,7 @@ public class BookingController {
                                            RedirectAttributes redirectAttributes) {
         BookingDraftDto draft = getOrInitDraft(session);
         syncDraftFromRequest(draft, request);
+        draft.setStageBookings(List.copyOf(request.getStageBookings()));
         session.setAttribute(SESSION_BOOKING_DRAFT, draft);
         // TV1: chủ lịch hẹn luôn lấy từ session do backend xác thực, bỏ qua customerId client gửi lên.
         Long sessionCustomerId = resolveSessionCustomerId(session);
@@ -371,7 +380,8 @@ public class BookingController {
             return "redirect:/booking/success/" + created.getAppointmentCode();
         } catch (BookingConflictException ex) {
             redirectAttributes.addFlashAttribute("bookingMode", "multi");
-            redirectAttributes.addFlashAttribute("conflictMessage", ex.getMessage());
+            redirectAttributes.addFlashAttribute("conflictMessage",
+                    "Một công đoạn vừa hết giờ trống. Hãy kiểm tra giờ từng công đoạn và chọn lại.");
             redirectAttributes.addFlashAttribute("refreshedSlots", ex.getRefreshedSlots());
             return "redirect:/booking";
         } catch (BookingException ex) {
@@ -379,6 +389,15 @@ public class BookingController {
             redirectAttributes.addFlashAttribute("errorMessage", BookingMessages.localize(ex));
             return "redirect:/booking";
         }
+    }
+
+    @PostMapping("/booking/save-draft")
+    public String saveBookingDraft(@ModelAttribute BookingRequestDto request, HttpSession session) {
+        var draft = getOrInitDraft(session);
+        syncDraftFromRequest(draft, request);
+        draft.setStageBookings(List.copyOf(request.getStageBookings()));
+        draft.setReviewPending(true);
+        return "redirect:/login?loginRequired";
     }
 
     @GetMapping("/booking/success/{appointmentCode}")
@@ -428,6 +447,18 @@ public class BookingController {
         return bookingService.getAvailableSlots(branchId, serviceIds, barberId, date);
     }
 
+    @GetMapping("/api/booking/quote")
+    @ResponseBody
+    public BigDecimal quoteBooking(@RequestParam Long branchId, @RequestParam List<Long> serviceIds,
+                                   @RequestParam(required = false) Long barberId) {
+        var services = bookingService.getActiveServices(branchId).stream().map(Service::getId).toList();
+        var selected = serviceIds.stream().distinct().toList();
+        if (!services.containsAll(selected)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        return computeEstimatedTotal(selected, barberId);
+    }
+
     private LocalDate bookingToday(Long branchId) {
         var timezone=scheduleService.getBranches().stream().filter(b->b.getId().equals(branchId))
                 .map(b->b.getTimezone()).findFirst().orElse("Asia/Ho_Chi_Minh");
@@ -473,6 +504,7 @@ public class BookingController {
     }
 
     private void syncDraftFromRequest(BookingDraftDto draft, BookingRequestDto request) {
+        draft.setDepositAmount(request.getDepositAmount());
         if (request.getBranchId() != null) {
             draft.setBranchId(request.getBranchId());
         }

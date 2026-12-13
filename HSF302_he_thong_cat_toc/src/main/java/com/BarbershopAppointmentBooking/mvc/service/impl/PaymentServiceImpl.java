@@ -229,7 +229,8 @@ public class PaymentServiceImpl implements PaymentService {
             ));
         }
 
-        BigDecimal apptRemaining = agreedTotal.subtract(apptNetPaid).max(BigDecimal.ZERO);
+        BigDecimal apptRemaining = lineSummaries.stream().map(PaymentViews.ServiceLineSummary::remaining)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
         PaymentViews.HoldInfo holdInfo = bookingHoldRepository.findByAppointmentId(appointmentId)
                 .map(h -> new PaymentViews.HoldInfo(
                         h.getId(),
@@ -286,7 +287,8 @@ public class PaymentServiceImpl implements PaymentService {
             return handleCollectionReplay(existingOpt.get(), appointment, method, amount, lines, activeInputs);
         }
 
-        if (CANCELLED.equalsIgnoreCase(appointment.getStatus())) {
+        if (CANCELLED.equalsIgnoreCase(appointment.getStatus())
+                && lines.stream().noneMatch(line -> "COMPLETED".equals(line.getStatus()) && line.getAgreedPrice().signum() > 0)) {
             throw new Tv5ValidationException("Không thể ghi nhận thanh toán cho lịch hẹn đã hủy.");
         }
         if (lines.isEmpty()) {
@@ -390,6 +392,8 @@ public class PaymentServiceImpl implements PaymentService {
             throw new Tv5ValidationException("Giao dịch thu gốc không có chi tiết phân bổ dịch vụ để hoàn tiền.");
         }
 
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        requireDepositRetained(appointment, original, amount, now);
         BigDecimal alreadyRefundedTotal = nvl(paymentRepository.sumSucceededRefundsForOriginal(original.getId()));
         BigDecimal remainingOriginal = original.getAmount().subtract(alreadyRefundedTotal);
         if (amount.compareTo(remainingOriginal) > 0) {
@@ -398,12 +402,14 @@ public class PaymentServiceImpl implements PaymentService {
 
         Map<Long, BigDecimal> priorOrigLineRefunds = loadOrigLineRefunds(original.getId());
         Map<Long, BigDecimal> lineNetPaid = loadLineNetPaid(appointment.getId());
+        if (CANCELLED.equals(appointment.getStatus())) {
+            lineNetPaid = cancellationRefundable(origAllocs, lineNetPaid);
+        }
 
         Map<Long, BigDecimal> refundAllocations = activeInputs.isEmpty()
                 ? greedyAllocateRefund(origAllocs, priorOrigLineRefunds, lineNetPaid, amount)
                 : validateExplicitRefundAllocations(activeInputs, origAllocs, priorOrigLineRefunds, lineNetPaid, amount);
 
-        OffsetDateTime now = OffsetDateTime.now(clock);
         Payment refund = new Payment();
         refund.setAppointment(appointment);
         refund.setOriginalPayment(original);
@@ -432,6 +438,18 @@ public class PaymentServiceImpl implements PaymentService {
                 holdStatus,
                 appointment.getStatus()
         );
+    }
+
+    private void requireDepositRetained(Appointment appointment, Payment original, BigDecimal refund, OffsetDateTime now) {
+        if (!List.of("PENDING", "CONFIRMED", "CHECKED_IN", "IN_PROGRESS").contains(appointment.getStatus())) return;
+        var hold = bookingHoldRepository.findByAppointmentId(appointment.getId()).orElse(null);
+        if (hold == null || !List.of(WAITING, PAID).contains(hold.getStatus())) return;
+        var collections = paymentRepository.findOnTimeCollections(appointment.getId(), hold.getCreatedAt(),
+                hold.getExpiresAt(), now);
+        if (collections.stream().anyMatch(payment -> payment.getId().equals(original.getId()))
+                && paymentRepository.netCollected(collections, now).subtract(refund).compareTo(hold.getRequiredAmount()) < 0) {
+            throw new Tv5ValidationException("Chỉ được hoàn phần tiền cọc sau khi hủy lịch.");
+        }
     }
 
     private PaymentViews.RecordedResult handleCollectionReplay(Payment existing,
@@ -494,7 +512,10 @@ public class PaymentServiceImpl implements PaymentService {
         Map<Long, BigDecimal> existingAllocMap = toAllocationMap(existingAllocs);
 
         Map<Long, BigDecimal> requestedAllocMap;
-        if (activeInputs.isEmpty()) {
+        if (activeInputs.isEmpty() && CANCELLED.equals(appointment.getStatus())) {
+            // Cancellation can change the refundable amounts since the original request.
+            requestedAllocMap = existingAllocMap;
+        } else if (activeInputs.isEmpty()) {
             Map<Long, BigDecimal> preLineNetPaid = computeLineNetPaidBefore(appointment.getId(), existing.getId());
             Map<Long, BigDecimal> preOrigLineRefunds = computeOrigLineRefundsBefore(appointment.getId(), original.getId(), existing.getId());
             requestedAllocMap = greedyAllocateRefund(origAllocs, preOrigLineRefunds, preLineNetPaid, amount);
@@ -609,6 +630,17 @@ public class PaymentServiceImpl implements PaymentService {
             throw new Tv5ValidationException("Số tiền hoàn vượt quá số dư còn có thể hoàn trên từng dịch vụ.");
         }
         return result;
+    }
+
+    private Map<Long, BigDecimal> cancellationRefundable(List<PaymentAllocation> allocations, Map<Long, BigDecimal> paid) {
+        return allocations.stream().map(PaymentAllocation::getAppointmentService)
+                .collect(Collectors.toMap(AppointmentService::getId,
+                        line -> cancellationRefundable(line, paid)));
+    }
+
+    private BigDecimal cancellationRefundable(AppointmentService line, Map<Long, BigDecimal> paid) {
+        BigDecimal charge = CANCELLED.equals(line.getStatus()) ? BigDecimal.ZERO : line.getAgreedPrice();
+        return paid.getOrDefault(line.getId(), BigDecimal.ZERO).subtract(charge).max(BigDecimal.ZERO);
     }
 
     private Map<Long, BigDecimal> validateExplicitRefundAllocations(List<PaymentAllocationLineForm> inputs,
@@ -801,10 +833,6 @@ public class PaymentServiceImpl implements PaymentService {
         BigDecimal refundedTotal = isSucceededCollection
                 ? refundedByOriginalId.getOrDefault(p.getId(), BigDecimal.ZERO)
                 : BigDecimal.ZERO;
-        BigDecimal paymentRefundable = isSucceededCollection
-                ? p.getAmount().subtract(refundedTotal).max(BigDecimal.ZERO)
-                : BigDecimal.ZERO;
-
         Map<Long, BigDecimal> origLineRefunds = refundedByOrigAndLine.getOrDefault(p.getId(), Map.of());
         Map<Long, BigDecimal> apptLinePaid = lineNetPaidByAppt.getOrDefault(p.getAppointment().getId(), Map.of());
 
@@ -814,8 +842,11 @@ public class PaymentServiceImpl implements PaymentService {
                     BigDecimal lineRefunded = isSucceededCollection
                             ? origLineRefunds.getOrDefault(lineId, BigDecimal.ZERO)
                             : BigDecimal.ZERO;
+                    BigDecimal lineCap = CANCELLED.equals(p.getAppointment().getStatus())
+                            ? cancellationRefundable(pa.getAppointmentService(), apptLinePaid)
+                            : apptLinePaid.getOrDefault(lineId, BigDecimal.ZERO);
                     BigDecimal lineRefundable = isSucceededCollection
-                            ? pa.getAmount().subtract(lineRefunded).min(apptLinePaid.getOrDefault(lineId, BigDecimal.ZERO)).max(BigDecimal.ZERO)
+                            ? pa.getAmount().subtract(lineRefunded).min(lineCap).max(BigDecimal.ZERO)
                             : BigDecimal.ZERO;
                     return new PaymentViews.AllocationView(
                             lineId,
@@ -826,6 +857,8 @@ public class PaymentServiceImpl implements PaymentService {
                     );
                 })
                 .toList();
+        var paymentRefundable = allocViews.stream().map(PaymentViews.AllocationView::refundableRemaining)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         return new PaymentViews.PaymentRow(
                 p.getId(),

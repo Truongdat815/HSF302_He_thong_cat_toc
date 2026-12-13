@@ -3,21 +3,20 @@
 <head th:replace="~{admin/fragments :: adminHead('Thanh toán &amp; Hoàn tiền - 4M1W Barbershop Admin')}">
   <title>Thanh toán &amp; Hoàn tiền - 4M1W Barbershop Admin</title>
 </head>
-<body class="bg-surface text-on-surface font-body antialiased">
+<body class="workspace-ui bg-surface text-on-surface font-body antialiased">
   <div class="min-h-screen flex flex-col lg:flex-row">
     <aside th:replace="~{admin/fragments :: adminSidebar('payments')}"></aside>
     <header th:replace="~{admin/fragments :: adminMobileHeader('Thanh toán &amp; Hoàn tiền', 'payments')}"></header>
 
-    <main class="min-w-0 flex-1 p-page-margin md:p-gutter-xl lg:px-8 lg:py-7">
-      <div class="max-w-7xl mx-auto flex flex-col gap-gutter-xl">
+    <main class="workspace-page min-w-0 flex-1">
+      <div class="w-full min-w-0 flex flex-col gap-gutter-xl">
 
-        <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md">
+        <header class="workspace-heading flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md">
           <div class="flex flex-col gap-gutter-xs">
-            <h1 class="font-display text-display-lg-mobile md:text-headline-lg text-on-surface">Thanh toán &amp; Hoàn tiền</h1>
+            <h1>Thanh toán &amp; hoàn tiền</h1>
             <p class="font-body text-body-md text-on-surface-variant">Ghi nhận thu tiền theo từng dịch vụ, tự động xác nhận giữ chỗ cọc và xử lý hoàn tiền.</p>
           </div>
-          <a th:href="@{/admin/appointments}"
-             class="self-start sm:self-auto inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-outline-variant/80 bg-surface-container-lowest shadow-sm font-label text-label-lg hover:border-secondary transition-colors">
+          <a th:href="@{/admin/appointments}" class="ui-button">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">calendar_month</span>
             <span>Quản lý lịch hẹn</span>
           </a>
@@ -28,15 +27,17 @@
         <p th:if="${failure}" th:text="${failure}" role="alert"
            class="rounded-xl border border-error/40 bg-deep-red-soft px-gutter-lg py-gutter-md text-body-md text-on-deep-red-soft font-label shadow-sm"></p>
 
-        <section aria-labelledby="selector-heading" class="rounded-2xl border border-outline-variant/80 bg-surface-container-lowest shadow-sm p-5 sm:p-6 flex flex-col gap-gutter-md">
+        <div class="workspace-grid" th:classappend="${pageData.selectedAppointment != null ? 'invoice-layout' : ''}">
+        <section aria-labelledby="selector-heading"
+                 th:with="toCollect=${pageData.appointmentOptions.?[holdStatus != 'EXPIRED' and remaining.signum() > 0]}"
+                 class="ui-panel invoice-selector flex flex-col gap-gutter-md">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
             <div>
-              <h2 id="selector-heading" class="font-headline text-headline-md text-on-surface">Chọn lịch hẹn để thu tiền</h2>
-              <p class="text-body-md text-on-surface-variant">Xem chi tiết công nợ từng dịch vụ, trạng thái giữ chỗ cọc và phân bổ thanh toán.</p>
+              <h2 id="selector-heading" class="font-headline text-headline-md text-on-surface">Tìm hóa đơn theo lịch hẹn</h2>
             </div>
           </div>
 
-          <form method="get" th:action="@{/admin/payments}" class="flex flex-col sm:flex-row gap-gutter-md items-stretch sm:items-end">
+          <form method="get" th:action="@{/admin/payments}" class="invoice-lookup flex flex-col sm:flex-row gap-gutter-md items-stretch sm:items-end">
             <input type="hidden" name="type" th:value="${typeFilter}" th:if="${typeFilter != 'ALL'}">
             <input type="hidden" name="status" th:value="${statusFilter}" th:if="${statusFilter != 'ALL'}">
             <input type="hidden" name="method" th:value="${methodFilter}" th:if="${methodFilter != 'ALL'}">
@@ -44,8 +45,8 @@
             <div class="flex-1 flex flex-col gap-gutter-xs">
               <label for="appointmentSelector" class="font-label text-label-sm text-on-surface-variant">Lịch hẹn</label>
               <select id="appointmentSelector" name="appointmentId"
-                      class="w-full rounded-xl border-outline-variant bg-surface text-body-md py-2.5 focus:border-secondary focus:ring-secondary">
-                <option value="">-- Chọn lịch hẹn cần thu tiền --</option>
+                      class="ui-input">
+                <option value="">Chọn lịch hẹn</option>
                 <option th:each="opt : ${pageData.appointmentOptions}"
                         th:value="${opt.appointmentId}"
                         th:selected="${selectedAppointmentId != null and selectedAppointmentId == opt.appointmentId}"
@@ -54,18 +55,18 @@
               </select>
             </div>
             <button type="submit"
-                    class="px-5 py-2.5 rounded-xl bg-primary text-on-primary font-label text-label-lg hover:bg-primary-container transition-colors shadow-sm shrink-0">
-              Mở phiếu thu
+                    class="ui-button ui-primary shrink-0">
+              Mở hóa đơn
             </button>
           </form>
 
-          <div th:if="${!pageData.appointmentOptions.?[holdStatus == 'WAITING' or (status != 'CANCELLED' and remaining.signum() > 0)].isEmpty()}"
-               class="flex flex-wrap items-center gap-gutter-sm pt-gutter-xs">
-            <span class="font-label text-label-sm text-on-surface-variant">Cần thu nhanh:</span>
-            <a th:each="opt, iter : ${pageData.appointmentOptions.?[holdStatus == 'WAITING' or (status != 'CANCELLED' and remaining.signum() > 0)]}"
+          <div th:if="${!toCollect.isEmpty()}"
+               class="invoice-queue flex flex-wrap items-center gap-gutter-sm pt-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface-variant">Còn phải thu</span>
+            <a th:each="opt, iter : ${toCollect}"
                th:if="${iter.index < 6}"
                th:href="@{/admin/payments(appointmentId=${opt.appointmentId})}"
-               class="inline-flex items-center gap-gutter-xs px-3 py-1.5 rounded-full border text-label-sm font-label transition-colors"
+               class="invoice-queue-link inline-flex items-center gap-gutter-xs px-3 py-1.5 rounded-lg border text-label-sm font-label transition-colors"
                th:classappend="${opt.holdStatus == 'WAITING'} ? 'border-warning bg-secondary-container text-on-secondary-container hover:brightness-95' : 'border-outline-variant bg-surface-container-low text-on-surface hover:border-secondary'">
               <span th:text="${opt.appointmentCode}"></span>
               <span>·</span>
@@ -76,14 +77,14 @@
         </section>
 
         <section th:if="${pageData.selectedAppointment != null}"
-                 th:with="selected=${pageData.selectedAppointment}"
+                 th:with="selected=${pageData.selectedAppointment},holdExpired=${selected.bookingHold != null and selected.bookingHold.status == 'EXPIRED'}"
                  aria-labelledby="collection-heading"
-                 class="rounded-2xl border border-outline-variant/80 bg-surface-container-lowest shadow-sm p-5 sm:p-6 flex flex-col gap-6">
-          <div class="flex flex-col md:flex-row md:items-center justify-between gap-gutter-md border-b border-outline-variant/60 pb-5">
+                 class="ui-panel flex flex-col gap-5">
+          <div class="flex flex-col gap-4 border-b border-outline-variant/60 pb-5">
             <div class="flex flex-col gap-gutter-xs">
               <div class="flex flex-wrap items-center gap-gutter-sm">
                 <h2 id="collection-heading" class="font-headline text-headline-md text-on-surface"
-                    th:text="|Thu tiền lịch hẹn ${selected.appointmentCode}|"></h2>
+                    th:text="|Hóa đơn ${selected.appointmentCode}|"></h2>
                 <span class="px-3 py-1 rounded-full font-label text-label-sm whitespace-nowrap bg-matte-black text-white"
                       th:text="${selected.status == 'COMPLETED' ? 'Hoàn thành' : (selected.status == 'CONFIRMED' ? 'Đã xác nhận' : (selected.status == 'IN_PROGRESS' ? 'Đang phục vụ' : (selected.status == 'CANCELLED' ? 'Đã hủy' : (selected.status == 'NO_SHOW' ? 'Vắng mặt' : 'Chờ xác nhận'))))}"></span>
               </div>
@@ -93,29 +94,33 @@
                 <span th:text="${selected.branchName}"></span>
               </p>
             </div>
-            <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div class="invoice-totals">
               <div class="rounded-xl bg-surface-container-low px-4 py-2.5 border border-outline-variant/70">
-                <p class="font-label text-[11px] uppercase tracking-wide text-on-surface-variant">Tổng dịch vụ</p>
-                <p class="font-title text-lg font-bold tabular-nums text-on-surface mt-0.5"
+                <p class="font-label text-[11px] uppercase tracking-wide text-on-surface-variant">Giá đã chốt</p>
+                <p class="ui-amount"
                    th:text="|${#numbers.formatDecimal(selected.agreedTotal, 1, 'POINT', 0, 'COMMA')} đ|"></p>
               </div>
               <div class="rounded-xl bg-surface-container-low px-4 py-2.5 border border-outline-variant/70">
-                <p class="font-label text-[11px] uppercase tracking-wide text-on-surface-variant">Đã thu</p>
-                <p class="font-title text-lg font-bold tabular-nums text-success mt-0.5"
+                <p class="font-label text-[11px] uppercase tracking-wide text-on-surface-variant">Đã thu trước hoàn</p>
+                <p class="ui-amount text-success"
                    th:text="|${#numbers.formatDecimal(selected.collectedTotal, 1, 'POINT', 0, 'COMMA')} đ|"></p>
               </div>
               <div class="rounded-xl bg-surface-container-low px-4 py-2.5 border border-outline-variant/70">
                 <p class="font-label text-[11px] uppercase tracking-wide text-on-surface-variant">Đã hoàn</p>
-                <p class="font-title text-lg font-bold tabular-nums text-on-surface mt-0.5"
+                <p class="ui-amount"
                    th:text="|${#numbers.formatDecimal(selected.refundedTotal, 1, 'POINT', 0, 'COMMA')} đ|"></p>
               </div>
               <div class="rounded-xl bg-muted-gold-soft/50 px-4 py-2.5 border border-muted-gold/50">
                 <p class="font-label text-[11px] uppercase tracking-wide text-on-surface-variant">Còn phải thu</p>
-                <p class="font-title text-lg font-bold tabular-nums text-secondary mt-0.5"
+                <p class="ui-amount"
                    th:text="|${#numbers.formatDecimal(selected.remaining, 1, 'POINT', 0, 'COMMA')} đ|"></p>
               </div>
             </div>
           </div>
+
+          <p th:if="${selected.refundDue().signum() > 0}"
+             class="rounded-xl border border-warning px-4 py-3 text-on-surface"
+             th:text="|Còn phải hoàn cho khách: ${#numbers.formatDecimal(selected.refundDue(), 1, 'POINT', 0, 'COMMA')} đ. Hãy trả tiền cho khách rồi ghi nhận ở giao dịch thu gốc.|"></p>
 
           <div th:if="${selected.bookingHold != null}"
                th:with="hold=${selected.bookingHold}"
@@ -144,33 +149,46 @@
                   Giữ chỗ <strong class="tabular-nums" th:text="${#numbers.formatDecimal(hold.requiredAmount, 1, 'POINT', 0, 'COMMA')} + ' đ'"></strong> đã hết hạn lúc
                   <span class="tabular-nums" th:text="${#temporals.format(hold.expiresAt, 'HH:mm dd/MM/yyyy')}"></span>. Không thể ghi nhận thu tiền mới.
                 </p>
+                <p th:if="${(hold.status == 'WAITING' or hold.status == 'PAID') and (selected.status == 'PENDING' or selected.status == 'CONFIRMED' or selected.status == 'CHECKED_IN' or selected.status == 'IN_PROGRESS')}">
+                  Chỉ hoàn phần tiền cọc sau khi hủy lịch.
+                </p>
               </div>
             </div>
             <span class="self-start sm:self-center px-3 py-1 rounded-full font-label text-label-sm whitespace-nowrap bg-surface-container-lowest/80 border border-current"
                   th:text="${hold.status == 'WAIVED' ? 'Không cần cọc' : (hold.status == 'PAID' ? 'Đã cọc' : (hold.status == 'WAITING' ? 'Chờ cọc' : 'Hết hạn cọc'))}"></span>
           </div>
 
-          <div th:if="${selected.status == 'CANCELLED' or (selected.bookingHold != null and selected.bookingHold.status == 'EXPIRED')}"
+          <div th:if="${holdExpired or (selected.status == 'CANCELLED' and selected.remaining.signum() == 0)}"
                class="rounded-xl border border-error bg-deep-red-soft px-gutter-lg py-gutter-md text-body-md text-on-deep-red-soft">
-            Lịch hẹn đã bị hủy hoặc hết hạn giữ chỗ nên không thể ghi nhận thu tiền mới.
+            Lịch hẹn đã đóng và hiện không thể ghi nhận thu thêm.
           </div>
 
-          <form th:unless="${selected.status == 'CANCELLED' or (selected.bookingHold != null and selected.bookingHold.status == 'EXPIRED')}"
+          <p th:if="${!holdExpired and selected.status != 'CANCELLED' and selected.remaining.signum() == 0}"
+             class="rounded-xl border border-success/40 bg-surface-container-low px-4 py-3 font-semibold text-success">
+            <span th:text="${selected.agreedTotal.signum() == 0 ? 'Không có khoản phải thu' : 'Đã thu đủ'}"></span>
+          </p>
+          <p th:if="${!holdExpired and selected.status != 'CANCELLED' and selected.refundedTotal.signum() > 0 and selected.remaining.signum() > 0}"
+             class="rounded-xl border border-warning px-4 py-3 text-sm">
+            Giá đã chốt giữ nguyên sau khi hoàn tiền. Số còn phải thu tính trên khoản thực thu sau hoàn.
+          </p>
+
+          <form th:if="${!holdExpired and selected.remaining.signum() > 0}"
                 id="collectionForm" method="post" th:action="@{/admin/payments}" class="flex flex-col gap-gutter-lg">
             <input type="hidden" name="appointmentId" th:value="${selected.appointmentId}">
+            <input type="hidden" name="idempotencyKey" th:value="${defaultIdempotencyKey}">
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="invoice-fields grid gap-4">
               <div class="flex flex-col gap-1.5">
                 <label for="collectionAmount" class="font-label text-label-sm text-on-surface-variant">Số tiền thu (VND) *</label>
-                <input id="collectionAmount" name="amount" type="number" step="1000" min="0.01" required
-                       th:value="${selected.remaining.signum() > 0 ? #numbers.formatDecimal(selected.remaining, 1, 0) : ''}"
-                       class="w-full rounded-xl border-outline-variant bg-surface text-body-md font-semibold tabular-nums py-2.5 focus:border-secondary focus:ring-secondary">
+                <input id="collectionAmount" name="amount" type="number" step="0.01" min="0.01" required
+                       th:value="${selected.remaining.stripTrailingZeros().toPlainString()}" th:max="${selected.remaining}"
+                       class="ui-input font-semibold tabular-nums">
               </div>
 
               <div class="flex flex-col gap-1.5">
                 <label for="collectionMethod" class="font-label text-label-sm text-on-surface-variant">Phương thức *</label>
                 <select id="collectionMethod" name="method" required
-                        class="w-full rounded-xl border-outline-variant bg-surface text-body-md py-2.5 focus:border-secondary focus:ring-secondary">
+                        class="ui-input">
                   <option value="CASH">Tiền mặt</option>
                   <option value="BANK_TRANSFER">Chuyển khoản ngân hàng</option>
                   <option value="CARD">Thẻ ngân hàng</option>
@@ -182,23 +200,13 @@
                 <label for="collectionTxRef" class="font-label text-label-sm text-on-surface-variant">Mã tham chiếu giao dịch</label>
                 <input id="collectionTxRef" name="transactionReference" type="text" maxlength="100"
                        placeholder="VD: VCB-123456"
-                       class="w-full rounded-xl border-outline-variant bg-surface text-body-md py-2.5 focus:border-secondary focus:ring-secondary">
+                       class="ui-input">
               </div>
 
-              <div class="flex flex-col gap-1.5">
-                <label for="collectionIdempotencyKey" class="font-label text-label-sm text-on-surface-variant">Mã chống trùng GD *</label>
-                <div class="flex gap-1.5">
-                  <input id="collectionIdempotencyKey" name="idempotencyKey" type="text" maxlength="100" required
-                         th:value="${defaultIdempotencyKey}"
-                         class="w-full min-w-0 rounded-xl border-outline-variant bg-surface-container-low text-on-surface-variant font-mono text-xs py-2.5 focus:border-secondary focus:ring-secondary">
-                  <button type="button" id="regenCollectionKeyBtn"
-                          class="px-3 py-2 rounded-xl border border-outline-variant bg-surface-container-low font-label text-label-sm hover:border-secondary transition-colors shrink-0"
-                          title="Tạo mã mới">Mới</button>
-                </div>
-              </div>
             </div>
 
-            <div class="flex flex-col gap-3">
+            <details class="rounded-xl border border-outline-variant p-3 space-y-3">
+              <summary class="cursor-pointer text-sm font-semibold">Chọn cách phân bổ theo dịch vụ</summary>
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
                 <div>
                   <h3 class="font-title text-title-md text-on-surface">Phân bổ theo từng dịch vụ</h3>
@@ -260,19 +268,13 @@
                 </table>
               </div>
 
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md pt-gutter-xs">
-                <p id="collectionSumStatus" role="status" class="font-label text-label-sm text-on-surface-variant">
-                  Chưa nhập phân bổ thủ công — hệ thống sẽ tự động phân bổ theo thứ tự dịch vụ.
-                </p>
-                <button type="submit" id="submitCollectionBtn"
-                        class="inline-flex items-center justify-center gap-gutter-xs px-6 py-2.5 rounded-xl bg-accent text-on-accent font-label text-label-lg hover:bg-secondary hover:text-on-secondary transition-colors">
-                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">payments</span>
-                  <span>Ghi nhận thanh toán</span>
-                </button>
-              </div>
-            </div>
+              <p id="collectionSumStatus" role="status" class="font-label text-label-sm text-on-surface-variant"></p>
+            </details>
+            <button type="submit" id="submitCollectionBtn"
+                    class="ui-button ui-primary self-start">Ghi nhận thu tiền</button>
           </form>
         </section>
+        </div>
 
         <section aria-label="Tổng hợp giao dịch theo bộ lọc" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div class="rounded-2xl border border-outline-variant/80 bg-surface-container-lowest shadow-sm p-5">
@@ -411,7 +413,7 @@
                   </td>
                   <td class="py-gutter-md px-gutter-lg text-right">
                     <div th:if="${row.type == 'COLLECTION' and row.status == 'SUCCEEDED' and row.refundableRemaining.signum() > 0}">
-                      <button type="button"
+                       <button type="button"
                               class="open-refund-btn whitespace-nowrap px-3 py-1.5 rounded-xl bg-deep-red-soft text-deep-red font-label text-label-sm hover:brightness-95"
                               th:attr="data-payment-id=${row.id},data-appointment-id=${row.appointmentId},data-appointment-code=${row.appointmentCode},data-method=${row.method},data-refundable=${row.refundableRemaining}">
                         Hoàn tiền
@@ -434,13 +436,13 @@
     </main>
   </div>
 
-  <dialog id="refundDialog"
-          class="rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface p-0 w-full max-w-2xl backdrop:bg-matte-black/70">
-    <form id="refundForm" th:action="@{/admin/payments}" method="post" class="flex flex-col gap-gutter-lg p-gutter-lg sm:p-gutter-xl">
+  <dialog id="refundDialog" class="workspace-dialog workspace-dialog-wide" aria-labelledby="refund-title">
+    <form id="refundForm" th:action="@{/admin/payments}" method="post" class="workspace-stack">
       <input type="hidden" id="refundAppointmentId" name="appointmentId" th:value="${selectedAppointmentId}">
+      <input type="hidden" id="refundIdempotencyKey" name="idempotencyKey">
       <div class="flex items-start justify-between gap-gutter-md border-b border-outline-variant pb-gutter-md">
         <div>
-          <h3 class="font-headline text-headline-md text-on-surface">Hoàn tiền giao dịch</h3>
+          <h3 id="refund-title" class="ui-section-title">Hoàn tiền giao dịch</h3>
           <p id="refundSubtitle" class="text-body-md text-on-surface-variant"></p>
         </div>
         <button type="button" id="closeRefundDialogBtn"
@@ -449,6 +451,9 @@
         </button>
       </div>
 
+      <p class="rounded-xl bg-muted-gold-soft px-4 py-3 text-sm">
+        Giá đã chốt giữ nguyên sau khi hoàn tiền. Nếu khách còn phải thanh toán cho dịch vụ đã tính phí, hóa đơn sẽ cập nhật số còn phải thu.
+      </p>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
         <label class="flex flex-col gap-gutter-xs">
           <span class="font-label text-label-sm text-on-surface-variant">Số tiền hoàn (VND) *</span>
@@ -459,10 +464,10 @@
           <span class="font-label text-label-sm text-on-surface-variant">Phương thức hoàn *</span>
           <select id="refundMethodInput" name="method" required
                   class="rounded-xl border-outline-variant bg-surface text-body-md focus:border-secondary focus:ring-secondary">
-            <option value="CASH">Tiền mặt (CASH)</option>
-            <option value="BANK_TRANSFER">Chuyển khoản (BANK_TRANSFER)</option>
-            <option value="CARD">Thẻ (CARD)</option>
-            <option value="EWALLET">Ví điện tử (EWALLET)</option>
+            <option value="CASH">Tiền mặt</option>
+            <option value="BANK_TRANSFER">Chuyển khoản</option>
+            <option value="CARD">Thẻ</option>
+            <option value="EWALLET">Ví điện tử</option>
           </select>
         </label>
         <label class="flex flex-col gap-gutter-xs">
@@ -470,14 +475,10 @@
           <input name="transactionReference" type="text" maxlength="100" placeholder="VD: RF-001"
                  class="rounded-xl border-outline-variant bg-surface text-body-md focus:border-secondary focus:ring-secondary">
         </label>
-        <label class="flex flex-col gap-gutter-xs">
-          <span class="font-label text-label-sm text-on-surface-variant">Khóa Idempotency *</span>
-          <input id="refundIdempotencyKey" name="idempotencyKey" type="text" maxlength="100" required
-                 class="rounded-xl border-outline-variant bg-surface text-body-md font-mono text-xs focus:border-secondary focus:ring-secondary">
-        </label>
       </div>
 
-      <div class="flex flex-col gap-gutter-sm">
+      <details class="rounded-xl border border-outline-variant p-3 space-y-3">
+        <summary class="cursor-pointer text-sm font-semibold">Chọn khoản hoàn theo dịch vụ</summary>
         <div class="flex items-center justify-between gap-gutter-sm">
           <span class="font-title text-title-md text-on-surface">Phân bổ hoàn tiền theo dịch vụ</span>
           <button type="button" id="refundAutoAllocateBtn"
@@ -498,7 +499,7 @@
           </table>
         </div>
         <p id="refundSumStatus" role="status" class="font-label text-label-sm text-on-surface-variant"></p>
-      </div>
+      </details>
 
       <div class="flex justify-end gap-gutter-sm border-t border-outline-variant pt-gutter-md">
         <button type="button" id="cancelRefundBtn"
@@ -582,21 +583,6 @@
         onUpdated();
       }
 
-      var selector = document.getElementById('appointmentSelector');
-      if (selector && selector.form) {
-        selector.addEventListener('change', function () {
-          selector.form.submit();
-        });
-      }
-
-      var regenBtn = document.getElementById('regenCollectionKeyBtn');
-      var keyInput = document.getElementById('collectionIdempotencyKey');
-      if (regenBtn && keyInput) {
-        regenBtn.addEventListener('click', function () {
-          keyInput.value = generateUuid();
-        });
-      }
-
       var collAmount = document.getElementById('collectionAmount');
       var collInputs = Array.prototype.slice.call(document.querySelectorAll('.collection-alloc-input'));
       var collStatus = document.getElementById('collectionSumStatus');
@@ -636,15 +622,15 @@
           var method = btn.dataset.method;
           var refundable = btn.dataset.refundable;
 
+          refundForm.reset();
+          refundForm.querySelector('details').open = false;
           refundForm.action = '/admin/payments/' + paymentId + '/refund';
           refundSubtitle.textContent = 'Giao dịch #' + paymentId + ' · Lịch hẹn ' + apptCode + ' · Có thể hoàn tối đa ' + formatVnd(parseFloat(refundable));
-          refundAmountInput.value = formatInputMoney(Number(refundable));
+          refundAmountInput.value = '';
           refundAmountInput.max = refundable;
           refundMethodInput.value = method || 'CASH';
           refundKeyInput.value = generateUuid();
-          if (apptId && !refundApptInput.value) {
-            refundApptInput.value = apptId;
-          }
+          refundApptInput.value = apptId;
 
           refundLinesBody.replaceChildren();
           var tmpl = document.getElementById('refund-lines-' + paymentId);

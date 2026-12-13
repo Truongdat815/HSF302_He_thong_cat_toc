@@ -1,6 +1,7 @@
 package com.BarbershopAppointmentBooking.mvc.service;
 
 import com.BarbershopAppointmentBooking.mvc.dto.NotificationDto;
+import com.BarbershopAppointmentBooking.mvc.dto.booking.CancelRequestDto;
 import com.BarbershopAppointmentBooking.mvc.dto.request.PaymentAllocationLineForm;
 import com.BarbershopAppointmentBooking.mvc.dto.request.PaymentCollectionForm;
 import com.BarbershopAppointmentBooking.mvc.dto.request.PaymentRefundForm;
@@ -98,6 +99,7 @@ class PaymentAndNotificationIntegrationTest {
 
     @Autowired MockMvc mvc;
     @Autowired ScheduleService scheduleService;
+    @Autowired BookingService bookingService;
     @Autowired PaymentService paymentService;
     @Autowired NotificationService notificationService;
     @Autowired PaymentRepository paymentRepository;
@@ -307,6 +309,33 @@ class PaymentAndNotificationIntegrationTest {
             scheduleService.reserveBooking(det2.getId());
         }
         return new BookingFixture(appt, line1, line2, sch1, sch2);
+    }
+
+    @Test
+    void activeBookingRetainsItsDepositUntilCancelled() {
+        BookingFixture fx = createTwoLineBooking(customerWithEmail, "09:00", "09:30", true);
+        scheduleService.createBookingHold(fx.appointment().getId(), new BigDecimal("50000"));
+
+        var collection = new PaymentCollectionForm();
+        collection.setAppointmentId(fx.appointment().getId());
+        collection.setAmount(new BigDecimal("50000"));
+        collection.setMethod("CASH");
+        collection.setIdempotencyKey("deposit-original");
+        var first = paymentService.recordCollection(collection);
+        assertEquals("CONFIRMED", first.appointmentStatus());
+
+        var refund = new PaymentRefundForm();
+        refund.setAmount(new BigDecimal("30000"));
+        refund.setMethod("CASH");
+        refund.setIdempotencyKey("deposit-refund");
+        var blocked = assertThrows(Tv5ValidationException.class,
+                () -> paymentService.recordRefund(first.payment().getId(), refund));
+        assertTrue(blocked.getMessage().contains("sau khi hủy lịch"));
+        assertEquals(0, paymentService.getAppointmentSummary(fx.appointment().getId()).refundedTotal().signum());
+
+        bookingService.cancelAppointment(CancelRequestDto.builder().appointmentId(fx.appointment().getId())
+                .reason("Khách yêu cầu hủy").build(), null, true);
+        assertEquals("CANCELLED", paymentService.recordRefund(first.payment().getId(), refund).appointmentStatus());
     }
 
     @Test
@@ -687,6 +716,38 @@ class PaymentAndNotificationIntegrationTest {
         NotificationDto cancelled = notificationService.cancel(pendingToCancel.getId());
         assertEquals("CANCELLED", cancelled.getStatus());
         assertThrows(Tv5ValidationException.class, () -> notificationService.retry(cancelled.getId()));
+    }
+
+    @Test
+    void paidInvoiceHidesCollectionUntilRefundCreatesAnOutstandingBalance() throws Exception {
+        var fx = createTwoLineBooking(customerWithEmail, "08:00", "08:30", true);
+        String invoice = "/admin/payments?appointmentId=" + fx.appointment().getId();
+        var collection = new PaymentCollectionForm();
+        collection.setAppointmentId(fx.appointment().getId());
+        collection.setAmount(new BigDecimal("150000"));
+        collection.setMethod("CASH");
+        collection.setIdempotencyKey("paid-invoice-ui-collection");
+        var payment = paymentService.recordCollection(collection);
+
+        mvc.perform(get(invoice))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Đã thu đủ")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("id=\"collectionForm\""))));
+
+        var refund = new PaymentRefundForm();
+        refund.setAmount(new BigDecimal("40000"));
+        refund.setMethod("CASH");
+        refund.setIdempotencyKey("paid-invoice-ui-refund");
+        paymentService.recordRefund(payment.payment().getId(), refund);
+
+        mvc.perform(get(invoice))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Giá đã chốt giữ nguyên sau khi hoàn tiền.")))
+                .andExpect(content().string(containsString("id=\"collectionForm\"")))
+                .andExpect(content().string(containsString("40.000 đ")));
+        var summary = paymentService.getAppointmentSummary(fx.appointment().getId());
+        assertEquals(0, new BigDecimal("150000").compareTo(summary.agreedTotal()));
+        assertEquals(0, new BigDecimal("40000").compareTo(summary.remaining()));
     }
 
     @Test

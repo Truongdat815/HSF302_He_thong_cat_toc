@@ -13,6 +13,7 @@ public interface ScheduleService {
     ScheduleAvailabilityDto getAvailableSlots(Long branchId, Long barberId, LocalDate date, int durationMinutes);
     ScheduleAvailabilityDto getAvailableSlots(ScheduleRequests.SlotQuery input);
     boolean isBookingIntervalAvailable(ScheduleRequests.AvailabilityCheck input);
+    boolean isBookingIntervalAvailable(ScheduleRequests.AvailabilityCheck input, boolean dutySubstitution);
     BranchDto saveBranch(Long id, ScheduleRequests.BranchInput input);
     BranchDto changeBranchStatus(Long id, ScheduleRequests.BranchStatus input);
     void saveWeeklyHours(ScheduleRequests.WeeklyHours input);
@@ -23,10 +24,13 @@ public interface ScheduleService {
     void cancelPersonal(Long id);
     void replaceRoster(ScheduleRequests.Roster request);
     List<DailyRosterView> assignDailyRosters(ScheduleRequests.DailyRoster request);
+    DailyRosterView replaceDailyRosterBarber(ScheduleRequests.DutyReplacement request);
+    boolean isDutySubstitution(Long branchId, LocalDate date, Long outgoingId, Long replacementId);
     List<DailyRosterView> getDailyRosters(Long branchId, LocalDate from, LocalDate to);
     BarberLeaveDto requestLeave(Long barberId, ScheduleRequests.Leave request);
     void decideLeave(Long leaveId, Long adminId, ScheduleRequests.Decision request);
     BarberScheduleDto reserveBooking(Long detailId);
+    BarberScheduleDto reserveBooking(Long detailId, boolean dutySubstitution);
     void releaseBooking(Long detailId);
     BookingHoldDto createBookingHold(Long appointmentId, BigDecimal requiredAmount);
     void paymentRecorded(Long appointmentId);

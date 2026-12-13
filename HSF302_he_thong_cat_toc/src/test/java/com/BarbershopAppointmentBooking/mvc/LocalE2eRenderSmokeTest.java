@@ -58,7 +58,7 @@ class LocalE2eRenderSmokeTest {
         // TV1: trang lịch hẹn chỉ hiện lịch của khách đang đăng nhập, không còn hiện lịch của mọi khách.
         Long doneCustomerId = appointments.findByAppointmentCode("BH-DONE-001").orElseThrow().getCustomer().getId();
 
-        mvc.perform(get("/admin/appointments"))
+        mvc.perform(get("/admin/appointments").param("view", "all"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("BH-HOLD-001")))
                 .andExpect(content().string(containsString("Thanh toán")))

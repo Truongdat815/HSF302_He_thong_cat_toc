@@ -1,35 +1,47 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{barber/fragments :: head('Công việc trong ngày')}"></head>
-<body class="barber-portal">
+<body class="workspace-ui barber-portal">
 <div class="staff-shell">
 <aside th:replace="~{barber/fragments :: sidebar('dashboard')}"></aside>
 <div class="staff-content">
 <header th:replace="~{barber/fragments :: mobileHeader('dashboard')}"></header>
-<main class="portal-main">
-  <div class="page-heading"><div><p class="eyebrow">BARBER / TỔNG QUAN</p><h1>Tổng quan công việc</h1><p class="muted"><span th:text="${profile.branchName}"></span> · <span th:text="${dashboard.timezone}"></span></p></div>
-    <form class="date-filter" th:action="@{/barber/dashboard}" method="get"><label>Ngày làm việc<input type="date" name="date" th:value="${dashboard.date}" required></label><button class="primary">Xem công việc</button></form>
-  </div>
-  <section class="metrics" aria-label="Tổng quan công việc">
-    <article><span>Tổng phân công</span><strong th:text="${dashboard.total}">0</strong></article>
-    <article><span>Chờ hoàn tất đặt lịch</span><strong th:text="${dashboard.pending}">0</strong></article>
-    <article><span>Đã đặt lịch</span><strong th:text="${dashboard.confirmed}">0</strong></article>
-    <article><span>Đang phục vụ</span><strong th:text="${dashboard.inProgress}">0</strong></article>
-    <article><span>Hoàn thành</span><strong th:text="${dashboard.completed}">0</strong></article>
-    <article><span>Đã hủy / từ chối</span><strong th:text="${dashboard.cancelled}">0</strong></article>
-  </section>
-  <div class="notice">Khách thanh toán đủ cọc đúng hạn thì lịch được xác nhận tự động. Bạn không cần xác nhận thủ công.</div>
-  <section class="card"><div class="section-heading"><h2>Công việc được giao</h2><span class="muted" th:text="${#temporals.format(dashboard.date,'dd/MM/yyyy')}"></span></div>
+<main class="workspace-page portal-main workspace-stack">
+  <header class="workspace-heading">
+    <div>
+      <h1>Tổng quan công việc</h1>
+      <p class="workspace-lead" th:text="${profile.branchName}"></p>
+    </div>
+    <form class="workspace-tools" th:action="@{/barber/dashboard}" method="get">
+      <label>Ngày làm việc<input class="ui-input" type="date" name="date" th:value="${dashboard.date}" required></label>
+      <button class="ui-button ui-primary">Xem công việc</button>
+    </form>
+  </header>
+  <div class="workspace-grid workspace-side-right">
+  <section class="ui-panel" aria-labelledby="barber-work-title">
+    <div class="section-heading"><h2 id="barber-work-title">Công việc được giao</h2><span class="muted" th:text="${#temporals.format(dashboard.date,'dd/MM/yyyy')}"></span></div>
     <div class="empty" th:if="${#lists.isEmpty(dashboard.tasks)}"><h3>Chưa có công việc trong ngày này</h3><p>Chọn ngày khác hoặc xem ca làm đã được phân.</p><a class="button" th:href="@{/barber/schedule}">Xem lịch làm việc</a></div>
     <div class="task-list" th:unless="${#lists.isEmpty(dashboard.tasks)}">
       <article class="task-row" th:each="task : ${dashboard.tasks}">
         <div class="task-time"><strong th:text="${#temporals.format(task.start.atZoneSameInstant(timeZone),'HH:mm')}"></strong><span th:text="${#temporals.format(task.end.atZoneSameInstant(timeZone),'HH:mm')}"></span></div>
-        <div class="task-description"><h3 th:text="${task.customerName}"></h3><p><span th:text="${task.serviceName}"></span> · <span th:text="${task.stageName}"></span></p><small th:text="${task.code}"></small></div>
-        <div><span class="badge" th:attr="data-status=${task.status}" th:text="${statuses[task.status] ?: task.status}"></span><small class="payment-label" th:text="${paymentStatuses[task.paymentStatus]}"></small></div>
-        <a class="button" th:href="@{/barber/appointments/{id}(id=${task.id})}">Xem chi tiết</a>
+        <div class="task-description"><h3 th:text="${task.customerName}"></h3>
+          <p th:text="${task.serviceName == task.stageName ? task.serviceName : task.serviceName + ' · ' + task.stageName}"></p><small th:text="${task.code}"></small></div>
+        <div><span class="ui-badge" th:attr="data-status=${task.status}" th:text="${statuses[task.status] ?: task.status}"></span><small class="payment-label" th:text="${paymentStatuses[task.paymentStatus]}"></small></div>
+        <a class="ui-button" th:href="@{/barber/appointments/{id}(id=${task.id})}">Xem chi tiết</a>
       </article>
     </div>
   </section>
+  <aside class="ui-panel" aria-labelledby="day-summary">
+    <h2 id="day-summary">Trong ngày</h2>
+    <dl class="workspace-summary-list">
+      <dt>Đã đặt lịch</dt><dd th:text="${dashboard.confirmed}">0</dd>
+      <dt>Đang phục vụ</dt><dd th:text="${dashboard.inProgress}">0</dd>
+      <dt>Hoàn thành</dt><dd th:text="${dashboard.completed}">0</dd>
+      <dt>Chờ hoàn tất đặt lịch</dt><dd th:text="${dashboard.pending}">0</dd>
+      <dt>Đã hủy / từ chối</dt><dd th:text="${dashboard.cancelled}">0</dd>
+    </dl>
+  </aside>
+  </div>
 </main><footer th:replace="~{barber/fragments :: footer}"></footer>
 </div></div>
 </body></html>

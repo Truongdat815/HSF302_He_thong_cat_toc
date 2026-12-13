@@ -129,8 +129,34 @@
       work.push(request(`/admin/daily-rosters?branchId=${b.id}&from=${from}&to=${to}`).then(data=>{
         if(version!==refreshVersion)return;
         const target=$('daily-roster-list');
+        $('replace-duty-form').hidden=true;
         if(!data.length)empty(target,'Chưa phân trực trong khoảng ngày này.');
-        else target.replaceChildren(...data.map(item=>row(item.date.split('-').reverse().join('/'),item.barbers.join(' · '))));
+        else target.replaceChildren(...data.map(item=>{
+          const card=row(dayHeading(item.date),item.barbers.join(' · '));
+          const actions=node('div',null,'actions');
+          const view=node('a','Xem lịch hẹn','ui-button');
+          view.href='/admin/appointments?'+new URLSearchParams({branchId:b.id,date:item.date});
+          actions.append(view);
+          if(item.date>=localDate(new Date(catalog.now))) {
+            const change=node('button','Thay thợ trực');
+            change.type='button';
+            change.addEventListener('click',()=>{
+              const form=$('replace-duty-form');
+              const people=catalog.barbers.filter(person=>person.branchId===b.id);
+              form.reset();
+              form.elements.date.value=item.date;
+              $('replace-duty-date').textContent=dayHeading(item.date);
+              options(form.elements.outgoingBarberId,[{id:'',name:'Chọn thợ rời ca'},...people.filter(person=>item.barberIds.includes(person.id))],'');
+              options(form.elements.replacementBarberId,[{id:'',name:'Chọn thợ thay thế'},...people.filter(person=>!item.barberIds.includes(person.id))],'');
+              form.hidden=false;
+              form.elements.outgoingBarberId.focus();
+              form.scrollIntoView({block:'nearest'});
+            });
+            actions.append(change);
+          }
+          card.append(actions);
+          return card;
+        }));
       }));
       work.push(request(`/admin/weekly-hours?branchId=${b.id}`).then(data=>{if(version===refreshVersion)renderWeeklyHours(data);}));
       work.push(request(`/admin/hours?branchId=${b.id}&from=${from}&to=${to}`).then(data=>{if(version===refreshVersion)renderHours(data);}));
@@ -351,6 +377,16 @@
     await refresh();
     notice(`Đã phân 2 thợ trực mỗi ngày cho ${saved.length} ngày.`);
   },event.currentTarget));
+  bindForm('replace-duty-form',async data=>{
+    if(!branch())throw new Error('Chọn chi nhánh cần thay trực.');
+    await request('/admin/daily-rosters','PUT',{
+      branchId:branch().id,date:data.date,
+      outgoingBarberId:Number(data.outgoingBarberId),replacementBarberId:Number(data.replacementBarberId)
+    });
+    $('conflicts').hidden=true;
+    await refresh();
+    notice('Đã cập nhật hai thợ trực trong ngày.');
+  });
   bindForm('personal-form',async(data,f)=>{const barberId=Number($('barber-select').value);if(!barberId)throw new Error('Chọn thợ.');await request('/admin/personal','POST',{...data,barberId});f.reset();notice('Đã thêm lịch bận.');await refresh();});
   bindForm('leave-form',async(data,f)=>{await request('/barber/leaves','POST',data);f.reset();notice('Đã gửi đơn. Lịch chưa bị khóa khi đơn đang chờ duyệt.');await refresh();});
   $('add-shift')?.addEventListener('click',()=>addShift());
@@ -379,6 +415,14 @@
     await loadCatalog();
     setFilters();
     if(mode==='ADMIN') {
+      const context=new URLSearchParams(location.search);
+      if(catalog.branches.some(item=>String(item.id)===context.get('branchId'))) {
+        $('branch-select').value=context.get('branchId');
+        updateBranch();
+      }
+      for(const [key,field] of [['from','from-date'],['to','to-date']]) {
+        if(/^\d{4}-\d{2}-\d{2}$/.test(context.get(key)??'')) $(field).value=context.get(key);
+      }
       // Prefill Mon-Sat working shifts cleanly so Admin doesn't accidentally assign Monday-only
       for (const d of [1, 2, 3, 4, 5, 6]) {
         addShift({dayOfWeek: d, type: 'WORKING', start: '09:00', end: '19:00'});

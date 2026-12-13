@@ -42,6 +42,8 @@ Những lần sau chỉ cần chạy bước 3. Kiểm tra dữ liệu vẫn cò
 
 Để thử đổi thợ, tạo lịch mới với lựa chọn không chỉ định thợ. Trong **Quản lý lịch hẹn**, gửi đề xuất cho một công đoạn, rồi đăng nhập bằng tài khoản khách đã đặt để phản hồi trong **Lịch hẹn của tôi**. Các lịch cũ chưa ghi nhận lựa chọn của khách được xử lý theo luồng giữ thợ hiện tại. Database chạy profile mặc định cần áp dụng thêm `009_appointment_change_proposal.sql`.
 
+Nếu một thợ trực bận, admin có thể chọn thợ dự phòng đủ chuyên môn và đánh dấu **Dùng thợ dự phòng ngoài danh sách trực** trong đề xuất cùng ngày. Khách đồng ý thì lịch riêng đó chuyển ngay. Sau khi xử lý hết lịch còn hiệu lực của thợ rời ca, mở **Phân ca thợ & Lịch ngày** và chọn **Thay thợ trực trong ngày**. Database chạy profile mặc định cần áp dụng `012_proposal_duty_substitution.sql` sau script 009.
+
 Khi sửa giá, hệ thống tính lại dịch vụ tương ứng trong các hóa đơn chưa từng có khoản thu thành công. Nếu số tiền phải trả giảm xuống dưới mức cọc đang chờ, mức cọc tối đa giảm theo tổng mới. Hóa đơn về 0 được xác nhận mà không ghi giao dịch thu tiền. Database đã có ràng buộc trạng thái giữ cọc cũ cần áp dụng `011_booking_hold_waived.sql`.
 
 ## Thử hoa hồng và phát tiền
