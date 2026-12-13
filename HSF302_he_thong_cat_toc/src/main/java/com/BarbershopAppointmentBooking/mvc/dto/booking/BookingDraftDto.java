@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -27,4 +28,8 @@ public class BookingDraftDto implements Serializable {
     private String contactName;
     private String contactPhone;
     private String note;
+    private BigDecimal depositAmount;
+    private boolean reviewPending;
+    @Builder.Default
+    private List<StageBookingRequestDto> stageBookings = new ArrayList<>();
 }

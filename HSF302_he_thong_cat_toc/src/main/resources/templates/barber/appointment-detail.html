@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{barber/fragments :: head('Chi tiết công việc')}"></head>
-<body class="barber-portal" th:attr="data-api=@{/api/barber}">
+<body class="workspace-ui barber-portal" th:attr="data-api=@{/api/barber}">
 <div class="staff-shell">
 <aside th:replace="~{barber/fragments :: sidebar('dashboard')}"></aside>
 <div class="staff-content">
 <header th:replace="~{barber/fragments :: mobileHeader('dashboard')}"></header>
-<main class="portal-main detail-main">
+<main class="workspace-page workspace-reading portal-main detail-main">
   <div id="portal-feedback" role="status" aria-live="polite" hidden></div>
   <p class="notice" role="status" th:if="${successMessage}" th:text="${successMessage}"></p>
   <p class="notice error" role="alert" th:if="${errorMessage}" th:text="${errorMessage}"></p>

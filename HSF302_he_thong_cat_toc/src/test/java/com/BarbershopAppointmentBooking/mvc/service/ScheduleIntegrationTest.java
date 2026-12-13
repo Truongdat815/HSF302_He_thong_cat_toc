@@ -288,6 +288,33 @@ class ScheduleIntegrationTest {
         scheduleService.paymentRecorded(hold.getAppointmentId());
         assertEquals("WAITING",em.find(BookingHold.class, hold.getId()).getStatus());assertEquals("PENDING",task.getStatus());
     }
+
+    @Test void historicalRefundDoesNotCountTowardsUnconfirmedDeposit() {
+        roster(date,"09:00","17:00",false);
+        var task = detail("10:00","11:00");
+        scheduleService.reserveBooking(task.getId());
+        var booking = task.getAppointmentSchedule().getAppointmentService().getAppointment();
+        var hold = scheduleService.createBookingHold(booking.getId(), new BigDecimal("50000"));
+        var now = OffsetDateTime.now(clock);
+        var original = collection(hold,"30000","SUCCEEDED",now);
+        var refund = stamped(new Payment());
+        refund.setAppointment(booking);
+        refund.setOriginalPayment(original);
+        refund.setAmount(new BigDecimal("30000"));
+        refund.setMethod("CASH");
+        refund.setType("REFUND");
+        refund.setStatus("SUCCEEDED");
+        refund.setIdempotencyKey(UUID.randomUUID().toString());
+        refund.setPaidAt(now);
+        persist(refund);
+
+        collection(hold,"20000","SUCCEEDED",now);
+        scheduleService.paymentRecorded(booking.getId());
+        assertEquals("PENDING", booking.getStatus());
+        collection(hold,"30000","SUCCEEDED",now);
+        scheduleService.paymentRecorded(booking.getId());
+        assertEquals("CONFIRMED", booking.getStatus());
+    }
     @Test void paymentAtDeadlineExpiresAndLaterCallbacksCannotResurrectBooking() {
         roster(date,"09:00","17:00",false);var task=detail("10:00","11:00");scheduleService.reserveBooking(task.getId());
         var hold=scheduleService.createBookingHold(task.getAppointmentSchedule().getAppointmentService().getAppointment().getId(),new BigDecimal("50000"));

@@ -3,21 +3,21 @@
 <head th:replace="~{customer/portal-fragments :: portalHead('Lịch hẹn của tôi — 4M1W Barbershop')}">
   <title>Lịch hẹn của tôi — 4M1W Barbershop</title>
 </head>
-<body class="bg-surface text-on-surface font-body antialiased">
+<body class="workspace-ui bg-surface text-on-surface font-body antialiased">
   <div class="min-h-screen flex flex-col lg:flex-row">
     <aside th:replace="~{customer/portal-fragments :: portalSidebar('appointments')}"></aside>
     <header th:replace="~{customer/portal-fragments :: portalMobileHeader('Lịch hẹn của tôi', 'appointments')}"></header>
 
-    <main class="flex-1 min-w-0 p-4 sm:p-5 lg:p-6">
-      <div class="max-w-7xl mx-auto space-y-5">
+    <main class="workspace-page flex-1 min-w-0">
+      <div class="w-full min-w-0 space-y-5">
 
-        <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <header class="workspace-heading flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div class="space-y-1">
             <h1 class="font-display text-2xl sm:text-3xl font-bold text-on-surface">Lịch hẹn của tôi</h1>
             <p class="font-body text-body-md text-on-surface-variant">Quản lý lịch hẹn sắp tới, dời lịch, hủy lịch, thêm vào lịch cá nhân và đặt lại nhanh.</p>
           </div>
           <a th:unless="${#lists.isEmpty(appointments)}" th:href="@{/booking}"
-             class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-DEFAULT bg-accent text-on-accent font-label text-label-sm hover:bg-secondary hover:text-on-secondary transition self-start shrink-0">
+             class="ui-button ui-primary self-start">
             <span class="material-symbols-outlined notranslate text-[18px]" translate="no" aria-hidden="true">calendar_add_on</span>
             <span>Đặt lịch mới</span>
           </a>
@@ -98,15 +98,14 @@
 
     <div class="space-y-4" th:unless="${#lists.isEmpty(appointments)}">
       <article th:each="appt : ${appointments}"
-               class="bg-white rounded-2xl border border-outline-variant/80 p-5 shadow-sm hover:border-muted-gold/70 transition flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+               class="ui-panel customer-appointment">
         <div class="space-y-2">
           <div class="flex flex-wrap items-center gap-2">
             <a class="text-xs font-bold text-deep-red tabular-nums underline" th:text="${appt.appointmentCode}"
                th:href="@{/my-appointments/{id}(id=${appt.appointmentId})}"></a>
             <a th:if="${pendingChanges.contains(appt.appointmentId)}" th:href="@{/my-appointments/{id}(id=${appt.appointmentId})}"
                class="text-xs font-bold underline">Xem đề xuất đổi lịch</a>
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap"
-                  th:classappend="${appt.status == 'COMPLETED' ? 'bg-[#E6F4EA] text-[#1E6B38] border border-[#1E6B38]/25' : (appt.status == 'CONFIRMED' ? 'bg-matte-black text-white' : (appt.status == 'IN_PROGRESS' ? 'bg-secondary-container text-on-secondary-container border border-secondary/30' : (appt.status == 'CANCELLED' or appt.status == 'NO_SHOW' ? 'bg-deep-red-soft text-deep-red border border-deep-red/25' : 'bg-muted-gold-soft text-on-muted-gold-soft border border-muted-gold/40')))}"
+            <span class="ui-badge" th:attr="data-status=${appt.status}"
                   th:text="${appt.status == 'COMPLETED' ? 'Hoàn thành' : (appt.status == 'CONFIRMED' ? 'Đã xác nhận' : (appt.status == 'IN_PROGRESS' ? 'Đang phục vụ' : (appt.status == 'CANCELLED' ? 'Đã hủy' : (appt.status == 'NO_SHOW' ? 'Vắng mặt' : 'Chờ xác nhận'))))}"></span>
             <span th:if="${appt.firstStartsAt != null}" class="text-xs text-on-surface-variant tabular-nums"
                   th:text="'• ' + ${#temporals.format(appt.firstStartsAt, 'dd/MM/yyyy HH:mm')}"></span>

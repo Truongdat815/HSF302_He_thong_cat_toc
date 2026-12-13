@@ -15,7 +15,9 @@ public interface AppointmentDetailRepository extends JpaRepository<AppointmentDe
     @Query("""
             from AppointmentDetail d join fetch d.appointmentSchedule s join fetch s.appointmentService l
             where l.id=:line and l.status='COMPLETED' and d.status='COMPLETED'
-              and not exists (select 1 from AppointmentSchedule part where part.appointmentService=l and part.status<>'COMPLETED')
+                and not exists (select 1 from AppointmentSchedule part where part.appointmentService=l
+                                and part.status <> 'COMPLETED'
+                                and (l.appointment.status <> 'CANCELLED' or part.status <> 'CANCELLED'))
               and d.id = (select min(x.id) from AppointmentDetail x where x.appointmentSchedule=s and x.status='COMPLETED')
               and not exists (select 1 from BarberCommission c where c.detail.appointmentSchedule=s)
             """)

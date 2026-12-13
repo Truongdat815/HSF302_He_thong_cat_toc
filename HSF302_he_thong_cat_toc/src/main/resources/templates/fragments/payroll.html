@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <body>
-<div th:fragment="entries(data)" class="space-y-5">
-  <section class="space-y-3 rounded-xl border bg-white p-4" aria-labelledby="credits-title">
+<div th:fragment="entries(data)" class="workspace-grid workspace-side-right">
+  <section class="ui-panel space-y-3" aria-labelledby="credits-title">
     <h2 id="credits-title" class="text-lg font-bold">Công đoạn đã được cộng trong tháng</h2>
     <p th:if="${#lists.isEmpty(data.credits)}" class="text-sm">Chưa có hoa hồng phát sinh.</p>
     <ul class="space-y-2 text-sm">
-      <li th:each="credit : ${data.credits}" class="rounded-lg border p-3">
+      <li th:each="credit : ${data.credits}" class="rounded-lg border border-outline-variant p-3">
         <strong th:text="|${credit.code} · ${credit.barber} · ${credit.service} / ${credit.stage}|"></strong>
         <span class="ml-2" th:text="${#temporals.format(credit.earnedAt, 'dd/MM/yyyy HH:mm')}"></span>
         <p th:if="${credit.percent == null}">Chờ cấu hình giá phần việc hoặc tỷ lệ.</p>
@@ -14,11 +14,18 @@
       </li>
     </ul>
   </section>
-  <section class="space-y-3 rounded-xl border bg-white p-4" aria-labelledby="payout-title">
+  <section class="ui-panel space-y-3" aria-labelledby="payout-title">
     <h2 id="payout-title" class="text-lg font-bold">Phát tiền trong tháng</h2>
     <p th:if="${#lists.isEmpty(data.payouts)}" class="text-sm">Chưa ghi nhận khoản phát tiền.</p>
-    <ul class="space-y-2 text-sm">
-      <li th:each="payment : ${data.payouts}" th:text="|${payment.barber} · ${#numbers.formatDecimal(payment.amount, 1, 'POINT', 0, 'COMMA')} đ · ${#temporals.format(payment.paidAt, 'dd/MM/yyyy HH:mm')} · ${payment.reference}|"></li>
+    <ul class="divide-y divide-outline-variant text-sm">
+      <li th:each="payment : ${data.payouts}" class="py-3">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <strong th:text="${payment.barber}"></strong>
+          <span class="ui-amount" th:text="|${#numbers.formatDecimal(payment.amount, 1, 'POINT', 0, 'COMMA')} đ|"></span>
+        </div>
+        <p class="text-xs text-on-surface-variant break-words"
+           th:text="|${#temporals.format(payment.paidAt, 'dd/MM/yyyy HH:mm')} · ${payment.reference}|"></p>
+      </li>
     </ul>
   </section>
 </div>

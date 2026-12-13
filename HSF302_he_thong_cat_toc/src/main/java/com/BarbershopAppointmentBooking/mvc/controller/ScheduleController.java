@@ -30,6 +30,7 @@ public class ScheduleController {
     @DeleteMapping("/admin/hours/{id}") public void cancelHours(@PathVariable Long id) {scheduleService.cancelHours(id);}
     @PostMapping("/admin/rosters") public void roster(@Valid @RequestBody ScheduleRequests.Roster input) {scheduleService.replaceRoster(input);}
     @PostMapping("/admin/daily-rosters") public List<DailyRosterView> assignDailyRosters(@Valid @RequestBody ScheduleRequests.DailyRoster input) {return scheduleService.assignDailyRosters(input);}
+    @PutMapping("/admin/daily-rosters") public DailyRosterView replaceDuty(@Valid @RequestBody ScheduleRequests.DutyReplacement input) {return scheduleService.replaceDailyRosterBarber(input);}
     @GetMapping("/admin/daily-rosters") public List<DailyRosterView> dailyRosters(@RequestParam Long branchId,@RequestParam LocalDate from,@RequestParam LocalDate to) {return scheduleService.getDailyRosters(branchId,from,to);}
     @GetMapping("/admin/rosters") public List<TemplateView> templates(@RequestParam Long barberId) {return scheduleService.getTemplates(barberId);}
     @PostMapping("/admin/personal") public void personal(@Valid @RequestBody ScheduleRequests.Personal input) {scheduleService.addPersonal(input);}
