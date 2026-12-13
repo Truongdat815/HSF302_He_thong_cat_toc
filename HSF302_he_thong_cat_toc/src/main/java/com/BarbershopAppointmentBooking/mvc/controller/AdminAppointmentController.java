@@ -43,17 +43,20 @@ public class AdminAppointmentController {
                                         @RequestParam(required = false) String status,
                                         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
                                         @RequestParam(required = false) String keyword,
-                                        @RequestParam(defaultValue = "all") String view,
+                                        @RequestParam(required = false) String view,
                                         Model model) {
-        List<AppointmentViewDto> appointments = bookingService.getAdminAppointments(branchId, barberId, status, date, keyword);
-        var changes = bookingService.getLatestAppointmentChanges(
-                appointments.stream().map(AppointmentViewDto::getAppointmentId).toList()).stream()
-                .collect(Collectors.groupingBy(change -> change.appointmentId()));
         var branches = bookingService.getActiveBranches();
         var timezone = branches.stream().filter(branch -> branch.getId().equals(branchId)).findFirst()
                 .map(branch -> branch.getTimezone()).orElse("Asia/Ho_Chi_Minh");
         var today = LocalDate.now(clock.withZone(ZoneId.of(timezone)));
-        var shown = appointments.stream().filter(appointment -> switch (view) {
+        boolean unfiltered = view == null && date == null && branchId == null && barberId == null && status == null && keyword == null;
+        var filterDate = unfiltered ? today : date;
+        var section = view == null ? "all" : view;
+        List<AppointmentViewDto> appointments = bookingService.getAdminAppointments(branchId, barberId, status, filterDate, keyword);
+        var changes = bookingService.getLatestAppointmentChanges(
+                appointments.stream().map(AppointmentViewDto::getAppointmentId).toList()).stream()
+                .collect(Collectors.groupingBy(change -> change.appointmentId()));
+        var shown = appointments.stream().filter(appointment -> switch (section) {
             case "waiting" -> changes.getOrDefault(appointment.getAppointmentId(), List.of()).stream()
                     .anyMatch(change -> "PENDING".equals(change.status()));
             case "attention" -> !"CANCELLED".equals(appointment.getStatus()) && !"COMPLETED".equals(appointment.getStatus())
@@ -61,9 +64,9 @@ public class AdminAppointmentController {
                     .anyMatch(change -> "DECLINED".equals(change.status()));
             default -> true;
         });
-        if (date != null) {
+        if (filterDate != null) {
             shown = shown.sorted(Comparator.comparing(appointment -> appointment.getSchedules().stream()
-                    .filter(stage -> stage.getStartsAt() != null && stage.getStartsAt().toLocalDate().equals(date))
+                    .filter(stage -> stage.getStartsAt() != null && stage.getStartsAt().toLocalDate().equals(filterDate))
                     .map(stage -> stage.getStartsAt()).min(Comparator.naturalOrder()).orElse(appointment.getFirstStartsAt()),
                     Comparator.nullsLast(Comparator.naturalOrder())));
         }
@@ -75,9 +78,9 @@ public class AdminAppointmentController {
         model.addAttribute("selectedBranchId", branchId);
         model.addAttribute("selectedBarberId", barberId);
         model.addAttribute("selectedStatus", status != null ? status : "ALL");
-        model.addAttribute("selectedDate", date);
+        model.addAttribute("selectedDate", filterDate);
         model.addAttribute("keyword", keyword != null ? keyword : "");
-        model.addAttribute("view", view);
+        model.addAttribute("view", section);
         model.addAttribute("today", today);
         return "admin/appointments";
     }
