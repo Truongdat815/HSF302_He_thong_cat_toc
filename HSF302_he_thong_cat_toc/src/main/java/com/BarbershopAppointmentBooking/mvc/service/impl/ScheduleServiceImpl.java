@@ -696,9 +696,14 @@ public class ScheduleServiceImpl implements ScheduleService {
     private void resolve(BookingHoldDto hold, OffsetDateTime now) {
         hold=refreshDto(bookingHoldRepository.findById(hold.getId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu.")), BookingHoldDto::convertToDto);
         if (!"WAITING".equals(hold.getStatus())) return;
-        // A successful, on-time collection protects the booking even when the cleanup job runs later.
+        // On-time collections still count when cleanup runs later, less any completed refunds.
         List<PaymentDto> payments=paymentRepository.findOnTimeCollections(hold.getAppointmentId(), hold.getCreatedAt(), hold.getExpiresAt(), now).stream().map(PaymentDto::convertToDto).toList();
         BigDecimal paid=payments.stream().map(PaymentDto::getAmount).reduce(BigDecimal.ZERO,BigDecimal::add);
+        if (!payments.isEmpty()) {
+            BigDecimal refunded = paymentRepository.sumSucceededRefundsForCollections(
+                    payments.stream().map(PaymentDto::getId).toList(), now);
+            if (refunded != null) paid = paid.subtract(refunded);
+        }
         if (paid.compareTo(hold.getRequiredAmount())>=0) {
             confirmPaidBooking(hold.getAppointmentId(),now);
             hold.setStatus("PAID"); hold.setResolvedAt(now); BookingHoldDto.convertToDto(bookingHoldRepository.save(hold.convertToEntity(entityManager))); return;

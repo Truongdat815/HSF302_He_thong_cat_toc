@@ -310,6 +310,37 @@ class PaymentAndNotificationIntegrationTest {
     }
 
     @Test
+    void refundedCollectionDoesNotCountTowardsUnconfirmedDeposit() {
+        BookingFixture fx = createTwoLineBooking(customerWithEmail, "09:00", "09:30", true);
+        scheduleService.createBookingHold(fx.appointment().getId(), new BigDecimal("50000"));
+
+        var collection = new PaymentCollectionForm();
+        collection.setAppointmentId(fx.appointment().getId());
+        collection.setAmount(new BigDecimal("30000"));
+        collection.setMethod("CASH");
+        collection.setIdempotencyKey("deposit-original");
+        var first = paymentService.recordCollection(collection);
+
+        var refund = new PaymentRefundForm();
+        refund.setAmount(new BigDecimal("30000"));
+        refund.setMethod("CASH");
+        refund.setIdempotencyKey("deposit-refund");
+        paymentService.recordRefund(first.payment().getId(), refund);
+
+        collection.setAmount(new BigDecimal("20000"));
+        collection.setIdempotencyKey("deposit-insufficient");
+        var insufficient = paymentService.recordCollection(collection);
+        assertEquals("WAITING", insufficient.holdStatus());
+        assertEquals("PENDING", insufficient.appointmentStatus());
+
+        collection.setAmount(new BigDecimal("30000"));
+        collection.setIdempotencyKey("deposit-top-up");
+        var toppedUp = paymentService.recordCollection(collection);
+        assertEquals("PAID", toppedUp.holdStatus());
+        assertEquals("CONFIRMED", toppedUp.appointmentStatus());
+    }
+
+    @Test
     void collectionGreedyAllocationAndF19HoldAutoConfirm() {
         BookingFixture fx = createTwoLineBooking(customerWithEmail, "09:00", "09:30", true);
         scheduleService.createBookingHold(fx.appointment().getId(), new BigDecimal("50000"));
