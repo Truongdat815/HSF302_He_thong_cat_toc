@@ -43,7 +43,14 @@ public final class PaymentViews {
             BigDecimal remaining,
             HoldInfo bookingHold,
             List<ServiceLineSummary> lines
-    ) {}
+    ) {
+        public BigDecimal refundDue() {
+            if (!"CANCELLED".equals(status)) return BigDecimal.ZERO;
+            return lines.stream().map(line -> line.netPaid()
+                    .subtract("CANCELLED".equals(line.status()) ? BigDecimal.ZERO : line.agreedPrice())
+                    .max(BigDecimal.ZERO)).reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
+    }
 
     public record AppointmentOption(
             Long appointmentId,

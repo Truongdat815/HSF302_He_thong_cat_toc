@@ -41,6 +41,7 @@ import com.BarbershopAppointmentBooking.mvc.repository.ServiceRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.ServiceStageRepository;
 import com.BarbershopAppointmentBooking.mvc.service.BookingService;
 import com.BarbershopAppointmentBooking.mvc.service.NotificationService;
+import com.BarbershopAppointmentBooking.mvc.service.PayrollService;
 import com.BarbershopAppointmentBooking.mvc.service.PricingService;
 import com.BarbershopAppointmentBooking.mvc.service.ScheduleService;
 import jakarta.persistence.EntityManager;
@@ -99,6 +100,7 @@ public class BookingServiceImpl implements BookingService {
     protected final PricingService pricingService;
     protected final NotificationService notificationService;
     protected final ScheduleService scheduleService;
+    private final PayrollService payroll;
     protected final Clock clock;
 
     @Override
@@ -755,6 +757,9 @@ public class BookingServiceImpl implements BookingService {
         if ("CANCELLED".equalsIgnoreCase(appointment.getStatus())) {
             throw new BookingException("ALREADY_CANCELLED", "Appointment is already cancelled");
         }
+        if ("COMPLETED".equals(appointment.getStatus())) {
+            throw new BookingException("ALREADY_COMPLETED", "Lịch đã phục vụ xong. Hãy xử lý hoàn tiền trên hóa đơn nếu cần.");
+        }
 
         ZoneId zone = resolveZone(appointment.getBranch());
         OffsetDateTime now = nowForZone(zone);
@@ -778,15 +783,25 @@ public class BookingServiceImpl implements BookingService {
             throw new BookingException("REASON_REQUIRED", "Cancellation reason is required for admin override");
         }
 
-        boolean hasCompletedSchedule = false;
         AppointmentSchedule notificationTarget = null;
+        List<Long> partiallyCompletedLines = new ArrayList<>();
         for (AppointmentService appService : appServices) {
-            List<AppointmentSchedule> schedules = appointmentScheduleRepository.findByAppointmentServiceIdOrderByStartsAtAsc(appService.getId());
-            boolean serviceHasCompleted = false;
+            var schedules = allSchedules.stream()
+                    .filter(s -> s.getAppointmentService().getId().equals(appService.getId())).toList();
+            var completed = schedules.stream().filter(s -> "COMPLETED".equals(s.getStatus())).toList();
+            if (!completed.isEmpty() && completed.size() < schedules.size()) {
+                if (completed.stream().anyMatch(s -> s.getCommissionBaseAmount() == null)) {
+                    throw new BookingException("STAGE_PRICE_REQUIRED", "Cần cấu hình giá cho các công đoạn đã phục vụ trước khi chốt hủy.");
+                }
+                var servedPrice = completed.stream().map(AppointmentSchedule::getCommissionBaseAmount)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+                appService.setAgreedPrice(servedPrice.min(appService.getAgreedPrice()));
+                appService.setStatus("COMPLETED");
+                appService.setUpdatedAt(now);
+                partiallyCompletedLines.add(appService.getId());
+            }
             for (AppointmentSchedule schedule : schedules) {
                 if ("COMPLETED".equalsIgnoreCase(schedule.getStatus())) {
-                    serviceHasCompleted = true;
-                    hasCompletedSchedule = true;
                     continue;
                 }
                 if (!"CANCELLED".equalsIgnoreCase(schedule.getStatus())) {
@@ -807,20 +822,21 @@ public class BookingServiceImpl implements BookingService {
                 }
                 cancelPendingNotifications(schedule.getId(), now);
             }
-            if (!serviceHasCompleted && !"CANCELLED".equalsIgnoreCase(appService.getStatus())) {
+            if (completed.isEmpty() && !"CANCELLED".equalsIgnoreCase(appService.getStatus())) {
                 appService.setStatus("CANCELLED");
                 appService.setUpdatedAt(now);
                 appointmentServiceRepository.save(appService);
             }
         }
 
-        appointment.setStatus(hasCompletedSchedule ? "COMPLETED" : "CANCELLED");
+        appointment.setStatus("CANCELLED");
         appointment.setCancelledAt(now);
         appointment.setCancellationReason(request.getReason() != null && !request.getReason().isBlank()
                 ? request.getReason().trim()
                 : "Cancelled by customer");
         appointment.setUpdatedAt(now);
-        appointmentRepository.save(appointment);
+        appointmentRepository.saveAndFlush(appointment);
+        partiallyCompletedLines.forEach(lineId -> payroll.creditCompletedParts(lineId, now));
 
         if (notificationTarget != null) {
             enqueueNotification(notificationTarget, appointment, "CANCELLED", now);

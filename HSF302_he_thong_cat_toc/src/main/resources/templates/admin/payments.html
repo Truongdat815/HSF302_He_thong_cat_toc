@@ -117,6 +117,10 @@
             </div>
           </div>
 
+          <p th:if="${selected.refundDue().signum() > 0}"
+             class="rounded-xl border border-warning px-4 py-3 text-on-surface"
+             th:text="|Còn phải hoàn cho khách: ${#numbers.formatDecimal(selected.refundDue(), 1, 'POINT', 0, 'COMMA')} đ. Hãy trả tiền cho khách rồi ghi nhận ở giao dịch thu gốc.|"></p>
+
           <div th:if="${selected.bookingHold != null}"
                th:with="hold=${selected.bookingHold}"
                class="rounded-xl border px-gutter-lg py-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm"
@@ -150,12 +154,12 @@
                   th:text="${hold.status == 'WAIVED' ? 'Không cần cọc' : (hold.status == 'PAID' ? 'Đã cọc' : (hold.status == 'WAITING' ? 'Chờ cọc' : 'Hết hạn cọc'))}"></span>
           </div>
 
-          <div th:if="${selected.status == 'CANCELLED' or (selected.bookingHold != null and selected.bookingHold.status == 'EXPIRED')}"
+          <div th:if="${(selected.status == 'CANCELLED' and selected.remaining.signum() == 0) or (selected.bookingHold != null and selected.bookingHold.status == 'EXPIRED')}"
                class="rounded-xl border border-error bg-deep-red-soft px-gutter-lg py-gutter-md text-body-md text-on-deep-red-soft">
-            Lịch hẹn đã bị hủy hoặc hết hạn giữ chỗ nên không thể ghi nhận thu tiền mới.
+            Lịch hẹn đã đóng và hiện không thể ghi nhận thu thêm.
           </div>
 
-          <form th:unless="${selected.status == 'CANCELLED' or (selected.bookingHold != null and selected.bookingHold.status == 'EXPIRED')}"
+          <form th:unless="${(selected.status == 'CANCELLED' and selected.remaining.signum() == 0) or (selected.bookingHold != null and selected.bookingHold.status == 'EXPIRED')}"
                 id="collectionForm" method="post" th:action="@{/admin/payments}" class="flex flex-col gap-gutter-lg">
             <input type="hidden" name="appointmentId" th:value="${selected.appointmentId}">
 
