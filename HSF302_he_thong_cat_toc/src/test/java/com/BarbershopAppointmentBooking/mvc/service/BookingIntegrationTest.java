@@ -212,6 +212,35 @@ class BookingIntegrationTest {
     }
 
     @Test
+    void depositCannotExceedInvoiceAndZeroPriceNeedsNoPayment() {
+        Fixture fx = seedFixture();
+        var edit = serviceManagement.getEditForm(fx.singleService.getId());
+        edit.setBasePrice(new BigDecimal("40000"));
+        serviceManagement.update(fx.singleService.getId(), edit);
+        var booking = BookingRequestDto.builder().branchId(fx.branch.getId()).customerId(fx.customer1.getId())
+                .serviceIds(List.of(fx.singleService.getId())).appointmentDate(bookingDate)
+                .barberId(fx.seniorBarber.getId()).depositAmount(new BigDecimal("50000"))
+                .contactName("Khách Test").contactPhone("0911112222").policyAccepted(true);
+        var capped = bookingService.createBooking(booking.startTime(LocalTime.of(9, 0)).build());
+        assertEquals("PENDING", capped.getStatus());
+        assertEquals(0, new BigDecimal("40000").compareTo(payments.getAppointmentSummary(capped.getAppointmentId())
+                .bookingHold().requiredAmount()));
+
+        var collection = new PaymentCollectionForm();
+        collection.setAppointmentId(capped.getAppointmentId());
+        collection.setMethod("CASH");
+        collection.setAmount(new BigDecimal("40000"));
+        collection.setIdempotencyKey("collect-capped-deposit");
+        assertEquals("PAID", payments.recordCollection(collection).holdStatus());
+
+        edit.setBasePrice(BigDecimal.ZERO);
+        serviceManagement.update(fx.singleService.getId(), edit);
+        var free = bookingService.createBooking(booking.startTime(LocalTime.of(10, 0)).build());
+        assertEquals("CONFIRMED", free.getStatus());
+        assertEquals("WAIVED", bookingHoldRepository.findByAppointmentId(free.getAppointmentId()).orElseThrow().getStatus());
+    }
+
+    @Test
     void automaticAssignmentPrefersLessBookedBarberWhileExplicitChoiceIsRespected() {
         Fixture fx = seedFixture();
         var first = BookingRequestDto.builder().branchId(fx.branch.getId()).customerId(fx.customer1.getId())

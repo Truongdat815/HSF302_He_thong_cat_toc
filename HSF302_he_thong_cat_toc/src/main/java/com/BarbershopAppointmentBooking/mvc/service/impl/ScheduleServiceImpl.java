@@ -637,10 +637,21 @@ public class ScheduleServiceImpl implements ScheduleService {
         if (requiredAmount.stripTrailingZeros().scale()>2
                 || requiredAmount.compareTo(new BigDecimal("999999999999.99"))>0)
             throw new ScheduleException("Số tiền cọc phải có tối đa 12 chữ số phần nguyên và 2 chữ số thập phân.");
+        var invoiceTotal = appointmentServiceRepository.sumInvoiceTotals(List.of(appointmentId)).stream()
+                .map(AppointmentServiceRepository.InvoiceTotal::getTotal)
+                .findFirst().orElseThrow(() -> new ScheduleException("Lịch hẹn chưa có dịch vụ để tính tiền cọc."));
         var now=OffsetDateTime.now(clock);
         var hold=new BookingHoldDto();
         hold.setAppointmentId(appointment.getId()); hold.setRequiredAmount(requiredAmount.setScale(2));
         hold.setCreatedAt(now); hold.setExpiresAt(now.plusMinutes(HOLD_MINUTES)); hold.setStatus("WAITING");
+        if (invoiceTotal.signum() == 0) {
+            confirmPaidBooking(appointmentId, now);
+            // The waived hold keeps the requested amount for audit, as with a price change to zero.
+            hold.setStatus("WAIVED");
+            hold.setResolvedAt(now);
+        } else {
+            hold.setRequiredAmount(requiredAmount.min(invoiceTotal).setScale(2));
+        }
         return BookingHoldDto.convertToDto(bookingHoldRepository.save(hold.convertToEntity(entityManager)));
     }
 
