@@ -32,6 +32,7 @@
     single.classList.toggle('hidden', mode !== 'single');
     combo.classList.toggle('hidden', mode !== 'combo');
     const active = mode === 'single' ? single : combo;
+    active.dataset.step = String(step);
     active.querySelectorAll('[data-booking-step]').forEach(section => {
       section.classList.toggle('hidden', Number(section.dataset.bookingStep) !== step);
     });
@@ -43,7 +44,7 @@
     });
     back.classList.toggle('hidden', step === 1 && mode === 'single');
     const submit = active.querySelector('[data-booking-submit]');
-    next.textContent = step === 3 ? submit.textContent.trim() : step === 2 ? 'Kiểm tra lịch' : 'Tiếp tục';
+    next.textContent = step === 3 ? submit.querySelector('[data-booking-label]').textContent : step === 2 ? 'Kiểm tra lịch' : 'Tiếp tục';
     next.disabled = step === 3 && submit.disabled;
     id('booking-step-error').textContent = '';
     updateSummary();

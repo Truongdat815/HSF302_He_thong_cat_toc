@@ -1,15 +1,15 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{customer/portal-fragments :: portalHead('Chi tiết lịch hẹn — 4M1W Barbershop')}"></head>
-<body class="bg-surface text-on-surface font-body antialiased">
+<body class="workspace-ui bg-surface text-on-surface font-body antialiased">
 <div class="min-h-screen flex flex-col lg:flex-row">
   <aside th:replace="~{customer/portal-fragments :: portalSidebar('appointments')}"></aside>
   <header th:replace="~{customer/portal-fragments :: portalMobileHeader('Chi tiết lịch hẹn', 'appointments')}"></header>
-  <main class="flex-1 min-w-0 p-4 sm:p-6">
+  <main class="workspace-page workspace-reading flex-1 min-w-0">
     <div class="max-w-4xl mx-auto space-y-5"
          th:with="pendingChanges=${changes.?[status == 'PENDING']},changeHistory=${changes.?[status != 'PENDING']}">
       <a th:href="@{/my-appointments}" class="text-sm font-semibold underline">Lịch hẹn của tôi</a>
-      <header class="rounded-2xl border border-outline-variant bg-white p-5 space-y-2">
+      <header class="ui-panel space-y-2">
         <h1 class="font-display text-2xl font-bold">Chi tiết lịch hẹn</h1>
         <p class="text-sm text-on-surface-variant" th:text="${appointment.appointmentCode}"></p>
         <p th:if="${appointment.firstStartsAt != null}" class="text-xl font-bold tabular-nums"
@@ -40,12 +40,13 @@
           <p class="text-sm" th:if="${change.note}" th:text="${change.note}"></p>
           <form method="post" class="flex flex-wrap gap-2"
                 th:action="@{/my-appointments/{id}/changes/{proposalId}/response(id=${appointment.appointmentId},proposalId=${change.id})}">
-            <button type="submit" name="accept" value="true" class="rounded-xl bg-matte-black px-4 py-2 text-sm font-bold text-white">Xác nhận lịch mới</button>
-            <button type="submit" name="accept" value="false" class="rounded-xl border px-4 py-2 text-sm font-semibold">Từ chối đề xuất</button>
+            <button type="submit" name="accept" value="true" class="ui-button ui-primary">Xác nhận lịch mới</button>
+            <button type="submit" name="accept" value="false" class="ui-button">Từ chối đề xuất</button>
           </form>
         </article>
       </section>
-      <section class="rounded-2xl border border-outline-variant bg-white p-5 space-y-4" aria-labelledby="services-title">
+      <div class="workspace-grid workspace-side-right">
+      <section class="ui-panel space-y-4" aria-labelledby="services-title">
         <h2 id="services-title" class="text-lg font-bold">Dịch vụ và giờ hẹn</h2>
         <p th:if="${#lists.isEmpty(appointment.schedules)}" class="text-sm">Chưa có giờ phục vụ.</p>
         <ul class="divide-y divide-outline-variant">
@@ -59,7 +60,7 @@
           </li>
         </ul>
       </section>
-      <section class="rounded-2xl border border-outline-variant bg-white p-5 space-y-4" aria-labelledby="payment-title">
+      <section class="ui-panel space-y-4" aria-labelledby="payment-title">
         <h2 id="payment-title" class="text-lg font-bold">Thanh toán</h2>
         <p th:if="${payment.bookingHold != null and payment.bookingHold.status == 'WAITING'}"
            class="rounded-lg bg-muted-gold-soft p-3 text-sm"
@@ -71,6 +72,7 @@
           <dt>Còn phải trả</dt><dd class="text-right font-semibold" th:text="|${#numbers.formatDecimal(payment.remaining, 1, 'POINT', 0, 'COMMA')} đ|"></dd>
         </dl>
       </section>
+      </div>
       <details th:unless="${#lists.isEmpty(changeHistory)}" class="rounded-2xl border bg-white p-5">
         <summary class="cursor-pointer font-semibold">Lịch sử đổi lịch</summary>
         <ul class="mt-3 divide-y divide-outline-variant text-sm">

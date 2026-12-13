@@ -3,7 +3,7 @@
 <head th:replace="~{customer/portal-fragments :: portalHead('Bảng giá Dịch vụ - 4M1W Barbershop')}">
   <title>Bảng giá Dịch vụ - 4M1W Barbershop</title>
 </head>
-<body class="bg-surface text-on-surface font-body antialiased"
+<body class="workspace-ui bg-surface text-on-surface font-body antialiased"
       th:with="isCustomer=${currentUser != null and currentUser.role() == 'CUSTOMER'}">
   <div th:class="${isCustomer} ? 'min-h-screen flex flex-col lg:flex-row' : 'min-h-screen flex flex-col'">
     <th:block th:if="${isCustomer}">
@@ -31,7 +31,7 @@
       </section>
 
       <!-- Main Content -->
-      <main class="flex-1 w-full max-w-7xl mx-auto p-4 sm:p-5 lg:p-6 space-y-5">
+      <main class="workspace-page flex-1 w-full max-w-7xl mx-auto space-y-5">
         <header th:if="${isCustomer}" class="space-y-1">
           <h1 class="font-display text-2xl sm:text-3xl font-bold text-on-surface">Bảng giá dịch vụ</h1>
           <p class="font-body text-body-md text-on-surface-variant">Chọn một hoặc nhiều dịch vụ rồi bấm Tiếp tục đặt lịch để chọn thợ và giờ phù hợp.</p>

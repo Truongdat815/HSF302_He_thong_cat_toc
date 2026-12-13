@@ -3,7 +3,7 @@
 <head th:replace="~{customer/portal-fragments :: portalHead('Bước 3: Chọn ngày &amp; giờ — 4M1W Barbershop')}">
   <title>Bước 3: Chọn ngày &amp; giờ — 4M1W Barbershop</title>
 </head>
-<body class="bg-surface text-on-surface font-body antialiased"
+<body class="workspace-ui bg-surface text-on-surface font-body antialiased"
       th:with="isCustomer=${currentUser != null and currentUser.role() == 'CUSTOMER'}">
   <div th:class="${isCustomer} ? 'min-h-screen flex flex-col lg:flex-row' : 'min-h-screen flex flex-col'">
     <th:block th:if="${isCustomer}">
@@ -14,7 +14,7 @@
       <div th:replace="~{customer/catalog-fragments :: appNavigation('booking')}"></div>
     </th:block>
 
-    <main class="flex-1 min-w-0 p-4 sm:p-5 lg:p-6">
+    <main class="workspace-page flex-1 min-w-0">
       <div class="max-w-7xl mx-auto space-y-5">
         <div>
           <h1 class="font-display text-2xl sm:text-3xl font-bold">Đặt lịch hẹn — Bước 3</h1>
