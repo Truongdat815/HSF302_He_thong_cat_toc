@@ -134,7 +134,7 @@
         else target.replaceChildren(...data.map(item=>{
           const card=row(dayHeading(item.date),item.barbers.join(' · '));
           const actions=node('div',null,'actions');
-          const view=node('a','Xem lịch hẹn','button');
+          const view=node('a','Xem lịch hẹn','ui-button');
           view.href='/admin/appointments?'+new URLSearchParams({branchId:b.id,date:item.date});
           actions.append(view);
           if(item.date>=localDate(new Date(catalog.now))) {

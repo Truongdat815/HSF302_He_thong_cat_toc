@@ -3,22 +3,21 @@
 <head th:replace="~{admin/fragments :: adminHead('Quản lý Lịch hẹn — 4M1W Barbershop Admin')}">
   <title>Quản lý Lịch hẹn — 4M1W Barbershop Admin</title>
 </head>
-<body class="bg-surface text-on-surface font-body antialiased">
+<body class="workspace-ui bg-surface text-on-surface font-body antialiased">
   <div class="min-h-screen flex flex-col lg:flex-row">
 
     <aside th:replace="~{admin/fragments :: adminSidebar('appointments')}"></aside>
     <header th:replace="~{admin/fragments :: adminMobileHeader('Quản lý Lịch hẹn', 'appointments')}"></header>
 
-    <main class="flex-1 min-w-0 p-page-margin md:p-gutter-xl lg:px-6 lg:py-6">
-      <div class="max-w-7xl mx-auto space-y-6">
+    <main class="workspace-page flex-1 min-w-0">
+      <div class="w-full min-w-0 space-y-6">
 
-        <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <header class="workspace-heading flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 class="font-serif text-3xl font-bold">Quản lý Lịch hẹn</h1>
             <p class="text-sm text-on-surface-variant mt-1">Theo dõi toàn bộ lịch đặt, điều phối thợ, đổi giờ hoặc hủy có ghi nhận lý do.</p>
           </div>
-          <button type="button" id="open-create-btn"
-                  class="self-start sm:self-auto inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-muted-gold text-matte-black font-bold text-sm hover:brightness-105 transition">
+          <button type="button" id="open-create-btn" class="ui-button ui-primary">
             <span class="material-symbols-outlined text-[18px]">add</span>
             Tạo lịch mới
           </button>
@@ -31,16 +30,16 @@
         <nav class="flex flex-wrap gap-2" aria-label="Nhóm lịch hẹn">
           <a th:href="@{/admin/appointments(branchId=${selectedBranchId},date=${today})}"
              th:attr="aria-current=${selectedDate == today and view == 'all' ? 'page' : null}"
-             class="rounded-xl border border-outline-variant px-4 py-2 text-sm font-bold aria-[current=page]:bg-matte-black aria-[current=page]:text-white">Lịch hôm nay</a>
+             class="ui-button">Lịch hôm nay</a>
           <a th:href="@{/admin/appointments(branchId=${selectedBranchId},barberId=${selectedBarberId},date=${selectedDate},status=${selectedStatus},keyword=${keyword},view='attention')}" th:attr="aria-current=${view == 'attention' ? 'page' : null}"
-             class="rounded-xl border border-outline-variant px-4 py-2 text-sm font-bold aria-[current=page]:bg-matte-black aria-[current=page]:text-white">Khách từ chối đổi</a>
+             class="ui-button">Khách từ chối đổi</a>
           <a th:href="@{/admin/appointments(branchId=${selectedBranchId},barberId=${selectedBarberId},date=${selectedDate},status=${selectedStatus},keyword=${keyword},view='waiting')}" th:attr="aria-current=${view == 'waiting' ? 'page' : null}"
-             class="rounded-xl border border-outline-variant px-4 py-2 text-sm font-bold aria-[current=page]:bg-matte-black aria-[current=page]:text-white">Chờ khách phản hồi</a>
+             class="ui-button">Chờ khách phản hồi</a>
           <a th:href="@{/admin/appointments(branchId=${selectedBranchId},view='all')}" th:attr="aria-current=${selectedDate == null and view == 'all' ? 'page' : null}"
-             class="rounded-xl border border-outline-variant px-4 py-2 text-sm font-bold aria-[current=page]:bg-matte-black aria-[current=page]:text-white">Tất cả lịch</a>
+             class="ui-button">Tất cả lịch</a>
           <a th:if="${selectedBranchId != null and selectedDate != null}"
              th:href="@{/admin/schedules(branchId=${selectedBranchId},from=${selectedDate},to=${selectedDate})}"
-             class="rounded-xl border border-outline-variant px-4 py-2 text-sm font-bold">Danh sách trực ngày này</a>
+             class="ui-button">Danh sách trực ngày này</a>
         </nav>
 
         <details class="bg-white rounded-2xl border border-outline-variant">
@@ -100,15 +99,15 @@
           <p th:if="${#lists.isEmpty(appointments)}" class="rounded-2xl border bg-white p-6 text-on-surface-variant">
             Không có lịch hẹn trong mục này. Chọn ngày khác hoặc bỏ bộ lọc.
           </p>
-          <div class="grid gap-4 xl:grid-cols-2">
+          <div class="workspace-columns appointment-cards">
             <article th:each="appt : ${appointments}"
-                     class="min-w-0 rounded-2xl border border-outline-variant bg-white p-4 space-y-3">
+                     class="ui-panel gap-3">
               <header class="flex flex-wrap justify-between gap-2">
                 <div>
                   <h2 class="font-bold text-lg" th:text="${appt.contactName}"></h2>
                   <p class="text-sm text-on-surface-variant" th:text="|${appt.appointmentCode} · ${appt.branchName}|"></p>
                 </div>
-                <span class="self-start rounded-lg bg-surface-low px-2.5 py-1 text-sm font-semibold" th:switch="${appt.status}">
+                <span class="ui-badge self-start" th:attr="data-status=${appt.status}" th:switch="${appt.status}">
                   <span th:case="'CONFIRMED'">Đã xác nhận</span>
                   <span th:case="'IN_PROGRESS'">Đang phục vụ</span>
                   <span th:case="'COMPLETED'">Hoàn thành</span>
@@ -131,7 +130,7 @@
                   </div>
                   <button type="button" th:if="${(stage.detailStatus == 'PENDING' or stage.detailStatus == 'CONFIRMED') and stage.startsAt != null}"
                           th:attr="data-schedule-id=${stage.scheduleId},data-stage-id=${stage.serviceStageId},data-stage-name=${stage.stageName},data-branch-id=${appt.branchId},data-barber-id=${stage.barberId},data-fixed-barber=${stage.barberRequested != false},data-date=${#temporals.format(stage.startsAt, 'yyyy-MM-dd')},data-time=${#temporals.format(stage.startsAt, 'HH:mm')}"
-                          class="admin-reschedule-btn rounded-lg bg-matte-black text-white px-3 py-2 text-sm font-bold">Đề xuất đổi</button>
+                          class="admin-reschedule-btn ui-button">Đề xuất đổi</button>
                 </li>
               </ul>
               <div th:each="change : ${appointmentChanges.get(appt.appointmentId)}" class="text-sm" th:switch="${change.status}">
@@ -140,15 +139,15 @@
                 <p th:case="'ACCEPTED'" class="px-3" th:text="|${change.stageName} · Khách đã đồng ý đổi|"></p>
               </div>
               <footer class="flex flex-wrap items-center gap-2 pt-1">
-                <span class="mr-auto font-bold text-sm" th:text="|${#numbers.formatDecimal(appt.totalPrice, 1, 'POINT', 0, 'COMMA')} đ|"></span>
+                <span class="ui-amount mr-auto text-sm" th:text="|${#numbers.formatDecimal(appt.totalPrice, 1, 'POINT', 0, 'COMMA')} đ|"></span>
                 <a th:href="@{/admin/payments(appointmentId=${appt.appointmentId})}"
-                   class="rounded-lg border border-outline-variant px-3 py-2 text-sm font-bold">Thanh toán</a>
+                   class="ui-button">Thanh toán</a>
                 <a th:if="${appt.status != 'CANCELLED' and appt.status != 'COMPLETED' and !#lists.isEmpty(appt.schedules)}"
                    th:href="@{/booking/ics/{id}(id=${appt.schedules[0].scheduleId})}"
-                   class="rounded-lg border border-outline-variant px-3 py-2 text-sm">Tải lịch</a>
+                   class="ui-button">Tải lịch</a>
                 <button type="button" th:if="${appt.status != 'CANCELLED' and appt.status != 'COMPLETED'}"
                         th:attr="data-appt-id=${appt.appointmentId},data-appt-code=${appt.appointmentCode}"
-                        class="admin-cancel-btn rounded-lg px-3 py-2 text-sm text-deep-red">Hủy lịch</button>
+                        class="admin-cancel-btn ui-button ui-danger">Hủy lịch</button>
               </footer>
             </article>
           </div>
@@ -158,9 +157,9 @@
     </main>
   </div>
 
-  <div id="admin-cancel-modal" class="hidden fixed inset-0 z-50 bg-matte-black/75 flex items-center justify-center p-4" role="dialog" aria-modal="true">
-    <form id="admin-cancel-form" th:action="@{/admin/appointments}" method="post" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-      <h3 class="font-bold text-lg">Hủy lịch hẹn (Admin)</h3>
+  <dialog id="admin-cancel-modal" class="workspace-dialog" aria-labelledby="admin-cancel-title">
+    <form id="admin-cancel-form" th:action="@{/admin/appointments}" method="post" class="workspace-stack">
+      <h3 id="admin-cancel-title" class="ui-section-title">Hủy lịch hẹn</h3>
       <p id="admin-cancel-desc" class="text-sm text-on-surface-variant"></p>
       <label class="block space-y-1">
         <span class="text-xs font-bold">Lý do hủy bắt buộc *</span>
@@ -168,18 +167,18 @@
                   class="w-full rounded-xl border-outline-variant bg-surface-low text-sm"></textarea>
       </label>
       <div class="flex justify-end gap-2">
-        <button type="button" id="admin-cancel-close" class="px-4 py-2 rounded-xl border border-outline-variant text-sm font-semibold">Đóng</button>
-        <button type="submit" class="px-4 py-2 rounded-xl bg-deep-red text-white text-sm font-bold">Xác nhận hủy</button>
+        <button type="button" id="admin-cancel-close" class="ui-button">Đóng</button>
+        <button type="submit" class="ui-button ui-danger">Xác nhận hủy</button>
       </div>
     </form>
-  </div>
+  </dialog>
 
-  <dialog id="admin-reschedule-modal" class="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-white p-0 backdrop:bg-black/60" aria-labelledby="admin-reschedule-title">
-    <form th:action="@{/admin/appointments/reschedule}" method="post" class="p-5 space-y-4">
+  <dialog id="admin-reschedule-modal" class="workspace-dialog" aria-labelledby="admin-reschedule-title">
+    <form th:action="@{/admin/appointments/reschedule}" method="post" class="workspace-stack">
       <input type="hidden" id="admin-reschedule-schedule-id" name="appointmentScheduleId">
       <input type="hidden" name="returnBranchId" th:value="${selectedBranchId}">
       <input type="hidden" name="returnDate" th:value="${selectedDate}">
-      <h3 id="admin-reschedule-title" class="font-bold text-lg">Đề xuất đổi lịch cho khách</h3>
+      <h3 id="admin-reschedule-title" class="ui-section-title">Đề xuất đổi lịch cho khách</h3>
       <p id="admin-reschedule-context" class="text-sm font-semibold"></p>
       <p id="admin-reschedule-status" class="text-sm text-on-surface-variant" role="status"></p>
       <label class="block space-y-1">
@@ -208,15 +207,15 @@
         <input type="text" name="reason" maxlength="400" class="w-full rounded-xl border-outline-variant bg-surface-low text-sm">
       </label>
       <div class="flex justify-end gap-2">
-        <button type="button" id="admin-reschedule-close" class="px-4 py-2 rounded-xl border border-outline-variant text-sm font-semibold">Đóng</button>
-        <button type="submit" id="admin-reschedule-submit" class="px-4 py-2 rounded-xl bg-muted-gold text-matte-black text-sm font-bold disabled:opacity-50">Gửi đề xuất</button>
+        <button type="button" id="admin-reschedule-close" class="ui-button">Đóng</button>
+        <button type="submit" id="admin-reschedule-submit" class="ui-button ui-primary">Gửi đề xuất</button>
       </div>
     </form>
   </dialog>
 
-  <div id="admin-create-modal" class="hidden fixed inset-0 z-50 bg-matte-black/75 flex items-center justify-center p-4" role="dialog" aria-modal="true">
-    <form th:action="@{/admin/appointments/create}" method="post" class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
-      <h3 class="font-bold text-lg">Tạo lịch hẹn hộ khách</h3>
+  <dialog id="admin-create-modal" class="workspace-dialog workspace-dialog-wide" aria-labelledby="admin-create-title">
+    <form th:action="@{/admin/appointments/create}" method="post" class="workspace-stack">
+      <h3 id="admin-create-title" class="ui-section-title">Tạo lịch hẹn hộ khách</h3>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label class="block space-y-1">
           <span class="text-xs font-bold">Chi nhánh</span>
@@ -260,11 +259,11 @@
         </label>
       </div>
       <div class="flex justify-end gap-2">
-        <button type="button" id="admin-create-close" class="px-4 py-2 rounded-xl border border-outline-variant text-sm font-semibold">Đóng</button>
-        <button type="submit" class="px-4 py-2 rounded-xl bg-muted-gold text-matte-black text-sm font-bold">Tạo lịch</button>
+        <button type="button" id="admin-create-close" class="ui-button">Đóng</button>
+        <button type="submit" class="ui-button ui-primary">Tạo lịch</button>
       </div>
     </form>
-  </div>
+  </dialog>
 
   <script>
     (function () {
@@ -282,12 +281,12 @@
           const code = btn.getAttribute('data-appt-code');
           cancelForm.action = '/admin/appointments/' + id + '/cancel';
           cancelDesc.textContent = 'Hủy lịch hẹn ' + code + ' với quyền quản trị?';
-          cancelModal.classList.remove('hidden');
+          cancelModal.showModal();
         });
       });
 
       document.getElementById('admin-cancel-close').addEventListener('click', () => {
-        cancelModal.classList.add('hidden');
+        cancelModal.close();
       });
 
       const proposalFields = rescheduleScheduleInput.form.elements;
@@ -364,11 +363,11 @@
       });
 
       document.getElementById('open-create-btn').addEventListener('click', () => {
-        createModal.classList.remove('hidden');
+        createModal.showModal();
       });
 
       document.getElementById('admin-create-close').addEventListener('click', () => {
-        createModal.classList.add('hidden');
+        createModal.close();
       });
     })();
   </script>

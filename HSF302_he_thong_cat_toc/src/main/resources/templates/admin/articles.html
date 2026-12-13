@@ -1,17 +1,17 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth">
 <head th:replace="~{admin/fragments :: adminHead('Quản lý Bài viết - 4M1W Barbershop Admin')}"></head>
-<body class="bg-surface text-on-surface font-body antialiased">
+<body class="workspace-ui bg-surface text-on-surface font-body antialiased">
   <div class="min-h-screen flex flex-col lg:flex-row">
     <aside th:replace="~{admin/fragments :: adminSidebar('articles')}"></aside>
 
     <div class="flex-1 flex flex-col min-w-0">
       <header th:replace="~{admin/fragments :: adminMobileHeader('Quản lý Bài viết', 'articles')}"></header>
 
-      <main class="flex-1 p-page-margin md:p-gutter-xl lg:px-8 lg:py-7 min-w-0">
-        <div class="max-w-6xl mx-auto flex flex-col gap-gutter-xl">
+      <main class="workspace-page flex-1 min-w-0">
+        <div class="w-full min-w-0 flex flex-col gap-gutter-xl">
 
-          <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+          <header class="workspace-heading flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
             <div class="flex flex-col gap-gutter-xs">
               <h1 class="font-display text-display-lg-mobile md:text-headline-lg text-on-surface">Quản lý Bài viết</h1>
               <p class="font-body text-body-md text-on-surface-variant">Biên tập cẩm nang chăm sóc tóc, chuẩn hóa đường dẫn và gắn dịch vụ đặt lịch trực tiếp.</p>

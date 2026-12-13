@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{barber/fragments :: head('Lịch làm việc')}"></head>
-<body class="barber-portal" th:attr="data-mode=${mode},data-api=@{/api/schedule},data-account-id=${accountId},data-task-url=@{/barber/appointments/},data-timezone=${profile.timezone}">
+<body class="workspace-ui barber-portal" th:attr="data-mode=${mode},data-api=@{/api/schedule},data-account-id=${accountId},data-task-url=@{/barber/appointments/},data-timezone=${profile.timezone}">
 <div class="staff-shell">
 <aside th:replace="~{barber/fragments :: sidebar('schedule')}"></aside>
 <div class="staff-content">
 <header th:replace="~{barber/fragments :: mobileHeader('schedule')}"></header>
-<main th:fragment="scheduleContent" class="schedule-main" th:classappend="${mode == 'ADMIN' ? 'schedule-admin' : ''}">
+<main th:fragment="scheduleContent" class="workspace-page schedule-main" th:classappend="${mode == 'ADMIN' ? 'schedule-admin' : ''}">
   <header class="schedule-header-block">
     <div class="eyebrow">4M1W / LỊCH LÀM VIỆC</div>
     <h1 th:text="${mode == 'ADMIN' ? 'Quản lý lịch làm việc nhân viên' : 'Lịch làm việc của tôi'}"></h1>
@@ -57,8 +57,7 @@
   </nav>
 
   <!-- TAB 1 (Admin) & Main View (Barber): Roster + Calendar + Personal -->
-  <div th:if="${mode == 'ADMIN'}" data-schedule-panel="roster" class="admin-grid">
-    <!-- Left Column: Weekly Roster CRUD with Quick Multi-Day Generator -->
+  <div th:if="${mode == 'ADMIN'}" data-schedule-panel="roster" class="admin-grid workspace-grid workspace-side-left schedule-operations">
     <div class="schedule-admin-column">
       <section class="card">
         <h2>Phân trực tự động</h2>
@@ -73,7 +72,46 @@
           <button type="submit">Thay thợ trực trong ngày</button>
         </form>
       </section>
+    </div>
+
+    <div class="schedule-admin-column">
       <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>Lịch theo ngày</h2>
+            <p class="hint">Ca làm, lịch hẹn và giờ bận của thợ đang chọn.</p>
+          </div>
+          <div class="legend">
+            <span class="badge working">Ca làm</span>
+            <span class="badge booking">Phục vụ khách</span>
+            <span class="badge break">Giờ nghỉ / bận</span>
+          </div>
+        </div>
+        <div id="calendar" class="calendar-grid" aria-live="polite"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>Thêm lịch bận đột xuất</h2>
+            <p class="hint">Khóa nhanh một khoảng thời gian bận riêng của thợ (không nhận khách mới).</p>
+          </div>
+        </div>
+        <form id="personal-form" class="form-grid">
+          <label>Bắt đầu
+            <input name="start" type="datetime-local" required>
+          </label>
+          <label>Kết thúc
+            <input name="end" type="datetime-local" required>
+          </label>
+          <label>Lý do
+            <input name="note" maxlength="1000" placeholder="Ví dụ: Đi khám, họp nội bộ..." required>
+          </label>
+          <button type="submit" class="primary">Thêm lịch bận</button>
+        </form>
+      </section>
+    </div>
+      <section class="card workspace-full-row schedule-templates">
         <div class="card-header">
           <div>
             <h2>Mẫu ca theo tuần của thợ</h2>
@@ -150,46 +188,6 @@
           <div id="template-history" class="list"></div>
         </details>
       </section>
-    </div>
-
-    <!-- Right Column: Visual Calendar Grouped by Day + Personal Busy Block -->
-    <div class="schedule-admin-column">
-      <section class="card">
-        <div class="card-header">
-          <div>
-            <h2>Lịch theo ngày</h2>
-            <p class="hint">Hiển thị lịch thực tế của thợ đang chọn từ Từ ngày → Đến ngày.</p>
-          </div>
-          <div class="legend">
-            <span class="badge working">Ca làm</span>
-            <span class="badge booking">Phục vụ khách</span>
-            <span class="badge break">Giờ nghỉ / bận</span>
-          </div>
-        </div>
-        <div id="calendar" class="calendar-grid" aria-live="polite"></div>
-      </section>
-
-      <section class="card">
-        <div class="card-header">
-          <div>
-            <h2>Thêm lịch bận đột xuất</h2>
-            <p class="hint">Khóa nhanh một khoảng thời gian bận riêng của thợ (không nhận khách mới).</p>
-          </div>
-        </div>
-        <form id="personal-form" class="form-grid">
-          <label>Bắt đầu
-            <input name="start" type="datetime-local" required>
-          </label>
-          <label>Kết thúc
-            <input name="end" type="datetime-local" required>
-          </label>
-          <label>Lý do
-            <input name="note" maxlength="1000" placeholder="Ví dụ: Đi khám, họp nội bộ..." required>
-          </label>
-          <button type="submit" class="primary">Thêm lịch bận</button>
-        </form>
-      </section>
-    </div>
   </div>
 
   <!-- TAB 2 (Admin): Branch Opening Hours + Branch Settings -->
