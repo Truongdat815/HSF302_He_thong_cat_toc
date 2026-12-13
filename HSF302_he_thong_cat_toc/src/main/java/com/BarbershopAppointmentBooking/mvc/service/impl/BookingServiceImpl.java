@@ -535,6 +535,12 @@ public class BookingServiceImpl implements BookingService {
         var original = detail.getBarber();
         var requested = request.getNewBarberId();
         var sameTime = newStart.isEqual(detail.getStartsAt());
+        var dutySubstitution = request.isDutySubstitution();
+        if (dutySubstitution && (requested == null || !request.getNewDate().equals(detail.getStartsAt().atZoneSameInstant(zone).toLocalDate())
+                || !request.getNewDate().equals(newEnd.minusNanos(1).atZoneSameInstant(zone).toLocalDate())
+                || !scheduleService.isDutySubstitution(branch.getId(), request.getNewDate(), original.getId(), requested))) {
+            throw new BookingException("INVALID_DUTY_SUBSTITUTION", "Chọn rõ thợ dự phòng ngoài danh sách trực và giữ công đoạn trong cùng ngày.");
+        }
         // Existing rows have no recorded preference, so offer a new time with their assigned barber.
         var fixedBarber = !Boolean.FALSE.equals(detail.getBarberRequested());
         if (fixedBarber && requested != null && !original.getId().equals(requested)) {
@@ -546,8 +552,9 @@ public class BookingServiceImpl implements BookingService {
                 .filter(b -> !sameTime || !original.getId().equals(b.getId()))
                 .toList();
         var ordered = orderByMonthlyWorkload(eligible, request.getNewDate(), zone, Map.of());
-        var proposedBarber = ordered.stream().filter(b -> isBarberFreeForInterval(branch, b,
-                        request.getNewDate(), newStart, newEnd, detail.getId(), zone)).findFirst()
+        var proposedBarber = ordered.stream().filter(b -> scheduleService.isBookingIntervalAvailable(
+                        new ScheduleRequests.AvailabilityCheck(branch.getId(), b.getId(), newStart, newEnd, detail.getId()),
+                        dutySubstitution)).findFirst()
                 .orElseThrow(() -> new BookingException("CHANGE_SLOT_UNAVAILABLE", fixedBarber
                         ? "Thợ hiện tại chưa rảnh vào giờ này. Hãy chọn giờ khác."
                         : "Không còn thợ phù hợp ở khung giờ này. Hãy chọn giờ khác."));
@@ -559,6 +566,7 @@ public class BookingServiceImpl implements BookingService {
         proposal.setProposedBarber(proposedBarber);
         proposal.setOriginalStart(detail.getStartsAt());
         proposal.setProposedStart(newStart);
+        proposal.setDutySubstitution(dutySubstitution);
         var note = request.getReason();
         if (note != null && note.length() > 400) {
             throw new BookingException("INVALID_REQUEST", "Ghi chú tối đa 400 ký tự.");
@@ -599,7 +607,8 @@ public class BookingServiceImpl implements BookingService {
             var time = proposal.getProposedStart().atZoneSameInstant(zone);
             rescheduleSchedule(RescheduleRequestDto.builder().appointmentScheduleId(schedule.getId())
                     .newBarberId(proposal.getProposedBarber().getId()).newDate(time.toLocalDate())
-                    .newStartTime(time.toLocalTime()).reason(proposal.getNote()).build(), customerId, true);
+                    .newStartTime(time.toLocalTime()).reason(proposal.getNote()).build(), customerId, true,
+                    proposal.isDutySubstitution());
         }
     }
 
@@ -628,6 +637,11 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional
     public AppointmentViewDto rescheduleSchedule(RescheduleRequestDto request, Long actorCustomerId, boolean isAdmin) {
+        return rescheduleSchedule(request, actorCustomerId, isAdmin, false);
+    }
+
+    private AppointmentViewDto rescheduleSchedule(RescheduleRequestDto request, Long actorCustomerId, boolean isAdmin,
+                                                   boolean approvedDutySubstitution) {
         if (request == null || request.getAppointmentScheduleId() == null || request.getNewDate() == null || request.getNewStartTime() == null) {
             throw new BookingException("INVALID_RESCHEDULE", "Schedule, new date, and new start time are required");
         }
@@ -697,7 +711,11 @@ public class BookingServiceImpl implements BookingService {
                 .noneMatch(b->b.getId().equals(targetBarberId)))
             throw new BookingException("BARBER_UNAVAILABLE", "Selected barber is not eligible for this service");
 
-        if (!isBarberFreeForInterval(branch, targetBarber, request.getNewDate(), newStartsAt, newEndsAt, detail.getId(), zone)) {
+        boolean dutySubstitution = approvedDutySubstitution
+                && request.getNewDate().equals(newEndsAt.minusNanos(1).atZoneSameInstant(zone).toLocalDate())
+                && scheduleService.isDutySubstitution(branch.getId(), request.getNewDate(), oldBarber.getId(), targetBarberId);
+        var availability = new ScheduleRequests.AvailabilityCheck(branch.getId(), targetBarberId, newStartsAt, newEndsAt, detail.getId());
+        if (!scheduleService.isBookingIntervalAvailable(availability, dutySubstitution)) {
             List<TimeSlotDto> refreshed = computeSlotsForCandidates(
                     branch,
                     List.of(targetBarber),
@@ -724,7 +742,7 @@ public class BookingServiceImpl implements BookingService {
         if (!isAdmin && request.getNewBarberId() != null) detail.setBarberRequested(true);
         detail = appointmentDetailRepository.saveAndFlush(detail);
 
-        reserveAppointmentDetail(detail.getId());
+        reserveAppointmentDetail(detail.getId(), dutySubstitution);
         cancelPendingProposals(detail.getId(), now);
 
         appointment.setUpdatedAt(now);
@@ -1086,8 +1104,12 @@ public class BookingServiceImpl implements BookingService {
     }
 
     private void reserveAppointmentDetail(Long detailId) {
+        reserveAppointmentDetail(detailId, false);
+    }
+
+    private void reserveAppointmentDetail(Long detailId, boolean dutySubstitution) {
         try {
-            scheduleService.reserveBooking(detailId);
+            scheduleService.reserveBooking(detailId, dutySubstitution);
         } catch (ScheduleException ex) {
             throw new BookingConflictException(ex.getMessage(),List.of());
         }

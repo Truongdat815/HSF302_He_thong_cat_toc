@@ -7,6 +7,8 @@ import java.util.List;
 
 public final class ScheduleRequests {
     public record DailyRoster(@NotNull Long branchId, @NotNull LocalDate from, @NotNull LocalDate to) {}
+    public record DutyReplacement(@NotNull Long branchId, @NotNull LocalDate date,
+                                  @NotNull Long outgoingBarberId, @NotNull Long replacementBarberId) {}
     private ScheduleRequests() {}
     public record WeeklyHours(@NotNull Long branchId, @NotEmpty List<@NotNull @Min(1) @Max(7) Integer> daysOfWeek,
                               @NotNull LocalTime opensAt, @NotNull LocalTime closesAt, @NotNull LocalDate effectiveFrom) {}

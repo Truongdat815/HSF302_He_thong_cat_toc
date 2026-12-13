@@ -82,6 +82,9 @@
       $('toggle-branch').disabled=!b;
       $('toggle-branch').textContent=b?.status==='INACTIVE'?'Kích hoạt lại':'Ngừng hoạt động';
       const weekly=$('weekly-hours-form');
+      const duty=$('replace-duty-form');
+      if(!duty.elements.date.value)duty.elements.date.value=today;
+      duty.elements.date.min=today;
       if(!weekly.elements.effectiveFrom.value)weekly.elements.effectiveFrom.value=localDate(new Date(new Date(catalog.now).getTime()+86400000));
       weekly.elements.effectiveFrom.min=today;
       const f=$('roster-form');
@@ -93,6 +96,9 @@
     if(!$('barber-select'))return;
     let people=catalog.barbers.filter(b=>b.branchId===branch()?.id);
     options($('barber-select'),people,'Chưa có thợ phù hợp');
+    const duty=$('replace-duty-form');
+    options(duty.elements.outgoingBarberId,[{id:'',name:'Chọn thợ rời ca'},...people],'');
+    options(duty.elements.replacementBarberId,[{id:'',name:'Chọn thợ thay thế'},...people],'');
   }
   function button(text, action, cls='') { const b=node('button',text,cls); b.type='button'; b.addEventListener('click',()=>run(action,b)); return b; }
   function row(title, detail) {
@@ -351,6 +357,16 @@
     await refresh();
     notice(`Đã phân 2 thợ trực mỗi ngày cho ${saved.length} ngày.`);
   },event.currentTarget));
+  bindForm('replace-duty-form',async data=>{
+    if(!branch())throw new Error('Chọn chi nhánh cần thay trực.');
+    await request('/admin/daily-rosters','PUT',{
+      branchId:branch().id,date:data.date,
+      outgoingBarberId:Number(data.outgoingBarberId),replacementBarberId:Number(data.replacementBarberId)
+    });
+    $('conflicts').hidden=true;
+    await refresh();
+    notice('Đã cập nhật hai thợ trực trong ngày.');
+  });
   bindForm('personal-form',async(data,f)=>{const barberId=Number($('barber-select').value);if(!barberId)throw new Error('Chọn thợ.');await request('/admin/personal','POST',{...data,barberId});f.reset();notice('Đã thêm lịch bận.');await refresh();});
   bindForm('leave-form',async(data,f)=>{await request('/barber/leaves','POST',data);f.reset();notice('Đã gửi đơn. Lịch chưa bị khóa khi đơn đang chờ duyệt.');await refresh();});
   $('add-shift')?.addEventListener('click',()=>addShift());

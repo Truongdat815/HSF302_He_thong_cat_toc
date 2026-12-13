@@ -13,6 +13,7 @@ import com.BarbershopAppointmentBooking.mvc.dto.request.BarberPortalRequests;
 import com.BarbershopAppointmentBooking.mvc.dto.request.PaymentCollectionForm;
 import com.BarbershopAppointmentBooking.mvc.dto.request.PaymentRefundForm;
 import com.BarbershopAppointmentBooking.mvc.exception.Tv5ValidationException;
+import com.BarbershopAppointmentBooking.mvc.exception.ScheduleException;
 import com.BarbershopAppointmentBooking.mvc.dto.request.ServiceLevelPriceForm;
 import com.BarbershopAppointmentBooking.mvc.entity.Account;
 import com.BarbershopAppointmentBooking.mvc.entity.Admin;
@@ -625,6 +626,49 @@ class BookingIntegrationTest {
         assertEquals("ACCEPTED", bookingService.getLatestAppointmentChanges(List.of(appointmentId)).getFirst().status());
         assertNotEquals(originalBarberId, barberScheduleRepository.findByAppointmentDetailId(stage.getAppointmentDetailId())
                 .orElseThrow().getBarber().getId());
+    }
+
+    @Test
+    void customersApproveBackupAppointmentsBeforeAdminReplacesDailyDuty() {
+        Fixture fx = seedFixture();
+        var request = BookingRequestDto.builder().branchId(fx.branch.getId()).customerId(fx.customer1.getId())
+                .serviceIds(List.of(fx.singleService.getId())).appointmentDate(bookingDate)
+                .contactName("Khách Test").contactPhone("0911112222").policyAccepted(true);
+        var original = bookingService.createBooking(request.startTime(LocalTime.of(10, 0)).build());
+        var outgoing = original.getPrimaryBarberId();
+        var unresolved = bookingService.createBooking(request.barberId(outgoing).startTime(LocalTime.of(11, 0)).build());
+        var range = new ScheduleRequests.DailyRoster(fx.branch.getId(), bookingDate, bookingDate);
+        var roster = scheduleService.assignDailyRosters(range).getFirst();
+
+        var backup = barber("Thợ dự phòng", "0999000465", "coverage-test@example.test", fx.branch,
+                fx.seniorBarber.getBarberLevel(), OffsetDateTime.now(clock));
+        linkSkill(backup, fx.singleService);
+        scheduleService.replaceRoster(new ScheduleRequests.Roster(backup.getId(), bookingDate, bookingDate, List.of(
+                new ScheduleRequests.Shift(bookingDate.getDayOfWeek().getValue(), LocalTime.of(8, 0),
+                        LocalTime.of(20, 0), "WORKING"))));
+        var replacement = new ScheduleRequests.DutyReplacement(fx.branch.getId(), bookingDate, outgoing, backup.getId());
+        var stage = original.getSchedules().getFirst();
+        assertThrows(ScheduleException.class, () -> scheduleService.replaceDailyRosterBarber(replacement));
+        bookingService.proposeReschedule(RescheduleRequestDto.builder().appointmentScheduleId(stage.getScheduleId())
+                .newDate(bookingDate).newStartTime(LocalTime.of(10, 0)).newBarberId(backup.getId()).dutySubstitution(true).build());
+        var proposal = bookingService.getLatestAppointmentChanges(List.of(original.getAppointmentId())).getFirst();
+        assertEquals(outgoing, barberScheduleRepository.findByAppointmentDetailId(stage.getAppointmentDetailId())
+                .orElseThrow().getBarber().getId());
+        bookingService.respondToReschedule(original.getAppointmentId(), proposal.id(), fx.customer1.getId(), true);
+        assertEquals(backup.getId(), barberScheduleRepository.findByAppointmentDetailId(stage.getAppointmentDetailId())
+                .orElseThrow().getBarber().getId());
+        assertEquals(roster, scheduleService.getDailyRosters(fx.branch.getId(), bookingDate, bookingDate).getFirst());
+        var interval = new ScheduleRequests.AvailabilityCheck(fx.branch.getId(), backup.getId(),
+                bookingDate.atTime(13, 0).atZone(zone).toOffsetDateTime(),
+                bookingDate.atTime(13, 30).atZone(zone).toOffsetDateTime(), null);
+        assertFalse(scheduleService.isBookingIntervalAvailable(interval));
+
+        bookingService.cancelAppointment(CancelRequestDto.builder().appointmentId(unresolved.getAppointmentId())
+                .reason("Thợ bận, khách đồng ý hủy").build(), null, true);
+        var updated = scheduleService.replaceDailyRosterBarber(replacement);
+        assertEquals(2, updated.barbers().size());
+        assertTrue(updated.barbers().contains("Thợ dự phòng"));
+        assertTrue(scheduleService.isBookingIntervalAvailable(interval));
     }
 
     @Test

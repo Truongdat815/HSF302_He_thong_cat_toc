@@ -20,4 +20,5 @@ public class RescheduleRequestDto {
     private LocalDate newDate;
     private LocalTime newStartTime;
     private String reason;
+    private boolean dutySubstitution;
 }

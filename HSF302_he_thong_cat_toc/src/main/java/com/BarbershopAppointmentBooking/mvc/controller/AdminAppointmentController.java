@@ -89,6 +89,7 @@ public class AdminAppointmentController {
                                              @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate newDate,
                                              @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime newStartTime,
                                              @RequestParam(required = false) String reason,
+                                             @RequestParam(defaultValue = "false") boolean dutySubstitution,
                                              RedirectAttributes redirectAttributes) {
         try {
             bookingService.proposeReschedule(RescheduleRequestDto.builder()
@@ -97,6 +98,7 @@ public class AdminAppointmentController {
                     .newDate(newDate)
                     .newStartTime(newStartTime)
                     .reason(reason)
+                    .dutySubstitution(dutySubstitution)
                     .build());
             redirectAttributes.addFlashAttribute("successMessage", "Đã gửi đề xuất. Lịch hẹn sẽ đổi sau khi khách xác nhận.");
         } catch (BookingException ex) {
