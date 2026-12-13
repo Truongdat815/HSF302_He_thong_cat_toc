@@ -65,8 +65,9 @@
         <p class="hint">Xếp 2 thợ mỗi ngày theo ca đã phân tại chi nhánh và khoảng ngày đang chọn.</p>
         <button id="assign-daily-rosters" type="button" class="primary">Xếp 2 thợ mỗi ngày</button>
         <div id="daily-roster-list" class="list" aria-live="polite"></div>
-        <form id="replace-duty-form" class="form-grid">
-          <label>Ngày thay trực<input type="date" name="date" required></label>
+        <form id="replace-duty-form" class="form-grid" hidden>
+          <input type="hidden" name="date">
+          <p id="replace-duty-date" class="hint" aria-live="polite"></p>
           <label>Thợ rời ca<select name="outgoingBarberId" required></select></label>
           <label>Thợ thay thế<select name="replacementBarberId" required></select></label>
           <button type="submit">Thay thợ trực trong ngày</button>

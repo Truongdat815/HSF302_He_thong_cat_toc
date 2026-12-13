@@ -26,6 +26,7 @@ public class AppointmentScheduleViewDto {
     private Integer sequenceOrder;
     private Long barberId;
     private String barberName;
+    private Boolean barberRequested;
     private OffsetDateTime startsAt;
     private OffsetDateTime endsAt;
     private String status;

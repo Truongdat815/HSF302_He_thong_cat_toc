@@ -1470,6 +1470,7 @@ public class BookingServiceImpl implements BookingService {
                         .sequenceOrder(schedule.getServiceStage().getSequenceOrder())
                         .barberId(barber != null ? barber.getId() : null)
                         .barberName(barberName)
+                        .barberRequested(details.isEmpty() ? null : details.getFirst().getBarberRequested())
                         .startsAt(localStartsAt)
                         .endsAt(localEndsAt)
                         .status(schedule.getStatus())

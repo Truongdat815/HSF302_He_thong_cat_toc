@@ -82,9 +82,6 @@
       $('toggle-branch').disabled=!b;
       $('toggle-branch').textContent=b?.status==='INACTIVE'?'Kích hoạt lại':'Ngừng hoạt động';
       const weekly=$('weekly-hours-form');
-      const duty=$('replace-duty-form');
-      if(!duty.elements.date.value)duty.elements.date.value=today;
-      duty.elements.date.min=today;
       if(!weekly.elements.effectiveFrom.value)weekly.elements.effectiveFrom.value=localDate(new Date(new Date(catalog.now).getTime()+86400000));
       weekly.elements.effectiveFrom.min=today;
       const f=$('roster-form');
@@ -96,9 +93,6 @@
     if(!$('barber-select'))return;
     let people=catalog.barbers.filter(b=>b.branchId===branch()?.id);
     options($('barber-select'),people,'Chưa có thợ phù hợp');
-    const duty=$('replace-duty-form');
-    options(duty.elements.outgoingBarberId,[{id:'',name:'Chọn thợ rời ca'},...people],'');
-    options(duty.elements.replacementBarberId,[{id:'',name:'Chọn thợ thay thế'},...people],'');
   }
   function button(text, action, cls='') { const b=node('button',text,cls); b.type='button'; b.addEventListener('click',()=>run(action,b)); return b; }
   function row(title, detail) {
@@ -135,8 +129,34 @@
       work.push(request(`/admin/daily-rosters?branchId=${b.id}&from=${from}&to=${to}`).then(data=>{
         if(version!==refreshVersion)return;
         const target=$('daily-roster-list');
+        $('replace-duty-form').hidden=true;
         if(!data.length)empty(target,'Chưa phân trực trong khoảng ngày này.');
-        else target.replaceChildren(...data.map(item=>row(item.date.split('-').reverse().join('/'),item.barbers.join(' · '))));
+        else target.replaceChildren(...data.map(item=>{
+          const card=row(dayHeading(item.date),item.barbers.join(' · '));
+          const actions=node('div',null,'actions');
+          const view=node('a','Xem lịch hẹn','button');
+          view.href='/admin/appointments?'+new URLSearchParams({branchId:b.id,date:item.date});
+          actions.append(view);
+          if(item.date>=localDate(new Date(catalog.now))) {
+            const change=node('button','Thay thợ trực');
+            change.type='button';
+            change.addEventListener('click',()=>{
+              const form=$('replace-duty-form');
+              const people=catalog.barbers.filter(person=>person.branchId===b.id);
+              form.reset();
+              form.elements.date.value=item.date;
+              $('replace-duty-date').textContent=dayHeading(item.date);
+              options(form.elements.outgoingBarberId,[{id:'',name:'Chọn thợ rời ca'},...people.filter(person=>item.barberIds.includes(person.id))],'');
+              options(form.elements.replacementBarberId,[{id:'',name:'Chọn thợ thay thế'},...people.filter(person=>!item.barberIds.includes(person.id))],'');
+              form.hidden=false;
+              form.elements.outgoingBarberId.focus();
+              form.scrollIntoView({block:'nearest'});
+            });
+            actions.append(change);
+          }
+          card.append(actions);
+          return card;
+        }));
       }));
       work.push(request(`/admin/weekly-hours?branchId=${b.id}`).then(data=>{if(version===refreshVersion)renderWeeklyHours(data);}));
       work.push(request(`/admin/hours?branchId=${b.id}&from=${from}&to=${to}`).then(data=>{if(version===refreshVersion)renderHours(data);}));
@@ -395,6 +415,14 @@
     await loadCatalog();
     setFilters();
     if(mode==='ADMIN') {
+      const context=new URLSearchParams(location.search);
+      if(catalog.branches.some(item=>String(item.id)===context.get('branchId'))) {
+        $('branch-select').value=context.get('branchId');
+        updateBranch();
+      }
+      for(const [key,field] of [['from','from-date'],['to','to-date']]) {
+        if(/^\d{4}-\d{2}-\d{2}$/.test(context.get(key)??'')) $(field).value=context.get(key);
+      }
       // Prefill Mon-Sat working shifts cleanly so Admin doesn't accidentally assign Monday-only
       for (const d of [1, 2, 3, 4, 5, 6]) {
         addShift({dayOfWeek: d, type: 'WORKING', start: '09:00', end: '19:00'});

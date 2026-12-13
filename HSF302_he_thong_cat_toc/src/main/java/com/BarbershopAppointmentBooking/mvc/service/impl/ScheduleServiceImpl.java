@@ -291,7 +291,8 @@ public class ScheduleServiceImpl implements ScheduleService {
 
     private DailyRosterView dailyRosterView(BranchDailyRoster roster) {
         return new DailyRosterView(roster.getDate(), List.of(roster.getFirstBarber().getAccount().getFullName(),
-                roster.getSecondBarber().getAccount().getFullName()));
+                roster.getSecondBarber().getAccount().getFullName()),
+                List.of(roster.getFirstBarber().getId(), roster.getSecondBarber().getId()));
     }
 
     /** Caller holds branch/barber locks. Expands only the dates actually requested. */
