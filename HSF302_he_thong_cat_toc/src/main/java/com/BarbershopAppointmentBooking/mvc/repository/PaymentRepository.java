@@ -142,4 +142,11 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
               and p.type = 'REFUND' and p.status = 'SUCCEEDED' and p.paidAt <= :now
             """)
     BigDecimal sumSucceededRefundsForCollections(Collection<Long> collectionIds, OffsetDateTime now);
+
+    default BigDecimal netCollected(List<Payment> collections, OffsetDateTime now) {
+        if (collections.isEmpty()) return BigDecimal.ZERO;
+        BigDecimal collected = collections.stream().map(Payment::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal refunded = sumSucceededRefundsForCollections(collections.stream().map(Payment::getId).toList(), now);
+        return refunded == null ? collected : collected.subtract(refunded);
+    }
 }

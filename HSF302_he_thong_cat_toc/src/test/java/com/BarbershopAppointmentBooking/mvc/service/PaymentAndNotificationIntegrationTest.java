@@ -1,6 +1,7 @@
 package com.BarbershopAppointmentBooking.mvc.service;
 
 import com.BarbershopAppointmentBooking.mvc.dto.NotificationDto;
+import com.BarbershopAppointmentBooking.mvc.dto.booking.CancelRequestDto;
 import com.BarbershopAppointmentBooking.mvc.dto.request.PaymentAllocationLineForm;
 import com.BarbershopAppointmentBooking.mvc.dto.request.PaymentCollectionForm;
 import com.BarbershopAppointmentBooking.mvc.dto.request.PaymentRefundForm;
@@ -98,6 +99,7 @@ class PaymentAndNotificationIntegrationTest {
 
     @Autowired MockMvc mvc;
     @Autowired ScheduleService scheduleService;
+    @Autowired BookingService bookingService;
     @Autowired PaymentService paymentService;
     @Autowired NotificationService notificationService;
     @Autowired PaymentRepository paymentRepository;
@@ -310,34 +312,30 @@ class PaymentAndNotificationIntegrationTest {
     }
 
     @Test
-    void refundedCollectionDoesNotCountTowardsUnconfirmedDeposit() {
+    void activeBookingRetainsItsDepositUntilCancelled() {
         BookingFixture fx = createTwoLineBooking(customerWithEmail, "09:00", "09:30", true);
         scheduleService.createBookingHold(fx.appointment().getId(), new BigDecimal("50000"));
 
         var collection = new PaymentCollectionForm();
         collection.setAppointmentId(fx.appointment().getId());
-        collection.setAmount(new BigDecimal("30000"));
+        collection.setAmount(new BigDecimal("50000"));
         collection.setMethod("CASH");
         collection.setIdempotencyKey("deposit-original");
         var first = paymentService.recordCollection(collection);
+        assertEquals("CONFIRMED", first.appointmentStatus());
 
         var refund = new PaymentRefundForm();
         refund.setAmount(new BigDecimal("30000"));
         refund.setMethod("CASH");
         refund.setIdempotencyKey("deposit-refund");
-        paymentService.recordRefund(first.payment().getId(), refund);
+        var blocked = assertThrows(Tv5ValidationException.class,
+                () -> paymentService.recordRefund(first.payment().getId(), refund));
+        assertTrue(blocked.getMessage().contains("sau khi hủy lịch"));
+        assertEquals(0, paymentService.getAppointmentSummary(fx.appointment().getId()).refundedTotal().signum());
 
-        collection.setAmount(new BigDecimal("20000"));
-        collection.setIdempotencyKey("deposit-insufficient");
-        var insufficient = paymentService.recordCollection(collection);
-        assertEquals("WAITING", insufficient.holdStatus());
-        assertEquals("PENDING", insufficient.appointmentStatus());
-
-        collection.setAmount(new BigDecimal("30000"));
-        collection.setIdempotencyKey("deposit-top-up");
-        var toppedUp = paymentService.recordCollection(collection);
-        assertEquals("PAID", toppedUp.holdStatus());
-        assertEquals("CONFIRMED", toppedUp.appointmentStatus());
+        bookingService.cancelAppointment(CancelRequestDto.builder().appointmentId(fx.appointment().getId())
+                .reason("Khách yêu cầu hủy").build(), null, true);
+        assertEquals("CANCELLED", paymentService.recordRefund(first.payment().getId(), refund).appointmentStatus());
     }
 
     @Test

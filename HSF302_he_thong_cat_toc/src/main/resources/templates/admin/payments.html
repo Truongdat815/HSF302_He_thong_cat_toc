@@ -148,6 +148,9 @@
                   Giữ chỗ <strong class="tabular-nums" th:text="${#numbers.formatDecimal(hold.requiredAmount, 1, 'POINT', 0, 'COMMA')} + ' đ'"></strong> đã hết hạn lúc
                   <span class="tabular-nums" th:text="${#temporals.format(hold.expiresAt, 'HH:mm dd/MM/yyyy')}"></span>. Không thể ghi nhận thu tiền mới.
                 </p>
+                <p th:if="${(hold.status == 'WAITING' or hold.status == 'PAID') and (selected.status == 'PENDING' or selected.status == 'CONFIRMED' or selected.status == 'CHECKED_IN' or selected.status == 'IN_PROGRESS')}">
+                  Chỉ hoàn phần tiền cọc sau khi hủy lịch.
+                </p>
               </div>
             </div>
             <span class="self-start sm:self-center px-3 py-1 rounded-full font-label text-label-sm whitespace-nowrap bg-surface-container-lowest/80 border border-current"

@@ -711,15 +711,14 @@ public class ScheduleServiceImpl implements ScheduleService {
                 .findFirst().orElseThrow(() -> new ScheduleException("Lịch hẹn chưa có dịch vụ để tính tiền cọc."));
         var now=OffsetDateTime.now(clock);
         var hold=new BookingHoldDto();
-        hold.setAppointmentId(appointment.getId()); hold.setRequiredAmount(requiredAmount.setScale(2));
+        hold.setAppointmentId(appointment.getId());
+        hold.setRequiredAmount((invoiceTotal.signum() == 0 ? requiredAmount : requiredAmount.min(invoiceTotal)).setScale(2));
         hold.setCreatedAt(now); hold.setExpiresAt(now.plusMinutes(HOLD_MINUTES)); hold.setStatus("WAITING");
         if (invoiceTotal.signum() == 0) {
             confirmPaidBooking(appointmentId, now);
             // The waived hold keeps the requested amount for audit, as with a price change to zero.
             hold.setStatus("WAIVED");
             hold.setResolvedAt(now);
-        } else {
-            hold.setRequiredAmount(requiredAmount.min(invoiceTotal).setScale(2));
         }
         return BookingHoldDto.convertToDto(bookingHoldRepository.save(hold.convertToEntity(entityManager)));
     }
@@ -730,8 +729,16 @@ public class ScheduleServiceImpl implements ScheduleService {
     public void paymentRecorded(Long appointmentId) {
         var appointment=getAppointmentDto(appointmentId);
         BranchDto.convertToDto(branchRepository.findByIdForUpdate(appointment.getBranchId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu.")));
-        var holds=bookingHoldRepository.findByAppointmentId(appointmentId).stream().map(BookingHoldDto::convertToDto).toList();
-        if (!holds.isEmpty()) resolve(holds.getFirst(), OffsetDateTime.now(clock));
+        var hold = bookingHoldRepository.findByAppointmentId(appointmentId).orElse(null);
+        if (hold == null || !"WAITING".equals(hold.getStatus())) return;
+        var now = OffsetDateTime.now(clock);
+        // Holds created by earlier versions may still ask for more than the invoice.
+        appointmentServiceRepository.sumInvoiceTotals(List.of(appointmentId)).stream()
+                .map(AppointmentServiceRepository.InvoiceTotal::getTotal)
+                .filter(total -> total.signum() > 0 && total.compareTo(hold.getRequiredAmount()) < 0)
+                .findFirst().ifPresent(hold::setRequiredAmount);
+        entityManager.flush();
+        resolve(BookingHoldDto.convertToDto(hold), now);
     }
 
     @Override
@@ -766,13 +773,8 @@ public class ScheduleServiceImpl implements ScheduleService {
         hold=refreshDto(bookingHoldRepository.findById(hold.getId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu.")), BookingHoldDto::convertToDto);
         if (!"WAITING".equals(hold.getStatus())) return;
         // On-time collections still count when cleanup runs later, less any completed refunds.
-        List<PaymentDto> payments=paymentRepository.findOnTimeCollections(hold.getAppointmentId(), hold.getCreatedAt(), hold.getExpiresAt(), now).stream().map(PaymentDto::convertToDto).toList();
-        BigDecimal paid=payments.stream().map(PaymentDto::getAmount).reduce(BigDecimal.ZERO,BigDecimal::add);
-        if (!payments.isEmpty()) {
-            BigDecimal refunded = paymentRepository.sumSucceededRefundsForCollections(
-                    payments.stream().map(PaymentDto::getId).toList(), now);
-            if (refunded != null) paid = paid.subtract(refunded);
-        }
+        var collections = paymentRepository.findOnTimeCollections(hold.getAppointmentId(), hold.getCreatedAt(), hold.getExpiresAt(), now);
+        BigDecimal paid = paymentRepository.netCollected(collections, now);
         if (paid.compareTo(hold.getRequiredAmount())>=0) {
             confirmPaidBooking(hold.getAppointmentId(),now);
             hold.setStatus("PAID"); hold.setResolvedAt(now); BookingHoldDto.convertToDto(bookingHoldRepository.save(hold.convertToEntity(entityManager))); return;

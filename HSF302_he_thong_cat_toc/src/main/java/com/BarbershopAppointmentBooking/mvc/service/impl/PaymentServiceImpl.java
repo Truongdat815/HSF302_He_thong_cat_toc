@@ -392,6 +392,8 @@ public class PaymentServiceImpl implements PaymentService {
             throw new Tv5ValidationException("Giao dịch thu gốc không có chi tiết phân bổ dịch vụ để hoàn tiền.");
         }
 
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        requireDepositRetained(appointment, original, amount, now);
         BigDecimal alreadyRefundedTotal = nvl(paymentRepository.sumSucceededRefundsForOriginal(original.getId()));
         BigDecimal remainingOriginal = original.getAmount().subtract(alreadyRefundedTotal);
         if (amount.compareTo(remainingOriginal) > 0) {
@@ -408,7 +410,6 @@ public class PaymentServiceImpl implements PaymentService {
                 ? greedyAllocateRefund(origAllocs, priorOrigLineRefunds, lineNetPaid, amount)
                 : validateExplicitRefundAllocations(activeInputs, origAllocs, priorOrigLineRefunds, lineNetPaid, amount);
 
-        OffsetDateTime now = OffsetDateTime.now(clock);
         Payment refund = new Payment();
         refund.setAppointment(appointment);
         refund.setOriginalPayment(original);
@@ -437,6 +438,18 @@ public class PaymentServiceImpl implements PaymentService {
                 holdStatus,
                 appointment.getStatus()
         );
+    }
+
+    private void requireDepositRetained(Appointment appointment, Payment original, BigDecimal refund, OffsetDateTime now) {
+        if (!List.of("PENDING", "CONFIRMED", "CHECKED_IN", "IN_PROGRESS").contains(appointment.getStatus())) return;
+        var hold = bookingHoldRepository.findByAppointmentId(appointment.getId()).orElse(null);
+        if (hold == null || !List.of(WAITING, PAID).contains(hold.getStatus())) return;
+        var collections = paymentRepository.findOnTimeCollections(appointment.getId(), hold.getCreatedAt(),
+                hold.getExpiresAt(), now);
+        if (collections.stream().anyMatch(payment -> payment.getId().equals(original.getId()))
+                && paymentRepository.netCollected(collections, now).subtract(refund).compareTo(hold.getRequiredAmount()) < 0) {
+            throw new Tv5ValidationException("Chỉ được hoàn phần tiền cọc sau khi hủy lịch.");
+        }
     }
 
     private PaymentViews.RecordedResult handleCollectionReplay(Payment existing,
@@ -499,12 +512,11 @@ public class PaymentServiceImpl implements PaymentService {
         Map<Long, BigDecimal> existingAllocMap = toAllocationMap(existingAllocs);
 
         Map<Long, BigDecimal> requestedAllocMap;
-        if (activeInputs.isEmpty()) {
+        if (activeInputs.isEmpty() && CANCELLED.equals(appointment.getStatus())) {
+            // Cancellation can change the refundable amounts since the original request.
+            requestedAllocMap = existingAllocMap;
+        } else if (activeInputs.isEmpty()) {
             Map<Long, BigDecimal> preLineNetPaid = computeLineNetPaidBefore(appointment.getId(), existing.getId());
-            if (CANCELLED.equals(appointment.getStatus()) && appointment.getCancelledAt() != null
-                    && !existing.getPaidAt().isBefore(appointment.getCancelledAt())) {
-                preLineNetPaid = cancellationRefundable(origAllocs, preLineNetPaid);
-            }
             Map<Long, BigDecimal> preOrigLineRefunds = computeOrigLineRefundsBefore(appointment.getId(), original.getId(), existing.getId());
             requestedAllocMap = greedyAllocateRefund(origAllocs, preOrigLineRefunds, preLineNetPaid, amount);
         } else {

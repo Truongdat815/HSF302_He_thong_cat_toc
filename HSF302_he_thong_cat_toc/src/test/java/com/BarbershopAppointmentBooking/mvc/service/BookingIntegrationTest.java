@@ -227,6 +227,10 @@ class BookingIntegrationTest {
         assertEquals("PENDING", capped.getStatus());
         assertEquals(0, new BigDecimal("40000").compareTo(payments.getAppointmentSummary(capped.getAppointmentId())
                 .bookingHold().requiredAmount()));
+        // A hold created before this fix can already carry the old fixed amount.
+        bookingHoldRepository.findByAppointmentId(capped.getAppointmentId()).orElseThrow()
+                .setRequiredAmount(new BigDecimal("50000"));
+        em.flush();
 
         var collection = new PaymentCollectionForm();
         collection.setAppointmentId(capped.getAppointmentId());
@@ -234,6 +238,8 @@ class BookingIntegrationTest {
         collection.setAmount(new BigDecimal("40000"));
         collection.setIdempotencyKey("collect-capped-deposit");
         assertEquals("PAID", payments.recordCollection(collection).holdStatus());
+        assertEquals(0, new BigDecimal("40000").compareTo(payments.getAppointmentSummary(capped.getAppointmentId())
+                .bookingHold().requiredAmount()));
 
         edit.setBasePrice(BigDecimal.ZERO);
         serviceManagement.update(fx.singleService.getId(), edit);
