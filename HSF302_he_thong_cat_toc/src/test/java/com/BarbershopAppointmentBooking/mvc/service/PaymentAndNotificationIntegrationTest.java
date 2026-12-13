@@ -719,6 +719,38 @@ class PaymentAndNotificationIntegrationTest {
     }
 
     @Test
+    void paidInvoiceHidesCollectionUntilRefundCreatesAnOutstandingBalance() throws Exception {
+        var fx = createTwoLineBooking(customerWithEmail, "08:00", "08:30", true);
+        String invoice = "/admin/payments?appointmentId=" + fx.appointment().getId();
+        var collection = new PaymentCollectionForm();
+        collection.setAppointmentId(fx.appointment().getId());
+        collection.setAmount(new BigDecimal("150000"));
+        collection.setMethod("CASH");
+        collection.setIdempotencyKey("paid-invoice-ui-collection");
+        var payment = paymentService.recordCollection(collection);
+
+        mvc.perform(get(invoice))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Đã thu đủ")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("id=\"collectionForm\""))));
+
+        var refund = new PaymentRefundForm();
+        refund.setAmount(new BigDecimal("40000"));
+        refund.setMethod("CASH");
+        refund.setIdempotencyKey("paid-invoice-ui-refund");
+        paymentService.recordRefund(payment.payment().getId(), refund);
+
+        mvc.perform(get(invoice))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Giá đã chốt giữ nguyên sau khi hoàn tiền.")))
+                .andExpect(content().string(containsString("id=\"collectionForm\"")))
+                .andExpect(content().string(containsString("40.000 đ")));
+        var summary = paymentService.getAppointmentSummary(fx.appointment().getId());
+        assertEquals(0, new BigDecimal("150000").compareTo(summary.agreedTotal()));
+        assertEquals(0, new BigDecimal("40000").compareTo(summary.remaining()));
+    }
+
+    @Test
     void mockMvcEndpointsForPaymentsAndNotifications() throws Exception {
         BookingFixture fx = createTwoLineBooking(customerWithEmail, "08:00", "08:30", true);
         scheduleService.createBookingHold(fx.appointment().getId(), new BigDecimal("50000"));
