@@ -34,7 +34,7 @@
         </header>
 
     <div th:if="${conflictMessage}" role="alert" class="rounded-2xl p-4 bg-deep-red-soft border border-deep-red text-deep-red text-sm flex items-start gap-3">
-      <span class="material-symbols-outlined text-[20px] shrink-0">event_busy</span>
+      <span class="material-symbols-outlined notranslate text-[20px] shrink-0" translate="no" aria-hidden="true">event_busy</span>
       <div>
         <p class="font-bold">Khung giờ vừa xảy ra xung đột</p>
         <p th:text="${conflictMessage}"></p>
@@ -42,12 +42,12 @@
     </div>
 
     <div th:if="${errorMessage}" role="alert" class="rounded-2xl p-4 bg-deep-red-soft border border-deep-red/40 text-deep-red text-sm flex items-start gap-3">
-      <span class="material-symbols-outlined text-[20px] shrink-0">error</span>
+      <span class="material-symbols-outlined notranslate text-[20px] shrink-0" translate="no" aria-hidden="true">error</span>
       <p th:text="${errorMessage}"></p>
     </div>
 
     <div th:if="${#lists.isEmpty(branches)}" role="alert" class="rounded-2xl p-4 bg-muted-gold-soft border border-muted-gold text-matte-black text-sm flex items-start gap-3">
-      <span class="material-symbols-outlined text-[20px] shrink-0 text-deep-red">storefront</span>
+      <span class="material-symbols-outlined notranslate text-[20px] shrink-0 text-deep-red" translate="no" aria-hidden="true">storefront</span>
       <div>
         <p class="font-bold">Hiện chưa có chi nhánh nào đang hoạt động</p>
         <p>Hệ thống đang cập nhật chi nhánh phục vụ. Vui lòng quay lại sau khi chi nhánh được kích hoạt.</p>
@@ -130,6 +130,7 @@
                      class="barber-radio mt-1 text-matte-black focus:ring-muted-gold">
               <div>
                 <p class="font-bold text-sm text-on-surface">Để tiệm chọn thợ</p>
+                <p class="text-xs text-on-surface-variant mt-0.5">Hệ thống tự chọn thợ đủ chuyên môn, ưu tiên người có ít giờ dịch vụ nhất trong tháng.</p>
               </div>
             </label>
 
@@ -177,7 +178,7 @@
 
           <div id="slot-required-alert" role="alert"
                class="hidden rounded-xl p-3.5 bg-deep-red-soft border border-deep-red/40 text-deep-red text-xs font-semibold flex items-center gap-2">
-            <span class="material-symbols-outlined text-[18px]">schedule</span>
+            <span class="material-symbols-outlined notranslate text-[18px]" translate="no" aria-hidden="true">schedule</span>
             <span>Vui lòng chọn ngày khác có giờ trống và bấm chọn một khung giờ trước khi xác nhận.</span>
           </div>
 
@@ -185,7 +186,7 @@
           <button id="reload-booking-slots" type="button" class="hidden text-sm underline">Tải lại giờ trống</button>
           <div id="slots-empty-alert" th:classappend="${#lists.isEmpty(slots)} ? '' : 'hidden'"
                class="rounded-xl p-4 bg-deep-red-soft border border-deep-red/30 text-deep-red text-sm flex items-center gap-2.5">
-            <span class="material-symbols-outlined text-[20px]">event_busy</span>
+            <span class="material-symbols-outlined notranslate text-[20px]" translate="no" aria-hidden="true">event_busy</span>
             <span>Không có khung giờ trống cho ngày đã chọn. Vui lòng chọn ngày hoặc thợ khác.</span>
           </div>
 
@@ -250,7 +251,7 @@
               <p class="ui-section-title">Tóm tắt lịch hẹn</p>
               <h3 class="workspace-lead">4M1W Barbershop</h3>
             </div>
-            <span class="material-symbols-outlined text-muted-gold text-2xl">receipt_long</span>
+            <span class="material-symbols-outlined notranslate text-muted-gold text-2xl" translate="no" aria-hidden="true">receipt_long</span>
           </div>
           <div class="booking-review-values space-y-3 text-sm">
             <p id="summary-services" class="font-semibold"></p>
@@ -275,7 +276,7 @@
 
             <button type="submit" data-booking-submit th:disabled="${#lists.isEmpty(branches)}"
                     class="w-full py-3.5 rounded-xl bg-muted-gold text-matte-black font-bold text-sm hover:brightness-105 disabled:opacity-50 disabled:cursor-not-allowed transition shadow-lg inline-flex items-center justify-center gap-2">
-              <span class="material-symbols-outlined text-[20px]">check_circle</span>
+              <span class="material-symbols-outlined notranslate text-[20px]" translate="no" aria-hidden="true">check_circle</span>
               <span data-booking-label th:text="${currentUser == null ? 'Đăng nhập để đặt lịch' : 'Xác nhận đặt lịch'}"></span>
             </button>
 
@@ -325,12 +326,25 @@
 
         <section data-booking-step="2" class="ui-panel space-y-4">
           <div class="flex items-center gap-3 pb-3 border-b border-outline-variant/50">
-
             <div>
-              <h2 class="font-bold text-lg">Chọn thợ và giờ cho từng công đoạn</h2>
-              <p class="text-xs text-on-surface-variant">Bạn có thể chọn thợ và ngày khác nhau cho từng công đoạn.</p>
+              <h2 class="font-bold text-lg">Chọn thợ đảm nhiệm trọn gói Combo &amp; giờ hẹn</h2>
+              <p class="text-xs text-on-surface-variant">Mỗi gói Combo chỉ do 1 thợ duy nhất đủ chuyên môn đảm nhiệm toàn bộ các công đoạn.</p>
             </div>
           </div>
+
+          <div class="rounded-xl border border-muted-gold/60 bg-muted-gold-soft/50 p-4 space-y-2">
+            <label class="block text-sm font-semibold text-on-surface">
+              Thợ phụ trách trọn gói Combo
+              <select id="combo-barber-select"
+                      class="mt-1.5 w-full rounded-xl border-outline-variant bg-white text-sm font-semibold focus:border-matte-black focus:ring-muted-gold">
+                <option value="">Để tiệm chọn thợ (ưu tiên thợ ít giờ tháng nhất)</option>
+              </select>
+            </label>
+            <p id="combo-barber-note" class="text-xs text-on-surface-variant">
+              Chỉ hiển thị các thợ đủ chuyên môn thực hiện tất cả công đoạn trong gói Combo này.
+            </p>
+          </div>
+
           <div id="multistage-rows" class="space-y-4"></div>
         </section>
 
@@ -339,7 +353,7 @@
 
             <div>
               <h2 class="font-bold text-lg">Thông tin liên hệ &amp; Xác nhận</h2>
-              <p class="text-xs text-on-surface-variant">Thông tin dùng để xác nhận các chặng lịch hẹn</p>
+              <p class="text-xs text-on-surface-variant">Thông tin dùng để gửi xác nhận lịch hẹn</p>
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -383,11 +397,12 @@
             <h3 id="multistage-summary-title" class="workspace-lead">4M1W Barbershop</h3>
           </div>
           <div class="booking-review-values space-y-3 text-sm">
+            <p id="multi-review-barber" class="text-sm text-on-surface-variant"></p>
             <ul id="multi-review-list" class="space-y-2"></ul>
-            <p class="booking-review-total flex items-center justify-between">Tạm tính <strong id="multi-review-total"></strong></p>
+            <p class="booking-review-total flex items-center justify-between">Tạm tính <strong id="multi-review-total" class="tabular-nums"></strong></p>
             <button type="submit" data-booking-submit th:disabled="${#lists.isEmpty(branches) or #lists.isEmpty(services)}"
                     class="w-full py-3.5 rounded-xl bg-muted-gold text-matte-black font-bold text-sm hover:brightness-105 disabled:opacity-50 disabled:cursor-not-allowed transition shadow-lg inline-flex items-center justify-center gap-2">
-              <span class="material-symbols-outlined text-[20px]">check_circle</span>
+              <span class="material-symbols-outlined notranslate text-[20px]" translate="no" aria-hidden="true">check_circle</span>
               <span data-booking-label th:text="${currentUser == null ? 'Đăng nhập để đặt lịch' : 'Xác nhận đặt lịch'}"></span>
             </button>
           </div>
