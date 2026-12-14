@@ -1,6 +1,8 @@
 package com.BarbershopAppointmentBooking.mvc.controller;
 
 import com.BarbershopAppointmentBooking.mvc.dto.request.BarberPayRateForm;
+import com.BarbershopAppointmentBooking.mvc.dto.request.BarberPayRateBatchForm;
+import com.BarbershopAppointmentBooking.mvc.service.CommissionPolicyService;
 import com.BarbershopAppointmentBooking.mvc.exception.CatalogValidationException;
 import com.BarbershopAppointmentBooking.mvc.exception.ScheduleException;
 import com.BarbershopAppointmentBooking.mvc.service.PayrollService;
@@ -16,6 +18,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.ZoneId;
 
@@ -23,15 +26,27 @@ import java.time.ZoneId;
 @RequiredArgsConstructor
 public class PayrollController {
     private final PayrollService payroll;
+    private final CommissionPolicyService policy;
     private final BarberPortalService barberPortal;
     private final Clock clock;
 
     @GetMapping("/admin/payroll")
-    public String admin(@RequestParam(required = false) YearMonth month, @RequestParam(required = false) Long barberId, Model model) {
+    public String admin(@RequestParam(required = false) YearMonth month, @RequestParam(required = false) Long barberId,
+                        @RequestParam(required = false) LocalDateTime from,
+                        @RequestParam(required = false) LocalDateTime to, Model model) {
         var selected = selectedMonth(month);
         model.addAttribute("month", selected);
         model.addAttribute("barberId", barberId);
-        model.addAttribute("page", payroll.month(selected, barberId));
+        PayrollService.Period period = null;
+        try {
+            if (from != null || to != null) period = new PayrollService.Period(from, to);
+        } catch (CatalogValidationException ex) {
+            model.addAttribute("failure", ex.getMessage());
+            model.addAttribute("invalidPeriod", true);
+        }
+        model.addAttribute("period", period);
+        model.addAttribute("settings", policy.settings());
+        model.addAttribute("page", payroll.statement(selected, barberId, period));
         return "admin/payroll";
     }
 
@@ -54,18 +69,58 @@ public class PayrollController {
         return "redirect:/admin/payroll";
     }
 
+    @PostMapping("/admin/payroll/rates/batch")
+    public String batch(@ModelAttribute BarberPayRateBatchForm form, BindingResult errors,
+                        @RequestParam YearMonth month, RedirectAttributes redirect) {
+        return configure(month, redirect, () -> {
+            if (errors.hasErrors()) throw new CatalogValidationException("Kiểm tra lại danh sách thợ, ngày và tỷ lệ.");
+            policy.saveBatch(form);
+        }, "Đã lưu tất cả tỷ lệ.");
+    }
+
+    @PostMapping("/admin/payroll/rates/{id}/disable")
+    public String disable(@PathVariable Long id, @RequestParam LocalDate end,
+                          @RequestParam YearMonth month, RedirectAttributes redirect) {
+        return configure(month, redirect, () -> policy.disable(id, end), "Đã cập nhật ngày ngừng áp dụng.");
+    }
+
+    @PostMapping("/admin/payroll/tiers")
+    public String tier(@RequestParam Long branchId, @RequestParam(required = false) Integer original,
+                       @RequestParam(required = false) Integer minimum, @RequestParam(required = false) BigDecimal percent,
+                       @RequestParam(defaultValue = "false") boolean remove, @RequestParam YearMonth month,
+                       RedirectAttributes redirect) {
+        return configure(month, redirect, () -> policy.changeTier(branchId, original, minimum, percent, remove),
+                remove ? "Đã xóa bậc thưởng." : "Đã lưu bậc thưởng.");
+    }
+
+    private String configure(YearMonth month, RedirectAttributes redirect, Runnable action, String message) {
+        try {
+            action.run();
+            redirect.addFlashAttribute("notice", message);
+        } catch (CatalogValidationException | ScheduleException ex) {
+            redirect.addFlashAttribute("failure", ex.getMessage());
+        }
+        redirect.addAttribute("month", month);
+        return "redirect:/admin/payroll#commission-settings";
+    }
+
     @PostMapping("/admin/payroll/payouts")
     public String recordPayout(@RequestAttribute("authenticatedAccountId") Long adminId,
                                @RequestParam Long barberId, @RequestParam YearMonth month, @RequestParam String reference,
-                               @RequestParam BigDecimal expectedAmount, RedirectAttributes redirect) {
+                               @RequestParam BigDecimal expectedAmount,
+                               @RequestParam(required = false) LocalDateTime from,
+                               @RequestParam(required = false) LocalDateTime to, RedirectAttributes redirect) {
         try {
-            payroll.recordPayout(barberId, adminId, reference, expectedAmount);
-            redirect.addFlashAttribute("notice", "Đã ghi nhận phát hoa hồng.");
+            var period = from == null && to == null ? null : new PayrollService.Period(from, to);
+            payroll.recordPayout(barberId, adminId, reference, expectedAmount, period);
+            redirect.addFlashAttribute("notice", "Đã ghi nhận chi hoa hồng.");
         } catch (CatalogValidationException | ScheduleException ex) {
             redirect.addFlashAttribute("failure", ex.getMessage());
         }
         redirect.addAttribute("month", month);
         redirect.addAttribute("barberId", barberId);
+        if (from != null) redirect.addAttribute("from", from.toString());
+        if (to != null) redirect.addAttribute("to", to.toString());
         return "redirect:/admin/payroll";
     }
 

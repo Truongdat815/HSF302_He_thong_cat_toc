@@ -10,13 +10,13 @@
       <header class="workspace-heading">
         <div>
           <h1>Hoa hồng thợ</h1>
-          <p class="workspace-lead">Đối soát khoản có thể phát theo từng thợ.</p>
+          <p class="workspace-lead">Xem hoa hồng của từng thợ, số tiền đã chi và số còn có thể chi.</p>
         </div>
         <a href="#commission-settings" class="ui-button">Cấu hình tỷ lệ</a>
       </header>
       <p th:if="${notice}" th:text="${notice}" role="status" class="rounded-xl border p-3"></p>
       <p th:if="${failure}" th:text="${failure}" role="alert" class="rounded-xl border p-3 text-deep-red"></p>
-      <form method="get" th:action="@{/admin/payroll}" class="ui-panel workspace-tools">
+      <form id="range-filter" method="get" th:action="@{/admin/payroll}" class="ui-panel workspace-tools">
         <label class="grid gap-1 text-sm">Tháng <input type="month" name="month" th:value="${month}" required class="ui-input"></label>
         <label class="grid gap-1 text-sm">Thợ
           <select name="barberId" class="ui-input">
@@ -24,30 +24,38 @@
             <option th:each="barber : ${page.barbers}" th:value="${barber.id}" th:text="${barber.name}" th:selected="${barber.id == barberId}"></option>
           </select>
         </label>
+        <label class="grid gap-1 text-sm">Từ thời điểm
+          <input class="ui-input" type="datetime-local" name="from" th:value="${period?.from}">
+        </label>
+        <label class="grid gap-1 text-sm">Đến trước
+          <input class="ui-input" type="datetime-local" name="to" th:value="${period?.to}">
+        </label>
         <button class="ui-button ui-primary">Xem</button>
+        <a th:href="@{/admin/payroll(month=${month},barberId=${barberId})}">Bỏ khoảng thời gian</a>
+        <p id="range-error" role="alert" class="text-sm"></p>
       </form>
 
 
 
       <section class="ui-panel space-y-4" aria-labelledby="balance-title">
         <h2 id="balance-title" class="text-lg font-bold">Bảng kê theo thợ</h2>
-        <p class="text-sm">Số có thể phát dựa trên khoản đã thu ròng và đã bù phần phát dư do hoàn tiền. Chỉ ghi nhận sau khi đã chi.</p>
+        <p class="text-sm">Khi chọn cả hai mốc, bảng kê dùng khoảng thời gian này thay cho tháng. Số có thể chi dựa trên tiền khách đã trả sau khi trừ tiền hoàn và hoa hồng đã chi.</p>
         <div class="ui-table-scroll" tabindex="0" role="region" aria-label="Bảng hoa hồng theo thợ">
           <table class="w-full text-left text-sm">
-            <thead><tr><th class="p-2">Thợ</th><th class="p-2">Đã cộng tháng này</th><th class="p-2">Đã phát cho công tháng này</th><th class="p-2">Phát dư do hoàn tiền</th><th class="p-2">Có thể phát (mọi kỳ)</th></tr></thead>
+            <thead><tr><th class="p-2">Thợ</th><th class="p-2">Hoa hồng phát sinh</th><th class="p-2" th:text="${period == null ? 'Đã chi tháng này' : 'Đã chi trong kỳ'}"></th><th class="p-2">Đã chi dư sau hoàn tiền (mọi kỳ)</th><th class="p-2" th:text="${period == null ? 'Có thể chi (mọi kỳ)' : 'Có thể chi trong kỳ'}"></th></tr></thead>
             <tbody class="divide-y">
               <tr th:each="row : ${page.totals}">
                 <th scope="row" class="p-2 font-semibold"><span th:text="${row.name}"></span>
-                  <span th:if="${row.unconfigured > 0}" class="block text-xs" th:text="|${row.unconfigured} công đoạn thiếu cấu hình|"></span>
+                  <span th:if="${row.unconfigured > 0}" class="block text-xs" th:text="|${row.unconfigured} khoản chờ xác nhận|"></span>
                 </th>
                 <td class="p-2 whitespace-nowrap" th:text="|${#numbers.formatDecimal(row.earnedInMonth, 1, 'POINT', 0, 'COMMA')} đ|"></td>
                 <td class="p-2 whitespace-nowrap" th:text="|${#numbers.formatDecimal(row.paidInMonth, 1, 'POINT', 0, 'COMMA')} đ|"></td>
                 <td class="p-2 whitespace-nowrap" th:text="|${#numbers.formatDecimal(row.excessPaid, 1, 'POINT', 0, 'COMMA')} đ|"></td>
                 <td class="p-2 whitespace-nowrap">
                   <span class="ui-amount" th:text="|${#numbers.formatDecimal(row.payable, 1, 'POINT', 0, 'COMMA')} đ|"></span>
-                  <button th:if="${row.payable.signum() > 0}" type="button" class="ui-button mt-2 block" data-payout
+                  <button th:if="${row.payable.signum() > 0 and invalidPeriod != true}" type="button" class="ui-button mt-2 block" data-payout
                           th:attr="data-barber-id=${row.barberId},data-barber-name=${row.name},data-amount=${row.payable.toPlainString()}">
-                    Ghi nhận đã phát
+                    Ghi nhận đã chi
                   </button>
                 </td>
               </tr>
@@ -57,30 +65,122 @@
         </div>
       </section>
       <section th:replace="~{fragments/payroll :: entries(${page})}"></section>
-      <section id="commission-settings" class="ui-panel space-y-4" aria-labelledby="rates-title">
-        <h2 id="rates-title" class="ui-section-title">Cấu hình tỷ lệ theo thợ và công đoạn</h2>
-        <form method="post" th:action="@{/admin/payroll/rates}" class="workspace-columns">
-          <input type="hidden" name="month" th:value="${month}">
-          <label class="grid gap-1 text-sm">Thợ
-            <select name="barberId" required class="ui-input"><option value="">Chọn thợ</option>
-              <option th:each="barber : ${page.barbers}" th:value="${barber.id}" th:text="${barber.name}" th:selected="${barber.id == barberId}"></option>
-            </select>
-          </label>
-          <label class="grid gap-1 text-sm">Công đoạn
-            <select name="stageId" required class="ui-input"><option value="">Chọn công đoạn</option>
-              <option th:each="stage : ${page.stages}" th:value="${stage.id}" th:text="${stage.name}"></option>
-            </select>
-          </label>
-          <label class="grid gap-1 text-sm">Tỷ lệ (%) <input name="commissionPercent" type="number" min="0" max="99.99" step="0.01" required class="ui-input"></label>
-          <label class="grid gap-1 text-sm">Có hiệu lực từ <input name="effectiveFrom" type="date" th:value="${month.atDay(1)}" required class="ui-input"></label>
-          <div><button class="ui-button ui-primary">Lưu tỷ lệ</button></div>
-        </form>
-        <details th:unless="${#lists.isEmpty(page.rates)}" class="text-sm">
-          <summary class="cursor-pointer">Xem tỷ lệ đã cấu hình đến cuối tháng</summary>
-          <ul class="mt-2 space-y-1">
-            <li th:each="rate : ${page.rates}" th:text="|${rate.barber} · ${rate.stage} · ${#numbers.formatDecimal(rate.percent, 1, 'POINT', 2, 'COMMA')}% · từ ${#temporals.format(rate.from, 'dd/MM/yyyy')}|"></li>
-          </ul>
+      <section id="commission-settings" class="ui-panel workspace-stack" aria-labelledby="rates-title">
+        <div class="workspace-tools justify-between">
+          <h2 id="rates-title" class="ui-section-title">Tỷ lệ hoa hồng</h2>
+          <output id="maximum" class="font-semibold" aria-live="polite"
+                  th:attr="data-today=${settings.today},data-badge=${settings.extra?.badge},data-level=${settings.extra?.level}"></output>
+        </div>
+        <p id="components" class="text-sm"></p>
+        <p th:if="${notice}" role="status" class="text-sm font-semibold" th:text="${notice}"></p>
+        <p th:if="${failure}" role="alert" class="text-sm text-deep-red" th:text="${failure}"></p>
+        <p th:if="${settings.extra == null}" class="text-sm font-semibold" role="status">
+          Mức tối đa tạm tính gồm tỷ lệ cơ bản và thưởng ca. Khoản mới chờ xác nhận thưởng danh hiệu và trình độ trước khi chi.
+        </p>
+        <div class="workspace-columns">
+          <form id="many-barbers" method="post" th:action="@{/admin/payroll/rates/batch}" class="workspace-stack">
+            <h3 class="font-semibold">Một dịch vụ cho nhiều thợ</h3>
+            <input type="hidden" name="month" th:value="${month}">
+            <label>Dịch vụ hoặc combo
+              <select name="serviceId" class="ui-input w-full" required>
+                <option value="">Chọn dịch vụ</option>
+                <option th:each="s : ${settings.services}" th:value="${s.id}" th:text="${s.label}"
+                        th:attr="data-eligible=${#strings.setJoin(s.eligible, ',')}"></option>
+              </select>
+            </label>
+            <label class="font-semibold"><input id="select-all" type="checkbox" disabled> Chọn tất cả thợ đủ điều kiện</label>
+            <div class="grid gap-2 overflow-y-auto" style="max-height:15rem">
+              <label th:each="b : ${page.barbers}" hidden>
+                <input type="checkbox" name="barberIds" th:value="${b.id}" disabled>
+                <span th:text="${b.name}"></span>
+              </label>
+            </div>
+            <div class="workspace-tools">
+              <label>Tỷ lệ chung (%)
+                <input class="ui-input w-full" type="number" min="0" max="100" step="0.01" name="percentages" required>
+              </label>
+              <label>Hiệu lực từ
+                <input class="ui-input w-full" type="date" name="effectiveFrom" th:value="${settings.today}" required>
+              </label>
+            </div>
+            <p data-error class="text-sm" role="alert"></p>
+            <button class="ui-button ui-primary">Lưu cho các thợ đã chọn</button>
+          </form>
+          <form id="many-stages" method="post" th:action="@{/admin/payroll/rates/batch}" class="workspace-stack">
+            <h3 class="font-semibold">Nhiều công đoạn cho một thợ</h3>
+            <input type="hidden" name="month" th:value="${month}">
+            <label>Thợ
+              <select name="barberIds" class="ui-input w-full" required>
+                <option value="">Chọn thợ</option>
+                <option th:each="b : ${page.barbers}" th:value="${b.id}" th:text="${b.name}" th:selected="${b.id == barberId}"></option>
+              </select>
+            </label>
+            <p class="text-sm">Chỉ nhập những tỷ lệ cần lưu. Một tỷ lệ áp dụng cho toàn bộ combo.</p>
+            <div class="grid gap-2 overflow-y-auto" style="max-height:18rem">
+              <label th:each="s : ${settings.stages}" class="flex items-center gap-2 justify-between"
+                     th:attr="data-eligible=${#strings.setJoin(s.eligible, ',')}" hidden>
+                <span class="text-sm" th:text="${s.label}"></span>
+                <input type="hidden" name="stageIds" th:value="${s.id}" disabled>
+                <input class="ui-input" style="width:6rem" name="percentages" placeholder="%" type="number" min="0" max="100" step="0.01" disabled>
+              </label>
+            </div>
+            <label>Hiệu lực từ <input type="date" class="ui-input" name="effectiveFrom" th:value="${settings.today}" required></label>
+            <p data-error class="text-sm" role="alert"></p>
+            <button class="ui-button ui-primary">Lưu các tỷ lệ đã nhập</button>
+          </form>
+        </div>
+        <details>
+          <summary class="font-semibold cursor-pointer">Tỷ lệ đang áp dụng và sắp tới</summary>
+          <p class="text-sm" th:if="${#lists.isEmpty(settings.rates)}">Chưa có tỷ lệ.</p>
+          <div th:each="rate : ${settings.rates}" class="py-3 border-b workspace-stack" data-rate
+               th:attr="data-base=${rate.percent},data-owner=${rate.barberId},data-stage=${rate.stageId},data-service=${rate.serviceId},data-combo=${rate.combo},data-start=${rate.from}">
+            <p class="font-semibold text-sm" th:text="|${rate.barber} · ${rate.name} · ${rate.percent}%|"></p>
+            <p class="text-sm">Áp dụng từ <span th:text="${#temporals.format(rate.from, 'dd/MM/yyyy')}"></span>
+              <span th:if="${rate.to != null}" th:text="|đến trước ${#temporals.format(rate.to, 'dd/MM/yyyy')}|"></span>
+            </p>
+            <div class="workspace-columns">
+              <form method="post" th:action="@{/admin/payroll/rates/batch}" class="workspace-tools" data-edit>
+                <input type="hidden" name="month" th:value="${month}">
+                <input type="hidden" name="barberIds" th:value="${rate.barberId}">
+                <input type="hidden" name="stageIds" th:value="${rate.stageId}">
+                <label>Tỷ lệ (%) <input class="ui-input" name="percentages" type="number" min="0" max="100" step="0.01" th:value="${rate.percent}" required></label>
+                <label>Từ ngày <input class="ui-input" name="effectiveFrom" type="date" th:value="${rate.from.isAfter(settings.today) ? rate.from : settings.today}" required></label>
+                <button class="ui-button">Cập nhật</button><p data-error role="alert" class="text-sm text-deep-red"></p>
+              </form>
+              <form method="post" th:action="@{/admin/payroll/rates/{id}/disable(id=${rate.id})}" class="workspace-tools">
+                <input type="hidden" name="month" th:value="${month}">
+                <label>Ngừng từ <input class="ui-input" type="date" name="end" required
+                  th:with="first=${rate.from.isAfter(settings.today) ? rate.from : settings.today}" th:value="${first}" th:min="${first}"></label>
+                <button class="ui-button ui-danger">Ngừng tỷ lệ</button>
+              </form>
+            </div>
+          </div>
         </details>
+        <h3 class="font-semibold">Thưởng theo số ca trong tháng</h3>
+        <p class="text-sm">Thợ hưởng một mức thưởng cao nhất đủ điều kiện. Mỗi công đoạn hoàn thành được tính một ca.</p>
+        <div class="workspace-columns">
+          <section th:each="branch : ${settings.branches}" class="workspace-stack">
+            <h4 class="font-semibold" th:text="${branch.name}"></h4>
+            <form th:each="tier : ${branch.tiers}" method="post" th:action="@{/admin/payroll/tiers}" class="workspace-tools"
+                  th:attr="data-bonus=${tier.percent}" data-tier>
+              <input type="hidden" name="month" th:value="${month}">
+              <input type="hidden" name="branchId" th:value="${branch.id}">
+              <input type="hidden" name="original" th:value="${tier.minimum}">
+              <label>Từ số ca <input class="ui-input" type="number" min="0" max="2147483647" name="minimum" th:value="${tier.minimum}" required></label>
+              <label>Thưởng (%) <input class="ui-input" type="number" min="0" max="100" step="0.01" name="percent" th:value="${tier.percent}" required></label>
+              <button class="ui-button">Lưu</button>
+              <button class="ui-button ui-danger" name="remove" value="true">Xóa</button>
+              <p data-error role="alert" class="text-sm text-deep-red"></p>
+            </form>
+            <form method="post" th:action="@{/admin/payroll/tiers}" class="workspace-tools" data-tier>
+              <input type="hidden" name="month" th:value="${month}">
+              <input type="hidden" name="branchId" th:value="${branch.id}">
+              <label>Từ số ca <input class="ui-input" type="number" min="0" max="2147483647" name="minimum" required></label>
+              <label>Thưởng (%) <input class="ui-input" type="number" min="0" max="100" step="0.01" name="percent" required></label>
+              <button class="ui-button">Thêm bậc</button><p data-error role="alert" class="text-sm text-deep-red"></p>
+            </form>
+          </section>
+        </div>
       </section>
     </main>
   </div>
@@ -89,24 +189,137 @@
 <dialog id="payout-dialog" class="workspace-dialog" aria-labelledby="payout-dialog-title">
   <form method="post" th:action="@{/admin/payroll/payouts}" class="workspace-stack">
     <div>
-      <h2 id="payout-dialog-title" class="ui-section-title">Ghi nhận đã phát</h2>
+      <h2 id="payout-dialog-title" class="ui-section-title">Ghi nhận đã chi</h2>
       <p id="payout-confirm-amount" class="ui-amount"></p>
-      <p class="workspace-lead">Xác nhận sau khi đã chi tiền cho thợ.</p>
+      <p th:if="${period == null}">Khoản chi gồm số dư của mọi kỳ.</p>
+      <p th:if="${period != null}" th:text="|Từ ${#temporals.format(period.from, 'dd/MM/yyyy HH:mm')} đến trước ${#temporals.format(period.to, 'dd/MM/yyyy HH:mm')}|"></p>
+      <p class="workspace-lead">Chỉ xác nhận sau khi đã chi tiền cho thợ.</p>
     </div>
     <input type="hidden" name="month" th:value="${month}">
     <input type="hidden" name="barberId">
     <input type="hidden" name="expectedAmount">
+    <input th:if="${period != null}" type="hidden" name="from" th:value="${period.from}">
+    <input th:if="${period != null}" type="hidden" name="to" th:value="${period.to}">
     <label class="text-sm font-semibold">Mã đối soát chi tiền
       <input name="reference" maxlength="100" required class="ui-input mt-1">
     </label>
     <div class="workspace-tools justify-end">
       <button type="button" id="payout-close" class="ui-button">Đóng</button>
-      <button type="submit" class="ui-button ui-primary">Xác nhận đã phát</button>
+      <button type="submit" class="ui-button ui-primary">Xác nhận đã chi</button>
     </div>
   </form>
 </dialog>
 <script>
   (() => {
+    const byService = document.getElementById('many-barbers');
+    const byBarber = document.getElementById('many-stages');
+    const all = document.getElementById('select-all');
+    const checks = [...byService.querySelectorAll('[name="barberIds"]')];
+    const stages = [...byBarber.querySelectorAll('label[data-eligible]')];
+    const maximum = document.getElementById('maximum');
+    const components = document.getElementById('components');
+    const rates = [...document.querySelectorAll('[data-rate]')];
+    const tiers = [...document.querySelectorAll('[data-bonus]')];
+    const units = value => Math.round(Number(value || 0) * 100);
+    const fmt = n => (n / 100).toLocaleString('vi-VN') + '%';
+
+    function filterBarbers() {
+      const eligible = (byService.elements.serviceId.selectedOptions[0]?.dataset.eligible || '').split(',');
+      checks.forEach(c => {
+        c.disabled = c.closest('label').hidden = !eligible.includes(c.value);
+        c.checked = false;
+      });
+      all.disabled = checks.every(c => c.disabled);
+      all.checked = all.indeterminate = false;
+    }
+
+    function filterStages() {
+      const id = byBarber.elements.barberIds.value;
+      stages.forEach(row => {
+        row.hidden = !id || !row.dataset.eligible.split(',').includes(id);
+        row.querySelector('[name="stageIds"]').disabled = true;
+        const input = row.querySelector('[name="percentages"]');
+        input.disabled = row.hidden;
+        input.value = '';
+      });
+    }
+
+    byService.elements.serviceId.addEventListener('change', filterBarbers);
+    byBarber.elements.barberIds.addEventListener('change', filterStages);
+    all.addEventListener('change', () => checks.forEach(c => c.checked = !c.disabled && all.checked));
+    byService.addEventListener('change', () => {
+      const visible = checks.filter(c => !c.disabled);
+      all.checked = visible.length > 0 && visible.every(c => c.checked);
+      all.indeterminate = !all.checked && visible.some(c => c.checked);
+      preview(byService);
+    });
+
+    function preview(active, remove = false) {
+      const selected = active ? [...active.querySelectorAll('[name="percentages"]:enabled')].filter(i => i.value !== '') : [];
+      const edited = active?.closest('[data-rate]');
+      const date = active?.elements.effectiveFrom?.value;
+      const kept = rates.filter(r => {
+        if (!date || !selected.length || (r.dataset.start !== date && (date > maximum.dataset.today || r.dataset.start > date))) return true;
+        if (active === byService) return byService.elements.serviceId.value !== r.dataset.service ||
+          !checks.some(c => c.checked && !c.disabled && c.value === r.dataset.owner);
+        if (edited) return edited.dataset.owner !== r.dataset.owner ||
+          (r.dataset.combo === 'true' ? edited.dataset.service !== r.dataset.service : edited.dataset.stage !== r.dataset.stage);
+        if (active === byBarber) return active.elements.barberIds.value !== r.dataset.owner ||
+          !selected.some(i => i.closest('label').querySelector('[name="stageIds"]').value === r.dataset.stage);
+        return true;
+      });
+      const base = Math.max(0, ...kept.map(r => units(r.dataset.base)), ...selected.map(i => units(i.value)));
+      const shift = Math.max(0, ...tiers.filter(t => t !== active).map(t => units(t.dataset.bonus)),
+          remove ? 0 : units(active?.elements.percent?.value));
+      const badge = units(maximum.dataset.badge), level = units(maximum.dataset.level);
+      const total = base + shift + badge + level;
+      maximum.textContent = 'Tỷ lệ tối đa: ' + fmt(total) + ' / 100%';
+      components.textContent = 'Cơ bản ' + fmt(base) + ' + Bậc ca ' + fmt(shift)
+          + (maximum.dataset.badge ? ' + Danh hiệu ' + fmt(badge) + ' + Trình độ ' + fmt(level) : '');
+      maximum.classList.toggle('text-deep-red', total > 10000);
+      if (!active) return;
+      let error = total > 10000 ? 'Tổng ' + fmt(total) + ' vượt giới hạn 100%. Hãy giảm tỷ lệ hoặc mức thưởng.' : '';
+      if (active === byService && !checks.some(c => c.checked && !c.disabled)) error = 'Hãy chọn ít nhất một thợ.';
+      if (active === byBarber && !selected.length) error = 'Hãy nhập ít nhất một tỷ lệ.';
+      active.querySelector('[data-error]').textContent = error;
+      return !error;
+    }
+
+    filterBarbers();
+    filterStages();
+    preview();
+    document.querySelectorAll('#many-barbers,#many-stages,[data-tier],[data-edit]').forEach(editor => {
+      editor.addEventListener('input', () => preview(editor));
+      editor.addEventListener('change', () => preview(editor));
+      editor.addEventListener('submit', event => {
+        const remove = event.submitter?.name === 'remove';
+        if (!preview(editor, remove) || (remove && !confirm('Xóa bậc thưởng này?'))) {
+          event.preventDefault();
+          return;
+        }
+        if (editor === byBarber) {
+          stages.forEach(row => {
+            const amount = row.querySelector('[name="percentages"]');
+            row.querySelector('[name="stageIds"]').disabled = amount.disabled = row.hidden || amount.value === '';
+          });
+        }
+      });
+    });
+    window.addEventListener('pageshow', event => {
+      if (event.persisted) {
+        filterBarbers();
+        filterStages();
+        preview();
+      }
+    });
+    const range = document.getElementById('range-filter');
+    range.addEventListener('submit', event => {
+      const from = range.elements.from.value, to = range.elements.to.value;
+      if ((from || to) && (!from || !to || from >= to)) {
+        event.preventDefault();
+        document.getElementById('range-error').textContent = 'Nhập đủ hai mốc và chọn kết thúc sau bắt đầu.';
+      }
+    });
     const dialog = document.getElementById('payout-dialog');
     const form = dialog.querySelector('form');
     document.querySelectorAll('[data-payout]').forEach(button => {
