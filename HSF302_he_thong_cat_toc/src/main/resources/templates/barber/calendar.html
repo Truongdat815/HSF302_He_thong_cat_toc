@@ -139,19 +139,19 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </a>
 
         <nav aria-label="Điều hướng nhân viên" class="flex flex-col gap-gutter-xs">
-          <a href="../barber/dashboard.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
+          <a href="../barber/dashboard.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-xl text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
             <span class="material-symbols-outlined text-title-lg" aria-hidden="true">dashboard</span>
             <span data-design-text-token="label-lg">Tổng quan</span>
           </a>
-          <a href="#" aria-current="page" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT bg-primary-container text-accent font-label text-label-lg">
+          <a href="#" aria-current="page" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-xl bg-primary-container text-accent font-label text-label-lg">
             <span class="material-symbols-outlined text-title-lg" aria-hidden="true">calendar_month</span>
             <span data-design-text-token="label-lg">Lịch hẹn</span>
           </a>
-          <a href="../barber/schedule.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
+          <a href="../barber/schedule.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-xl text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
             <span class="material-symbols-outlined text-title-lg" aria-hidden="true">schedule</span>
             <span data-design-text-token="label-lg">Lịch làm việc</span>
           </a>
-          <a href="../barber/profile.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
+          <a href="../barber/profile.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-xl text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
             <span class="material-symbols-outlined text-title-lg" aria-hidden="true">person</span>
             <span data-design-text-token="label-lg">Hồ sơ</span>
           </a>
@@ -189,7 +189,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <div class="grid grid-cols-1 xl:grid-cols-12 gap-gutter-xl items-start">
 
           <!-- Weekly Calendar Grid (Mon-Sun, 8:00-20:00) -->
-          <div class="xl:col-span-8 bg-surface-container-lowest border border-outline-variant rounded-DEFAULT overflow-x-auto">
+          <div class="xl:col-span-8 bg-surface-container-lowest border border-outline-variant rounded-xl overflow-x-auto">
             <div class="min-w-[680px]">
               <!-- Day Headers -->
               <div class="grid grid-cols-8 border-b border-outline-variant bg-surface-container-low">
@@ -325,7 +325,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </div>
 
           <!-- Appointment Detail Panel -->
-          <aside class="xl:col-span-4 bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col gap-gutter-lg">
+          <aside class="xl:col-span-4 bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-xl flex flex-col gap-gutter-lg">
             <div class="flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-md border-b border-surface-container">
               <h2 class="font-headline text-title-lg text-on-surface" data-design-text-token="title-lg">Chi tiết lịch hẹn</h2>
               <span id="detail-status-badge" class="px-3 py-1 rounded-full bg-primary text-on-primary font-label text-label-sm shrink-0" data-design-text-token="label-sm">Đã xác nhận</span>
@@ -350,7 +350,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
               <div class="flex flex-col gap-gutter-xs pt-gutter-sm border-t border-surface-container">
                 <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Ghi chú của khách</span>
-                <p id="detail-note" class="font-body text-body-md text-on-surface bg-surface-container-low p-gutter-md rounded-DEFAULT" data-design-text-token="body-md">
+                <p id="detail-note" class="font-body text-body-md text-on-surface bg-surface-container-low p-gutter-md rounded-xl" data-design-text-token="body-md">
                   &#34;Cắt sát hai bên mid fade, giữ mái vuốt pompadour.&#34;
                 </p>
               </div>
@@ -358,14 +358,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
             <!-- Action Buttons: Xác nhận / Từ chối / Hoàn thành -->
             <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-surface-container">
-              <button type="button" data-new-status="Hoàn thành" class="status-action-btn w-full py-2.5 px-4 rounded-DEFAULT bg-accent text-on-accent font-label text-label-lg hover:bg-secondary hover:text-on-secondary transition-colors duration-state-change ease-state-change">
+              <button type="button" data-new-status="Hoàn thành" class="status-action-btn w-full py-2.5 px-4 rounded-xl bg-accent text-on-accent font-label text-label-lg hover:bg-secondary hover:text-on-secondary transition-colors duration-state-change ease-state-change">
                 <span data-design-text-token="label-lg">Hoàn thành</span>
               </button>
               <div class="grid grid-cols-2 gap-gutter-sm">
-                <button type="button" data-new-status="Đã xác nhận" class="status-action-btn py-2.5 px-3 rounded-DEFAULT bg-primary text-on-primary font-label text-label-sm hover:bg-primary-container">
+                <button type="button" data-new-status="Đã xác nhận" class="status-action-btn py-2.5 px-3 rounded-xl bg-primary text-on-primary font-label text-label-sm hover:bg-primary-container">
                   <span data-design-text-token="label-sm">Xác nhận</span>
                 </button>
-                <button type="button" data-new-status="Hủy" class="status-action-btn py-2.5 px-3 rounded-DEFAULT border border-deep-red text-deep-red bg-surface-container-lowest font-label text-label-sm hover:bg-deep-red-soft">
+                <button type="button" data-new-status="Hủy" class="status-action-btn py-2.5 px-3 rounded-xl border border-deep-red text-deep-red bg-surface-container-lowest font-label text-label-sm hover:bg-deep-red-soft">
                   <span data-design-text-token="label-sm">Từ chối</span>
                 </button>
               </div>
