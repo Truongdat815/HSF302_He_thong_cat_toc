@@ -64,8 +64,9 @@
     if (!entries.length) {const o=node('option',placeholder);o.value='';select.append(o);}
     if(entries.some(x=>String(x.id)===previous))select.value=previous;
   }
-  function setFilters() {
+  function setFilters(selectedId) {
     if ($('branch-select')) options($('branch-select'),catalog.branches.map(b=>({...b,name:b.name+(b.status==='INACTIVE'?' (ngừng hoạt động)':'')})),'Chưa có chi nhánh');
+    if (selectedId != null) $('branch-select').value = selectedId;
     updateBranch();
   }
   function updateBranch() {
@@ -76,11 +77,7 @@
     if(!$('from-date').value)$('from-date').value=today;
     if($('to-date')&&!$('to-date').value)$('to-date').value=localDate(new Date(new Date(catalog.now).getTime()+7*86400000));
     if(mode==='ADMIN') {
-      if(b)for(const [key,value] of Object.entries(b))if($('branch-form').elements.namedItem(key))$('branch-form').elements.namedItem(key).value=value??'';
-      $('branch-status').textContent=b?(b.status==='ACTIVE'?'Đang hoạt động':'Ngừng hoạt động'):'';
-      $('branch-status').className='badge '+(b?.status==='ACTIVE'?'working':'rejected');
-      $('toggle-branch').disabled=!b;
-      $('toggle-branch').textContent=b?.status==='INACTIVE'?'Kích hoạt lại':'Ngừng hoạt động';
+      showBranchForm(b);
       const weekly=$('weekly-hours-form');
       if(!weekly.elements.effectiveFrom.value)weekly.elements.effectiveFrom.value=localDate(new Date(new Date(catalog.now).getTime()+86400000));
       weekly.elements.effectiveFrom.min=today;
@@ -363,7 +360,76 @@
     catalog=await request('/catalog');
     if(mode==='ADMIN')catalog.branches=await request('/admin/branches');
   }
-  bindForm('branch-form',async(data)=>{const id=data.id;delete data.id;data.cancellationNoticeMinutes=Number(data.cancellationNoticeMinutes);const saved=await request('/admin/branches'+(id?'/'+id:''),id?'PUT':'POST',data);await loadCatalog();setFilters();$('branch-select').value=saved.id;updateBranch();notice('Đã lưu chi nhánh.');await refresh();});
+  function showBranchForm(selected) {
+    const form = $('branch-form');
+    form.reset();
+    // Hidden controls retain their previous value across form.reset().
+    form.elements.namedItem('id').value = selected?.id ?? '';
+    $('branch-hours').hidden = !selected;
+    for (const field of form.querySelectorAll('input')) {
+      if (selected) field.value = selected[field.name] ?? '';
+    }
+    const active = selected?.status === 'ACTIVE';
+    $('branch-title').textContent = selected ? 'Chỉnh sửa chi nhánh' : 'Tạo chi nhánh mới';
+    $('branch-hint').textContent = selected
+      ? 'Múi giờ được giữ cố định để bảo toàn lịch hẹn đã ghi nhận.'
+      : 'Sau khi tạo chi nhánh, hãy thiết lập giờ mở cửa cho chi nhánh mới.';
+    $('branch-status').textContent = selected ? (active ? 'Đang hoạt động' : 'Ngừng hoạt động') : 'Đang tạo mới';
+    $('branch-status').className = 'badge ' + (selected ? (active ? 'working' : 'rejected') : 'pending');
+    form.elements.timezone.readOnly = Boolean(selected);
+    $('new-branch').hidden = !selected;
+    $('cancel-branch').hidden = !branch();
+    $('save-branch').disabled = false;
+    $('save-branch').textContent = selected ? 'Cập nhật chi nhánh' : 'Tạo chi nhánh';
+    $('toggle-branch').hidden = !selected;
+    $('toggle-branch').textContent = active ? 'Ngừng hoạt động' : 'Kích hoạt lại';
+    $('branch-feedback').hidden = true;
+  }
+
+  $('branch-form')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (form.getAttribute('aria-busy') === 'true') return;
+    const data = formData(form);
+    const id = data.id;
+    if (id && String(branch()?.id) !== id) {
+      notice('Chi nhánh đã thay đổi. Hãy chọn lại trước khi lưu.', true);
+      return;
+    }
+    delete data.id;
+    for (const key of Object.keys(data)) data[key] = data[key].trim();
+    data.cancellationNoticeMinutes = Number(data.cancellationNoticeMinutes);
+    const feedback = $('branch-feedback');
+    try {
+      new Intl.DateTimeFormat('vi-VN', {timeZone: data.timezone});
+    } catch {
+      feedback.hidden = false;
+      feedback.textContent = 'Múi giờ không hợp lệ. Ví dụ: Asia/Ho_Chi_Minh.';
+      form.elements.timezone.focus();
+      return;
+    }
+    const controls = [...form.querySelectorAll('input, button'), $('branch-select'), $('new-branch')];
+    form.setAttribute('aria-busy', 'true');
+    controls.forEach(control => control.disabled = true);
+    feedback.hidden = false;
+    feedback.textContent = 'Đang lưu…';
+    try {
+      const saved = await request('/admin/branches' + (id ? '/' + id : ''), id ? 'PUT' : 'POST', data);
+      const index = catalog.branches.findIndex(item => item.id === saved.id);
+      if (index < 0) catalog.branches.push(saved);
+      else catalog.branches[index] = saved;
+      setFilters(saved.id);
+      feedback.hidden = false;
+      feedback.textContent = (id ? 'Đã cập nhật ' : 'Đã tạo ') + saved.name + '.';
+      await run(refresh);
+    } catch (error) {
+      feedback.textContent = error.message;
+      feedback.hidden = false;
+    } finally {
+      form.removeAttribute('aria-busy');
+      controls.forEach(control => control.disabled = false);
+    }
+  });
   bindForm('roster-form',async data=>{
     const barberId=Number($('barber-select').value);if(!barberId)throw new Error('Chọn thợ cần phân ca.');
     const shifts=[...$('shift-rows').children].map(r=>{const result={};r.querySelectorAll('[data-field]').forEach(x=>result[x.dataset.field]=x.value);result.dayOfWeek=Number(result.dayOfWeek);return result;});
@@ -398,8 +464,12 @@
   });
   $('hours-reset')?.addEventListener('click',()=>$('hours-form').reset());
   $('new-branch')?.addEventListener('click',()=>{
-    $('branch-form').reset();$('branch-form').elements.id.value='';
-    $('branch-status').textContent='Đang nhập chi nhánh mới';$('branch-status').className='badge pending';$('toggle-branch').disabled=true;
+    showBranchForm(null);
+    $('branch-form').elements.namedItem('name').focus();
+  });
+  $('cancel-branch')?.addEventListener('click',()=>{
+    showBranchForm(branch());
+    $('branch-form').elements.namedItem('name').focus();
   });
   $('toggle-branch')?.addEventListener('click',()=>run(async()=>{
     const selected=branch();if(!selected)return;

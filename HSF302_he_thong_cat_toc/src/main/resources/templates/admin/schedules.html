@@ -2,9 +2,9 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{admin/fragments :: adminHead('Quản lý lịch làm việc · 4M1W')}"></head>
 <body class="workspace-ui bg-surface text-on-surface font-body antialiased" th:attr="data-mode=${mode},data-api=@{/api/schedule},data-account-id=${accountId},data-appointments-url=@{/admin/appointments}">
-  <div class="min-h-screen flex flex-col lg:flex-row">
+  <div class="staff-shell">
     <aside th:replace="~{admin/fragments :: adminSidebar('schedules')}"></aside>
-    <div class="min-w-0 flex-1">
+    <div class="staff-content">
       <header th:replace="~{admin/fragments :: adminMobileHeader('Quản lý lịch làm việc', 'schedules')}"></header>
       <main th:replace="~{schedule/workspace :: scheduleContent}"></main>
     </div>
