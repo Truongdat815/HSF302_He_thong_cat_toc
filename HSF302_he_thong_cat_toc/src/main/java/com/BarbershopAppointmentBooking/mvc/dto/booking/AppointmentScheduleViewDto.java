@@ -32,4 +32,6 @@ public class AppointmentScheduleViewDto {
     private String status;
     private BigDecimal agreedPrice;
     private Integer durationMinutes;
+    private Boolean combo;
+    private Boolean comboPrimaryAction;
 }
