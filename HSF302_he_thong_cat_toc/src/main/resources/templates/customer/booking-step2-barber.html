@@ -54,7 +54,7 @@
                            th:checked="${draft.barberId != null and draft.barberId == barber.id}"
                            class="mt-1 text-matte-black focus:ring-muted-gold">
                     <div>
-                      <p class="font-bold text-base" th:text="${barber.account != null ? barber.account.fullName : 'Barber #' + barber.id}"></p>
+                      <p class="font-bold text-base" th:text="${barber.account != null ? barber.account.fullName : 'Thợ #' + barber.id}"></p>
                       <p class="text-xs font-semibold text-muted-gold" th:text="${barber.barberLevel != null ? barber.barberLevel.name : 'Senior Barber'}"></p>
                       <p class="text-xs text-on-surface-variant mt-1" th:text="${barber.bio}"></p>
                     </div>
@@ -63,7 +63,7 @@
                 <div class="pt-3 border-t border-surface-container flex items-center justify-between text-xs">
                   <span class="text-on-surface-variant">Tổng phí theo cấp bậc thợ</span>
                   <span class="font-bold text-deep-red tabular-nums"
-                        th:text="${#numbers.formatDecimal(barberTotals[barber.id], 0, 'COMMA', 0, 'POINT')} + 'đ'"></span>
+                        th:text="${#numbers.formatDecimal(barberTotals[barber.id], 1, 'POINT', 0, 'COMMA')} + ' đ'"></span>
                 </div>
               </label>
             </div>
@@ -79,7 +79,7 @@
             <ul class="space-y-2 text-sm">
               <li th:each="svc : ${selectedServices}" class="flex items-center justify-between gap-2">
                 <span th:text="${svc.name}"></span>
-                <span class="tabular-nums text-white/80" th:text="${#numbers.formatDecimal(svc.basePrice, 0, 'COMMA', 0, 'POINT')} + 'đ'"></span>
+                <span class="tabular-nums text-white/80" th:text="${#numbers.formatDecimal(svc.basePrice, 1, 'POINT', 0, 'COMMA')} + ' đ'"></span>
               </li>
             </ul>
             <div class="pt-3 border-t border-white/15 flex justify-between text-xs text-white/70">
@@ -89,7 +89,7 @@
             <div class="flex justify-between items-baseline">
               <span class="text-sm">Tạm tính</span>
               <span class="font-serif text-2xl font-bold text-muted-gold tabular-nums"
-                    th:text="${#numbers.formatDecimal(estimatedTotal, 0, 'COMMA', 0, 'POINT')} + 'đ'"></span>
+                    th:text="${#numbers.formatDecimal(estimatedTotal, 1, 'POINT', 0, 'COMMA')} + ' đ'"></span>
             </div>
           </aside>
         </form>

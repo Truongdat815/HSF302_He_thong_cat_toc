@@ -90,7 +90,7 @@
     </div>
 
     <div th:if="${#lists.isEmpty(appointments)}" class="bg-white rounded-2xl border border-outline-variant/80 p-12 text-center space-y-3">
-      <span class="material-symbols-outlined text-5xl text-on-surface-variant/50">event_note</span>
+      <span class="material-symbols-outlined notranslate text-5xl text-on-surface-variant/50" translate="no" aria-hidden="true">event_note</span>
       <h3 class="font-bold text-lg">Chưa có lịch hẹn nào</h3>
       <p class="text-sm text-on-surface-variant">Không tìm thấy lịch hẹn phù hợp với bộ lọc hiện tại.</p>
       <a th:href="@{/booking}" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-muted-gold text-matte-black font-bold text-sm">Đặt lịch ngay</a>
@@ -121,14 +121,14 @@
               <th:block th:with="existingReview=${reviewsByDetailId != null ? reviewsByDetailId.get(sch.appointmentDetailId) : null}">
                 <span th:if="${existingReview != null}"
                       class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-muted-gold-soft text-matte-black text-xs font-bold tabular-nums">
-                  <span class="material-symbols-outlined text-[14px] text-muted-gold" aria-hidden="true">star</span>
+                  <span class="material-symbols-outlined notranslate text-[14px] text-muted-gold" translate="no" aria-hidden="true">star</span>
                   <span th:text="|${existingReview.rating}/5 · Đã đánh giá (${sch.stageName})|"></span>
                 </span>
                 <button th:if="${existingReview == null and ('COMPLETED'.equalsIgnoreCase(sch.detailStatus) or 'COMPLETED'.equalsIgnoreCase(appt.status))}"
                         type="button"
                         th:attr="data-detail-id=${sch.appointmentDetailId},data-barber-name=${sch.barberName},data-service-name=${sch.serviceName},data-stage-name=${sch.stageName}"
                         class="open-review-btn inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-muted-gold text-matte-black text-xs font-bold hover:brightness-105 transition">
-                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">rate_review</span>
+                  <span class="material-symbols-outlined notranslate text-[15px]" translate="no" aria-hidden="true">rate_review</span>
                   <span th:text="|Đánh giá thợ (${sch.barberName})|"></span>
                 </button>
               </th:block>
@@ -139,7 +139,7 @@
         <div class="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end gap-3 shrink-0">
           <div class="text-left lg:text-right">
             <p class="font-serif text-xl font-bold text-deep-red tabular-nums"
-               th:text="${#numbers.formatDecimal(appt.totalPrice, 1, 'POINT', 0, 'COMMA')} + 'đ'"></p>
+               th:text="${#numbers.formatDecimal(appt.totalPrice, 1, 'POINT', 0, 'COMMA')} + ' đ'"></p>
             <p class="text-[11px] text-on-surface-variant tabular-nums" th:text="${appt.totalDurationMinutes} + ' phút'"></p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -147,7 +147,7 @@
                th:href="@{/booking/ics/{id}(id=${appt.schedules[0].scheduleId})}"
                title="Tải file .ics để lưu vào Google Calendar / Apple Calendar / Outlook"
                class="inline-flex items-center gap-1 whitespace-nowrap px-3 py-1.5 rounded-xl border border-outline-variant text-xs font-bold hover:border-matte-black transition">
-              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">event</span>
+              <span class="material-symbols-outlined notranslate text-[15px]" translate="no" aria-hidden="true">event</span>
               <span>Lưu vào lịch</span>
             </a>
             <a th:href="@{/my-appointments/{id}/rebook(id=${appt.appointmentId})}"
@@ -197,7 +197,7 @@
         <select id="reschedule-barber-id" name="newBarberId" class="w-full rounded-xl border-outline-variant bg-surface-low text-sm">
           <option value="">Giữ thợ hiện tại</option>
           <option th:each="barber : ${barbers}" th:value="${barber.id}"
-                  th:text="${barber.account != null ? barber.account.fullName : 'Barber #' + barber.id}"></option>
+                  th:text="${barber.account != null ? barber.account.fullName : 'Thợ #' + barber.id}"></option>
         </select>
       </label>
       <div class="grid grid-cols-2 gap-3">

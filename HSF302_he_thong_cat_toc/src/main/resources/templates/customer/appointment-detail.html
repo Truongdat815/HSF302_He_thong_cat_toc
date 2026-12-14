@@ -8,27 +8,36 @@
   <main class="workspace-page workspace-reading flex-1 min-w-0">
     <div class="max-w-4xl mx-auto space-y-5"
          th:with="pendingChanges=${changes.?[status == 'PENDING']},changeHistory=${changes.?[status != 'PENDING']}">
-      <a th:href="@{/my-appointments}" class="text-sm font-semibold underline">Lịch hẹn của tôi</a>
-      <header class="ui-panel space-y-2">
-        <h1 class="font-display text-2xl font-bold">Chi tiết lịch hẹn</h1>
-        <p class="text-sm text-on-surface-variant" th:text="${appointment.appointmentCode}"></p>
+      <a th:href="@{/my-appointments}" class="inline-flex items-center gap-1 text-sm font-semibold text-on-surface-variant hover:text-on-surface transition">
+        <span class="material-symbols-outlined notranslate text-[18px]" translate="no" aria-hidden="true">arrow_back</span>
+        <span>Quay lại Lịch hẹn của tôi</span>
+      </a>
+      <header class="ui-panel space-y-2.5">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 class="font-display text-2xl font-bold">Chi tiết lịch hẹn</h1>
+            <p class="text-sm text-on-surface-variant tabular-nums mt-0.5" th:text="${appointment.appointmentCode}"></p>
+          </div>
+          <span class="ui-badge self-start" th:attr="data-status=${appointment.status}" th:switch="${appointment.status}">
+            <span th:case="'CONFIRMED'">Đã xác nhận</span><span th:case="'PENDING'">Chờ xác nhận</span>
+            <span th:case="'CHECKED_IN'">Đã đến tiệm</span><span th:case="'IN_PROGRESS'">Đang phục vụ</span>
+            <span th:case="'COMPLETED'">Hoàn thành</span><span th:case="'CANCELLED'">Đã hủy</span>
+            <span th:case="'NO_SHOW'">Vắng mặt</span><span th:case="'REJECTED'">Đã từ chối</span>
+            <span th:case="*" th:text="${appointment.status}"></span>
+          </span>
+        </div>
         <p th:if="${appointment.firstStartsAt != null}" class="text-xl font-bold tabular-nums"
            th:text="${#temporals.format(appointment.firstStartsAt, 'HH:mm · dd/MM/yyyy')}"></p>
-        <p th:if="${!#lists.isEmpty(appointment.schedules)}" class="text-sm"
-           th:text="${appointment.schedules.size() == 1 ? appointment.primaryBarberName : appointment.schedules.size() + ' công đoạn · xem giờ và thợ bên dưới'}"></p>
-        <p class="font-semibold" th:text="${appointment.branchName}"></p>
+        <p th:if="${!#lists.isEmpty(appointment.schedules)}" class="text-sm text-on-surface-variant"
+           th:text="${appointment.schedules.size() == 1 ? 'Thợ phụ trách: ' + appointment.primaryBarberName : 'Thợ phụ trách: ' + appointment.primaryBarberName + ' · ' + appointment.schedules.size() + ' công đoạn'}"></p>
+        <p class="font-semibold text-sm" th:text="${appointment.branchName}"></p>
         <p class="text-sm text-on-surface-variant" th:if="${appointment.branchAddress}" th:text="${appointment.branchAddress}"></p>
-        <p class="text-sm font-semibold" th:switch="${appointment.status}">
-          <span th:case="'CONFIRMED'">Đã xác nhận</span><span th:case="'PENDING'">Chờ xác nhận</span>
-          <span th:case="'CHECKED_IN'">Đã đến tiệm</span><span th:case="'IN_PROGRESS'">Đang phục vụ</span>
-          <span th:case="'COMPLETED'">Hoàn thành</span><span th:case="'CANCELLED'">Đã hủy</span>
-          <span th:case="'NO_SHOW'">Vắng mặt</span><span th:case="'REJECTED'">Đã từ chối</span>
-          <span th:case="*" th:text="${appointment.status}"></span>
-        </p>
-        <p th:if="${appointment.cancellationReason}" th:text="${appointment.cancellationReason}" class="text-sm text-deep-red"></p>
+        <p th:if="${appointment.cancellationReason}" th:text="|Lý do hủy: ${appointment.cancellationReason}|" class="text-sm text-deep-red"></p>
       </header>
-      <p th:if="${successMessage}" th:text="${successMessage}" role="status" class="rounded-xl border p-3 text-sm"></p>
-      <p th:if="${errorMessage}" th:text="${errorMessage}" role="alert" class="rounded-xl border p-3 text-sm text-deep-red"></p>
+      <p th:if="${successMessage}" th:text="${successMessage}" role="status"
+         class="rounded-2xl p-4 bg-[#E6F4EA] border border-[#1E6B38]/30 text-[#1E6B38] text-sm font-semibold"></p>
+      <p th:if="${errorMessage}" th:text="${errorMessage}" role="alert"
+         class="rounded-2xl p-4 bg-deep-red-soft border border-deep-red/40 text-deep-red text-sm font-semibold"></p>
       <section th:unless="${#lists.isEmpty(pendingChanges)}" aria-labelledby="changes-title"
                class="rounded-2xl border border-muted-gold bg-muted-gold-soft p-5 space-y-4">
         <h2 id="changes-title" class="text-lg font-bold">Tiệm đề xuất đổi lịch</h2>
@@ -52,10 +61,13 @@
         <ul class="divide-y divide-outline-variant">
           <li th:each="stage : ${appointment.schedules}" class="py-3 flex flex-wrap justify-between gap-2">
             <div>
-              <p class="font-semibold" th:text="${stage.stageName}"></p>
-              <p class="text-sm" th:text="${stage.barberName ?: 'Chưa phân thợ'}"></p>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <p class="font-semibold" th:text="${stage.stageName}"></p>
+                <span th:if="${stage.combo == true}" class="px-1.5 py-0.5 rounded-full bg-deep-red/10 text-deep-red text-[10px] font-bold">COMBO</span>
+              </div>
+              <p class="text-sm text-on-surface-variant" th:text="${stage.barberName ?: 'Chưa phân thợ'}"></p>
             </div>
-            <p class="text-sm tabular-nums" th:if="${stage.startsAt != null and stage.endsAt != null}"
+            <p class="text-sm tabular-nums font-medium" th:if="${stage.startsAt != null and stage.endsAt != null}"
                th:text="|${#temporals.format(stage.startsAt, 'dd/MM/yyyy HH:mm')} – ${#temporals.format(stage.endsAt, 'HH:mm')}|"></p>
           </li>
         </ul>
