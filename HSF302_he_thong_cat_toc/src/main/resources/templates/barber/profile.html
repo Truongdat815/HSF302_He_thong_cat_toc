@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{barber/fragments :: head('Hồ sơ và portfolio')}"></head>
+<head th:replace="~{barber/fragments :: head('Hồ sơ và ảnh tác phẩm')}"></head>
 <body class="workspace-ui barber-portal" th:attr="data-api=@{/api/barber}">
 <div class="staff-shell">
 <aside th:replace="~{barber/fragments :: sidebar('profile')}"></aside>
@@ -22,18 +22,18 @@
       <div><button class="primary">Lưu hồ sơ</button></div>
     </form></section>
   </div>
-  <section class="card"><div class="section-heading"><div><h2>Portfolio</h2><p class="muted">Ảnh mới được lưu ở trạng thái nháp. Dùng nút lên/xuống để thay đổi thứ tự.</p></div><span class="badge" th:text="${#lists.size(portfolio) + ' ảnh'}"></span></div>
+  <section class="card"><div class="section-heading"><div><h2>Ảnh tác phẩm</h2><p class="muted">Ảnh mới sẽ hiển thị sau khi quản lý duyệt. Dùng nút lên hoặc xuống để sắp xếp ảnh.</p></div><span class="badge" th:text="${#lists.size(portfolio) + ' ảnh'}"></span></div>
     <form id="portfolio-upload-form" class="upload-form">
       <label>Tác phẩm<input name="title" maxlength="150" required placeholder="Tên kiểu tóc hoặc tác phẩm"></label>
       <label>Chú thích<textarea name="caption" maxlength="2000" rows="2"></textarea></label>
       <label>Ảnh<input type="file" name="image" accept="image/jpeg,image/png,image/webp" required></label>
       <button class="primary">Thêm ảnh</button>
     </form>
-    <p class="empty" th:if="${#lists.isEmpty(portfolio)}">Chưa có ảnh. Thêm tác phẩm đầu tiên của bạn.</p>
+    <p class="empty" th:if="${#lists.isEmpty(portfolio)}">Chưa có ảnh tác phẩm nào. Hãy tải lên ảnh đầu tiên của bạn.</p>
     <div id="portfolio-list" class="portfolio-grid">
       <article class="portfolio-item" th:each="photo, position : ${portfolio}" th:attr="data-id=${photo.id}">
         <img th:src="${photo.imageUrl}" th:alt="${photo.title}" loading="lazy">
-        <div class="portfolio-content"><span class="badge" th:text="${photo.status == 'DRAFT' ? 'Nháp' : photo.status == 'PUBLISHED' ? 'Đã công bố' : photo.status}"></span>
+        <div class="portfolio-content"><span class="badge" th:text="${photo.status == 'DRAFT' ? 'Chờ duyệt' : photo.status == 'PUBLISHED' ? 'Đang hiển thị' : photo.status}"></span>
           <form class="portfolio-edit stack" th:attr="data-id=${photo.id}"><label>Tên tác phẩm<input name="title" maxlength="150" required th:value="${photo.title}"></label><label>Chú thích<textarea name="caption" maxlength="2000" rows="3" th:text="${photo.caption}"></textarea></label><button>Lưu nội dung</button></form>
           <div class="photo-actions"><button type="button" data-action="up" th:disabled="${position.first}" aria-label="Chuyển ảnh lên trước">↑ Lên</button><button type="button" data-action="down" th:disabled="${position.last}" aria-label="Chuyển ảnh xuống sau">↓ Xuống</button><button type="button" data-action="remove" class="danger">Gỡ ảnh</button></div>
         </div>
