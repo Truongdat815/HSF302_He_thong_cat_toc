@@ -28,6 +28,7 @@ public interface ScheduleService {
     boolean isDutySubstitution(Long branchId, LocalDate date, Long outgoingId, Long replacementId);
     List<DailyRosterView> getDailyRosters(Long branchId, LocalDate from, LocalDate to);
     BarberLeaveDto requestLeave(Long barberId, ScheduleRequests.Leave request);
+    void cancelPendingLeave(Long leaveId, Long barberId);
     void decideLeave(Long leaveId, Long adminId, ScheduleRequests.Decision request);
     BarberScheduleDto reserveBooking(Long detailId);
     BarberScheduleDto reserveBooking(Long detailId, boolean dutySubstitution);

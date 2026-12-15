@@ -289,6 +289,12 @@
         const decide=async status=>{await request(`/admin/leaves/${e.id}/decision`,'POST',{status,note:note.value});notice('Đã cập nhật đơn nghỉ.');await refresh();};
         if(e.status==='PENDING')r.append(button('Duyệt',()=>decide('APPROVED'), 'btn-sm btn-approve'),button('Từ chối',()=>decide('REJECTED'), 'btn-sm btn-danger'));
         r.append(button('Thu hồi',()=>decide('CANCELLED'), 'btn-sm'));
+      } else if(mode==='BARBER'&&e.status==='PENDING') {
+        r.append(button('Hủy đơn', async()=>{
+          await request(`/barber/leaves/${e.id}`,'DELETE');
+          notice('Đã hủy đơn xin nghỉ.');
+          await refresh();
+        }, 'btn-sm btn-danger'));
       }
       target.append(r);
     }

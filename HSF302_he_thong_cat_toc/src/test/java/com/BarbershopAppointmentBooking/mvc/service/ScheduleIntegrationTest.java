@@ -392,6 +392,20 @@ class ScheduleIntegrationTest {
             });
         } finally {executor.shutdownNow();}
     }
+
+    @Test void barberCanCancelOwnPendingLeaveButNotApprovedOrOthers() {
+        var leave = scheduleService.requestLeave(barber.getId(),
+                new ScheduleRequests.Leave(date.atTime(9, 0), date.atTime(12, 0), "Việc gia đình"));
+        assertThrows(ScheduleException.class, () -> scheduleService.cancelPendingLeave(leave.getId(), barber.getId() + 999L));
+        scheduleService.cancelPendingLeave(leave.getId(), barber.getId());
+        assertEquals("CANCELLED", em.find(BarberLeave.class, leave.getId()).getStatus());
+        assertThrows(ScheduleException.class, () -> scheduleService.cancelPendingLeave(leave.getId(), barber.getId()));
+
+        var approved = scheduleService.requestLeave(barber.getId(),
+                new ScheduleRequests.Leave(date.atTime(13, 0), date.atTime(16, 0), "Khám bệnh"));
+        scheduleService.decideLeave(approved.getId(), admin.getId(), new ScheduleRequests.Decision("APPROVED", "OK"));
+        assertThrows(ScheduleException.class, () -> scheduleService.cancelPendingLeave(approved.getId(), barber.getId()));
+    }
     private <T> T persist(T entity) {
         em.persist(entity);
         return entity;

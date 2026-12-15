@@ -40,6 +40,7 @@ public class ScheduleController {
     @GetMapping("/admin/leaves") public List<LeaveView> adminLeaves() {return scheduleService.getLeaves(null);}
     @GetMapping("/barber/leaves") public List<LeaveView> barberLeaves(@RequestAttribute("authenticatedAccountId") Long accountId) {return scheduleService.getLeaves(accountId);}
     @PostMapping("/barber/leaves") public BarberLeaveDto requestLeave(@RequestAttribute("authenticatedAccountId") Long accountId,@Valid @RequestBody ScheduleRequests.Leave input) {return scheduleService.requestLeave(accountId,input);}
+    @DeleteMapping("/barber/leaves/{id}") public void cancelLeave(@PathVariable Long id,@RequestAttribute("authenticatedAccountId") Long accountId) {scheduleService.cancelPendingLeave(id,accountId);}
     @PostMapping("/admin/leaves/{id}/decision") public void decide(@PathVariable Long id,@RequestAttribute("authenticatedAccountId") Long accountId,@Valid @RequestBody ScheduleRequests.Decision input) {scheduleService.decideLeave(id,accountId,input);}
     @GetMapping("/admin/conflicts") public List<ConflictView> conflicts(@RequestParam List<Long> ids) {return scheduleService.getConflicts(ids);}
 }
