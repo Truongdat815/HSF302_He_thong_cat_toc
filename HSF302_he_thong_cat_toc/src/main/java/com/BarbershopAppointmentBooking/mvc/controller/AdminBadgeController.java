@@ -45,6 +45,7 @@ public class AdminBadgeController {
                 form.setMinimumReviewCount(existing.getMinimumReviewCount());
                 form.setMinimumAverageRating(existing.getMinimumAverageRating());
                 form.setRankOrder(existing.getRankOrder());
+                form.setCommissionBonusPercent(existing.getCommissionBonusPercent());
                 form.setStatus(existing.getStatus());
                 model.addAttribute("badgeRuleForm", form);
             } catch (Tv5ValidationException ex) {

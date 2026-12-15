@@ -205,9 +205,9 @@ class CustomerAndAdminCatalogIntegrationTest {
         assertThat(reviews.getBarberStats(barberId).reviewCount()).isZero();
         assertThat(reviews.getBarberStats(barberId).avgRating()).isNull();
 
-        addReview((short) 5, "PUBLISHED", "09:00", "09:30");
-        addReview((short) 3, "PUBLISHED", "10:00", "10:30");
-        addReview((short) 1, "HIDDEN", "11:00", "11:30");
+        addReview(new BigDecimal("5.0"), "PUBLISHED", "09:00", "09:30");
+        addReview(new BigDecimal("3.0"), "PUBLISHED", "10:00", "10:30");
+        addReview(new BigDecimal("1.0"), "HIDDEN", "11:00", "11:30");
         em.flush();
 
         var stats = reviews.getBarberStats(barberId);
@@ -216,7 +216,7 @@ class CustomerAndAdminCatalogIntegrationTest {
         assertThat(catalog.getBarberProfile(barberId).stats()).isEqualTo(stats);
     }
 
-    private void addReview(short rating, String status, String start, String end) {
+    private void addReview(BigDecimal rating, String status, String start, String end) {
         var review = fixture.stamped(new Review());
         review.setAppointmentDetail(fixture.detail(start, end));
         review.setRating(rating);

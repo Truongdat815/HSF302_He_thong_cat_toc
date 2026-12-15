@@ -29,7 +29,7 @@
             <label class="flex flex-col gap-gutter-xs">
               <span class="font-label text-label-sm text-on-surface-variant">Chi nhánh</span>
               <select name="branchId" onchange="this.form.submit()"
-                      class="rounded-DEFAULT border-outline-variant bg-surface-container-lowest text-body-md text-on-surface focus:border-secondary focus:ring-secondary">
+                      class="rounded-xl border-outline-variant bg-surface-container-lowest text-body-md text-on-surface focus:border-secondary focus:ring-secondary">
                 <option value="">Tất cả chi nhánh</option>
                 <option th:each="b : ${dashboard.branches}"
                         th:value="${b.id}"
@@ -38,21 +38,21 @@
               </select>
             </label>
             <button type="submit"
-                    class="px-4 py-2.5 rounded-DEFAULT bg-primary text-on-primary font-label text-label-sm hover:bg-primary-container transition-colors duration-state-change">
+                    class="px-4 py-2.5 rounded-xl bg-primary text-on-primary font-label text-label-sm hover:bg-primary-container transition-colors duration-state-change">
               Lọc
             </button>
             <a th:href="@{/admin/reports(branchId=${dashboard.selectedBranchId})}"
-               class="px-4 py-2.5 rounded-DEFAULT bg-accent text-on-accent font-label text-label-sm hover:bg-secondary hover:text-on-secondary transition-colors duration-state-change">
+               class="px-4 py-2.5 rounded-xl bg-accent text-on-accent font-label text-label-sm hover:bg-secondary hover:text-on-secondary transition-colors duration-state-change">
               Xem báo cáo chi tiết
             </a>
           </form>
         </header>
 
         <p th:if="${failure}" th:text="${failure}" role="alert"
-           class="rounded-DEFAULT border border-error bg-deep-red-soft px-gutter-lg py-gutter-md text-body-md text-on-deep-red-soft"></p>
+           class="rounded-xl border border-error bg-deep-red-soft px-gutter-lg py-gutter-md text-body-md text-on-deep-red-soft"></p>
 
         <section aria-label="Chỉ số chính" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-lg items-stretch">
-          <article class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col justify-between gap-gutter-sm">
+          <article class="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-xl flex flex-col justify-between gap-gutter-sm">
             <div class="flex items-center justify-between gap-gutter-sm">
               <span class="font-label text-label-sm text-on-surface-variant">Lịch hẹn hôm nay</span>
               <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">event_note</span>
@@ -70,7 +70,7 @@
             </span>
           </article>
 
-          <article class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col justify-between gap-gutter-sm">
+          <article class="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-xl flex flex-col justify-between gap-gutter-sm">
             <div class="flex items-center justify-between gap-gutter-sm">
               <span class="font-label text-label-sm text-on-surface-variant">Doanh thu ròng tháng</span>
               <span class="material-symbols-outlined text-title-lg text-secondary" aria-hidden="true">payments</span>
@@ -85,7 +85,7 @@
             </span>
           </article>
 
-          <article class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col justify-between gap-gutter-sm">
+          <article class="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-xl flex flex-col justify-between gap-gutter-sm">
             <div class="flex items-center justify-between gap-gutter-sm">
               <span class="font-label text-label-sm text-on-surface-variant">Tỷ lệ hoàn thành (30 ngày)</span>
               <span class="material-symbols-outlined text-title-lg text-success" aria-hidden="true">task_alt</span>
@@ -96,7 +96,7 @@
                   th:text="|${dashboard.completedAppointments30d} / ${dashboard.totalAppointments30d} lịch đã hoàn thành|">0 / 0</span>
           </article>
 
-          <article class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col justify-between gap-gutter-sm">
+          <article class="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-xl flex flex-col justify-between gap-gutter-sm">
             <div class="flex items-center justify-between gap-gutter-sm">
               <span class="font-label text-label-sm text-on-surface-variant">Tỷ lệ hủy (30 ngày)</span>
               <span class="material-symbols-outlined text-title-lg text-deep-red" aria-hidden="true">event_busy</span>
@@ -108,7 +108,7 @@
           </article>
         </section>
 
-        <section aria-label="Cảnh báo vận hành" class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col gap-gutter-md">
+        <section aria-label="Cảnh báo vận hành" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-xl flex flex-col gap-gutter-md">
           <div class="flex items-center justify-between gap-gutter-sm">
             <h2 class="font-headline text-headline-md text-on-surface">Việc cần xử lý</h2>
             <span class="font-label text-label-sm text-on-surface-variant">Theo dõi cọc, công nợ và hàng đợi</span>
@@ -116,7 +116,7 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-gutter-md">
             <a th:href="@{/admin/payments}"
-               class="rounded-DEFAULT border p-gutter-lg flex flex-col justify-between gap-gutter-xs transition-colors duration-state-change hover:border-secondary"
+               class="rounded-xl border p-gutter-lg flex flex-col justify-between gap-gutter-xs transition-colors duration-state-change hover:border-secondary"
                th:classappend="${dashboard.waitingHoldsCount > 0 ? 'border-warning bg-muted-gold-soft/40' : 'border-outline-variant bg-surface-container-low'}">
               <span class="font-label text-label-sm text-on-surface-variant">Giữ chỗ chờ cọc</span>
               <div class="flex items-baseline justify-between gap-2">
@@ -128,7 +128,7 @@
             </a>
 
             <a th:href="@{/admin/payments(appointmentId=${dashboard.firstUnpaidCompletedAppointmentId})}"
-               class="rounded-DEFAULT border p-gutter-lg flex flex-col justify-between gap-gutter-xs transition-colors duration-state-change hover:border-secondary"
+               class="rounded-xl border p-gutter-lg flex flex-col justify-between gap-gutter-xs transition-colors duration-state-change hover:border-secondary"
                th:classappend="${dashboard.unpaidCompletedCount > 0 ? 'border-error bg-deep-red-soft/60' : 'border-outline-variant bg-surface-container-low'}">
               <span class="font-label text-label-sm text-on-surface-variant">Hoàn thành chưa thu đủ</span>
               <div class="flex items-baseline justify-between gap-2">
@@ -140,7 +140,7 @@
             </a>
 
             <a th:href="@{/admin/reviews}"
-               class="rounded-DEFAULT border p-gutter-lg flex flex-col justify-between gap-gutter-xs transition-colors duration-state-change hover:border-secondary"
+               class="rounded-xl border p-gutter-lg flex flex-col justify-between gap-gutter-xs transition-colors duration-state-change hover:border-secondary"
                th:classappend="${dashboard.draftPortfolioCount > 0 ? 'border-warning bg-muted-gold-soft/40' : 'border-outline-variant bg-surface-container-low'}">
               <span class="font-label text-label-sm text-on-surface-variant">Portfolio chờ duyệt</span>
               <div class="flex items-baseline justify-between gap-2">
@@ -152,7 +152,7 @@
             </a>
 
             <a th:href="@{/admin/notifications}"
-               class="rounded-DEFAULT border p-gutter-lg flex flex-col justify-between gap-gutter-xs transition-colors duration-state-change hover:border-secondary"
+               class="rounded-xl border p-gutter-lg flex flex-col justify-between gap-gutter-xs transition-colors duration-state-change hover:border-secondary"
                th:classappend="${dashboard.pendingNotificationCount > 0 ? 'border-secondary bg-secondary-container/40' : 'border-outline-variant bg-surface-container-low'}">
               <span class="font-label text-label-sm text-on-surface-variant">Thông báo chờ gửi</span>
               <div class="flex items-baseline justify-between gap-2">
@@ -163,9 +163,9 @@
             </a>
 
             <a th:href="@{/admin/notifications}"
-               class="rounded-DEFAULT border p-gutter-lg flex flex-col justify-between gap-gutter-xs transition-colors duration-state-change hover:border-secondary"
+               class="rounded-xl border p-gutter-lg flex flex-col justify-between gap-gutter-xs transition-colors duration-state-change hover:border-secondary"
                th:classappend="${dashboard.failedNotificationCount > 0 ? 'border-error bg-deep-red-soft/60' : 'border-outline-variant bg-surface-container-low'}">
-              <span class="font-label text-label-sm text-on-surface-variant">Thông báo lỗi (FAILED)</span>
+              <span class="font-label text-label-sm text-on-surface-variant">Thông báo lỗi</span>
               <div class="flex items-baseline justify-between gap-2">
                 <span class="font-display text-headline-md tabular-nums"
                       th:classappend="${dashboard.failedNotificationCount > 0 ? 'text-deep-red' : 'text-on-surface'}"
@@ -177,7 +177,7 @@
         </section>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-stretch">
-          <section class="lg:col-span-7 bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col justify-between gap-gutter-lg">
+          <section class="lg:col-span-7 bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-xl flex flex-col justify-between gap-gutter-lg">
             <div class="flex items-center justify-between gap-gutter-sm">
               <div>
                 <h2 class="font-headline text-headline-md text-on-surface">Lượt đặt lịch theo ngày</h2>
@@ -225,7 +225,7 @@
             </div>
           </section>
 
-          <section class="lg:col-span-5 bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col justify-between gap-gutter-lg">
+          <section class="lg:col-span-5 bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-xl flex flex-col justify-between gap-gutter-lg">
             <div>
               <h2 class="font-headline text-headline-md text-on-surface">Top thợ trong tháng</h2>
               <p class="font-body text-body-md text-on-surface-variant">Xếp hạng theo số lịch hoàn thành &amp; điểm đánh giá</p>
@@ -261,7 +261,7 @@
           </section>
         </div>
 
-        <section class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT overflow-hidden">
+        <section class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
           <div class="p-gutter-xl border-b border-surface-container flex items-center justify-between gap-gutter-md">
             <div>
               <h2 class="font-headline text-headline-md text-on-surface">Lịch hẹn gần đây</h2>
@@ -322,7 +322,7 @@
                   </td>
                   <td class="py-gutter-md px-gutter-lg text-right">
                     <a th:href="@{/admin/payments(appointmentId=${row.appointmentId})}"
-                       class="inline-flex items-center gap-1 whitespace-nowrap rounded-DEFAULT border border-outline-variant bg-surface-container-low px-3 py-1.5 font-label text-label-sm text-on-surface hover:border-secondary">
+                       class="inline-flex items-center gap-1 whitespace-nowrap rounded-xl border border-outline-variant bg-surface-container-low px-3 py-1.5 font-label text-label-sm text-on-surface hover:border-secondary">
                       Thanh toán
                     </a>
                   </td>

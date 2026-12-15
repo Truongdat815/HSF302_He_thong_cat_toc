@@ -2,6 +2,7 @@ package com.BarbershopAppointmentBooking.mvc.dto.response;
 
 import com.BarbershopAppointmentBooking.mvc.dto.BadgeRuleDto;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 public final class BadgeViews {
@@ -23,7 +24,8 @@ public final class BadgeViews {
             List<BadgeRuleDto> rules,
             List<BarberQualificationPreview> previews,
             long activeRuleCount,
-            long qualifiedBarberCount
+            long qualifiedBarberCount,
+            BigDecimal maxAllowedBonusPercent
     ) {
     }
 }

@@ -246,7 +246,7 @@
                   th:text="|${profile.portfolio.size()} ảnh|"></span>
           </div>
           <p th:if="${profile.portfolio.isEmpty()}" class="text-sm text-on-surface-variant">
-            Chưa có tác phẩm portfolio được công bố.
+            Chưa có ảnh tác phẩm nào.
           </p>
           <div th:unless="${profile.portfolio.isEmpty()}" class="grid grid-cols-2 sm:grid-cols-3 gap-4">
             <button th:each="photo : ${profile.portfolio}"
@@ -276,12 +276,12 @@
             <div class="md:col-span-4 text-center md:text-left space-y-1">
               <p class="font-serif text-4xl font-bold text-matte-black tabular-nums"
                  th:text="${profile.barber.stats.avgRating != null ? #numbers.formatDecimal(profile.barber.stats.avgRating, 1, 'POINT', 1, 'COMMA') : '—'}"></p>
-              <div class="flex items-center justify-center md:justify-start gap-0.5 text-muted-gold" aria-hidden="true">
-                <span class="material-symbols-outlined star-filled text-lg">star</span>
-                <span class="material-symbols-outlined star-filled text-lg">star</span>
-                <span class="material-symbols-outlined star-filled text-lg">star</span>
-                <span class="material-symbols-outlined star-filled text-lg">star</span>
-                <span class="material-symbols-outlined star-filled text-lg">star</span>
+              <div class="flex items-center justify-center md:justify-start gap-0.5 text-muted-gold"
+                   th:with="avg=${profile.barber.stats.avgRating ?: 0}" aria-hidden="true">
+                <span th:each="s : ${#numbers.sequence(1, 5)}"
+                      class="material-symbols-outlined star-filled text-lg"
+                      th:classappend="${avg >= s - 0.5 ? 'text-muted-gold' : 'text-outline-variant'}"
+                      th:text="${avg >= s ? 'star' : (avg >= s - 0.5 ? 'star_half' : 'star')}">star</span>
               </div>
               <p class="text-xs text-on-surface-variant tabular-nums"
                  th:text="|Trên ${profile.barber.stats.reviewCount} đánh giá|"></p>
@@ -308,9 +308,16 @@
                      class="rounded-2xl border border-outline-variant/80 bg-surface-low/60 p-4 flex flex-col justify-between gap-3">
               <div class="space-y-2">
                 <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-0.5 text-muted-gold" th:attr="aria-label=|${rev.rating} trên 5 sao|">
-                    <span th:each="s : ${#numbers.sequence(1, rev.rating.intValue())}"
-                          class="material-symbols-outlined star-filled text-[16px]" aria-hidden="true">star</span>
+                  <div class="flex items-center gap-0.5 text-muted-gold"
+                       th:with="r=${rev.rating != null ? rev.rating.doubleValue() : 0}"
+                       th:attr="aria-label=|${rev.rating} trên 5 sao|">
+                    <span th:each="s : ${#numbers.sequence(1, 5)}"
+                          class="material-symbols-outlined star-filled text-[16px]"
+                          th:classappend="${r >= s - 0.5 ? 'text-muted-gold' : 'text-outline-variant'}"
+                          th:text="${r >= s ? 'star' : (r >= s - 0.5 ? 'star_half' : 'star')}"
+                          aria-hidden="true">star</span>
+                    <span class="ml-1 text-xs font-bold text-on-surface tabular-nums"
+                          th:text="${#numbers.formatDecimal(rev.rating, 1, 'POINT', 1, 'COMMA')}"></span>
                   </div>
                   <span class="text-[11px] text-on-surface-variant tabular-nums"
                         th:text="${#temporals.format(rev.createdAt, 'dd/MM/yyyy')}"></span>

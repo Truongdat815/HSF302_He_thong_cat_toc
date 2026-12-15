@@ -19,6 +19,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -69,6 +70,7 @@ class LocalE2eRenderSmokeTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("BH-DONE-001")))
                 .andExpect(content().string(containsString("id=\"review-modal\"")))
+                .andExpect(content().string(containsString("value=\"4.5\"")))
                 .andExpect(content().string(containsString("Đánh giá thợ")))
                 .andExpect(content().string(containsString("</html>")));
 
@@ -96,12 +98,15 @@ class LocalE2eRenderSmokeTest {
         mvc.perform(get("/admin/payments"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Lịch sử giao dịch")))
+                .andExpect(content().string(containsString("id=\"appointmentSelector\"")))
+                .andExpect(content().string(not(containsString("invoice-queue"))))
                 .andExpect(content().string(containsString("</html>")));
 
         mvc.perform(get("/admin/payments").param("appointmentId", holdApptId.toString()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Lịch sử giao dịch")))
                 .andExpect(content().string(containsString("BH-HOLD-001")))
+                .andExpect(content().string(not(containsString("invoice-queue"))))
                 .andExpect(content().string(containsString("</html>")));
 
         for (String route : new String[]{
@@ -115,8 +120,15 @@ class LocalE2eRenderSmokeTest {
         }) {
             mvc.perform(get(route))
                     .andExpect(status().isOk())
+                    .andExpect(content().string(not(containsString("rounded-DEFAULT"))))
                     .andExpect(content().string(containsString("</html>")));
         }
+
+        mvc.perform(get("/admin/notifications"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("· COMPLETED)"))))
+                .andExpect(content().string(not(containsString("· CONFIRMED)"))))
+                .andExpect(content().string(not(containsString("· CANCELLED)"))));
     }
 
     @Test

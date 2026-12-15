@@ -1,6 +1,9 @@
 package com.BarbershopAppointmentBooking.mvc.entity;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
@@ -9,6 +12,7 @@ import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 
 @Getter
@@ -28,8 +32,11 @@ public class Review {
     private AppointmentDetail appointmentDetail;
 
     @NotNull
-    @Column(name = "rating", nullable = false)
-    private Short rating;
+    @DecimalMin("1.0")
+    @DecimalMax("5.0")
+    @Digits(integer = 1, fraction = 1)
+    @Column(name = "rating", nullable = false, precision = 2, scale = 1)
+    private BigDecimal rating;
 
     @Column(name = "comment", length = Integer.MAX_VALUE)
     private String comment;

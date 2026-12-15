@@ -229,12 +229,22 @@
         <h3 id="review-modal-title" class="font-bold text-lg text-on-surface">Đánh giá trải nghiệm cắt tóc</h3>
         <p id="review-modal-context" class="text-xs text-on-surface-variant mt-1"></p>
       </div>
-      <fieldset class="space-y-2">
-        <legend class="text-xs font-bold text-on-surface">Số sao đánh giá *</legend>
-        <div class="grid grid-cols-5 gap-2">
-          <label th:each="star : ${#numbers.sequence(1, 5)}"
-                 class="cursor-pointer rounded-xl border border-outline-variant bg-surface-low px-2 py-2.5 text-center text-xs font-bold hover:border-matte-black has-[:checked]:bg-muted-gold has-[:checked]:border-matte-black has-[:checked]:text-matte-black transition">
-            <input type="radio" name="rating" th:value="${star}" th:checked="${star == 5}" class="sr-only" required>
+      <fieldset class="space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <legend class="text-xs font-bold text-on-surface">Số sao đánh giá (bước 0.5) *</legend>
+          <div class="inline-flex items-center gap-1 text-muted-gold" id="review-star-preview" aria-hidden="true">
+            <span class="material-symbols-outlined star-filled text-[18px]">star</span>
+            <span class="material-symbols-outlined star-filled text-[18px]">star</span>
+            <span class="material-symbols-outlined star-filled text-[18px]">star</span>
+            <span class="material-symbols-outlined star-filled text-[18px]">star</span>
+            <span class="material-symbols-outlined star-filled text-[18px]">star</span>
+            <span id="review-rating-value" class="ml-1 text-xs font-bold text-on-surface tabular-nums">5.0 ★</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 sm:grid-cols-5 gap-2">
+          <label th:each="star : ${#strings.arraySplit('1.0,1.5,2.0,2.5,3.0,3.5,4.0,4.5,5.0', ',')}"
+                 class="cursor-pointer rounded-xl border border-outline-variant bg-surface-low px-2 py-2 text-center text-xs font-bold hover:border-matte-black has-[:checked]:bg-muted-gold has-[:checked]:border-matte-black has-[:checked]:text-matte-black transition">
+            <input type="radio" name="rating" th:value="${star}" th:checked="${star == '5.0'}" class="review-rating-radio sr-only" required>
             <span class="tabular-nums" th:text="|${star} ★|"></span>
           </label>
         </div>
@@ -304,6 +314,36 @@
         if (initialReviewDetailId && String(initialReviewDetailId) === btn.getAttribute('data-detail-id')) {
           openReviewModal(btn);
         }
+      });
+
+      document.querySelectorAll('.review-rating-radio').forEach((radio) => {
+        radio.addEventListener('change', () => {
+          const val = parseFloat(radio.value || '5');
+          const preview = document.getElementById('review-star-preview');
+          const label = document.getElementById('review-rating-value');
+          if (preview) {
+            const icons = preview.querySelectorAll('.material-symbols-outlined');
+            icons.forEach((icon, idx) => {
+              const starNum = idx + 1;
+              if (val >= starNum) {
+                icon.textContent = 'star';
+                icon.classList.add('text-muted-gold');
+                icon.classList.remove('text-outline-variant');
+              } else if (val >= starNum - 0.5) {
+                icon.textContent = 'star_half';
+                icon.classList.add('text-muted-gold');
+                icon.classList.remove('text-outline-variant');
+              } else {
+                icon.textContent = 'star';
+                icon.classList.remove('text-muted-gold');
+                icon.classList.add('text-outline-variant');
+              }
+            });
+          }
+          if (label) {
+            label.textContent = val.toFixed(1) + ' ★';
+          }
+        });
       });
 
       document.getElementById('review-modal-close').addEventListener('click', () => {

@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -52,25 +53,27 @@ public class ReviewQueryServiceImpl implements ReviewQueryService {
 
         for (var summary : reviews.summarizePublishedReviews(statsByBarber.keySet())) {
             long reviewCount = summary.getReviewCount();
-            Long ratingSum = summary.getRatingSum();
+            BigDecimal ratingSum = summary.getRatingSum();
+            Double avgRating = (reviewCount > 0 && ratingSum != null)
+                    ? ratingSum.divide(BigDecimal.valueOf(reviewCount), 1, RoundingMode.HALF_UP).doubleValue()
+                    : null;
             String badgeName = (reviewCount > 0 && ratingSum != null)
                     ? resolveBadgeName(activeRules, reviewCount, ratingSum)
                     : null;
             statsByBarber.put(summary.getBarberId(),
-                    new BarberStatsDto(summary.getAvgRating(), reviewCount, badgeName));
+                    new BarberStatsDto(avgRating, reviewCount, badgeName));
         }
         return Map.copyOf(statsByBarber);
     }
 
-    private static String resolveBadgeName(List<BadgeRule> activeRules, long reviewCount, long ratingSum) {
-        BigDecimal totalRating = BigDecimal.valueOf(ratingSum);
+    private static String resolveBadgeName(List<BadgeRule> activeRules, long reviewCount, BigDecimal ratingSum) {
         BigDecimal count = BigDecimal.valueOf(reviewCount);
         for (BadgeRule rule : activeRules) {
             if (rule.getMinimumReviewCount() == null || rule.getMinimumAverageRating() == null) {
                 continue;
             }
             if (reviewCount >= rule.getMinimumReviewCount()
-                    && totalRating.compareTo(rule.getMinimumAverageRating().multiply(count)) >= 0) {
+                    && ratingSum.compareTo(rule.getMinimumAverageRating().multiply(count)) >= 0) {
                 return rule.getName();
             }
         }

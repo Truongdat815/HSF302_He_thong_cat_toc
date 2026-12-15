@@ -146,8 +146,8 @@ public class LocalDemoDataConfig {
                     "Đường chuyển sắc mượt kết hợp Textured Top.", 0, "PUBLISHED", now);
             portfolio(em, tuan, "Classic Pompadour", "/img/work-pompadour.jpg",
                     "Tạo phồng cổ điển giữ nếp cả ngày.", 1, "PUBLISHED", now);
-            portfolio(em, tuan, "Cạo Râu Khăn Nóng (Bản nháp chờ duyệt)", "/img/work-beard-shave.jpg",
-                    "Tác phẩm mới tải lên đang chờ Admin công bố.", 2, "DRAFT", now);
+            portfolio(em, tuan, "Cạo Râu Khăn Nóng (Chờ duyệt)", "/img/work-beard-shave.jpg",
+                    "Tác phẩm mới tải lên đang chờ quản lý duyệt hiển thị.", 2, "DRAFT", now);
 
             Customer c1 = customer(em, "Anh Hoàng Nam", "0912345601", "nam@example.com", tuan, now);
             Customer c2 = customer(em, "Anh Hữu Phước", "0912345602", "phuoc@example.com", minh, now);
@@ -169,7 +169,7 @@ public class LocalDemoDataConfig {
             AppointmentDetail done1Det2 = appDetail(em, done1Sch2, tuan, "Cắt thiết kế & Sấy tạo kiểu",
                     twoDaysAgo.plusMinutes(15), twoDaysAgo.plusMinutes(60), "COMPLETED", now);
 
-            review(em, done1Det1, (short) 5, "Gội thư giãn rất êm, nhân viên chu đáo.", "PUBLISHED", twoDaysAgo.plusHours(2));
+            review(em, done1Det1, new BigDecimal("5.0"), "Gội thư giãn rất êm, nhân viên chu đáo.", "PUBLISHED", twoDaysAgo.plusHours(2));
 
             Payment payDone1 = payment(em, done1, null, new BigDecimal("280000.00"), "BANK_TRANSFER", "COLLECTION",
                     "SUCCEEDED", "TXN-DEMO-001", "idem-demo-done1", twoDaysAgo.plusHours(1), now);
@@ -188,7 +188,7 @@ public class LocalDemoDataConfig {
             AppointmentSchedule done2Sch2 = appSchedule(em, done2Line2, stBeard, oneDayAgo.plusMinutes(45), oneDayAgo.plusMinutes(75), "COMPLETED", now);
             appDetail(em, done2Sch2, tuan, "Cạo râu khăn nóng", oneDayAgo.plusMinutes(45), oneDayAgo.plusMinutes(75), "COMPLETED", now);
 
-            review(em, done2Det1, (short) 5, "Đường fade rất mịn, tóc mọc ra vẫn giữ phom đẹp.", "PUBLISHED", oneDayAgo.plusHours(2));
+            review(em, done2Det1, new BigDecimal("5.0"), "Đường fade rất mịn, tóc mọc ra vẫn giữ phom đẹp.", "PUBLISHED", oneDayAgo.plusHours(2));
 
             Payment payDone2 = payment(em, done2, null, new BigDecimal("250000.00"), "CASH", "COLLECTION",
                     "SUCCEEDED", "TXN-DEMO-002", "idem-demo-done2", oneDayAgo.plusHours(1), now);
@@ -547,7 +547,7 @@ public class LocalDemoDataConfig {
         return d;
     }
 
-    private static void review(EntityManager em, AppointmentDetail detail, short rating, String comment,
+    private static void review(EntityManager em, AppointmentDetail detail, BigDecimal rating, String comment,
                                String status, OffsetDateTime createdAt) {
         Review r = new Review();
         r.setAppointmentDetail(detail);

@@ -6,6 +6,7 @@ import jakarta.persistence.EntityManager;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 
 @Getter
@@ -13,7 +14,7 @@ import java.time.OffsetDateTime;
 public class ReviewDto {
     private Long id;
     private Long appointmentDetailId;
-    private Short rating;
+    private BigDecimal rating;
     private String comment;
     private String status;
     private OffsetDateTime createdAt;
