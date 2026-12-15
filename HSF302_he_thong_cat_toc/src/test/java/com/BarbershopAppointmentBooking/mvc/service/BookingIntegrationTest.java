@@ -323,7 +323,7 @@ class BookingIntegrationTest {
                 .serviceStageId(fx.stage1.getId()).barberId(fx.masterBarber.getId())
                 .appointmentDate(bookingDate).startTime(LocalTime.of(9, 0)).build();
         var secondPart = StageBookingRequestDto.builder().serviceId(fx.multiStageService.getId())
-                .serviceStageId(fx.stage2WithGap.getId()).barberId(fx.seniorBarber.getId())
+                .serviceStageId(fx.stage2WithGap.getId()).barberId(fx.masterBarber.getId())
                 .appointmentDate(bookingDate).startTime(LocalTime.of(14, 0)).build();
         var booked = bookingService.createMultiStageBooking(BookingRequestDto.builder().branchId(fx.branch.getId())
                 .customerId(fx.customer1.getId()).contactName("Khách Test").contactPhone("0911112222")
@@ -372,7 +372,7 @@ class BookingIntegrationTest {
         serviceManagement.saveStage(fx.multiStageService.getId(), fx.stage1.getId(), first);
         var second = serviceManagement.getStageEditForm(fx.multiStageService.getId(), fx.stage2WithGap.getId());
         second.setRestrictBarbers(true);
-        second.setEligibleBarberIds(java.util.Set.of(fx.seniorBarber.getId()));
+        second.setEligibleBarberIds(java.util.Set.of(fx.masterBarber.getId(), fx.seniorBarber.getId()));
         second.setCommissionBaseAmount(new BigDecimal("400000"));
         serviceManagement.saveStage(fx.multiStageService.getId(), fx.stage2WithGap.getId(), second);
 
@@ -381,28 +381,29 @@ class BookingIntegrationTest {
         var one = StageBookingRequestDto.builder().serviceId(fx.multiStageService.getId()).serviceStageId(fx.stage1.getId())
                 .barberId(fx.seniorBarber.getId()).appointmentDate(bookingDate).startTime(LocalTime.of(9, 0));
         var two = StageBookingRequestDto.builder().serviceId(fx.multiStageService.getId()).serviceStageId(fx.stage2WithGap.getId())
-                .barberId(fx.seniorBarber.getId()).appointmentDate(bookingDate).startTime(LocalTime.of(14, 0)).build();
+                .barberId(fx.seniorBarber.getId()).appointmentDate(bookingDate).startTime(LocalTime.of(14, 0));
         var request = BookingRequestDto.builder().branchId(fx.branch.getId()).customerId(fx.customer1.getId())
                 .contactName("Khách Test").contactPhone("0911112222").policyAccepted(true);
         assertEquals("BARBER_UNAVAILABLE", assertThrows(BookingException.class,
-                () -> bookingService.createMultiStageBooking(request.stageBookings(List.of(one.build(), two)).build())).getCode());
+                () -> bookingService.createMultiStageBooking(request.stageBookings(List.of(one.build(), two.build())).build())).getCode());
 
         var rateDate = LocalDate.of(2026, 12, 1);
         var month = YearMonth.from(rateDate);
         payroll.saveRate(fx.masterBarber.getId(), fx.stage1.getId(), rateDate, new BarberPayRateForm(new BigDecimal("30")));
-        payroll.saveRate(fx.seniorBarber.getId(), fx.stage2WithGap.getId(), rateDate, new BarberPayRateForm(new BigDecimal("50")));
+        payroll.saveRate(fx.masterBarber.getId(), fx.stage2WithGap.getId(), rateDate, new BarberPayRateForm(new BigDecimal("50")));
         var booked = bookingService.createMultiStageBooking(request.stageBookings(
-                List.of(one.barberId(null).build(), two)).build());
+                List.of(one.barberId(null).build(), two.barberId(null).build())).build());
         var parts = booked.getSchedules();
+        assertEquals(fx.masterBarber.getId(), parts.getFirst().getBarberId());
+        assertEquals(fx.masterBarber.getId(), parts.getLast().getBarberId());
         finishPayrollPart(parts.getFirst().getAppointmentDetailId(), fx.masterBarber.getId());
         assertTrue(payroll.month(month, null).credits().isEmpty());
-        finishPayrollPart(parts.getLast().getAppointmentDetailId(), fx.seniorBarber.getId());
-        finishPayrollPart(parts.getLast().getAppointmentDetailId(), fx.seniorBarber.getId());
+        finishPayrollPart(parts.getLast().getAppointmentDetailId(), fx.masterBarber.getId());
+        finishPayrollPart(parts.getLast().getAppointmentDetailId(), fx.masterBarber.getId());
         assertEquals(2, payroll.month(month, null).credits().size());
-        assertEquals(new BigDecimal("30000"), payroll.month(month, fx.masterBarber.getId()).totals().getFirst().earnedInMonth());
-        var senior = payroll.month(month, fx.seniorBarber.getId()).totals().getFirst();
-        assertEquals(new BigDecimal("200000"), senior.earnedInMonth());
-        assertEquals(0, senior.payable().signum());
+        var master = payroll.month(month, fx.masterBarber.getId()).totals().getFirst();
+        assertEquals(new BigDecimal("230000"), master.earnedInMonth());
+        assertEquals(0, master.payable().signum());
 
         var collect = new PaymentCollectionForm();
         collect.setAppointmentId(booked.getAppointmentId());
@@ -415,28 +416,28 @@ class BookingIntegrationTest {
         admin.setCreatedAt(OffsetDateTime.now(clock));
         admin.setUpdatedAt(OffsetDateTime.now(clock));
         em.persist(admin);
-        assertEquals(new BigDecimal("200000"), payroll.recordPayout(fx.seniorBarber.getId(), admin.getId(), "CHI-01", new BigDecimal("200000")));
-        assertEquals(new BigDecimal("200000"), payroll.recordPayout(fx.seniorBarber.getId(), admin.getId(), "CHI-01", new BigDecimal("200000")));
+        assertEquals(new BigDecimal("230000"), payroll.recordPayout(fx.masterBarber.getId(), admin.getId(), "CHI-01", new BigDecimal("230000")));
+        assertEquals(new BigDecimal("230000"), payroll.recordPayout(fx.masterBarber.getId(), admin.getId(), "CHI-01", new BigDecimal("230000")));
         var refund = new PaymentRefundForm();
         refund.setAmount(new BigDecimal("100000"));
         refund.setMethod("CASH");
         refund.setIdempotencyKey("payroll-combo-refund");
         payments.recordRefund(payment.payment().getId(), refund);
-        assertEquals(new BigDecimal("40000"), payroll.month(month, fx.seniorBarber.getId()).totals().getFirst().excessPaid());
+        assertEquals(new BigDecimal("46000"), payroll.month(month, fx.masterBarber.getId()).totals().getFirst().excessPaid());
 
         var cut = bookingService.getServiceStages(fx.singleService.getId()).getFirst();
-        payroll.saveRate(fx.seniorBarber.getId(), cut.getId(), rateDate, new BarberPayRateForm(new BigDecimal("50")));
+        payroll.saveRate(fx.masterBarber.getId(), cut.getId(), rateDate, new BarberPayRateForm(new BigDecimal("50")));
         var extra = bookingService.createBooking(request.stageBookings(null).serviceIds(List.of(fx.singleService.getId()))
-                .barberId(fx.seniorBarber.getId()).appointmentDate(bookingDate).startTime(LocalTime.of(16, 0)).build());
-        finishPayrollPart(extra.getSchedules().getFirst().getAppointmentDetailId(), fx.seniorBarber.getId());
+                .barberId(fx.masterBarber.getId()).appointmentDate(bookingDate).startTime(LocalTime.of(16, 0)).build());
+        finishPayrollPart(extra.getSchedules().getFirst().getAppointmentDetailId(), fx.masterBarber.getId());
         collect.setAppointmentId(extra.getAppointmentId());
         collect.setAmount(extra.getTotalPrice());
         collect.setIdempotencyKey("payroll-cut-collect");
         payments.recordCollection(collect);
-        var canPay = extra.getTotalPrice().movePointLeft(1).multiply(new BigDecimal("5")).subtract(new BigDecimal("40000")).setScale(0);
-        assertEquals(canPay, payroll.month(month, fx.seniorBarber.getId()).totals().getFirst().payable());
-        assertEquals(canPay, payroll.recordPayout(fx.seniorBarber.getId(), admin.getId(), "CHI-02", canPay));
-        assertEquals(0, payroll.month(month, fx.seniorBarber.getId()).totals().getFirst().payable().signum());
+        var canPay = extra.getTotalPrice().movePointLeft(1).multiply(new BigDecimal("5")).subtract(new BigDecimal("46000")).setScale(0);
+        assertEquals(canPay, payroll.month(month, fx.masterBarber.getId()).totals().getFirst().payable());
+        assertEquals(canPay, payroll.recordPayout(fx.masterBarber.getId(), admin.getId(), "CHI-02", canPay));
+        assertEquals(0, payroll.month(month, fx.masterBarber.getId()).totals().getFirst().payable().signum());
 
         mvc.perform(get("/admin/payroll").param("month", month.toString()).with(user("admin").roles(Roles.ADMIN)))
                 .andExpect(status().isOk()).andExpect(content().string(containsString("CHI-02")));
@@ -469,7 +470,7 @@ class BookingIntegrationTest {
                         StageBookingRequestDto.builder()
                                 .serviceId(fx.multiStageService.getId())
                                 .serviceStageId(fx.stage2WithGap.getId())
-                                .barberId(fx.seniorBarber.getId())
+                                .barberId(fx.masterBarber.getId())
                                 .appointmentDate(bookingDate)
                                 .startTime(LocalTime.of(9, 30))
                                 .build()))
@@ -479,7 +480,7 @@ class BookingIntegrationTest {
                 .build()));
         assertEquals("MIN_GAP_VIOLATION", gapEx.getCode());
 
-        // Stage 1: 09:00..09:30, Stage 2 (minGap 60m): 10:30..11:30 across different barbers via F16 controller
+        // Stage 1: 09:00..09:30, Stage 2 (minGap 60m): 10:30..11:30 assigned to ONE single barber for the entire combo
         mvc.perform(post("/booking/confirm-multi-stage")
                         .with(csrf())
                         .with(user(fx.customer1.getAccount().getPhone()).roles(Roles.CUSTOMER))
@@ -493,7 +494,7 @@ class BookingIntegrationTest {
                         .param("stageBookings[0].startTime", "09:00")
                         .param("stageBookings[1].serviceId", fx.multiStageService.getId().toString())
                         .param("stageBookings[1].serviceStageId", fx.stage2WithGap.getId().toString())
-                        .param("stageBookings[1].barberId", fx.seniorBarber.getId().toString())
+                        .param("stageBookings[1].barberId", fx.masterBarber.getId().toString())
                         .param("stageBookings[1].appointmentDate", bookingDate.toString())
                         .param("stageBookings[1].startTime", "10:30")
                         .param("contactName", "Khách Multi")
@@ -505,7 +506,7 @@ class BookingIntegrationTest {
         AppointmentViewDto created = bookingService.getCustomerAppointments(fx.customer1.getId(), "UPCOMING", null).getFirst();
         assertEquals(2, created.getSchedules().size());
         assertEquals(fx.masterBarber.getId(), created.getSchedules().get(0).getBarberId());
-        assertEquals(fx.seniorBarber.getId(), created.getSchedules().get(1).getBarberId());
+        assertEquals(fx.masterBarber.getId(), created.getSchedules().get(1).getBarberId());
         assertEquals(0, new BigDecimal("400000.00").compareTo(created.getTotalPrice()));
     }
 
@@ -731,7 +732,7 @@ class BookingIntegrationTest {
                                 .serviceStageId(fx.stage1.getId()).barberId(fx.masterBarber.getId())
                                 .appointmentDate(bookingDate).startTime(LocalTime.of(9, 0)).build(),
                         StageBookingRequestDto.builder().serviceId(fx.multiStageService.getId())
-                                .serviceStageId(fx.stage2WithGap.getId()).barberId(fx.seniorBarber.getId())
+                                .serviceStageId(fx.stage2WithGap.getId()).barberId(fx.masterBarber.getId())
                                 .appointmentDate(bookingDate).startTime(LocalTime.of(14, 0)).build())).build());
         var first = booking.getSchedules().getFirst();
         assertFalse(bookingService.canBarberCancelPendingChange(first.getAppointmentDetailId(), fx.masterBarber.getId()));
@@ -803,6 +804,252 @@ class BookingIntegrationTest {
         } finally {
             executor.shutdownNow();
         }
+    }
+
+    @Test
+    void comboBookingRejectsMultipleBarbersAndDuplicateStagesAndUnqualifiedBarber() {
+        Fixture fx = seedFixture();
+
+        // 1. Two different barbers submitted for stages of the same Combo -> COMBO_SINGLE_BARBER_REQUIRED
+        BookingException multiBarberEx = assertThrows(BookingException.class, () -> bookingService.createMultiStageBooking(BookingRequestDto.builder()
+                .branchId(fx.branch.getId())
+                .customerId(fx.customer1.getId())
+                .stageBookings(List.of(
+                        StageBookingRequestDto.builder().serviceId(fx.multiStageService.getId())
+                                .serviceStageId(fx.stage1.getId()).barberId(fx.masterBarber.getId())
+                                .appointmentDate(bookingDate).startTime(LocalTime.of(9, 0)).build(),
+                        StageBookingRequestDto.builder().serviceId(fx.multiStageService.getId())
+                                .serviceStageId(fx.stage2WithGap.getId()).barberId(fx.seniorBarber.getId())
+                                .appointmentDate(bookingDate).startTime(LocalTime.of(11, 0)).build()))
+                .contactName("Khách Combo")
+                .contactPhone("0911112222")
+                .policyAccepted(true)
+                .build()));
+        assertEquals("COMBO_SINGLE_BARBER_REQUIRED", multiBarberEx.getCode());
+
+        // 2. Duplicate stage submitted in the same Combo -> INVALID_STAGE
+        BookingException duplicateStageEx = assertThrows(BookingException.class, () -> bookingService.createMultiStageBooking(BookingRequestDto.builder()
+                .branchId(fx.branch.getId())
+                .customerId(fx.customer1.getId())
+                .stageBookings(List.of(
+                        StageBookingRequestDto.builder().serviceId(fx.multiStageService.getId())
+                                .serviceStageId(fx.stage1.getId()).barberId(fx.masterBarber.getId())
+                                .appointmentDate(bookingDate).startTime(LocalTime.of(9, 0)).build(),
+                        StageBookingRequestDto.builder().serviceId(fx.multiStageService.getId())
+                                .serviceStageId(fx.stage1.getId()).barberId(fx.masterBarber.getId())
+                                .appointmentDate(bookingDate).startTime(LocalTime.of(10, 0)).build()))
+                .contactName("Khách Combo")
+                .contactPhone("0911112222")
+                .policyAccepted(true)
+                .build()));
+        assertEquals("INVALID_STAGE", duplicateStageEx.getCode());
+
+        // 3. Barber missing qualification on stage 2 -> BARBER_UNAVAILABLE
+        var stage2Form = serviceManagement.getStageEditForm(fx.multiStageService.getId(), fx.stage2WithGap.getId());
+        stage2Form.setRestrictBarbers(true);
+        stage2Form.setEligibleBarberIds(java.util.Set.of(fx.masterBarber.getId()));
+        serviceManagement.saveStage(fx.multiStageService.getId(), fx.stage2WithGap.getId(), stage2Form);
+
+        BookingException unqualifiedEx = assertThrows(BookingException.class, () -> bookingService.createMultiStageBooking(BookingRequestDto.builder()
+                .branchId(fx.branch.getId())
+                .customerId(fx.customer1.getId())
+                .stageBookings(List.of(
+                        StageBookingRequestDto.builder().serviceId(fx.multiStageService.getId())
+                                .serviceStageId(fx.stage1.getId()).barberId(fx.seniorBarber.getId())
+                                .appointmentDate(bookingDate).startTime(LocalTime.of(9, 0)).build(),
+                        StageBookingRequestDto.builder().serviceId(fx.multiStageService.getId())
+                                .serviceStageId(fx.stage2WithGap.getId()).barberId(fx.seniorBarber.getId())
+                                .appointmentDate(bookingDate).startTime(LocalTime.of(11, 0)).build()))
+                .contactName("Khách Combo")
+                .contactPhone("0911112222")
+                .policyAccepted(true)
+                .build()));
+        assertEquals("BARBER_UNAVAILABLE", unqualifiedEx.getCode());
+    }
+
+    @Test
+    void comboAnyBarberModeSelectsLowestMonthlyWorkloadSingleBarberForAllStages() {
+        Fixture fx = seedFixture();
+
+        // Give masterBarber existing workload in the month so seniorBarber has fewer hours
+        bookingService.createBooking(BookingRequestDto.builder()
+                .branchId(fx.branch.getId())
+                .customerId(fx.customer2.getId())
+                .serviceIds(List.of(fx.singleService.getId()))
+                .barberId(fx.masterBarber.getId())
+                .appointmentDate(bookingDate)
+                .startTime(LocalTime.of(8, 0))
+                .contactName("Khách Trước")
+                .contactPhone("0922223333")
+                .policyAccepted(true)
+                .build());
+
+        // Book Combo with Any Barber -> must pick seniorBarber for ALL stages
+        AppointmentViewDto combo = bookingService.createMultiStageBooking(BookingRequestDto.builder()
+                .branchId(fx.branch.getId())
+                .customerId(fx.customer1.getId())
+                .stageBookings(List.of(
+                        StageBookingRequestDto.builder().serviceId(fx.multiStageService.getId())
+                                .serviceStageId(fx.stage1.getId()).barberId(null)
+                                .appointmentDate(bookingDate).startTime(LocalTime.of(9, 0)).build(),
+                        StageBookingRequestDto.builder().serviceId(fx.multiStageService.getId())
+                                .serviceStageId(fx.stage2WithGap.getId()).barberId(null)
+                                .appointmentDate(bookingDate).startTime(LocalTime.of(11, 0)).build()))
+                .contactName("Khách Combo Auto")
+                .contactPhone("0911112222")
+                .policyAccepted(true)
+                .build());
+        assertEquals(2, combo.getSchedules().size());
+        assertEquals(fx.seniorBarber.getId(), combo.getSchedules().get(0).getBarberId());
+        assertEquals(fx.seniorBarber.getId(), combo.getSchedules().get(1).getBarberId());
+        assertEquals(Boolean.FALSE, combo.getSchedules().get(0).getBarberRequested());
+        assertEquals(Boolean.FALSE, combo.getSchedules().get(1).getBarberRequested());
+
+        // Block seniorBarber during stage 2 (15:00) of a second combo -> must assign masterBarber for ALL stages (never split)
+        bookingService.createBooking(BookingRequestDto.builder()
+                .branchId(fx.branch.getId())
+                .customerId(fx.customer2.getId())
+                .serviceIds(List.of(fx.singleService.getId()))
+                .barberId(fx.seniorBarber.getId())
+                .appointmentDate(bookingDate)
+                .startTime(LocalTime.of(15, 0))
+                .contactName("Khách Chặn")
+                .contactPhone("0922223333")
+                .policyAccepted(true)
+                .build());
+
+        AppointmentViewDto secondCombo = bookingService.createMultiStageBooking(BookingRequestDto.builder()
+                .branchId(fx.branch.getId())
+                .customerId(fx.customer1.getId())
+                .stageBookings(List.of(
+                        StageBookingRequestDto.builder().serviceId(fx.multiStageService.getId())
+                                .serviceStageId(fx.stage1.getId()).barberId(null)
+                                .appointmentDate(bookingDate).startTime(LocalTime.of(13, 0)).build(),
+                        StageBookingRequestDto.builder().serviceId(fx.multiStageService.getId())
+                                .serviceStageId(fx.stage2WithGap.getId()).barberId(null)
+                                .appointmentDate(bookingDate).startTime(LocalTime.of(15, 0)).build()))
+                .contactName("Khách Combo Fallback")
+                .contactPhone("0911112222")
+                .policyAccepted(true)
+                .build());
+        assertEquals(fx.masterBarber.getId(), secondCombo.getSchedules().get(0).getBarberId());
+        assertEquals(fx.masterBarber.getId(), secondCombo.getSchedules().get(1).getBarberId());
+    }
+
+    @Test
+    void comboReassignmentProposalSwitchesAllStagesAtomicallyAndGuardsConflicts() throws Exception {
+        Fixture fx = seedFixture();
+
+        // 1. Customer books Combo with Any Barber (barberRequested = false)
+        AppointmentViewDto combo = bookingService.createMultiStageBooking(BookingRequestDto.builder()
+                .branchId(fx.branch.getId())
+                .customerId(fx.customer1.getId())
+                .stageBookings(List.of(
+                        StageBookingRequestDto.builder().serviceId(fx.multiStageService.getId())
+                                .serviceStageId(fx.stage1.getId()).barberId(null)
+                                .appointmentDate(bookingDate).startTime(LocalTime.of(9, 0)).build(),
+                        StageBookingRequestDto.builder().serviceId(fx.multiStageService.getId())
+                                .serviceStageId(fx.stage2WithGap.getId()).barberId(null)
+                                .appointmentDate(bookingDate).startTime(LocalTime.of(11, 0)).build()))
+                .contactName("Khách Đổi Combo")
+                .contactPhone("0911112222")
+                .policyAccepted(true)
+                .build());
+        Long originalBarberId = combo.getSchedules().get(0).getBarberId();
+        Long replacementBarberId = originalBarberId.equals(fx.masterBarber.getId())
+                ? fx.seniorBarber.getId() : fx.masterBarber.getId();
+        var stage1View = combo.getSchedules().get(0);
+        var stage2View = combo.getSchedules().get(1);
+
+        // 2. Admin proposes reassigning whole combo to replacementBarberId
+        bookingService.proposeReschedule(RescheduleRequestDto.builder()
+                .appointmentScheduleId(stage1View.getScheduleId())
+                .newBarberId(replacementBarberId)
+                .newDate(bookingDate)
+                .newStartTime(LocalTime.of(9, 0))
+                .reason("Thợ bận đột xuất, chuyển trọn gói Combo")
+                .build());
+        var proposal = bookingService.getLatestAppointmentChanges(List.of(combo.getAppointmentId())).getFirst();
+        assertEquals("PENDING", proposal.status());
+        assertTrue(proposal.stageName().contains("Gói Combo"));
+
+        // Original locks stay untouched until customer approves
+        assertEquals(originalBarberId, barberScheduleRepository.findByAppointmentDetailId(stage1View.getAppointmentDetailId()).orElseThrow().getBarber().getId());
+        assertEquals(originalBarberId, barberScheduleRepository.findByAppointmentDetailId(stage2View.getAppointmentDetailId()).orElseThrow().getBarber().getId());
+
+        // Customer accepts -> BOTH stage 1 and stage 2 switch atomically to replacementBarberId
+        bookingService.respondToReschedule(combo.getAppointmentId(), proposal.id(), fx.customer1.getId(), true);
+        AppointmentViewDto updated = bookingService.getAppointmentViewById(combo.getAppointmentId());
+        assertEquals(replacementBarberId, updated.getSchedules().get(0).getBarberId());
+        assertEquals(replacementBarberId, updated.getSchedules().get(1).getBarberId());
+        assertEquals(replacementBarberId, barberScheduleRepository.findByAppointmentDetailId(stage1View.getAppointmentDetailId()).orElseThrow().getBarber().getId());
+        assertEquals(replacementBarberId, barberScheduleRepository.findByAppointmentDetailId(stage2View.getAppointmentDetailId()).orElseThrow().getBarber().getId());
+
+        // 3. Conflict guard: propose switching back to originalBarberId, then block originalBarberId on stage 2 (11:00)
+        bookingService.proposeReschedule(RescheduleRequestDto.builder()
+                .appointmentScheduleId(stage1View.getScheduleId())
+                .newBarberId(originalBarberId)
+                .newDate(bookingDate)
+                .newStartTime(LocalTime.of(9, 0))
+                .build());
+        var secondProposal = bookingService.getLatestAppointmentChanges(List.of(combo.getAppointmentId())).getFirst();
+        bookingService.createBooking(BookingRequestDto.builder()
+                .branchId(fx.branch.getId())
+                .customerId(fx.customer2.getId())
+                .serviceIds(List.of(fx.singleService.getId()))
+                .barberId(originalBarberId)
+                .appointmentDate(bookingDate)
+                .startTime(LocalTime.of(11, 0))
+                .contactName("Khách Chiếm Slot")
+                .contactPhone("0922223333")
+                .policyAccepted(true)
+                .build());
+        assertThrows(BookingConflictException.class, () -> bookingService.respondToReschedule(
+                combo.getAppointmentId(), secondProposal.id(), fx.customer1.getId(), true));
+        // Neither stage changed
+        assertEquals(replacementBarberId, barberScheduleRepository.findByAppointmentDetailId(stage1View.getAppointmentDetailId()).orElseThrow().getBarber().getId());
+        assertEquals(replacementBarberId, barberScheduleRepository.findByAppointmentDetailId(stage2View.getAppointmentDetailId()).orElseThrow().getBarber().getId());
+
+        // 4. Fixed-barber Combo: customer explicitly chose masterBarber -> cannot switch barber, CAN shift whole combo +2h
+        AppointmentViewDto fixedCombo = bookingService.createMultiStageBooking(BookingRequestDto.builder()
+                .branchId(fx.branch.getId())
+                .customerId(fx.customer1.getId())
+                .stageBookings(List.of(
+                        StageBookingRequestDto.builder().serviceId(fx.multiStageService.getId())
+                                .serviceStageId(fx.stage1.getId()).barberId(fx.masterBarber.getId())
+                                .appointmentDate(bookingDate).startTime(LocalTime.of(13, 0)).build(),
+                        StageBookingRequestDto.builder().serviceId(fx.multiStageService.getId())
+                                .serviceStageId(fx.stage2WithGap.getId()).barberId(fx.masterBarber.getId())
+                                .appointmentDate(bookingDate).startTime(LocalTime.of(14, 30)).build()))
+                .contactName("Khách Cố Định")
+                .contactPhone("0911112222")
+                .policyAccepted(true)
+                .build());
+        Long fixedStage1Id = fixedCombo.getSchedules().get(0).getScheduleId();
+        BookingException prefEx = assertThrows(BookingException.class, () -> bookingService.proposeReschedule(
+                RescheduleRequestDto.builder()
+                        .appointmentScheduleId(fixedStage1Id)
+                        .newBarberId(fx.seniorBarber.getId())
+                        .newDate(bookingDate)
+                        .newStartTime(LocalTime.of(13, 0))
+                        .build()));
+        assertEquals("BARBER_PREFERENCE", prefEx.getCode());
+
+        // Shift whole combo +2h (13:00 -> 15:00, 14:30 -> 16:30) with same masterBarber
+        bookingService.proposeReschedule(RescheduleRequestDto.builder()
+                .appointmentScheduleId(fixedStage1Id)
+                .newBarberId(null)
+                .newDate(bookingDate)
+                .newStartTime(LocalTime.of(15, 0))
+                .reason("Dời trọn gói Combo sang 15:00")
+                .build());
+        var fixedProposal = bookingService.getLatestAppointmentChanges(List.of(fixedCombo.getAppointmentId())).getFirst();
+        bookingService.respondToReschedule(fixedCombo.getAppointmentId(), fixedProposal.id(), fx.customer1.getId(), true);
+        AppointmentViewDto shifted = bookingService.getAppointmentViewById(fixedCombo.getAppointmentId());
+        assertEquals(LocalTime.of(15, 0), shifted.getSchedules().get(0).getStartsAt().toLocalTime());
+        assertEquals(LocalTime.of(16, 30), shifted.getSchedules().get(1).getStartsAt().toLocalTime());
+        assertEquals(fx.masterBarber.getId(), shifted.getSchedules().get(0).getBarberId());
+        assertEquals(fx.masterBarber.getId(), shifted.getSchedules().get(1).getBarberId());
     }
 
     @Test

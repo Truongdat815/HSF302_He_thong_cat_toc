@@ -32,7 +32,7 @@
 
         <p th:if="${errorMessage}" th:text="${errorMessage}" role="alert" class="rounded-xl p-4 bg-deep-red-soft text-deep-red border border-deep-red/30"></p>
         <div th:if="${conflictMessage}" role="alert" class="rounded-2xl p-4 bg-deep-red-soft border border-deep-red text-deep-red text-sm flex items-start gap-3">
-          <span class="material-symbols-outlined text-[20px] shrink-0">event_busy</span>
+          <span class="material-symbols-outlined notranslate text-[20px] shrink-0" translate="no" aria-hidden="true">event_busy</span>
           <div>
             <p class="font-bold">Khung giờ này vừa có người đặt</p>
             <p th:text="${conflictMessage}"></p>
@@ -104,7 +104,7 @@
             <div class="pt-3 border-t border-white/15 flex justify-between items-baseline">
               <span class="text-sm">Tạm tính</span>
               <span class="font-serif text-2xl font-bold text-muted-gold tabular-nums"
-                    th:text="${#numbers.formatDecimal(estimatedTotal, 0, 'COMMA', 0, 'POINT')} + 'đ'"></span>
+                    th:text="${#numbers.formatDecimal(estimatedTotal, 1, 'POINT', 0, 'COMMA')} + ' đ'"></span>
             </div>
           </aside>
         </div>

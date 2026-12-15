@@ -18,7 +18,7 @@
             <p class="text-sm text-on-surface-variant mt-1">Theo dõi toàn bộ lịch đặt, điều phối thợ, đổi giờ hoặc hủy có ghi nhận lý do.</p>
           </div>
           <button type="button" id="open-create-btn" class="ui-button ui-primary">
-            <span class="material-symbols-outlined text-[18px]">add</span>
+            <span class="material-symbols-outlined notranslate text-[18px]" translate="no" aria-hidden="true">add</span>
             Tạo lịch mới
           </button>
         </header>
@@ -64,7 +64,7 @@
             <select name="barberId" class="w-full rounded-xl border-outline-variant bg-surface-low text-xs font-semibold">
               <option value="">Tất cả thợ</option>
               <option th:each="br : ${barbers}" th:value="${br.id}"
-                      th:text="${br.account != null ? br.account.fullName : 'Barber #' + br.id}"
+                      th:text="${br.account != null ? br.account.fullName : 'Thợ #' + br.id}"
                       th:selected="${selectedBarberId != null and selectedBarberId == br.id}"></option>
             </select>
           </label>
@@ -122,15 +122,19 @@
               <ul class="divide-y divide-surface-container rounded-xl bg-surface-low px-3">
                 <li th:each="stage : ${appt.schedules}" class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5">
                   <div class="min-w-0">
-                    <p class="font-semibold text-sm" th:text="${stage.stageName}"></p>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <p class="font-semibold text-sm" th:text="${stage.stageName}"></p>
+                      <span th:if="${stage.combo == true}" class="px-1.5 py-0.5 rounded-full bg-deep-red/10 text-deep-red text-[10px] font-bold">COMBO</span>
+                    </div>
                     <p class="text-xs text-on-surface-variant">
                       <span th:if="${stage.startsAt != null}" th:text="${#temporals.format(stage.startsAt, 'HH:mm · dd/MM/yyyy')}"></span>
                       <span th:if="${!#strings.isEmpty(stage.barberName)}" th:text="| · ${stage.barberName}|"></span>
                     </p>
                   </div>
-                  <button type="button" th:if="${(stage.detailStatus == 'PENDING' or stage.detailStatus == 'CONFIRMED') and stage.startsAt != null}"
-                          th:attr="data-schedule-id=${stage.scheduleId},data-stage-id=${stage.serviceStageId},data-stage-name=${stage.stageName},data-branch-id=${appt.branchId},data-barber-id=${stage.barberId},data-fixed-barber=${stage.barberRequested != false},data-date=${#temporals.format(stage.startsAt, 'yyyy-MM-dd')},data-time=${#temporals.format(stage.startsAt, 'HH:mm')}"
-                          class="admin-reschedule-btn ui-button">Đề xuất đổi</button>
+                  <button type="button" th:if="${(stage.detailStatus == 'PENDING' or stage.detailStatus == 'CONFIRMED') and stage.startsAt != null and (stage.combo != true or stage.comboPrimaryAction == true)}"
+                          th:attr="data-schedule-id=${stage.scheduleId},data-stage-id=${stage.serviceStageId},data-service-id=${stage.serviceId},data-service-name=${stage.serviceName},data-is-combo=${stage.combo == true},data-stage-name=${stage.stageName},data-branch-id=${appt.branchId},data-barber-id=${stage.barberId},data-fixed-barber=${stage.barberRequested != false},data-date=${#temporals.format(stage.startsAt, 'yyyy-MM-dd')},data-time=${#temporals.format(stage.startsAt, 'HH:mm')}"
+                          th:text="${stage.combo == true ? 'Đề xuất đổi Combo' : 'Đề xuất đổi'}"
+                          class="admin-reschedule-btn ui-button"></button>
                 </li>
               </ul>
               <div th:each="change : ${appointmentChanges.get(appt.appointmentId)}" class="text-sm" th:switch="${change.status}">
@@ -180,6 +184,9 @@
       <input type="hidden" name="returnDate" th:value="${selectedDate}">
       <h3 id="admin-reschedule-title" class="ui-section-title">Đề xuất đổi lịch cho khách</h3>
       <p id="admin-reschedule-context" class="text-sm font-semibold"></p>
+      <p id="admin-reschedule-combo-note" class="hidden rounded-xl bg-muted-gold-soft/70 border border-muted-gold/50 px-3 py-2 text-xs text-matte-black font-medium">
+        Gói Combo: hệ thống sẽ chuyển đồng bộ toàn bộ công đoạn sang 1 thợ thay thế duy nhất sau khi khách xác nhận.
+      </p>
       <p id="admin-reschedule-status" class="text-sm text-on-surface-variant" role="status"></p>
       <label class="block space-y-1">
         <span class="text-xs font-bold">Thợ cắt tóc</span>
@@ -228,7 +235,7 @@
           <select name="barberId" class="w-full rounded-xl border-outline-variant bg-surface-low text-sm">
             <option value="">Tự động chọn thợ trống</option>
             <option th:each="br : ${barbers}" th:value="${br.id}"
-                    th:text="${br.account != null ? br.account.fullName : 'Barber #' + br.id}"></option>
+                    th:text="${br.account != null ? br.account.fullName : 'Thợ #' + br.id}"></option>
           </select>
         </label>
       </div>
@@ -237,6 +244,7 @@
         <select name="serviceIds" required multiple class="w-full rounded-xl border-outline-variant bg-surface-low text-sm h-24">
           <option th:each="svc : ${services}" th:value="${svc.id}" th:text="${svc.name}"></option>
         </select>
+        <span class="block text-[11px] text-on-surface-variant">Giữ Ctrl để chọn nhiều dịch vụ. Với gói Combo, 1 thợ duy nhất sẽ đảm nhiệm trọn gói.</span>
       </label>
       <div class="grid grid-cols-2 gap-3">
         <label class="block space-y-1">
@@ -291,6 +299,7 @@
 
       const proposalFields = rescheduleScheduleInput.form.elements;
       const proposalStatus = document.getElementById('admin-reschedule-status');
+      const proposalComboNote = document.getElementById('admin-reschedule-combo-note');
       const proposalSubmit = document.getElementById('admin-reschedule-submit');
       let proposal = null;
       let catalogRequest;
@@ -316,6 +325,7 @@
       document.querySelectorAll('.admin-reschedule-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
           const source = btn.dataset;
+          const isCombo = source.isCombo === 'true';
           const form = rescheduleScheduleInput.form;
           form.reset();
           rescheduleScheduleInput.value = source.scheduleId;
@@ -323,9 +333,11 @@
           proposalFields.newStartTime.value = source.time;
           proposalFields.dutySubstitution.disabled = true;
           proposalSubmit.disabled = true;
+          proposalComboNote.classList.toggle('hidden', !isCombo);
           rescheduleBarberSelect.replaceChildren(new Option('Đang tải danh sách thợ…', ''));
           document.getElementById('admin-reschedule-context').textContent =
-            source.stageName + ' · ' + source.time + ' · ' + source.date.split('-').reverse().join('/');
+            (isCombo ? 'Gói Combo: ' + source.serviceName : source.stageName)
+            + ' · ' + source.time + ' · ' + source.date.split('-').reverse().join('/');
           proposalStatus.textContent = 'Đang kiểm tra chuyên môn và danh sách trực…';
           const current = {source};
           proposal = current;
@@ -335,8 +347,17 @@
             const params = new URLSearchParams({branchId: source.branchId, from: source.date, to: source.date});
             const [catalog, rosters] = await Promise.all([catalogRequest, loadJson('/api/schedule/admin/daily-rosters?' + params)]);
             if (proposal !== current || !rescheduleModal.open) return;
-            const stage = catalog.stages.find(item => item.id === Number(source.stageId));
-            current.eligible = catalog.barbers.filter(barber => stage?.barberIds.includes(barber.id)
+            let allowedBarberIds;
+            if (isCombo && source.serviceId) {
+              const comboStages = catalog.stages.filter(item => item.serviceId === Number(source.serviceId));
+              allowedBarberIds = comboStages.length
+                ? (comboStages[0].barberIds || []).filter(id => comboStages.every(st => (st.barberIds || []).includes(id)))
+                : [];
+            } else {
+              const stage = catalog.stages.find(item => item.id === Number(source.stageId));
+              allowedBarberIds = stage?.barberIds || [];
+            }
+            current.eligible = catalog.barbers.filter(barber => allowedBarberIds.includes(barber.id)
               && (source.fixedBarber !== 'true' || barber.id === Number(source.barberId)));
             current.roster = rosters[0]?.barberIds ?? [];
             proposalFields.dutySubstitution.disabled = source.fixedBarber === 'true'
