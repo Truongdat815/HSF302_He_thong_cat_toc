@@ -75,6 +75,15 @@ Lead review PR #10 (đã merge) báo thiếu F03 và nút đăng xuất `POST` �
 - [x] Ghi log lý do bỏ qua yêu cầu đặt lại mật khẩu (SĐT lạ, tài khoản khóa, chưa có email, gửi dồn) và log khi gửi thành công; người dùng vẫn chỉ thấy một thông báo chung.
 - [x] Header 6 trang đặt lịch của TV4 (`my-appointments`, `booking`, các bước 2–4, `booking-success`): gắn menu người dùng; link "Quản trị lịch" chỉ hiện với ADMIN (khách bấm vào bị 403).
 
+## Đợt 2 nhóm (task-allocation-phase2): khách tại quầy và dọn UI
+
+Nhánh `fix/tv1-ui-customer`, tách từ `demo`.
+
+- [x] Nút "Thêm khách hàng" và hộp thoại trên `admin/customers.html`, gửi `POST /admin/customers`. Nhập họ tên, SĐT (10 số, bắt đầu bằng 0, không trùng), email (không bắt buộc), mật khẩu ban đầu (6–72 ký tự) và hạng (chỉ hạng đang dùng). Tạo `account` ACTIVE (BCrypt) và `customer` trong một transaction; khách đăng nhập ngay bằng SĐT và mật khẩu đó. Lỗi thì mở lại hộp thoại, giữ dữ liệu đã nhập trừ mật khẩu.
+- [x] Thay `rounded-DEFAULT` (Tailwind không sinh class này, nên góc bị vuông 0px) bằng `rounded-xl` (12px, đúng giá trị DEFAULT trong cấu hình) trên 8 trang: `auth/login`, `auth/register`, `auth/forgot-password`, `auth/reset-password`, `customer/dashboard`, `customer/profile`, `customer/portal-fragments`, `admin/customers`.
+- [x] Sửa câu chữ: bỏ "ưu đãi thành viên" (chưa có tính năng), "chỉ trong một chạm", "y hệt"; "Đội ngũ Barber" → "Đội ngũ thợ"; nhãn email hồ sơ "nhận hóa đơn" → "dùng để lấy lại mật khẩu"; bỏ dòng sai "Cập nhật tự động khi đặt lịch".
+- [x] Test `AdminCustomerIntegrationTest` thêm 3 test: tạo khách và đăng nhập được; chặn SĐT sai / trùng / mật khẩu ngắn / hạng ngừng dùng; chỉ ADMIN có CSRF.
+
 ## Còn lại
 
 - [ ] Thử trên trình duyệt với Supabase: đăng ký, đăng nhập 3 role, hồ sơ, đặt lịch đến bước xác nhận, hủy lịch, trang lịch của TV3.
