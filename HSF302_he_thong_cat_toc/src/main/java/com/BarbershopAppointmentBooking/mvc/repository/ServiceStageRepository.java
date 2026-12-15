@@ -5,6 +5,7 @@ import com.BarbershopAppointmentBooking.mvc.entity.Barber;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.Collection;
@@ -37,6 +38,9 @@ public interface ServiceStageRepository extends JpaRepository<ServiceStage, Long
     Optional<ServiceStage> findByServiceIdAndSequenceOrder(Long serviceId, Integer sequenceOrder);
     Optional<ServiceStage> findByIdAndServiceId(Long id, Long serviceId);
     boolean existsByServiceId(Long serviceId);
+
+    @Query("select case when count(r) > 0 then true else false end from BarberPayRate r where r.stage.service.id = :id")
+    boolean hasPayrollRates(@Param("id") Long serviceId);
     long countByServiceId(Long serviceId);
 
     @EntityGraph(attributePaths = "eligibleBarbers")

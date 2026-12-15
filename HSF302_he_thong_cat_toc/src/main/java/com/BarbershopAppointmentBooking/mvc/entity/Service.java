@@ -10,6 +10,8 @@ import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 import java.time.OffsetDateTime;
 
 @Getter
@@ -54,6 +56,13 @@ public class Service {
     @ColumnDefault("false")
     @Column(name = "is_combo", nullable = false)
     private Boolean isCombo;
+
+    @ManyToMany
+    @JoinTable(name = "service_combo_item", schema = "barbershop",
+            joinColumns = @JoinColumn(name = "combo_service_id"),
+            inverseJoinColumns = @JoinColumn(name = "child_service_id"))
+    @OrderColumn(name = "position")
+    private List<Service> comboItems = new ArrayList<>();
 
     @Size(max = 20)
     @NotNull
