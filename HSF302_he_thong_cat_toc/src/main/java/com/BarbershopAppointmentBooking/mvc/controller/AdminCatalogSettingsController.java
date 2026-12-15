@@ -8,6 +8,8 @@ import com.BarbershopAppointmentBooking.mvc.service.CatalogService;
 import com.BarbershopAppointmentBooking.mvc.service.CatalogSettingsService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+
+import java.math.BigDecimal;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -24,11 +26,13 @@ public class AdminCatalogSettingsController {
 
     @GetMapping
     public String list(@RequestParam(required = false) Long levelId, @RequestParam(required = false) Long specialtyId,
-                       Model model) {
+                       @RequestParam(required = false) Long priceId, Model model) {
         model.addAttribute("levelForm", settings.getLevelForm(levelId));
         model.addAttribute("specialtyForm", settings.getSpecialtyForm(specialtyId));
-        model.addAttribute("priceForm", new ServiceLevelPriceForm());
+        model.addAttribute("priceForm", priceId == null ? new ServiceLevelPriceForm() : settings.getPriceForm(priceId));
+        model.addAttribute("priceEditingId", priceId);
         model.addAttribute("settings", settings.settings());
+        model.addAttribute("levelBonusLimit", settings.levelBonusLimit().max(BigDecimal.ZERO));
         model.addAttribute("levels", catalog.levels());
         model.addAttribute("services", settings.serviceOptions());
         model.addAttribute("levelEditingId", levelId);
@@ -43,7 +47,7 @@ public class AdminCatalogSettingsController {
         if (!errors.hasErrors()) {
             try {
                 settings.saveLevel(id, form);
-                redirect.addFlashAttribute("notice", "Đã lưu cấp bậc.");
+                redirect.addFlashAttribute("notice", id == null ? "Đã thêm cấp bậc." : "Đã cập nhật cấp bậc.");
                 return "redirect:/admin/catalog-settings";
             } catch (CatalogValidationException ex) {
                 errors.reject("catalog.save", ex.getMessage());
@@ -54,6 +58,7 @@ public class AdminCatalogSettingsController {
         model.addAttribute("specialtyForm", new SpecialtyForm());
         model.addAttribute("priceForm", new ServiceLevelPriceForm());
         model.addAttribute("settings", settings.settings());
+        model.addAttribute("levelBonusLimit", settings.levelBonusLimit().max(BigDecimal.ZERO));
         model.addAttribute("levels", catalog.levels());
         model.addAttribute("services", settings.serviceOptions());
         model.addAttribute("levelEditingId", id);
@@ -67,7 +72,7 @@ public class AdminCatalogSettingsController {
         if (!errors.hasErrors()) {
             try {
                 settings.saveSpecialty(id, form);
-                redirect.addFlashAttribute("notice", "Đã lưu chuyên môn.");
+                redirect.addFlashAttribute("notice", id == null ? "Đã thêm chuyên môn." : "Đã cập nhật chuyên môn.");
                 return "redirect:/admin/catalog-settings";
             } catch (CatalogValidationException ex) {
                 errors.reject("catalog.save", ex.getMessage());
@@ -78,19 +83,25 @@ public class AdminCatalogSettingsController {
         model.addAttribute("levelForm", new BarberLevelForm());
         model.addAttribute("priceForm", new ServiceLevelPriceForm());
         model.addAttribute("settings", settings.settings());
+        model.addAttribute("levelBonusLimit", settings.levelBonusLimit().max(BigDecimal.ZERO));
         model.addAttribute("levels", catalog.levels());
         model.addAttribute("services", settings.serviceOptions());
         model.addAttribute("specialtyEditingId", id);
         return "admin/catalog-settings";
     }
 
-    @PostMapping("/prices")
-    public String savePrice(@Valid @ModelAttribute("priceForm") ServiceLevelPriceForm form, BindingResult errors,
+    @PostMapping({"/prices", "/prices/{id}/edit"})
+    public String savePrice(@PathVariable(required = false) Long id,
+                            @Valid @ModelAttribute("priceForm") ServiceLevelPriceForm form, BindingResult errors,
                             Model model, RedirectAttributes redirect) {
         if (!errors.hasErrors()) {
             try {
-                settings.savePrice(form);
-                redirect.addFlashAttribute("notice", "Đã lưu giá theo cấp bậc.");
+                if (id == null) {
+                    settings.savePrice(form);
+                } else {
+                    settings.updatePrice(id, form);
+                }
+                redirect.addFlashAttribute("notice", id == null ? "Đã lưu giá theo cấp bậc." : "Đã cập nhật giá theo cấp bậc.");
                 return "redirect:/admin/catalog-settings";
             } catch (CatalogValidationException ex) {
                 errors.reject("catalog.save", ex.getMessage());
@@ -100,7 +111,9 @@ public class AdminCatalogSettingsController {
         }
         model.addAttribute("levelForm", new BarberLevelForm());
         model.addAttribute("specialtyForm", new SpecialtyForm());
+        model.addAttribute("priceEditingId", id);
         model.addAttribute("settings", settings.settings());
+        model.addAttribute("levelBonusLimit", settings.levelBonusLimit().max(BigDecimal.ZERO));
         model.addAttribute("levels", catalog.levels());
         model.addAttribute("services", settings.serviceOptions());
         return "admin/catalog-settings";

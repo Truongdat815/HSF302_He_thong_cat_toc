@@ -13,7 +13,7 @@
       </header>
       <p th:if="${notice}" th:text="${notice}" role="status" class="text-success"></p>
       <p th:if="${failure}" th:text="${failure}" role="alert" class="text-error"></p>
-      <section class="grid gap-gutter-lg rounded-DEFAULT border border-outline-variant bg-surface-container-lowest p-gutter-lg sm:p-gutter-xl">
+      <section class="grid gap-gutter-lg rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg sm:p-gutter-xl">
         <h2 class="font-headline text-headline-md" th:text="${row.name}"></h2>
         <ul class="divide-y divide-surface-container">
           <li th:each="item : ${certifications}" class="flex flex-wrap items-center justify-between gap-gutter-md py-gutter-md">
@@ -37,18 +37,18 @@
         </ul>
         <p th:if="${certifications.isEmpty()}" class="text-body-md text-on-surface-variant">Chưa có chứng nhận.</p>
       </section>
-      <section class="grid gap-gutter-lg rounded-DEFAULT border border-outline-variant bg-surface-container-lowest p-gutter-lg sm:p-gutter-xl">
+      <section class="grid gap-gutter-lg rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg sm:p-gutter-xl">
         <h2 class="font-headline text-headline-md">Thêm chứng nhận</h2>
         <form method="post" th:object="${certificationForm}" th:action="@{/admin/barbers/{id}/certifications(id=${row.barber.id})}" class="grid sm:grid-cols-2 gap-gutter-md">
           <div th:if="${#fields.hasAnyErrors()}" role="alert" class="text-error sm:col-span-2">
             <p th:each="message : ${#fields.allErrors()}" th:text="${message}"></p>
           </div>
-          <label class="grid gap-gutter-xs font-label text-label-sm">Tên chứng nhận<input th:field="*{name}" type="text" class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md" maxlength="150" required></label>
-          <label class="grid gap-gutter-xs font-label text-label-sm">Đơn vị cấp<input th:field="*{issuer}" type="text" class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md" maxlength="150"></label>
-          <label class="grid gap-gutter-xs font-label text-label-sm">Ngày cấp<input th:field="*{issuedOn}" type="date" class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md" ></label>
-          <label class="grid gap-gutter-xs font-label text-label-sm">Ngày hết hạn<input th:field="*{expiresOn}" type="date" class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md" ></label>
-          <label class="grid gap-gutter-xs font-label text-label-sm">Đường dẫn chứng nhận<input th:field="*{certificateUrl}" type="url" class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md" maxlength="2048"></label>
-          <button type="submit" class="justify-self-start rounded-DEFAULT bg-accent px-5 py-2.5 font-label text-label-lg text-on-accent self-end">Lưu chứng nhận</button>
+          <label class="grid gap-gutter-xs font-label text-label-sm">Tên chứng nhận<input th:field="*{name}" type="text" class="w-full rounded-xl border-outline-variant bg-surface text-body-md" maxlength="150" required></label>
+          <label class="grid gap-gutter-xs font-label text-label-sm">Đơn vị cấp<input th:field="*{issuer}" type="text" class="w-full rounded-xl border-outline-variant bg-surface text-body-md" maxlength="150"></label>
+          <label class="grid gap-gutter-xs font-label text-label-sm">Ngày cấp<input th:field="*{issuedOn}" type="date" class="w-full rounded-xl border-outline-variant bg-surface text-body-md" ></label>
+          <label class="grid gap-gutter-xs font-label text-label-sm">Ngày hết hạn<input th:field="*{expiresOn}" type="date" class="w-full rounded-xl border-outline-variant bg-surface text-body-md" ></label>
+          <label class="grid gap-gutter-xs font-label text-label-sm">Đường dẫn chứng nhận<input th:field="*{certificateUrl}" type="url" class="w-full rounded-xl border-outline-variant bg-surface text-body-md" maxlength="2048"></label>
+          <button type="submit" class="justify-self-start rounded-xl bg-accent px-5 py-2.5 font-label text-label-lg text-on-accent self-end">Lưu chứng nhận</button>
         </form>
       </section>
     </div>

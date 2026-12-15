@@ -1,5 +1,6 @@
 package com.BarbershopAppointmentBooking.mvc.controller;
 
+import com.BarbershopAppointmentBooking.mvc.dto.request.ComboForm;
 import com.BarbershopAppointmentBooking.mvc.dto.request.ServiceForm;
 import com.BarbershopAppointmentBooking.mvc.dto.request.ServiceStageForm;
 import com.BarbershopAppointmentBooking.mvc.exception.CatalogValidationException;
@@ -12,6 +13,8 @@ import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.util.List;
 
 @Controller
 @RequiredArgsConstructor
@@ -37,7 +40,11 @@ public class AdminServiceController {
     }
 
     @GetMapping("/services/{id}/edit")
-    public String edit(@PathVariable Long id, Model model) {
+    public String edit(@PathVariable Long id, Model model, RedirectAttributes redirect) {
+        if (Boolean.TRUE.equals(services.get(id).getIsCombo())) {
+            redirect.addAttribute("id", id);
+            return "redirect:/admin/services/combos/{id}/edit";
+        }
         model.addAttribute("serviceForm", services.getEditForm(id));
         model.addAttribute("rows", services.list());
         model.addAttribute("branches", services.branches());
@@ -72,6 +79,10 @@ public class AdminServiceController {
     @PostMapping("/services/{id}/edit")
     public String update(@PathVariable Long id, @Valid @ModelAttribute("serviceForm") ServiceForm form,
                          BindingResult errors, Model model, RedirectAttributes redirect) {
+        if (Boolean.TRUE.equals(services.get(id).getIsCombo())) {
+            redirect.addAttribute("id", id);
+            return "redirect:/admin/services/combos/{id}/edit";
+        }
         if (!errors.hasErrors()) {
             try {
                 services.update(id, form);
@@ -88,6 +99,79 @@ public class AdminServiceController {
         model.addAttribute("categories", services.categories());
         model.addAttribute("editingId", id);
         model.addAttribute("showServiceForm", true);
+        return "admin/services";
+    }
+
+    @GetMapping("/services/combos/new")
+    public String addCombo(Model model) {
+        model.addAttribute("comboForm", new ComboForm());
+        model.addAttribute("rows", services.list());
+        model.addAttribute("branches", services.branches());
+        model.addAttribute("categories", services.categories());
+        model.addAttribute("showComboForm", true);
+        return "admin/services";
+    }
+
+    @GetMapping("/services/combos/{id}/edit")
+    public String editCombo(@PathVariable Long id, Model model) {
+        var form = services.getComboEditForm(id);
+        model.addAttribute("comboForm", form);
+        model.addAttribute("rows", services.list());
+        model.addAttribute("branches", services.branches());
+        model.addAttribute("categories", services.categories());
+        model.addAttribute("editingId", id);
+        var comboStages = services.getComboStages(id);
+        model.addAttribute("comboStages", comboStages);
+        model.addAttribute("legacyCombo", comboStages.serviceIds().isEmpty());
+        model.addAttribute("showComboForm", true);
+        return "admin/services";
+    }
+
+    @PostMapping("/services/combos")
+    public String createCombo(@Valid @ModelAttribute("comboForm") ComboForm form, BindingResult errors,
+                              Model model, RedirectAttributes redirect) {
+        if (!errors.hasErrors()) {
+            try {
+                services.createCombo(form);
+                redirect.addFlashAttribute("notice", "Đã tạo gói Combo. Bạn có thể kích hoạt gói trong danh sách.");
+                redirect.addAttribute("tab", "combos");
+                return "redirect:/admin/services";
+            } catch (CatalogValidationException ex) {
+                errors.reject("combo.save", ex.getMessage());
+            } catch (DataIntegrityViolationException ex) {
+                errors.reject("combo.save", "Không thể lưu gói Combo với dữ liệu đã nhập.");
+            }
+        }
+        model.addAttribute("rows", services.list());
+        model.addAttribute("branches", services.branches());
+        model.addAttribute("categories", services.categories());
+        model.addAttribute("showComboForm", true);
+        return "admin/services";
+    }
+
+    @PostMapping("/services/combos/{id}/edit")
+    public String updateCombo(@PathVariable Long id, @Valid @ModelAttribute("comboForm") ComboForm form,
+                              BindingResult errors, Model model, RedirectAttributes redirect) {
+        if (!errors.hasErrors()) {
+            try {
+                services.updateCombo(id, form);
+                redirect.addFlashAttribute("notice", "Đã cập nhật gói Combo.");
+                redirect.addAttribute("tab", "combos");
+                return "redirect:/admin/services";
+            } catch (CatalogValidationException ex) {
+                errors.reject("combo.save", ex.getMessage());
+            } catch (DataIntegrityViolationException ex) {
+                errors.reject("combo.save", "Không thể cập nhật gói Combo với dữ liệu đã nhập.");
+            }
+        }
+        model.addAttribute("rows", services.list());
+        model.addAttribute("branches", services.branches());
+        model.addAttribute("categories", services.categories());
+        model.addAttribute("editingId", id);
+        var comboStages = services.getComboStages(id);
+        model.addAttribute("comboStages", comboStages);
+        model.addAttribute("legacyCombo", comboStages.serviceIds().isEmpty());
+        model.addAttribute("showComboForm", true);
         return "admin/services";
     }
 
@@ -178,6 +262,8 @@ public class AdminServiceController {
 
     private void addStageOptions(Long serviceId, Model model) {
         model.addAttribute("stageService", services.get(serviceId));
-        model.addAttribute("stageBarbers", services.stageBarbers(serviceId));
+        boolean generated = services.hasComboComponents(serviceId);
+        model.addAttribute("generatedStages", generated);
+        model.addAttribute("stageBarbers", generated ? List.of() : services.stageBarbers(serviceId));
     }
 }
