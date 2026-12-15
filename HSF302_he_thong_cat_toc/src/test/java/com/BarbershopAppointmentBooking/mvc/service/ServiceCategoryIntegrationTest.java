@@ -56,6 +56,10 @@ class ServiceCategoryIntegrationTest {
         var saved = categories.findById(id).orElseThrow();
         assertThat(saved.getName()).isEqualTo("Tên mới");
         assertThat(saved.getStatus()).isEqualTo("INACTIVE");
+
+        mvc.perform(post(URL + "/{id}/activate", id).with(csrf()))
+                .andExpect(redirectedUrl(URL));
+        assertThat(categories.findById(id).orElseThrow().getStatus()).isEqualTo("ACTIVE");
     }
 
     @Test

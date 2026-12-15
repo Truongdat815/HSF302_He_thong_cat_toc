@@ -75,4 +75,11 @@ public class AdminServiceCategoryController {
         }
         return "redirect:/admin/service-categories";
     }
+
+    @PostMapping("/{id}/activate")
+    public String activate(@PathVariable Long id, RedirectAttributes redirect) {
+        categories.activate(id);
+        redirect.addFlashAttribute("notice", "Đã kích hoạt lại danh mục.");
+        return "redirect:/admin/service-categories";
+    }
 }

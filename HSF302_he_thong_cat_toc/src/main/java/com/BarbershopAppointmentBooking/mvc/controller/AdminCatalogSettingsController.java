@@ -145,7 +145,18 @@ public class AdminCatalogSettingsController {
     public String deactivatePrice(@PathVariable Long id, RedirectAttributes redirect) {
         try {
             settings.deactivatePrice(id);
-            redirect.addFlashAttribute("notice", "Đã cập nhật trạng thái.");
+            redirect.addFlashAttribute("notice", "Đã ngừng áp dụng mức giá.");
+        } catch (CatalogValidationException ex) {
+            redirect.addFlashAttribute("failure", ex.getMessage());
+        }
+        return "redirect:/admin/catalog-settings";
+    }
+
+    @PostMapping("/prices/{id}/activate")
+    public String activatePrice(@PathVariable Long id, RedirectAttributes redirect) {
+        try {
+            settings.activatePrice(id);
+            redirect.addFlashAttribute("notice", "Đã kích hoạt lại mức giá.");
         } catch (CatalogValidationException ex) {
             redirect.addFlashAttribute("failure", ex.getMessage());
         }

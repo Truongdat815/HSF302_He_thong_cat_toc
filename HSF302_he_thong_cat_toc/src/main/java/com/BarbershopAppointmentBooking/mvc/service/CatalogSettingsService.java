@@ -24,4 +24,5 @@ public interface CatalogSettingsService {
     void savePrice(@Valid ServiceLevelPriceForm form);
     void updatePrice(Long id, @Valid ServiceLevelPriceForm form);
     void deactivatePrice(Long id);
+    void activatePrice(Long id);
 }

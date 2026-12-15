@@ -223,6 +223,27 @@ public class CatalogSettingsServiceImpl implements CatalogSettingsService {
 
     @Override
     @Transactional
+    public void activatePrice(Long id) {
+        Long serviceId = prices.findServiceIdById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy mức giá."));
+        var service = pricing.lockServiceForRepricing(serviceId, null);
+        if (!ACTIVE.equals(service.getStatus())) {
+            throw new CatalogValidationException("Dịch vụ đã ngừng hoạt động, không thể kích hoạt lại mức giá.");
+        }
+        var price = findPrice(id);
+        if (ACTIVE.equals(price.getStatus())) return;
+        var level = requireLevel(price.getBarberLevel().getId());
+        if (!ACTIVE.equals(level.getStatus())) {
+            throw new CatalogValidationException("Cấp bậc đã ngừng hoạt động, không thể kích hoạt lại mức giá.");
+        }
+        price.setStatus(ACTIVE);
+        price.setUpdatedAt(OffsetDateTime.now(clock));
+        prices.flush();
+        pricing.repriceUnpaidInvoices(service, level.getId());
+    }
+
+    @Override
+    @Transactional
     public void updatePrice(Long id, ServiceLevelPriceForm form) {
         Long serviceId = prices.findServiceIdById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy mức giá."));

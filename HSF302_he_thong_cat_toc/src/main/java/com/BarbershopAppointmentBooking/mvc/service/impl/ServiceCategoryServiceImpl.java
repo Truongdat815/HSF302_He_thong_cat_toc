@@ -81,6 +81,18 @@ public class ServiceCategoryServiceImpl implements ServiceCategoryService {
         return true;
     }
 
+    @Override
+    @Transactional
+    public void activate(Long id) {
+        ServiceCategory category = categories.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy danh mục."));
+        if (ACTIVE.equals(category.getStatus())) {
+            return;
+        }
+        category.setStatus(ACTIVE);
+        category.setUpdatedAt(OffsetDateTime.now(clock));
+    }
+
     private void save(ServiceCategory category, ServiceCategoryForm form, OffsetDateTime now) {
         category.setName(form.getName());
         category.setDescription(form.getDescription());

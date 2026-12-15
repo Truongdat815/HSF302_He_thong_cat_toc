@@ -72,6 +72,12 @@
                             Ngừng sử dụng
                           </button>
                         </form>
+                        <form th:unless="${category.status == 'ACTIVE'}" method="post"
+                              th:action="@{/admin/service-categories/{id}/activate(id=${category.id})}">
+                          <button type="submit" class="whitespace-nowrap rounded-xl border border-success/40 px-3 py-1.5 font-label text-label-sm text-success hover:bg-green-50">
+                            Kích hoạt lại
+                          </button>
+                        </form>
                       </div>
                     </td>
                   </tr>
