@@ -1,5 +1,6 @@
 package com.BarbershopAppointmentBooking.mvc.service.impl;
 
+import com.BarbershopAppointmentBooking.mvc.dto.request.ChangePasswordRequest;
 import com.BarbershopAppointmentBooking.mvc.dto.request.ProfileRequest;
 import com.BarbershopAppointmentBooking.mvc.dto.response.CustomerProfileViews;
 import com.BarbershopAppointmentBooking.mvc.entity.Account;
@@ -11,6 +12,7 @@ import com.BarbershopAppointmentBooking.mvc.repository.CustomerRepository;
 import com.BarbershopAppointmentBooking.mvc.service.CustomerService;
 import com.BarbershopAppointmentBooking.mvc.utils.PhoneNumbers;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,6 +27,7 @@ public class CustomerServiceImpl implements CustomerService {
 
     private final CustomerRepository customerRepository;
     private final BarberRepository barberRepository;
+    private final PasswordEncoder passwordEncoder;
 
     @Override
     @Transactional(readOnly = true)
@@ -80,6 +83,24 @@ public class CustomerServiceImpl implements CustomerService {
         form.setFavoriteBarberId(profile.favoriteBarberId());
         form.setDefaultHairNote(profile.defaultHairNote());
         return form;
+    }
+
+    @Override
+    @Transactional
+    public void changePassword(Long customerId, ChangePasswordRequest request) {
+        Customer customer = loadCustomer(customerId);
+        Account account = customer.getAccount();
+        if (!passwordEncoder.matches(request.getCurrentPassword(), account.getPasswordHash())) {
+            throw new AuthException("currentPassword", "Mật khẩu hiện tại không đúng.");
+        }
+        if (!request.getNewPassword().equals(request.getConfirmPassword())) {
+            throw new AuthException("confirmPassword", "Xác nhận mật khẩu mới không khớp.");
+        }
+        if (passwordEncoder.matches(request.getNewPassword(), account.getPasswordHash())) {
+            throw new AuthException("newPassword", "Mật khẩu mới phải khác mật khẩu hiện tại.");
+        }
+        account.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        account.setUpdatedAt(OffsetDateTime.now());
     }
 
     private Customer loadCustomer(Long customerId) {

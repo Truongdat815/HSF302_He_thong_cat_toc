@@ -1,5 +1,6 @@
 package com.BarbershopAppointmentBooking.mvc.controller;
 
+import com.BarbershopAppointmentBooking.mvc.dto.request.ChangePasswordRequest;
 import com.BarbershopAppointmentBooking.mvc.dto.request.ProfileRequest;
 import com.BarbershopAppointmentBooking.mvc.dto.response.CustomerProfileViews;
 import com.BarbershopAppointmentBooking.mvc.exception.AuthException;
@@ -30,6 +31,9 @@ public class CustomerProfileController {
         if (!model.containsAttribute("profileForm")) {
             model.addAttribute("profileForm", customerService.toProfileForm(profile));
         }
+        if (!model.containsAttribute("passwordForm")) {
+            model.addAttribute("passwordForm", new ChangePasswordRequest());
+        }
         fillPage(model, profile);
         return "customer/profile";
     }
@@ -51,7 +55,31 @@ public class CustomerProfileController {
                 result.rejectValue(ex.getField(), "profile." + ex.getField(), ex.getMessage());
             }
         }
+        if (!model.containsAttribute("passwordForm")) {
+            model.addAttribute("passwordForm", new ChangePasswordRequest());
+        }
         fillPage(model, customerService.getProfile(customerId));
+        return "customer/profile";
+    }
+
+    @PostMapping("/customer/profile/password")
+    public String changePassword(@RequestAttribute(AuthSessionKeys.AUTHENTICATED_ACCOUNT_ID) Long customerId,
+                                 @Valid @ModelAttribute("passwordForm") ChangePasswordRequest form,
+                                 BindingResult result,
+                                 Model model,
+                                 RedirectAttributes redirectAttributes) {
+        if (!result.hasErrors()) {
+            try {
+                customerService.changePassword(customerId, form);
+                redirectAttributes.addFlashAttribute("passwordChanged", true);
+                return "redirect:/customer/profile#change-password";
+            } catch (AuthException ex) {
+                result.rejectValue(ex.getField(), "password." + ex.getField(), ex.getMessage());
+            }
+        }
+        CustomerProfileViews.Profile profile = customerService.getProfile(customerId);
+        model.addAttribute("profileForm", customerService.toProfileForm(profile));
+        fillPage(model, profile);
         return "customer/profile";
     }
 

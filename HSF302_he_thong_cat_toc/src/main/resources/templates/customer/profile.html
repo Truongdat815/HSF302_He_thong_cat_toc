@@ -118,6 +118,45 @@
             </form>
           </section>
 
+          <section id="change-password" class="lg:col-span-8 lg:col-start-5 bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-xl shadow-elevation-1">
+            <h2 class="font-headline text-headline-md text-on-surface mb-gutter-sm">Đổi mật khẩu</h2>
+            <p class="font-body text-body-md text-on-surface-variant mb-gutter-lg">Nhập mật khẩu hiện tại và mật khẩu mới (tối thiểu 6 ký tự) để cập nhật bảo mật tài khoản.</p>
+
+            <div th:if="${passwordChanged}" role="status" class="mb-gutter-lg rounded-xl border border-accent bg-muted-gold-soft px-4 py-3 font-label text-label-lg text-on-surface">
+              Đã đổi mật khẩu thành công.
+            </div>
+
+            <form th:action="@{/customer/profile/password}" th:object="${passwordForm}" method="post" class="flex flex-col gap-gutter-md" novalidate>
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-sm text-on-surface">Mật khẩu hiện tại *</span>
+                <input id="cur-pass" name="currentPassword" type="password" autocomplete="current-password" required
+                       class="w-full rounded-xl border-outline-variant bg-surface text-on-surface font-body text-body-md focus:border-primary focus:ring-accent">
+                <span th:if="${#fields.hasErrors('currentPassword')}" th:errors="*{currentPassword}" role="alert" class="font-label text-label-sm text-error"></span>
+              </label>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                <label class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-sm text-on-surface">Mật khẩu mới *</span>
+                  <input id="new-pass" name="newPassword" type="password" autocomplete="new-password" minlength="6" maxlength="72" required
+                         class="w-full rounded-xl border-outline-variant bg-surface text-on-surface font-body text-body-md focus:border-primary focus:ring-accent">
+                  <span th:if="${#fields.hasErrors('newPassword')}" th:errors="*{newPassword}" role="alert" class="font-label text-label-sm text-error"></span>
+                </label>
+                <label class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-sm text-on-surface">Xác nhận mật khẩu mới *</span>
+                  <input id="confirm-pass" name="confirmPassword" type="password" autocomplete="new-password" minlength="6" maxlength="72" required
+                         class="w-full rounded-xl border-outline-variant bg-surface text-on-surface font-body text-body-md focus:border-primary focus:ring-accent">
+                  <span th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}" role="alert" class="font-label text-label-sm text-error"></span>
+                </label>
+              </div>
+
+              <div class="flex justify-end pt-gutter-sm">
+                <button type="submit" class="px-6 py-2.5 rounded-xl bg-primary text-on-primary font-label text-label-lg hover:bg-secondary transition-colors">
+                  Cập nhật mật khẩu
+                </button>
+              </div>
+            </form>
+          </section>
+
         </div>
       </div>
     </main>
