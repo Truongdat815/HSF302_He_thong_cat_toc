@@ -72,6 +72,16 @@
                   th:attr="data-today=${settings.today},data-badge=${settings.extra?.badge},data-level=${settings.extra?.level}"></output>
         </div>
         <p id="components" class="text-sm"></p>
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-outline-variant bg-surface-low px-4 py-3 text-sm">
+          <p class="text-on-surface-variant">
+            Thưởng cộng thêm theo Danh hiệu (tối đa <strong th:text="${settings.extra != null ? settings.extra.badge.stripTrailingZeros().toPlainString() + '%' : '0%'}">0%</strong>)
+            và Trình độ thợ (tối đa <strong th:text="${settings.extra != null ? settings.extra.level.stripTrailingZeros().toPlainString() + '%' : '0%'}">0%</strong>) được cấu hình tập trung:
+          </p>
+          <div class="flex flex-wrap items-center gap-2">
+            <a th:href="@{/admin/badges}" class="ui-button">Cấu hình % Danh hiệu</a>
+            <a th:href="@{/admin/catalog-settings}" class="ui-button">Cấu hình % Trình độ</a>
+          </div>
+        </div>
         <p th:if="${notice}" role="status" class="text-sm font-semibold" th:text="${notice}"></p>
         <p th:if="${failure}" role="alert" class="text-sm text-deep-red" th:text="${failure}"></p>
         <p th:if="${settings.extra == null}" class="text-sm font-semibold" role="status">
