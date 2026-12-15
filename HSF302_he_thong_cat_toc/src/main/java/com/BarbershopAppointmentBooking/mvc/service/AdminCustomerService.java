@@ -1,5 +1,6 @@
 package com.BarbershopAppointmentBooking.mvc.service;
 
+import com.BarbershopAppointmentBooking.mvc.dto.request.AdminCustomerCreateRequest;
 import com.BarbershopAppointmentBooking.mvc.dto.request.CustomerTierRequest;
 import com.BarbershopAppointmentBooking.mvc.dto.response.AdminCustomerViews;
 
@@ -9,6 +10,12 @@ import java.util.List;
 public interface AdminCustomerService {
 
     int PAGE_SIZE = 20;
+
+    /**
+     * Thêm khách tại quầy: tạo account ACTIVE (mật khẩu băm BCrypt) và hồ sơ customer trong một transaction.
+     * SĐT phải hợp lệ và chưa có tài khoản. Trả về id khách vừa tạo.
+     */
+    Long createCustomer(AdminCustomerCreateRequest request);
 
     AdminCustomerViews.CustomerPage searchCustomers(String query, Long tierId, String status, int page);
 

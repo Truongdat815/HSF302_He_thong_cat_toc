@@ -19,16 +19,21 @@
               Số lượt đến, lần gần nhất và tổng chi tiêu tính từ lịch hẹn đã hoàn thành và thanh toán thực thu.
               <span class="tabular-nums" th:text="${customers.totalElements()} + ' khách'">0 khách</span>
             </p>
+            <button type="button" id="open-create-customer"
+                    class="self-start inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-on-primary font-label text-label-lg hover:bg-secondary">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person_add</span>
+              Thêm khách hàng
+            </button>
           </div>
           <form method="get" th:action="@{/admin/customers}" class="flex flex-wrap items-end gap-gutter-sm">
             <label class="flex flex-col gap-gutter-xs">
               <span class="font-label text-label-sm text-on-surface-variant">Tìm</span>
               <input type="search" name="q" th:value="${customers.query()}" placeholder="Tên hoặc SĐT..."
-                     class="rounded-DEFAULT border-outline-variant bg-surface-container-lowest text-body-md focus:border-secondary focus:ring-secondary">
+                     class="rounded-xl border-outline-variant bg-surface-container-lowest text-body-md focus:border-secondary focus:ring-secondary">
             </label>
             <label class="flex flex-col gap-gutter-xs">
               <span class="font-label text-label-sm text-on-surface-variant">Hạng</span>
-              <select name="tierId" class="rounded-DEFAULT border-outline-variant bg-surface-container-lowest text-body-md focus:border-secondary focus:ring-secondary">
+              <select name="tierId" class="rounded-xl border-outline-variant bg-surface-container-lowest text-body-md focus:border-secondary focus:ring-secondary">
                 <option value="">Tất cả</option>
                 <option th:each="tier : ${tiers}" th:value="${tier.id()}" th:text="${tier.name()}"
                         th:selected="${customers.tierId() != null and customers.tierId() == tier.id()}">VIP</option>
@@ -36,22 +41,22 @@
             </label>
             <label class="flex flex-col gap-gutter-xs">
               <span class="font-label text-label-sm text-on-surface-variant">Tài khoản</span>
-              <select name="status" class="rounded-DEFAULT border-outline-variant bg-surface-container-lowest text-body-md focus:border-secondary focus:ring-secondary">
+              <select name="status" class="rounded-xl border-outline-variant bg-surface-container-lowest text-body-md focus:border-secondary focus:ring-secondary">
                 <option value="">Tất cả</option>
                 <option value="ACTIVE" th:selected="${customers.status() == 'ACTIVE'}">Đang hoạt động</option>
                 <option value="INACTIVE" th:selected="${customers.status() == 'INACTIVE'}">Đã khóa</option>
               </select>
             </label>
-            <button type="submit" class="px-4 py-2.5 rounded-DEFAULT bg-primary text-on-primary font-label text-label-lg hover:bg-secondary">Lọc</button>
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-primary text-on-primary font-label text-label-lg hover:bg-secondary">Lọc</button>
           </form>
         </header>
 
         <div th:if="${successMessage}" role="status" th:text="${successMessage}"
-             class="rounded-DEFAULT border border-accent bg-muted-gold-soft px-4 py-3 font-label text-label-lg text-on-surface">Đã lưu.</div>
+             class="rounded-xl border border-accent bg-muted-gold-soft px-4 py-3 font-label text-label-lg text-on-surface">Đã lưu.</div>
         <div th:if="${errorMessage}" role="alert" th:text="${errorMessage}"
-             class="rounded-DEFAULT border border-error/40 bg-deep-red-soft px-4 py-3 font-label text-label-lg text-deep-red">Có lỗi.</div>
+             class="rounded-xl border border-error/40 bg-deep-red-soft px-4 py-3 font-label text-label-lg text-deep-red">Có lỗi.</div>
 
-        <section class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT overflow-hidden">
+        <section class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
               <thead class="bg-surface-container-low border-b border-outline-variant font-label text-label-sm text-on-surface-variant">
@@ -82,7 +87,7 @@
                     <form method="post" th:action="@{/admin/customers/{id}/tier(id=${row.customerId()})}" class="flex items-center gap-2">
                       <input type="hidden" name="returnUrl" th:value="${returnUrl}">
                       <select name="tierId" th:attr="aria-label='Hạng của ' + ${row.fullName()}"
-                              class="rounded-DEFAULT border-outline-variant bg-surface text-body-md py-1.5 focus:border-secondary focus:ring-secondary">
+                              class="rounded-xl border-outline-variant bg-surface text-body-md py-1.5 focus:border-secondary focus:ring-secondary">
                         <option value="">Chưa xếp hạng</option>
                         <option th:if="${row.tierId() != null and !row.tierActive()}" th:value="${row.tierId()}" selected disabled
                                 th:text="${row.tierName()} + ' (ngừng dùng)'">Cũ</option>
@@ -131,7 +136,7 @@
             <h2 class="font-headline text-headline-md text-on-surface">Hạng khách</h2>
             <p class="font-body text-body-md text-on-surface-variant">Ngừng dùng một hạng thì khách đang giữ hạng đó vẫn giữ, nhưng không gán mới được.</p>
           </div>
-          <div class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT overflow-x-auto">
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-x-auto">
             <table class="w-full text-left border-collapse">
               <thead class="bg-surface-container-low border-b border-outline-variant font-label text-label-sm text-on-surface-variant">
                 <tr>
@@ -145,9 +150,9 @@
                   <td class="py-gutter-sm px-gutter-md">
                     <form method="post" th:action="@{/admin/customers/tiers/{id}/edit(id=${tier.id()})}" class="flex flex-col sm:flex-row gap-2">
                       <input type="text" name="name" th:value="${tier.name()}" maxlength="80" required th:attr="aria-label='Tên hạng ' + ${tier.name()}"
-                             class="rounded-DEFAULT border-outline-variant bg-surface text-body-md py-1.5 sm:w-44">
+                             class="rounded-xl border-outline-variant bg-surface text-body-md py-1.5 sm:w-44">
                       <input type="text" name="description" th:value="${tier.description()}" maxlength="500" placeholder="Mô tả"
-                             class="flex-1 rounded-DEFAULT border-outline-variant bg-surface text-body-md py-1.5">
+                             class="flex-1 rounded-xl border-outline-variant bg-surface text-body-md py-1.5">
                       <button type="submit" class="inline-flex items-center whitespace-nowrap px-3.5 py-1.5 rounded-lg bg-matte-black text-muted-gold font-label text-xs font-bold leading-none hover:opacity-90 transition">Lưu</button>
                     </form>
                   </td>
@@ -169,16 +174,67 @@
             </table>
           </div>
           <form method="post" th:action="@{/admin/customers/tiers}" th:object="${tierForm}"
-                class="flex flex-col sm:flex-row gap-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT p-gutter-md">
+                class="flex flex-col sm:flex-row gap-2 bg-surface-container-low border border-outline-variant rounded-xl p-gutter-md">
             <input type="text" th:field="*{name}" maxlength="80" required placeholder="Tên hạng mới, ví dụ: Thân thiết"
-                   class="rounded-DEFAULT border-outline-variant bg-surface text-body-md sm:w-64">
+                   class="rounded-xl border-outline-variant bg-surface text-body-md sm:w-64">
             <input type="text" th:field="*{description}" maxlength="500" placeholder="Mô tả (không bắt buộc)"
-                   class="flex-1 rounded-DEFAULT border-outline-variant bg-surface text-body-md">
-            <button type="submit" class="px-4 py-2.5 rounded-DEFAULT bg-primary text-on-primary font-label text-label-lg hover:bg-secondary">Thêm hạng</button>
+                   class="flex-1 rounded-xl border-outline-variant bg-surface text-body-md">
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-primary text-on-primary font-label text-label-lg hover:bg-secondary">Thêm hạng</button>
           </form>
         </section>
       </div>
     </main>
   </div>
+
+  <dialog id="create-customer-modal" class="workspace-dialog" aria-labelledby="create-customer-title">
+    <form method="post" th:action="@{/admin/customers}" th:object="${customerForm}" class="workspace-stack" novalidate>
+      <h3 id="create-customer-title" class="ui-section-title">Thêm khách hàng tại quầy</h3>
+      <p th:if="${openCreateCustomer == true and errorMessage != null}" role="alert" th:text="${errorMessage}"
+         class="rounded-xl border border-error/40 bg-deep-red-soft px-3 py-2 text-sm font-semibold text-deep-red">Có lỗi.</p>
+      <p class="text-sm text-on-surface-variant">
+        Khách đăng nhập bằng số điện thoại và mật khẩu ban đầu bạn đặt. Có email thì khách tự lấy lại mật khẩu được.
+      </p>
+      <label class="block space-y-1">
+        <span class="text-xs font-bold">Họ và tên *</span>
+        <input type="text" th:field="*{fullName}" required minlength="2" maxlength="150" autocomplete="off"
+               placeholder="Ví dụ: Nguyễn Văn An" class="w-full rounded-xl border-outline-variant bg-surface text-sm">
+      </label>
+      <label class="block space-y-1">
+        <span class="text-xs font-bold">Số điện thoại *</span>
+        <input type="tel" th:field="*{phoneNumber}" required inputmode="numeric" pattern="0[0-9]{9}" maxlength="10"
+               autocomplete="off" placeholder="10 chữ số, bắt đầu bằng 0" class="w-full rounded-xl border-outline-variant bg-surface text-sm">
+      </label>
+      <label class="block space-y-1">
+        <span class="text-xs font-bold">Email</span>
+        <input type="email" th:field="*{email}" maxlength="254" autocomplete="off"
+               placeholder="Không bắt buộc" class="w-full rounded-xl border-outline-variant bg-surface text-sm">
+      </label>
+      <label class="block space-y-1">
+        <span class="text-xs font-bold">Mật khẩu ban đầu *</span>
+        <input type="password" th:field="*{password}" required minlength="6" maxlength="72" autocomplete="new-password"
+               placeholder="Ít nhất 6 ký tự" class="w-full rounded-xl border-outline-variant bg-surface text-sm">
+      </label>
+      <label class="block space-y-1">
+        <span class="text-xs font-bold">Hạng khách</span>
+        <select th:field="*{tierId}" class="w-full rounded-xl border-outline-variant bg-surface text-sm">
+          <option value="">Chưa có hạng</option>
+          <option th:each="tier : ${tiers}" th:if="${tier.active()}" th:value="${tier.id()}" th:text="${tier.name()}">Thân thiết</option>
+        </select>
+      </label>
+      <div class="flex flex-wrap justify-end gap-2">
+        <button type="button" id="close-create-customer" class="ui-button">Đóng</button>
+        <button type="submit" class="ui-button ui-primary">Thêm khách</button>
+      </div>
+    </form>
+  </dialog>
+  <script th:inline="javascript">
+    (() => {
+      const modal = document.getElementById('create-customer-modal');
+      if (!modal) return;
+      document.getElementById('open-create-customer').addEventListener('click', () => modal.showModal());
+      document.getElementById('close-create-customer').addEventListener('click', () => modal.close());
+      if (/*[[${openCreateCustomer == true}]]*/ false) modal.showModal();
+    })();
+  </script>
 </body>
 </html>

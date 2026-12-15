@@ -1,5 +1,6 @@
 package com.BarbershopAppointmentBooking.mvc.controller;
 
+import com.BarbershopAppointmentBooking.mvc.dto.request.AdminCustomerCreateRequest;
 import com.BarbershopAppointmentBooking.mvc.dto.request.CustomerTierRequest;
 import com.BarbershopAppointmentBooking.mvc.exception.CustomerManagementException;
 import com.BarbershopAppointmentBooking.mvc.service.AdminCustomerService;
@@ -19,7 +20,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/** F31: Admin xem danh sách khách, gán hạng, khóa/mở khóa tài khoản và quản lý danh sách hạng. Chỉ ADMIN (SecurityConfig). */
+/** F31: Admin xem danh sách khách, thêm khách tại quầy, gán hạng, khóa/mở khóa tài khoản và quản lý hạng. Chỉ ADMIN (SecurityConfig). */
 @Controller
 @RequestMapping("/admin/customers")
 @RequiredArgsConstructor
@@ -44,7 +45,32 @@ public class AdminCustomerController {
         if (!model.containsAttribute("tierForm")) {
             model.addAttribute("tierForm", new CustomerTierRequest());
         }
+        if (!model.containsAttribute("customerForm")) {
+            model.addAttribute("customerForm", new AdminCustomerCreateRequest());
+        }
         return "admin/customers";
+    }
+
+    @PostMapping({"", "/"})
+    public String createCustomer(@Valid @ModelAttribute("customerForm") AdminCustomerCreateRequest form,
+                                 BindingResult result, RedirectAttributes redirect) {
+        String error = result.hasErrors() ? result.getFieldErrors().getFirst().getDefaultMessage() : null;
+        if (error == null) {
+            try {
+                adminCustomerService.createCustomer(form);
+                redirect.addFlashAttribute("successMessage", "Đã thêm khách " + form.getFullName().trim()
+                        + ". Khách đăng nhập bằng số điện thoại và mật khẩu vừa tạo.");
+                return "redirect:/admin/customers";
+            } catch (CustomerManagementException ex) {
+                error = ex.getMessage();
+            }
+        }
+        // Mở lại hộp thoại với dữ liệu đã nhập; không gửi lại mật khẩu ra trang.
+        form.setPassword(null);
+        redirect.addFlashAttribute("errorMessage", error);
+        redirect.addFlashAttribute("customerForm", form);
+        redirect.addFlashAttribute("openCreateCustomer", true);
+        return "redirect:/admin/customers";
     }
 
     @PostMapping("/{id}/tier")
