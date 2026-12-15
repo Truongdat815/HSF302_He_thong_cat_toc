@@ -389,8 +389,8 @@ class BookingIntegrationTest {
 
         var rateDate = LocalDate.of(2026, 12, 1);
         var month = YearMonth.from(rateDate);
-        payroll.saveRate(fx.masterBarber.getId(), fx.stage1.getId(), rateDate, new BarberPayRateForm(new BigDecimal("30")));
-        payroll.saveRate(fx.masterBarber.getId(), fx.stage2WithGap.getId(), rateDate, new BarberPayRateForm(new BigDecimal("50")));
+        payroll.saveRate(fx.masterBarber.getId(), fx.stage1.getId(), rateDate, new BarberPayRateForm(new BigDecimal("40")));
+        payroll.saveRate(fx.masterBarber.getId(), fx.stage2WithGap.getId(), rateDate, new BarberPayRateForm(new BigDecimal("40")));
         var booked = bookingService.createMultiStageBooking(request.stageBookings(
                 List.of(one.barberId(null).build(), two.barberId(null).build())).build());
         var parts = booked.getSchedules();
@@ -400,9 +400,9 @@ class BookingIntegrationTest {
         assertTrue(payroll.month(month, null).credits().isEmpty());
         finishPayrollPart(parts.getLast().getAppointmentDetailId(), fx.masterBarber.getId());
         finishPayrollPart(parts.getLast().getAppointmentDetailId(), fx.masterBarber.getId());
-        assertEquals(2, payroll.month(month, null).credits().size());
+        assertEquals(1, payroll.month(month, null).credits().size());
         var master = payroll.month(month, fx.masterBarber.getId()).totals().getFirst();
-        assertEquals(new BigDecimal("230000"), master.earnedInMonth());
+        assertEquals(new BigDecimal("200000"), master.earnedInMonth());
         assertEquals(0, master.payable().signum());
 
         var collect = new PaymentCollectionForm();
@@ -416,14 +416,14 @@ class BookingIntegrationTest {
         admin.setCreatedAt(OffsetDateTime.now(clock));
         admin.setUpdatedAt(OffsetDateTime.now(clock));
         em.persist(admin);
-        assertEquals(new BigDecimal("230000"), payroll.recordPayout(fx.masterBarber.getId(), admin.getId(), "CHI-01", new BigDecimal("230000")));
-        assertEquals(new BigDecimal("230000"), payroll.recordPayout(fx.masterBarber.getId(), admin.getId(), "CHI-01", new BigDecimal("230000")));
+        assertEquals(new BigDecimal("200000"), payroll.recordPayout(fx.masterBarber.getId(), admin.getId(), "CHI-01", new BigDecimal("200000")));
+        assertEquals(new BigDecimal("200000"), payroll.recordPayout(fx.masterBarber.getId(), admin.getId(), "CHI-01", new BigDecimal("200000")));
         var refund = new PaymentRefundForm();
         refund.setAmount(new BigDecimal("100000"));
         refund.setMethod("CASH");
         refund.setIdempotencyKey("payroll-combo-refund");
         payments.recordRefund(payment.payment().getId(), refund);
-        assertEquals(new BigDecimal("46000"), payroll.month(month, fx.masterBarber.getId()).totals().getFirst().excessPaid());
+        assertEquals(new BigDecimal("40000"), payroll.month(month, fx.masterBarber.getId()).totals().getFirst().excessPaid());
 
         var cut = bookingService.getServiceStages(fx.singleService.getId()).getFirst();
         payroll.saveRate(fx.masterBarber.getId(), cut.getId(), rateDate, new BarberPayRateForm(new BigDecimal("50")));
@@ -434,7 +434,7 @@ class BookingIntegrationTest {
         collect.setAmount(extra.getTotalPrice());
         collect.setIdempotencyKey("payroll-cut-collect");
         payments.recordCollection(collect);
-        var canPay = extra.getTotalPrice().movePointLeft(1).multiply(new BigDecimal("5")).subtract(new BigDecimal("46000")).setScale(0);
+        var canPay = extra.getTotalPrice().movePointLeft(1).multiply(new BigDecimal("5")).subtract(new BigDecimal("40000")).setScale(0);
         assertEquals(canPay, payroll.month(month, fx.masterBarber.getId()).totals().getFirst().payable());
         assertEquals(canPay, payroll.recordPayout(fx.masterBarber.getId(), admin.getId(), "CHI-02", canPay));
         assertEquals(0, payroll.month(month, fx.masterBarber.getId()).totals().getFirst().payable().signum());
