@@ -19,20 +19,20 @@
             <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Danh sách nhân sự, trạng thái nhận lịch và phân công dịch vụ thực hiện.</p>
           </div>
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-gutter-md">
-            <form method="get" th:action="@{/admin/barbers}" class="flex gap-gutter-sm">
-              <div class="relative">
+            <form method="get" th:action="@{/admin/barbers}" class="flex min-w-0 gap-gutter-sm">
+              <div class="relative min-w-0 flex-1">
                 <span class="material-symbols-outlined text-title-md text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true">search</span>
                 <input id="barber-search" type="search" name="q" th:value="${query}" aria-label="Tìm thợ theo tên hoặc số điện thoại"
-                     placeholder="Tìm tên hoặc SĐT..." class="pl-10 pr-4 py-2.5 rounded-DEFAULT border-outline-variant bg-surface-container-lowest font-body text-body-md w-full sm:w-72 focus:border-primary focus:ring-accent">
+                     placeholder="Tìm tên hoặc SĐT..." class="pl-10 pr-4 py-2.5 rounded-xl border-outline-variant bg-surface-container-lowest font-body text-body-md w-full sm:w-72 focus:border-primary focus:ring-accent">
               </div>
-              <button type="submit" class="inline-flex items-center whitespace-nowrap px-4 py-2.5 rounded-DEFAULT bg-matte-black text-white font-label text-label-sm hover:opacity-90 transition">Tìm</button>
+              <button type="submit" class="inline-flex items-center whitespace-nowrap px-4 py-2.5 rounded-xl bg-matte-black text-white font-label text-label-sm hover:opacity-90 transition">Tìm</button>
             </form>
             <div class="flex flex-wrap gap-gutter-sm">
-              <a th:href="@{/admin/catalog-settings}" class="inline-flex items-center gap-1.5 whitespace-nowrap px-4 py-2.5 rounded-DEFAULT border border-outline-variant bg-surface-container-lowest font-label text-label-sm text-on-surface hover:border-matte-black transition">
+              <a th:href="@{/admin/catalog-settings}" class="inline-flex items-center gap-1.5 whitespace-nowrap px-4 py-2.5 rounded-xl border border-outline-variant bg-surface-container-lowest font-label text-label-sm text-on-surface hover:border-matte-black transition">
                 <span class="material-symbols-outlined text-[17px]" aria-hidden="true">tune</span>
                 <span>Cấp bậc, chuyên môn và giá</span>
               </a>
-              <a th:href="@{/admin/barbers/new}" class="inline-flex items-center gap-1.5 whitespace-nowrap px-5 py-2.5 rounded-DEFAULT bg-accent text-on-accent font-label text-label-sm font-bold hover:brightness-105 transition shadow-sm">
+              <a th:href="@{/admin/barbers/new}" class="inline-flex items-center gap-1.5 whitespace-nowrap px-5 py-2.5 rounded-xl bg-accent text-on-accent font-label text-label-sm font-bold hover:brightness-105 transition shadow-sm">
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
                 <span>Thêm thợ</span>
               </a>
@@ -44,7 +44,7 @@
         <p th:if="${failure}" th:text="${failure}" role="alert" class="text-error"></p>
 
         <!-- Barbers Data Table -->
-        <section class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT overflow-hidden">
+        <section class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
           <div class="overflow-x-auto">
             <table class="w-full min-w-[960px] text-left border-collapse">
               <thead>
@@ -68,7 +68,7 @@
                         <span class="material-symbols-outlined text-title-lg">person</span>
                       </span>
                       <div class="min-w-0">
-                        <div class="font-title text-title-md text-on-surface whitespace-nowrap" th:text="${row.name}"></div>
+                        <div class="font-title text-title-md text-on-surface break-words whitespace-normal" th:text="${row.name}"></div>
                         <div class="font-label text-label-sm text-on-surface-variant whitespace-nowrap">
                           <span th:if="${row.level}" th:text="${row.level}"></span>
                           <span th:if="${row.level}" aria-hidden="true"> • </span>
@@ -122,7 +122,7 @@
     <!-- Add/Edit Barber Modal -->
     <div th:if="${formOptions != null}" id="barber-modal" role="dialog" aria-modal="true" aria-labelledby="barber-modal-title"
          class="fixed inset-0 z-50 flex items-center justify-center p-page-margin bg-primary/70">
-      <div class="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col gap-gutter-lg">
+      <div class="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-xl flex flex-col gap-gutter-lg">
         <header class="flex items-center justify-between pb-gutter-sm border-b border-surface-container">
           <h2 id="barber-modal-title" class="font-headline text-headline-md"
               th:text="${editingId == null ? 'Thêm thợ cắt tóc' : 'Sửa hồ sơ thợ'}"></h2>
@@ -136,7 +136,7 @@
             <p th:each="message : ${#fields.allErrors()}" th:text="${message}"></p>
           </div>
           <label th:if="${editingId == null}" class="grid gap-gutter-xs font-label text-label-sm">Tài khoản thợ *
-            <select th:field="*{accountId}" class="rounded-DEFAULT border-outline-variant bg-surface text-body-md">
+            <select th:field="*{accountId}" class="rounded-xl border-outline-variant bg-surface text-body-md">
               <option value="">Tạo tài khoản mới</option>
               <option th:each="item : ${formOptions.accounts}" th:value="${item.id}" th:text="${item.name}"></option>
             </select>
@@ -145,36 +145,36 @@
             <legend class="font-label text-label-lg">Thông tin đăng nhập</legend>
             <label class="grid gap-gutter-xs font-label text-label-sm">Họ và tên *
               <input type="text" th:field="*{fullName}" maxlength="150" autocomplete="off"
-                     class="rounded-DEFAULT border-outline-variant bg-surface text-body-md">
+                     class="rounded-xl border-outline-variant bg-surface text-body-md">
             </label>
             <label class="grid gap-gutter-xs font-label text-label-sm">Số điện thoại *
               <input type="tel" th:field="*{phoneNumber}" maxlength="32" autocomplete="off"
-                     class="rounded-DEFAULT border-outline-variant bg-surface text-body-md">
+                     class="rounded-xl border-outline-variant bg-surface text-body-md">
             </label>
             <label class="grid gap-gutter-xs font-label text-label-sm">Mật khẩu *
               <input type="password" name="password" minlength="6" maxlength="72" autocomplete="new-password"
-                     class="rounded-DEFAULT border-outline-variant bg-surface text-body-md">
+                     class="rounded-xl border-outline-variant bg-surface text-body-md">
             </label>
           </fieldset>
           <div class="grid sm:grid-cols-2 gap-gutter-md">
             <label class="grid gap-gutter-xs font-label text-label-sm">Chi nhánh *
-              <select th:field="*{branchId}" required class="rounded-DEFAULT border-outline-variant bg-surface text-body-md">
+              <select th:field="*{branchId}" required class="rounded-xl border-outline-variant bg-surface text-body-md">
                 <option value="">Chọn chi nhánh</option>
                 <option th:each="item : ${formOptions.branches}" th:value="${item.id}" th:text="${item.name}"></option>
               </select>
             </label>
             <label class="grid gap-gutter-xs font-label text-label-sm">Cấp bậc
-              <select th:field="*{barberLevelId}" class="rounded-DEFAULT border-outline-variant bg-surface text-body-md">
+              <select th:field="*{barberLevelId}" class="rounded-xl border-outline-variant bg-surface text-body-md">
                 <option value="">Chưa xếp cấp bậc</option>
                 <option th:each="item : ${formOptions.levels}" th:value="${item.id}" th:text="${item.name}"></option>
               </select>
             </label>
           </div>
           <label class="grid gap-gutter-xs font-label text-label-sm">Ngày bắt đầu làm nghề
-            <input type="date" th:field="*{careerStartedOn}" class="rounded-DEFAULT border-outline-variant bg-surface text-body-md">
+            <input type="date" th:field="*{careerStartedOn}" class="rounded-xl border-outline-variant bg-surface text-body-md">
           </label>
           <label class="grid gap-gutter-xs font-label text-label-sm">Giới thiệu
-            <textarea th:field="*{bio}" rows="2" class="rounded-DEFAULT border-outline-variant bg-surface text-body-md"></textarea>
+            <textarea th:field="*{bio}" rows="2" class="rounded-xl border-outline-variant bg-surface text-body-md"></textarea>
           </label>
           <fieldset>
             <legend class="font-label text-label-lg">Chuyên môn</legend>
@@ -186,7 +186,7 @@
           <fieldset>
             <legend class="font-label text-label-lg">Dịch vụ đảm nhận</legend>
             <p class="text-body-md text-on-surface-variant">Chọn dịch vụ cùng chi nhánh.</p>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-xs bg-surface-container-low p-gutter-md rounded-DEFAULT border border-outline-variant">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-xs bg-surface-container-low p-gutter-md rounded-xl border border-outline-variant">
               <label th:each="item : ${formOptions.skills}" th:attr="data-skill-branch=${item.branchId}" class="inline-flex items-center gap-gutter-xs cursor-pointer">
                 <input type="checkbox" th:field="*{serviceIds}" th:value="${item.id}" class="rounded-sm border-outline-variant text-primary focus:ring-accent">
                 <span th:text="${item.name}" class="font-body text-body-md text-on-surface"></span>
@@ -194,8 +194,8 @@
             </div>
           </fieldset>
           <div class="flex justify-end gap-gutter-sm border-t border-surface-container pt-gutter-md">
-            <a th:href="@{/admin/barbers}" class="px-4 py-2.5 rounded-DEFAULT border border-outline-variant font-label text-label-lg">Hủy</a>
-            <button type="submit" class="px-5 py-2.5 rounded-DEFAULT bg-accent text-on-accent font-label text-label-lg">Lưu hồ sơ</button>
+            <a th:href="@{/admin/barbers}" class="px-4 py-2.5 rounded-xl border border-outline-variant font-label text-label-lg">Hủy</a>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-accent text-on-accent font-label text-label-lg">Lưu hồ sơ</button>
           </div>
         </form>
       </div>

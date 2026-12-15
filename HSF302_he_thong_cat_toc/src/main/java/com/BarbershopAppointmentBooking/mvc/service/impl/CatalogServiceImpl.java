@@ -39,6 +39,7 @@ public class CatalogServiceImpl implements CatalogService {
     private final BarberLevelRepository levels;
     private final CatalogTrendRepository trends;
     private final ReviewQueryService reviews;
+    private final CatalogReviewRepository catalogReviews;
     private final Clock clock;
 
     @Override
@@ -49,15 +50,12 @@ public class CatalogServiceImpl implements CatalogService {
                 .toList();
 
         long reviewCount = 0;
-        double totalRating = 0;
+        BigDecimal totalRating = BigDecimal.ZERO;
         for (BarberCard barber : barberCards) {
-            var stats = barber.stats();
-            if (stats.avgRating() != null && stats.reviewCount() > 0) {
-                reviewCount += stats.reviewCount();
-                totalRating += stats.avgRating() * stats.reviewCount();
-            }
+            reviewCount += barber.rating().count();
+            totalRating = totalRating.add(barber.rating().total());
         }
-        Double averageRating = reviewCount == 0 ? null : totalRating / reviewCount;
+        BigDecimal averageRating = new Rating(totalRating, reviewCount).displayAverage();
 
         return new Home(serviceCards, barberCards, serviceCards.stream().limit(3).toList(),
                 barberCards.stream().limit(4).toList(), reviewCount, averageRating);
@@ -183,6 +181,9 @@ public class CatalogServiceImpl implements CatalogService {
         OffsetDateTime now = OffsetDateTime.now(clock);
         var popularity = counts(trends.barbers(now.minusDays(30), now));
         var reviewStats = reviews.getStatsForBarbers(ids);
+        var ratings = catalogReviews.findPublishedRatingTotals(ids).stream()
+                .collect(Collectors.toMap(CatalogReviewRepository.RatingTotal::getBarberId,
+                        row -> new Rating(row.getRatingSum(), row.getReviewCount())));
         return matches.stream().map(barber -> {
             var level = barber.getBarberLevel();
             var tools = bySpecialty.getOrDefault(barber.getId(), List.<BarberSpecialty>of()).stream()
@@ -196,7 +197,9 @@ public class CatalogServiceImpl implements CatalogService {
             return new BarberCard(barber.getId(), barber.getAccount().getFullName(), barber.getAvatarUrl(),
                     barber.getBio(), barber.getBranch().getId(), barber.getBranch().getName(),
                     level == null ? null : level.getId(), level == null ? null : level.getName(), tools,
-                    serviceIds, experience, reviewStats.get(barber.getId()), popularity.getOrDefault(barber.getId(), 0L));
+                    serviceIds, experience, reviewStats.get(barber.getId()),
+                    ratings.getOrDefault(barber.getId(), new Rating(BigDecimal.ZERO, 0L)),
+                    popularity.getOrDefault(barber.getId(), 0L));
         }).toList();
     }
 
@@ -211,9 +214,9 @@ public class CatalogServiceImpl implements CatalogService {
 
     private static Comparator<BarberCard> barberOrder(String sort) {
         return switch (sort == null ? "" : sort) {
-            case "rating" -> Comparator.comparing(card -> card.stats().avgRating(),
+            case "rating" -> Comparator.comparing(card -> card.rating().sortAverage(),
                     Comparator.nullsLast(Comparator.reverseOrder()));
-            case "reviews" -> Comparator.comparingLong((BarberCard card) -> card.stats().reviewCount()).reversed();
+            case "reviews" -> Comparator.comparingLong((BarberCard card) -> card.rating().count()).reversed();
             case "experience" -> Comparator.comparing(BarberCard::experienceYears,
                     Comparator.nullsLast(Comparator.reverseOrder()));
             default -> Comparator.comparingLong(BarberCard::bookingCount).reversed();

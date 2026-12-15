@@ -5,14 +5,17 @@ import com.BarbershopAppointmentBooking.mvc.dto.request.ServiceLevelPriceForm;
 import com.BarbershopAppointmentBooking.mvc.dto.request.SpecialtyForm;
 import com.BarbershopAppointmentBooking.mvc.entity.AppointmentDetail;
 import com.BarbershopAppointmentBooking.mvc.entity.AppointmentSchedule;
+import com.BarbershopAppointmentBooking.mvc.entity.BarberLevel;
 import com.BarbershopAppointmentBooking.mvc.entity.Review;
 import com.BarbershopAppointmentBooking.mvc.entity.Service;
 import com.BarbershopAppointmentBooking.mvc.entity.ServiceStage;
 import com.BarbershopAppointmentBooking.mvc.repository.AccountRepository;
+import com.BarbershopAppointmentBooking.mvc.utils.CatalogFormatter;
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,6 +49,7 @@ class CustomerAndAdminCatalogIntegrationTest {
     @Autowired ReviewQueryService reviews;
     @Autowired AccountRepository accounts;
     @Autowired Clock clock;
+    @Autowired CatalogFormatter catalogFormatter;
 
     private ScheduleIntegrationTest fixture;
 
@@ -127,6 +131,78 @@ class CustomerAndAdminCatalogIntegrationTest {
                 .andExpect(status().isOk()).andExpect(content().string(containsString("7-7")));
         mvc.perform(get("/customer/barbers").param("q", "Barber"))
                 .andExpect(status().isOk()).andExpect(content().string(containsString("Xem hồ sơ")));
+    }
+
+    @Test
+    void editsCatalogSettingsAndChecksTheCommissionLimit() throws Exception {
+        var level = new BarberLevelForm();
+        level.setName("Senior");
+        level.setRankOrder(2);
+        settings.saveLevel(null, level);
+        var specialty = new SpecialtyForm();
+        specialty.setName("Fade");
+        settings.saveSpecialty(null, specialty);
+        var levelId = settings.settings().levels().getFirst().getId();
+        var specialtyId = settings.settings().specialties().getFirst().getId();
+
+        String settingsUrl = "/admin/catalog-settings";
+        mvc.perform(post(settingsUrl + "/levels").with(csrf())
+                        .param("id", levelId.toString()).param("name", "Senior Pro")
+                        .param("rankOrder", "2").param("commissionBonusPercent", "8.50"))
+                .andExpect(redirectedUrl(settingsUrl));
+        assertThat(settings.getLevelForm(levelId).getCommissionBonusPercent()).isEqualByComparingTo("8.50");
+        assertThat(catalogFormatter.rating(new BigDecimal("4.25"))).isEqualTo("4,3");
+
+        mvc.perform(post(settingsUrl + "/specialties").with(csrf())
+                        .param("id", specialtyId.toString()).param("name", "Skin fade"))
+                .andExpect(redirectedUrl(settingsUrl));
+        assertThat(settings.getSpecialtyForm(specialtyId).getName()).isEqualTo("Skin fade");
+
+        var price = new ServiceLevelPriceForm();
+        price.setServiceId(fixture.service.getId());
+        price.setBarberLevelId(levelId);
+        price.setPrice(new BigDecimal("120000.00"));
+        settings.savePrice(price);
+        var priceId = settings.settings().prices().getFirst().price().getId();
+        fixture.barber.setBarberLevel(em.getReference(BarberLevel.class, levelId));
+        var unpaidLine = fixture.detail("09:00", "10:00").getAppointmentSchedule().getAppointmentService();
+        unpaidLine.setAgreedPrice(new BigDecimal("120000"));
+
+        mvc.perform(get(settingsUrl).param("priceId", priceId.toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Chỉnh sửa giá theo cấp bậc")))
+                .andExpect(content().string(containsString("120.000 VNĐ")));
+        assertThat(settings.getPriceForm(priceId).getPrice().toPlainString()).isEqualTo("120000");
+
+        mvc.perform(post(settingsUrl + "/prices/{id}/edit", priceId).with(csrf())
+                        .param("serviceId", fixture.service.getId().toString())
+                        .param("barberLevelId", levelId.toString()).param("price", "-25000"))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeHasFieldErrors("priceForm", "price"));
+        assertThat(settings.getPriceForm(priceId).getPrice()).isEqualByComparingTo("120000");
+        assertThat(unpaidLine.getAgreedPrice()).isEqualByComparingTo("120000");
+
+        mvc.perform(post(settingsUrl + "/prices/{id}/edit", priceId).with(csrf())
+                        .param("serviceId", fixture.service.getId().toString())
+                        .param("barberLevelId", levelId.toString()).param("price", "135000"))
+                .andExpect(redirectedUrl(settingsUrl));
+        assertThat(settings.getPriceForm(priceId).getPrice()).isEqualByComparingTo("135000");
+        assertThat(unpaidLine.getAgreedPrice()).isEqualByComparingTo("135000");
+        assertThat(settings.settings().prices()).hasSize(1);
+
+        var freePrice = settings.getPriceForm(priceId);
+        freePrice.setPrice(BigDecimal.ZERO);
+        settings.updatePrice(priceId, freePrice);
+        assertThat(settings.getPriceForm(priceId).getPrice()).isEqualByComparingTo("0");
+        assertThat(unpaidLine.getAgreedPrice()).isEqualByComparingTo("0");
+        mvc.perform(get(settingsUrl)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Miễn phí")));
+
+        mvc.perform(post(settingsUrl + "/levels").with(csrf())
+                        .param("id", levelId.toString()).param("name", "Senior Pro")
+                        .param("rankOrder", "2").param("commissionBonusPercent", "91"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Tổng hoa hồng tối đa vượt 100%")));
     }
 
     @Test
@@ -214,6 +290,24 @@ class CustomerAndAdminCatalogIntegrationTest {
         assertThat(stats.avgRating()).isEqualTo(4.0);
         assertThat(stats.reviewCount()).isEqualTo(2);
         assertThat(catalog.getBarberProfile(barberId).stats()).isEqualTo(stats);
+    }
+
+    @Test
+    void roundsExactCatalogRatingAtTheHalfBoundary() throws Exception {
+        for (int index = 0; index < 20; index++) {
+            LocalTime start = LocalTime.of(8, 0).plusMinutes(30L * index);
+            addReview(BigDecimal.valueOf(index < 3 ? 5 : 4), "PUBLISHED", start.toString(), start.plusMinutes(30).toString());
+        }
+        em.flush();
+
+        var rating = catalog.getBarberProfile(fixture.barber.getId()).rating();
+        assertThat(rating.total()).isEqualByComparingTo("83");
+        assertThat(rating.count()).isEqualTo(20L);
+        assertThat(rating.displayAverage()).isEqualByComparingTo("4.2");
+        assertThat(catalog.home().averageRating()).isEqualByComparingTo("4.2");
+        mvc.perform(get("/customer/barbers").param("branchId", fixture.branch.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("4,2")));
     }
 
     private void addReview(BigDecimal rating, String status, String start, String end) {
