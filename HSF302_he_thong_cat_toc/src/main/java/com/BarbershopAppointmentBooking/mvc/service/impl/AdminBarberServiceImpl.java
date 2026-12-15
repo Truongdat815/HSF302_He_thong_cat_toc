@@ -223,6 +223,20 @@ public class AdminBarberServiceImpl implements AdminBarberService {
     }
 
     @Override
+    public CertificationForm getCertificationEditForm(Long id, Long certificationId) {
+        requireBarber(id);
+        var certificate = certificates.findByIdAndBarberId(certificationId, id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy chứng nhận."));
+        var form = new CertificationForm();
+        form.setName(certificate.getName());
+        form.setIssuer(certificate.getIssuer());
+        form.setIssuedOn(certificate.getIssuedOn());
+        form.setExpiresOn(certificate.getExpiresOn());
+        form.setCertificateUrl(certificate.getCertificateUrl());
+        return form;
+    }
+
+    @Override
     @Transactional
     public void addCertification(Long id, CertificationForm form) {
         Barber barber = lockBarber(id);
@@ -242,6 +256,34 @@ public class AdminBarberServiceImpl implements AdminBarberService {
         certificate.setCreatedAt(now);
         certificate.setUpdatedAt(now);
         certificates.saveAndFlush(certificate);
+    }
+
+    @Override
+    @Transactional
+    public void updateCertification(Long id, Long certificationId, CertificationForm form) {
+        lockBarber(id);
+        var certificate = certificates.findByIdAndBarberId(certificationId, id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy chứng nhận."));
+        if (form.getIssuedOn() != null && form.getExpiresOn() != null
+                && form.getExpiresOn().isBefore(form.getIssuedOn())) {
+            throw new CatalogValidationException("Ngày hết hạn phải từ ngày cấp trở đi.");
+        }
+        certificate.setName(form.getName());
+        certificate.setIssuer(form.getIssuer());
+        certificate.setIssuedOn(form.getIssuedOn());
+        certificate.setExpiresOn(form.getExpiresOn());
+        certificate.setCertificateUrl(form.getCertificateUrl());
+        certificate.setUpdatedAt(OffsetDateTime.now(clock));
+        certificates.saveAndFlush(certificate);
+    }
+
+    @Override
+    @Transactional
+    public void deleteCertification(Long id, Long certificationId) {
+        lockBarber(id);
+        var certificate = certificates.findByIdAndBarberId(certificationId, id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy chứng nhận."));
+        certificates.delete(certificate);
     }
 
     @Override

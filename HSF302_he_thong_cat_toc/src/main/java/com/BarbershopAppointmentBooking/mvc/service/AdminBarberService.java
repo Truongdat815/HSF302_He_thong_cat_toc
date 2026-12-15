@@ -23,6 +23,9 @@ public interface AdminBarberService {
     void update(Long id, @Valid BarberForm form);
     void setActive(Long id, boolean active);
     List<CertificationDto> certifications(Long id);
+    CertificationForm getCertificationEditForm(Long id, Long certificationId);
     void addCertification(Long id, @Valid CertificationForm form);
+    void updateCertification(Long id, Long certificationId, @Valid CertificationForm form);
+    void deleteCertification(Long id, Long certificationId);
     void decideCertification(Long id, Long certificationId, boolean approve);
 }

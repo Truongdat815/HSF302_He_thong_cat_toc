@@ -32,14 +32,23 @@
                 <button name="approve" value="true" type="submit" class="inline-flex items-center whitespace-nowrap rounded-lg bg-[#E6F4EA] text-[#1E6B38] border border-[#1E6B38]/25 px-3 py-1.5 font-label text-xs font-bold leading-none hover:brightness-95 transition">Duyệt</button>
                 <button name="approve" value="false" type="submit" class="inline-flex items-center whitespace-nowrap rounded-lg bg-deep-red-soft text-deep-red border border-deep-red/25 px-3 py-1.5 font-label text-xs font-bold leading-none hover:bg-deep-red hover:text-white transition">Từ chối</button>
               </form>
+              <a th:href="@{/admin/barbers/{id}/certifications/{certificateId}/edit(id=${row.barber.id},certificateId=${item.id})}"
+                 class="inline-flex items-center whitespace-nowrap rounded-lg border border-outline-variant bg-surface-container-low px-3 py-1.5 font-label text-xs font-bold leading-none hover:border-secondary transition">Sửa</a>
+              <form method="post"
+                    th:action="@{/admin/barbers/{id}/certifications/{certificateId}/delete(id=${row.barber.id},certificateId=${item.id})}"
+                    onsubmit="return confirm('Xóa chứng nhận này?');">
+                <button type="submit" class="inline-flex items-center whitespace-nowrap rounded-lg border border-deep-red/25 px-3 py-1.5 font-label text-xs font-bold leading-none text-deep-red hover:bg-deep-red-soft transition">Xóa</button>
+              </form>
             </div>
           </li>
         </ul>
         <p th:if="${certifications.isEmpty()}" class="text-body-md text-on-surface-variant">Chưa có chứng nhận.</p>
       </section>
       <section class="grid gap-gutter-lg rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg sm:p-gutter-xl">
-        <h2 class="font-headline text-headline-md">Thêm chứng nhận</h2>
-        <form method="post" th:object="${certificationForm}" th:action="@{/admin/barbers/{id}/certifications(id=${row.barber.id})}" class="grid sm:grid-cols-2 gap-gutter-md">
+        <h2 class="font-headline text-headline-md" th:text="${editingCertificateId == null ? 'Thêm chứng nhận' : 'Chỉnh sửa chứng nhận'}"></h2>
+        <form method="post" th:object="${certificationForm}"
+              th:action="${editingCertificateId == null} ? @{/admin/barbers/{id}/certifications(id=${row.barber.id})} : @{/admin/barbers/{id}/certifications/{certificateId}/edit(id=${row.barber.id},certificateId=${editingCertificateId})}"
+              class="grid sm:grid-cols-2 gap-gutter-md">
           <div th:if="${#fields.hasAnyErrors()}" role="alert" class="text-error sm:col-span-2">
             <p th:each="message : ${#fields.allErrors()}" th:text="${message}"></p>
           </div>
@@ -48,7 +57,12 @@
           <label class="grid gap-gutter-xs font-label text-label-sm">Ngày cấp<input th:field="*{issuedOn}" type="date" class="w-full rounded-xl border-outline-variant bg-surface text-body-md" ></label>
           <label class="grid gap-gutter-xs font-label text-label-sm">Ngày hết hạn<input th:field="*{expiresOn}" type="date" class="w-full rounded-xl border-outline-variant bg-surface text-body-md" ></label>
           <label class="grid gap-gutter-xs font-label text-label-sm">Đường dẫn chứng nhận<input th:field="*{certificateUrl}" type="url" class="w-full rounded-xl border-outline-variant bg-surface text-body-md" maxlength="2048"></label>
-          <button type="submit" class="justify-self-start rounded-xl bg-accent px-5 py-2.5 font-label text-label-lg text-on-accent self-end">Lưu chứng nhận</button>
+          <div class="flex flex-wrap items-center gap-gutter-sm self-end">
+            <button type="submit" class="rounded-xl bg-accent px-5 py-2.5 font-label text-label-lg text-on-accent"
+                    th:text="${editingCertificateId == null ? 'Lưu chứng nhận' : 'Cập nhật chứng nhận'}"></button>
+            <a th:if="${editingCertificateId != null}" th:href="@{/admin/barbers/{id}/certifications(id=${row.barber.id})}"
+               class="px-3 py-2.5 text-secondary underline text-body-md">Hủy sửa</a>
+          </div>
         </form>
       </section>
     </div>

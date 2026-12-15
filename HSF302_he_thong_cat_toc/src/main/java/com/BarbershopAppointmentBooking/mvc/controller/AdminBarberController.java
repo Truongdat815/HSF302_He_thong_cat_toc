@@ -125,6 +125,42 @@ public class AdminBarberController {
         return "admin/barber-certifications";
     }
 
+    @GetMapping("/barbers/{id}/certifications/{certificateId}/edit")
+    public String editCertification(@PathVariable Long id, @PathVariable Long certificateId, Model model) {
+        model.addAttribute("certificationForm", barbers.getCertificationEditForm(id, certificateId));
+        model.addAttribute("editingCertificateId", certificateId);
+        model.addAttribute("row", barbers.get(id));
+        model.addAttribute("certifications", barbers.certifications(id));
+        return "admin/barber-certifications";
+    }
+
+    @PostMapping("/barbers/{id}/certifications/{certificateId}/edit")
+    public String updateCertification(@PathVariable Long id, @PathVariable Long certificateId,
+                                      @Valid @ModelAttribute("certificationForm") CertificationForm form,
+                                      BindingResult errors, Model model, RedirectAttributes redirect) {
+        if (!errors.hasErrors()) {
+            try {
+                barbers.updateCertification(id, certificateId, form);
+                redirect.addFlashAttribute("notice", "Đã cập nhật chứng nhận.");
+                return "redirect:/admin/barbers/{id}/certifications";
+            } catch (CatalogValidationException ex) {
+                errors.reject("certificate.save", ex.getMessage());
+            }
+        }
+        model.addAttribute("editingCertificateId", certificateId);
+        model.addAttribute("row", barbers.get(id));
+        model.addAttribute("certifications", barbers.certifications(id));
+        return "admin/barber-certifications";
+    }
+
+    @PostMapping("/barbers/{id}/certifications/{certificateId}/delete")
+    public String deleteCertification(@PathVariable Long id, @PathVariable Long certificateId,
+                                      RedirectAttributes redirect) {
+        barbers.deleteCertification(id, certificateId);
+        redirect.addFlashAttribute("notice", "Đã xóa chứng nhận.");
+        return "redirect:/admin/barbers/{id}/certifications";
+    }
+
     @PostMapping("/barbers/{id}/certifications/{certificateId}/decision")
     public String decide(@PathVariable Long id, @PathVariable Long certificateId,
                          @RequestParam boolean approve, RedirectAttributes redirect) {
