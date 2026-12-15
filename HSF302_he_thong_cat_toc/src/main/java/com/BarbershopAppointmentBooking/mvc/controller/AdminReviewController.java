@@ -69,9 +69,9 @@ public class AdminReviewController {
         try {
             BarberPortfolioDto updated = reviewService.updatePortfolioStatus(id, status);
             String message = switch (updated.getStatus()) {
-                case "PUBLISHED" -> "Đã công bố tác phẩm lên hồ sơ công khai.";
+                case "PUBLISHED" -> "Đã duyệt hiển thị tác phẩm lên hồ sơ công khai.";
                 case "ARCHIVED" -> "Đã lưu trữ tác phẩm.";
-                default -> "Đã chuyển tác phẩm về trạng thái nháp.";
+                default -> "Đã chuyển tác phẩm về trạng thái chờ duyệt.";
             };
             redirectAttributes.addFlashAttribute("notice", message);
         } catch (Tv5ValidationException ex) {

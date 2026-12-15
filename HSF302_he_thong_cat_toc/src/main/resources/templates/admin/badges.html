@@ -15,33 +15,33 @@
         <header class="workspace-heading flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md">
           <div class="flex flex-col gap-gutter-xs">
             <h1 class="font-display text-display-lg-mobile md:text-headline-lg text-on-surface">Quy tắc Danh hiệu Barber</h1>
-            <p class="font-body text-body-md text-on-surface-variant">Thiết lập ngưỡng đánh giá tự động tính danh hiệu động dựa trên đánh giá công khai (PUBLISHED).</p>
+            <p class="font-body text-body-md text-on-surface-variant">Thiết lập ngưỡng đánh giá tự động tính danh hiệu và % thưởng hoa hồng dựa trên đánh giá đang hiển thị.</p>
           </div>
-          <a th:href="@{/admin/reviews}" class="inline-flex items-center gap-gutter-xs px-4 py-2.5 rounded-DEFAULT border border-outline-variant bg-surface-container-lowest font-label text-label-lg text-on-surface hover:border-primary self-start">
+          <a th:href="@{/admin/reviews}" class="inline-flex items-center gap-gutter-xs px-4 py-2.5 rounded-xl border border-outline-variant bg-surface-container-lowest font-label text-label-lg text-on-surface hover:border-primary self-start">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">reviews</span>
             <span>Kiểm duyệt đánh giá</span>
           </a>
         </header>
 
-        <div th:if="${notice}" role="status" class="rounded-DEFAULT border border-success/30 bg-[#E6F4EA] px-gutter-lg py-gutter-md font-label text-label-lg text-success" th:text="${notice}"></div>
-        <div th:if="${failure}" role="alert" class="rounded-DEFAULT border border-error/40 bg-deep-red-soft px-gutter-lg py-gutter-md font-label text-label-lg text-error" th:text="${failure}"></div>
+        <div th:if="${notice}" role="status" class="rounded-xl border border-success/30 bg-[#E6F4EA] px-gutter-lg py-gutter-md font-label text-label-lg text-success" th:text="${notice}"></div>
+        <div th:if="${failure}" role="alert" class="rounded-xl border border-error/40 bg-deep-red-soft px-gutter-lg py-gutter-md font-label text-label-lg text-error" th:text="${failure}"></div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
-          <div class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-lg">
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-lg">
             <p class="font-label text-label-sm text-on-surface-variant">Tổng quy tắc</p>
             <p class="font-display text-headline-lg text-on-surface tabular-nums mt-1" th:text="${pageData.rules.size()}"></p>
           </div>
-          <div class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-lg">
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-lg">
             <p class="font-label text-label-sm text-on-surface-variant">Đang kích hoạt</p>
             <p class="font-display text-headline-lg text-success tabular-nums mt-1" th:text="${pageData.activeRuleCount}"></p>
           </div>
-          <div class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-lg">
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-lg">
             <p class="font-label text-label-sm text-on-surface-variant">Thợ đạt danh hiệu</p>
             <p class="font-display text-headline-lg text-secondary tabular-nums mt-1" th:text="${pageData.qualifiedBarberCount}"></p>
           </div>
         </div>
 
-        <section class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-lg sm:p-gutter-xl space-y-4">
+        <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-lg sm:p-gutter-xl space-y-4">
           <div class="flex items-center justify-between gap-2">
             <h2 class="font-headline text-headline-md text-on-surface"
                 th:text="${editingRuleId == null ? 'Thêm quy tắc danh hiệu' : 'Chỉnh sửa quy tắc danh hiệu'}"></h2>
@@ -51,51 +51,58 @@
           <form method="post" th:object="${badgeRuleForm}"
                 th:action="${editingRuleId == null} ? @{/admin/badges} : @{/admin/badges/{id}/edit(id=${editingRuleId})}"
                 class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
-            <div th:if="${#fields.hasAnyErrors()}" role="alert" class="sm:col-span-2 lg:col-span-3 rounded-DEFAULT border border-error/40 bg-deep-red-soft p-gutter-md text-error text-body-md space-y-1">
+            <div th:if="${#fields.hasAnyErrors()}" role="alert" class="sm:col-span-2 lg:col-span-3 rounded-xl border border-error/40 bg-deep-red-soft p-gutter-md text-error text-body-md space-y-1">
               <p th:each="message : ${#fields.allErrors()}" th:text="${message}"></p>
             </div>
 
             <label class="grid gap-gutter-xs font-label text-label-sm">Tên danh hiệu *
               <input th:field="*{name}" type="text" maxlength="100" required placeholder="VD: Kéo Vàng"
-                     class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md">
+                     class="w-full rounded-xl border-outline-variant bg-surface text-body-md">
             </label>
 
             <label class="grid gap-gutter-xs font-label text-label-sm">Thứ hạng (1 = cao nhất) *
               <input th:field="*{rankOrder}" type="number" min="1" required placeholder="1"
-                     class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md tabular-nums">
+                     class="w-full rounded-xl border-outline-variant bg-surface text-body-md tabular-nums">
             </label>
 
             <label class="grid gap-gutter-xs font-label text-label-sm">Số đánh giá tối thiểu *
               <input th:field="*{minimumReviewCount}" type="number" min="1" required placeholder="10"
-                     class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md tabular-nums">
+                     class="w-full rounded-xl border-outline-variant bg-surface text-body-md tabular-nums">
             </label>
 
             <label class="grid gap-gutter-xs font-label text-label-sm">Điểm trung bình tối thiểu (1.00 – 5.00) *
               <input th:field="*{minimumAverageRating}" type="number" min="1.00" max="5.00" step="0.01" required placeholder="4.80"
-                     class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md tabular-nums">
+                     class="w-full rounded-xl border-outline-variant bg-surface text-body-md tabular-nums">
             </label>
 
             <label class="grid gap-gutter-xs font-label text-label-sm">Trạng thái *
-              <select th:field="*{status}" class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md">
-                <option value="ACTIVE">Đang áp dụng (ACTIVE)</option>
-                <option value="INACTIVE">Tạm tắt (INACTIVE)</option>
+              <select th:field="*{status}" class="w-full rounded-xl border-outline-variant bg-surface text-body-md">
+                <option value="ACTIVE">Đang áp dụng</option>
+                <option value="INACTIVE">Tạm tắt</option>
               </select>
+            </label>
+
+            <label class="grid gap-gutter-xs font-label text-label-sm">Thưởng hoa hồng (%) *
+              <input th:field="*{commissionBonusPercent}" type="number" min="0" max="100" step="0.01" required placeholder="0"
+                     class="w-full rounded-xl border-outline-variant bg-surface text-body-md tabular-nums">
+              <span class="font-body text-[11px] font-normal text-on-surface-variant tabular-nums"
+                    th:text="|Tối đa còn ${#numbers.formatDecimal(pageData.maxAllowedBonusPercent, 1, 'POINT', pageData.maxAllowedBonusPercent.stripTrailingZeros().scale() > 0 ? 2 : 0, 'COMMA')}% (tổng toàn hệ thống ≤ 100%)|"></span>
             </label>
 
             <label class="grid gap-gutter-xs font-label text-label-sm">Biểu tượng (https:// hoặc /img/...)
               <input th:field="*{iconUrl}" type="text" maxlength="2048" placeholder="https://... hoặc /img/badge.svg"
-                     class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md">
+                     class="w-full rounded-xl border-outline-variant bg-surface text-body-md">
             </label>
 
             <div class="sm:col-span-2 lg:col-span-3 flex items-center gap-gutter-sm pt-gutter-xs">
-              <button type="submit" class="rounded-DEFAULT bg-accent px-5 py-2.5 font-label text-label-lg text-on-accent"
+              <button type="submit" class="rounded-xl bg-accent px-5 py-2.5 font-label text-label-lg text-on-accent"
                       th:text="${editingRuleId == null ? 'Tạo danh hiệu' : 'Lưu thay đổi'}"></button>
-              <a th:if="${editingRuleId != null}" th:href="@{/admin/badges}" class="px-4 py-2.5 rounded-DEFAULT border border-outline-variant font-label text-label-lg">Hủy</a>
+              <a th:if="${editingRuleId != null}" th:href="@{/admin/badges}" class="px-4 py-2.5 rounded-xl border border-outline-variant font-label text-label-lg">Hủy</a>
             </div>
           </form>
         </section>
 
-        <section class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT overflow-hidden">
+        <section class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
           <div class="px-gutter-lg py-gutter-md border-b border-outline-variant bg-surface-container-low flex items-center justify-between">
             <h2 class="font-headline text-headline-md text-on-surface">Danh sách quy tắc danh hiệu</h2>
             <span class="font-label text-label-sm text-on-surface-variant">Ưu tiên theo Thứ hạng (1 = cao nhất)</span>
@@ -113,6 +120,7 @@
                   <th class="py-gutter-md px-gutter-md">Tên danh hiệu</th>
                   <th class="py-gutter-md px-gutter-md">Số đánh giá tối thiểu</th>
                   <th class="py-gutter-md px-gutter-md">Điểm TB tối thiểu</th>
+                  <th class="py-gutter-md px-gutter-md">Thưởng hoa hồng</th>
                   <th class="py-gutter-md px-gutter-md">Trạng thái</th>
                   <th class="py-gutter-md px-gutter-md text-right">Thao tác</th>
                 </tr>
@@ -128,6 +136,9 @@
                   </td>
                   <td class="py-gutter-md px-gutter-md tabular-nums" th:text="|>= ${rule.minimumReviewCount} đánh giá|"></td>
                   <td class="py-gutter-md px-gutter-md tabular-nums" th:text="|>= ${#numbers.formatDecimal(rule.minimumAverageRating, 1, 2)}★|"></td>
+                  <td class="py-gutter-md px-gutter-md tabular-nums font-semibold text-on-surface"
+                      th:with="pct=${rule.commissionBonusPercent != null ? rule.commissionBonusPercent : T(java.math.BigDecimal).ZERO}"
+                      th:text="'+' + ${#numbers.formatDecimal(pct, 1, 'POINT', pct.stripTrailingZeros().scale() > 0 ? 2 : 0, 'COMMA')} + '%'"></td>
                   <td class="py-gutter-md px-gutter-md">
                     <span th:text="${rule.status == 'ACTIVE' ? 'Đang áp dụng' : 'Tạm tắt'}"
                           th:class="${rule.status == 'ACTIVE' ? 'px-2.5 py-1 rounded-full bg-[#E6F4EA] text-success font-label text-label-sm' : 'px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm'}"></span>
@@ -153,7 +164,7 @@
           </div>
         </section>
 
-        <section class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT overflow-hidden">
+        <section class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
           <div class="px-gutter-lg py-gutter-md border-b border-outline-variant bg-surface-container-low flex items-center justify-between">
             <h2 class="font-headline text-headline-md text-on-surface">Xem trước thợ đạt danh hiệu hiện tại</h2>
             <span class="font-label text-label-sm text-on-surface-variant">Tính trực tiếp trên các thợ đang hoạt động</span>

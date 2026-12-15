@@ -41,6 +41,11 @@ public class BadgeRule {
     @Column(name = "rank_order", nullable = false)
     private Integer rankOrder;
 
+    @NotNull
+    @ColumnDefault("0")
+    @Column(name = "commission_bonus_percent", nullable = false, precision = 5, scale = 2)
+    private BigDecimal commissionBonusPercent = BigDecimal.ZERO;
+
     @Size(max = 20)
     @NotNull
     @ColumnDefault("'INACTIVE'")

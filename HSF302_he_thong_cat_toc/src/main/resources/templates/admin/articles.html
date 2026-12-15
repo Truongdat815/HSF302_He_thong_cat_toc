@@ -18,12 +18,12 @@
             </div>
             <div class="flex flex-wrap items-center gap-gutter-sm">
               <a th:href="@{/customer/articles}" target="_blank" rel="noopener"
-                 class="inline-flex items-center gap-gutter-xs px-4 py-2.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-lg text-on-surface hover:border-primary transition-colors duration-state-change ease-state-change">
+                 class="inline-flex items-center gap-gutter-xs px-4 py-2.5 rounded-xl border border-outline-variant bg-surface-container-low font-label text-label-lg text-on-surface hover:border-primary transition-colors duration-state-change ease-state-change">
                 <span class="material-symbols-outlined text-title-md" aria-hidden="true">open_in_new</span>
                 <span>Trang đọc bài</span>
               </a>
               <a th:href="@{/admin/articles(showForm=true,status=${page.statusFilter},q=${page.keyword})}"
-                 class="inline-flex items-center gap-gutter-xs px-5 py-2.5 rounded-DEFAULT bg-accent text-on-accent font-label text-label-lg hover:bg-secondary hover:text-on-secondary transition-colors duration-state-change ease-state-change">
+                 class="inline-flex items-center gap-gutter-xs px-5 py-2.5 rounded-xl bg-accent text-on-accent font-label text-label-lg hover:bg-secondary hover:text-on-secondary transition-colors duration-state-change ease-state-change">
                 <span class="material-symbols-outlined text-title-md" aria-hidden="true">edit_square</span>
                 <span>Viết bài mới</span>
               </a>
@@ -31,12 +31,12 @@
           </header>
 
           <p th:if="${notice}" th:text="${notice}" role="status"
-             class="rounded-DEFAULT border border-success/40 bg-success/10 px-gutter-lg py-gutter-md font-label text-label-lg text-success"></p>
+             class="rounded-xl border border-success/40 bg-success/10 px-gutter-lg py-gutter-md font-label text-label-lg text-success"></p>
           <p th:if="${failure}" th:text="${failure}" role="alert"
-             class="rounded-DEFAULT border border-error/40 bg-deep-red-soft px-gutter-lg py-gutter-md font-label text-label-lg text-on-deep-red-soft"></p>
+             class="rounded-xl border border-error/40 bg-deep-red-soft px-gutter-lg py-gutter-md font-label text-label-lg text-on-deep-red-soft"></p>
 
           <section th:if="${showArticleForm}" id="article-editor"
-                   class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col gap-gutter-lg">
+                   class="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-xl flex flex-col gap-gutter-lg">
             <div class="flex items-center justify-between pb-gutter-sm border-b border-surface-container">
               <div>
                 <h2 class="font-headline text-headline-md text-on-surface"
@@ -45,7 +45,7 @@
               </div>
               <a th:href="@{/admin/articles(status=${page.statusFilter},q=${page.keyword})}"
                  aria-label="Đóng trình soạn thảo"
-                 class="p-2 rounded-DEFAULT text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors">
+                 class="p-2 rounded-xl text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors">
                 <span class="material-symbols-outlined text-title-lg" aria-hidden="true">close</span>
               </a>
             </div>
@@ -53,7 +53,7 @@
             <form method="post" th:object="${articleForm}" class="flex flex-col gap-gutter-lg"
                   th:action="${editingId == null} ? @{/admin/articles} : @{/admin/articles/{id}/edit(id=${editingId})}">
               <div th:if="${#fields.hasAnyErrors()}" role="alert"
-                   class="rounded-DEFAULT border border-error/40 bg-deep-red-soft px-gutter-lg py-gutter-md text-on-deep-red-soft font-body text-body-md space-y-1">
+                   class="rounded-xl border border-error/40 bg-deep-red-soft px-gutter-lg py-gutter-md text-on-deep-red-soft font-body text-body-md space-y-1">
                 <p th:each="message : ${#fields.allErrors()}" th:text="${message}"></p>
               </div>
 
@@ -63,7 +63,7 @@
                     <span class="font-label text-label-lg text-on-surface">Tiêu đề bài viết *</span>
                     <input id="article-title" type="text" th:field="*{title}" maxlength="200" required
                            placeholder="Ví dụ: Bí quyết giữ nếp tóc Side Part suốt cả ngày"
-                           class="w-full rounded-DEFAULT border-outline-variant bg-surface font-body text-body-md focus:border-primary focus:ring-accent">
+                           class="w-full rounded-xl border-outline-variant bg-surface font-body text-body-md focus:border-primary focus:ring-accent">
                   </label>
 
                   <div class="grid grid-cols-1 sm:grid-cols-12 gap-gutter-md items-end">
@@ -71,11 +71,11 @@
                       <span class="font-label text-label-lg text-on-surface">Đường dẫn (Slug)</span>
                       <input id="article-slug" type="text" th:field="*{slug}" maxlength="220"
                              placeholder="bi-quyet-giu-nep-toc-side-part"
-                             class="w-full rounded-DEFAULT border-outline-variant bg-surface font-body text-body-md focus:border-primary focus:ring-accent">
+                             class="w-full rounded-xl border-outline-variant bg-surface font-body text-body-md focus:border-primary focus:ring-accent">
                     </label>
                     <div class="sm:col-span-3">
                       <button type="button" id="sync-slug-btn"
-                              class="w-full px-3 py-2.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface hover:border-primary transition-colors">
+                              class="w-full px-3 py-2.5 rounded-xl border border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface hover:border-primary transition-colors">
                         Tạo từ tiêu đề
                       </button>
                     </div>
@@ -88,14 +88,14 @@
                     <span class="font-label text-label-lg text-on-surface">Tóm tắt ngắn</span>
                     <textarea th:field="*{summary}" rows="2"
                               placeholder="Mô tả ngắn hiển thị ở danh sách bài viết và phần mở đầu..."
-                              class="w-full rounded-DEFAULT border-outline-variant bg-surface font-body text-body-md focus:border-primary focus:ring-accent"></textarea>
+                              class="w-full rounded-xl border-outline-variant bg-surface font-body text-body-md focus:border-primary focus:ring-accent"></textarea>
                   </label>
 
                   <label class="flex flex-col gap-gutter-xs">
                     <span class="font-label text-label-lg text-on-surface">Nội dung bài viết *</span>
                     <textarea th:field="*{content}" rows="10" required
                               placeholder="Viết nội dung chi tiết bài viết (hỗ trợ xuống dòng tự nhiên)..."
-                              class="w-full rounded-DEFAULT border-outline-variant bg-surface font-body text-body-md leading-relaxed focus:border-primary focus:ring-accent"></textarea>
+                              class="w-full rounded-xl border-outline-variant bg-surface font-body text-body-md leading-relaxed focus:border-primary focus:ring-accent"></textarea>
                   </label>
                 </div>
 
@@ -103,10 +103,10 @@
                   <label class="flex flex-col gap-gutter-xs">
                     <span class="font-label text-label-lg text-on-surface">Trạng thái xuất bản</span>
                     <select th:field="*{status}"
-                            class="w-full rounded-DEFAULT border-outline-variant bg-surface font-body text-body-md focus:border-primary focus:ring-accent">
-                      <option value="DRAFT">Bản nháp (DRAFT)</option>
-                      <option value="PUBLISHED">Đã xuất bản (PUBLISHED)</option>
-                      <option value="ARCHIVED">Lưu trữ (ARCHIVED)</option>
+                            class="w-full rounded-xl border-outline-variant bg-surface font-body text-body-md focus:border-primary focus:ring-accent">
+                      <option value="DRAFT">Bản nháp</option>
+                      <option value="PUBLISHED">Đã xuất bản</option>
+                      <option value="ARCHIVED">Lưu trữ</option>
                     </select>
                   </label>
 
@@ -115,10 +115,10 @@
                       <span class="font-label text-label-lg text-on-surface">Ảnh bìa (URL)</span>
                       <input id="article-cover-url" type="text" th:field="*{coverImageUrl}" maxlength="2048"
                              placeholder="https://... hoặc /img/hero-barbershop.jpg"
-                             class="w-full rounded-DEFAULT border-outline-variant bg-surface font-body text-body-md focus:border-primary focus:ring-accent">
+                             class="w-full rounded-xl border-outline-variant bg-surface font-body text-body-md focus:border-primary focus:ring-accent">
                     </label>
                     <div id="cover-preview-box"
-                         class="rounded-DEFAULT border border-outline-variant bg-surface-container-low overflow-hidden aspect-[16/10] flex items-center justify-center">
+                         class="rounded-xl border border-outline-variant bg-surface-container-low overflow-hidden aspect-[16/10] flex items-center justify-center">
                       <img id="cover-preview-img"
                            th:attr="src=${!#strings.isEmpty(articleForm.coverImageUrl) ? articleForm.coverImageUrl : null}"
                            th:classappend="${#strings.isEmpty(articleForm.coverImageUrl) ? 'hidden' : ''}"
@@ -135,7 +135,7 @@
                   <div class="flex flex-col gap-gutter-xs">
                     <span class="font-label text-label-lg text-on-surface">Dịch vụ liên kết (Đặt lịch)</span>
                     <p class="font-body text-label-sm text-on-surface-variant">Chỉ hiển thị dịch vụ đang hoạt động.</p>
-                    <div class="max-h-64 overflow-y-auto rounded-DEFAULT border border-outline-variant bg-surface p-gutter-sm flex flex-col gap-gutter-xs">
+                    <div class="max-h-64 overflow-y-auto rounded-xl border border-outline-variant bg-surface p-gutter-sm flex flex-col gap-gutter-xs">
                       <p th:if="${page.availableServices.isEmpty()}" class="p-2 text-body-md text-on-surface-variant">Chưa có dịch vụ đang hoạt động.</p>
                       <label th:each="svc : ${page.availableServices}"
                              class="flex items-start gap-gutter-sm p-2 rounded-sm hover:bg-surface-container-low cursor-pointer">
@@ -155,35 +155,35 @@
 
               <div class="flex items-center justify-end gap-gutter-sm pt-gutter-md border-t border-surface-container">
                 <a th:href="@{/admin/articles(status=${page.statusFilter},q=${page.keyword})}"
-                   class="px-4 py-2.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-lg text-on-surface hover:border-primary">Hủy</a>
+                   class="px-4 py-2.5 rounded-xl border border-outline-variant bg-surface-container-low font-label text-label-lg text-on-surface hover:border-primary">Hủy</a>
                 <button type="submit"
-                        class="px-5 py-2.5 rounded-DEFAULT bg-accent text-on-accent font-label text-label-lg hover:bg-secondary hover:text-on-secondary transition-colors">
+                        class="px-5 py-2.5 rounded-xl bg-accent text-on-accent font-label text-label-lg hover:bg-secondary hover:text-on-secondary transition-colors">
                   Lưu bài viết
                 </button>
               </div>
             </form>
           </section>
 
-          <section class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-lg flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-md">
+          <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-lg flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-md">
             <nav aria-label="Lọc trạng thái bài viết" class="flex flex-wrap items-center gap-gutter-sm">
               <a th:href="@{/admin/articles(q=${page.keyword})}"
                  th:classappend="${#strings.isEmpty(page.statusFilter) ? 'bg-primary text-on-primary' : 'bg-surface-container-low text-on-surface border border-outline-variant hover:border-primary'}"
-                 class="px-4 py-2 rounded-DEFAULT font-label text-label-sm tabular-nums transition-colors">
+                 class="px-4 py-2 rounded-xl font-label text-label-sm tabular-nums transition-colors">
                 Tất cả (<span th:text="${page.totalCount}">0</span>)
               </a>
               <a th:href="@{/admin/articles(status='DRAFT',q=${page.keyword})}"
                  th:classappend="${page.statusFilter == 'DRAFT' ? 'bg-primary text-on-primary' : 'bg-surface-container-low text-on-surface border border-outline-variant hover:border-primary'}"
-                 class="px-4 py-2 rounded-DEFAULT font-label text-label-sm tabular-nums transition-colors">
+                 class="px-4 py-2 rounded-xl font-label text-label-sm tabular-nums transition-colors">
                 Bản nháp (<span th:text="${page.draftCount}">0</span>)
               </a>
               <a th:href="@{/admin/articles(status='PUBLISHED',q=${page.keyword})}"
                  th:classappend="${page.statusFilter == 'PUBLISHED' ? 'bg-primary text-on-primary' : 'bg-surface-container-low text-on-surface border border-outline-variant hover:border-primary'}"
-                 class="px-4 py-2 rounded-DEFAULT font-label text-label-sm tabular-nums transition-colors">
+                 class="px-4 py-2 rounded-xl font-label text-label-sm tabular-nums transition-colors">
                 Đã xuất bản (<span th:text="${page.publishedCount}">0</span>)
               </a>
               <a th:href="@{/admin/articles(status='ARCHIVED',q=${page.keyword})}"
                  th:classappend="${page.statusFilter == 'ARCHIVED' ? 'bg-primary text-on-primary' : 'bg-surface-container-low text-on-surface border border-outline-variant hover:border-primary'}"
-                 class="px-4 py-2 rounded-DEFAULT font-label text-label-sm tabular-nums transition-colors">
+                 class="px-4 py-2 rounded-xl font-label text-label-sm tabular-nums transition-colors">
                 Lưu trữ (<span th:text="${page.archivedCount}">0</span>)
               </a>
             </nav>
@@ -194,16 +194,16 @@
                 <span class="material-symbols-outlined text-title-md text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true">search</span>
                 <input type="search" name="q" th:value="${page.keyword}" aria-label="Tìm kiếm bài viết"
                        placeholder="Tìm tiêu đề, slug, dịch vụ..."
-                       class="pl-9 pr-3 py-2 rounded-DEFAULT border-outline-variant bg-surface font-body text-body-md focus:border-primary focus:ring-accent">
+                       class="pl-9 pr-3 py-2 rounded-xl border-outline-variant bg-surface font-body text-body-md focus:border-primary focus:ring-accent">
               </div>
               <button type="submit"
-                      class="px-4 py-2 rounded-DEFAULT bg-primary text-on-primary font-label text-label-sm hover:bg-primary-container transition-colors">
+                      class="px-4 py-2 rounded-xl bg-primary text-on-primary font-label text-label-sm hover:bg-primary-container transition-colors">
                 Tìm kiếm
               </button>
             </form>
           </section>
 
-          <section class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT overflow-hidden">
+          <section class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse">
                 <thead>
@@ -301,7 +301,7 @@
                           <input type="hidden" name="status" value="DRAFT">
                           <button type="submit"
                                   class="inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-low font-label text-xs font-bold leading-none text-on-surface hover:border-matte-black transition">
-                            Về nháp
+                            Chuyển về nháp
                           </button>
                         </form>
                         <form th:if="${row.article.status != 'ARCHIVED'}" method="post"

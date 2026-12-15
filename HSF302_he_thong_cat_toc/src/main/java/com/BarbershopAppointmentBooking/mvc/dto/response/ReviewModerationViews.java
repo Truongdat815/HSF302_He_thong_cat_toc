@@ -1,5 +1,6 @@
 package com.BarbershopAppointmentBooking.mvc.dto.response;
 
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.List;
 
@@ -18,7 +19,7 @@ public final class ReviewModerationViews {
             String appointmentCode,
             String serviceName,
             String stageName,
-            Short rating,
+            BigDecimal rating,
             String comment,
             String status,
             OffsetDateTime createdAt,

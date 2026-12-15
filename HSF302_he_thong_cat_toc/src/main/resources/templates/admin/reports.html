@@ -25,22 +25,22 @@
 
             <div class="flex flex-wrap items-center gap-gutter-xs">
               <a th:href="@{/admin/reports(preset='today',branchId=${report.selectedBranchId})}"
-                 class="px-3.5 py-2 rounded-DEFAULT font-label text-label-sm border transition-colors duration-state-change"
+                 class="px-3.5 py-2 rounded-xl font-label text-label-sm border transition-colors duration-state-change"
                  th:classappend="${report.activePreset == 'today' ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-lowest text-on-surface border-outline-variant hover:border-secondary'}">
                 Hôm nay
               </a>
               <a th:href="@{/admin/reports(preset='7d',branchId=${report.selectedBranchId})}"
-                 class="px-3.5 py-2 rounded-DEFAULT font-label text-label-sm border transition-colors duration-state-change"
+                 class="px-3.5 py-2 rounded-xl font-label text-label-sm border transition-colors duration-state-change"
                  th:classappend="${report.activePreset == '7d' ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-lowest text-on-surface border-outline-variant hover:border-secondary'}">
                 7 ngày
               </a>
               <a th:href="@{/admin/reports(preset='30d',branchId=${report.selectedBranchId})}"
-                 class="px-3.5 py-2 rounded-DEFAULT font-label text-label-sm border transition-colors duration-state-change"
+                 class="px-3.5 py-2 rounded-xl font-label text-label-sm border transition-colors duration-state-change"
                  th:classappend="${report.activePreset == '30d' ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-lowest text-on-surface border-outline-variant hover:border-secondary'}">
                 30 ngày
               </a>
               <a th:href="@{/admin/reports(preset='month',branchId=${report.selectedBranchId})}"
-                 class="px-3.5 py-2 rounded-DEFAULT font-label text-label-sm border transition-colors duration-state-change"
+                 class="px-3.5 py-2 rounded-xl font-label text-label-sm border transition-colors duration-state-change"
                  th:classappend="${report.activePreset == 'month' ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-lowest text-on-surface border-outline-variant hover:border-secondary'}">
                 Tháng này
               </a>
@@ -48,21 +48,21 @@
           </div>
 
           <form method="get" th:action="@{/admin/reports}"
-                class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-lg grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-end">
+                class="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-lg grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-end">
             <label class="flex flex-col gap-gutter-xs">
               <span class="font-label text-label-sm text-on-surface-variant">Từ ngày</span>
               <input type="date" name="from" th:value="${report.from}"
-                     class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md tabular-nums focus:border-secondary focus:ring-secondary">
+                     class="w-full rounded-xl border-outline-variant bg-surface text-body-md tabular-nums focus:border-secondary focus:ring-secondary">
             </label>
             <label class="flex flex-col gap-gutter-xs">
               <span class="font-label text-label-sm text-on-surface-variant">Đến ngày</span>
               <input type="date" name="to" th:value="${report.to}"
-                     class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md tabular-nums focus:border-secondary focus:ring-secondary">
+                     class="w-full rounded-xl border-outline-variant bg-surface text-body-md tabular-nums focus:border-secondary focus:ring-secondary">
             </label>
             <label class="flex flex-col gap-gutter-xs">
               <span class="font-label text-label-sm text-on-surface-variant">Chi nhánh</span>
               <select name="branchId"
-                      class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md focus:border-secondary focus:ring-secondary">
+                      class="w-full rounded-xl border-outline-variant bg-surface text-body-md focus:border-secondary focus:ring-secondary">
                 <option value="">Tất cả chi nhánh</option>
                 <option th:each="b : ${report.branches}"
                         th:value="${b.id}"
@@ -72,11 +72,11 @@
             </label>
             <div class="flex items-center gap-gutter-sm">
               <button type="submit"
-                      class="flex-1 px-4 py-2.5 rounded-DEFAULT bg-accent text-on-accent font-label text-label-lg hover:bg-secondary hover:text-on-secondary transition-colors duration-state-change">
+                      class="flex-1 px-4 py-2.5 rounded-xl bg-accent text-on-accent font-label text-label-lg hover:bg-secondary hover:text-on-secondary transition-colors duration-state-change">
                 Xem báo cáo
               </button>
               <a th:href="@{/admin/reports}"
-                 class="px-3.5 py-2.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface hover:border-secondary">
+                 class="px-3.5 py-2.5 rounded-xl border border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface hover:border-secondary">
                 Đặt lại
               </a>
             </div>
@@ -84,10 +84,10 @@
         </header>
 
         <p th:if="${failure}" th:text="${failure}" role="alert"
-           class="rounded-DEFAULT border border-error bg-deep-red-soft px-gutter-lg py-gutter-md text-body-md text-on-deep-red-soft"></p>
+           class="rounded-xl border border-error bg-deep-red-soft px-gutter-lg py-gutter-md text-body-md text-on-deep-red-soft"></p>
 
         <section aria-label="Tổng hợp tài chính" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-lg items-stretch">
-          <article class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col justify-between gap-gutter-sm">
+          <article class="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-xl flex flex-col justify-between gap-gutter-sm">
             <span class="font-label text-label-sm text-on-surface-variant">Doanh thu ròng</span>
             <span class="font-display text-display-lg-mobile text-on-surface tabular-nums"
                   th:text="${#numbers.formatDecimal(report.netRevenue, 1, 'POINT', 0, 'COMMA')} + 'đ'">0đ</span>
@@ -97,7 +97,7 @@
             </span>
           </article>
 
-          <article class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col justify-between gap-gutter-sm">
+          <article class="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-xl flex flex-col justify-between gap-gutter-sm">
             <span class="font-label text-label-sm text-on-surface-variant">Giá trị đơn trung bình (AOV)</span>
             <span class="font-display text-display-lg-mobile text-on-surface tabular-nums"
                   th:text="${#numbers.formatDecimal(report.averageOrderValue, 1, 'POINT', 0, 'COMMA')} + 'đ'">0đ</span>
@@ -105,7 +105,7 @@
                   th:text="|${report.paidAppointmentCount} đơn đã thu tiền|">0 đơn đã thu tiền</span>
           </article>
 
-          <article class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col justify-between gap-gutter-sm">
+          <article class="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-xl flex flex-col justify-between gap-gutter-sm">
             <span class="font-label text-label-sm text-on-surface-variant">Tỷ lệ khách chọn Combo</span>
             <span class="font-display text-display-lg-mobile text-on-surface tabular-nums"
                   th:text="${#numbers.formatDecimal(report.comboSharePercent, 1, 'POINT', 1, 'COMMA')} + '%'">0,0%</span>
@@ -113,7 +113,7 @@
                   th:text="|${report.comboAppointmentCount} / ${report.nonCancelledAppointmentCount} lịch không hủy|">0 / 0</span>
           </article>
 
-          <article class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col justify-between gap-gutter-sm">
+          <article class="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-xl flex flex-col justify-between gap-gutter-sm">
             <span class="font-label text-label-sm text-on-surface-variant">Tỷ lệ khách quay lại</span>
             <span class="font-display text-display-lg-mobile text-on-surface tabular-nums"
                   th:text="${#numbers.formatDecimal(report.returningCustomerRate, 1, 'POINT', 1, 'COMMA')} + '%'">0,0%</span>
@@ -122,7 +122,7 @@
           </article>
         </section>
 
-        <section class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col gap-gutter-lg">
+        <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-xl flex flex-col gap-gutter-lg">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
             <div>
               <h2 class="font-headline text-headline-md text-on-surface">Doanh thu ròng theo nhóm dịch vụ</h2>
@@ -153,7 +153,7 @@
         </section>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-stretch">
-          <section class="lg:col-span-5 bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col justify-between gap-gutter-lg">
+          <section class="lg:col-span-5 bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-xl flex flex-col justify-between gap-gutter-lg">
             <div>
               <h2 class="font-headline text-headline-md text-on-surface">Hiệu suất lịch hẹn</h2>
               <p class="font-body text-body-md text-on-surface-variant tabular-nums"
@@ -161,28 +161,28 @@
             </div>
 
             <div class="grid grid-cols-2 gap-gutter-md">
-              <div class="rounded-DEFAULT bg-surface-container-low p-gutter-md">
+              <div class="rounded-xl bg-surface-container-low p-gutter-md">
                 <span class="block font-label text-label-sm text-on-surface-variant">Chờ xác nhận</span>
                 <span class="font-display text-headline-md text-on-surface tabular-nums" th:text="${report.pendingCount}">0</span>
               </div>
-              <div class="rounded-DEFAULT bg-surface-container-low p-gutter-md">
+              <div class="rounded-xl bg-surface-container-low p-gutter-md">
                 <span class="block font-label text-label-sm text-on-surface-variant">Đã xác nhận</span>
                 <span class="font-display text-headline-md text-on-surface tabular-nums" th:text="${report.confirmedCount}">0</span>
               </div>
-              <div class="rounded-DEFAULT bg-surface-container-low p-gutter-md">
+              <div class="rounded-xl bg-surface-container-low p-gutter-md">
                 <span class="block font-label text-label-sm text-on-surface-variant">Đang phục vụ</span>
                 <span class="font-display text-headline-md text-on-surface tabular-nums" th:text="${report.inProgressCount}">0</span>
               </div>
-              <div class="rounded-DEFAULT bg-surface-container-low p-gutter-md">
+              <div class="rounded-xl bg-surface-container-low p-gutter-md">
                 <span class="block font-label text-label-sm text-on-surface-variant">Hoàn thành</span>
                 <span class="font-display text-headline-md text-success tabular-nums" th:text="${report.completedCount}">0</span>
               </div>
-              <div class="rounded-DEFAULT bg-surface-container-low p-gutter-md">
+              <div class="rounded-xl bg-surface-container-low p-gutter-md">
                 <span class="block font-label text-label-sm text-on-surface-variant">Đã hủy</span>
                 <span class="font-display text-headline-md text-deep-red tabular-nums" th:text="${report.cancelledCount}">0</span>
               </div>
-              <div class="rounded-DEFAULT bg-surface-container-low p-gutter-md">
-                <span class="block font-label text-label-sm text-on-surface-variant">Vắng mặt (NO_SHOW)</span>
+              <div class="rounded-xl bg-surface-container-low p-gutter-md">
+                <span class="block font-label text-label-sm text-on-surface-variant">Vắng mặt</span>
                 <span class="font-display text-headline-md text-on-surface-variant tabular-nums" th:text="${report.noShowCount}">0</span>
               </div>
             </div>
@@ -199,7 +199,7 @@
             </div>
           </section>
 
-          <section class="lg:col-span-7 bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-xl flex flex-col gap-gutter-lg">
+          <section class="lg:col-span-7 bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-xl flex flex-col gap-gutter-lg">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
               <div>
                 <h2 class="font-headline text-headline-md text-on-surface">Phân bố khung giờ (08:00 – 21:00)</h2>
@@ -229,8 +229,8 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
-          <section class="lg:col-span-6 bg-surface-container-lowest border border-outline-variant rounded-DEFAULT overflow-hidden">
-            <div class="p-gutter-xl border-b border-surface-container">
+          <section class="lg:col-span-6 min-w-0 bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+            <div class="p-gutter-lg border-b border-surface-container">
               <h2 class="font-headline text-headline-md text-on-surface">Top dịch vụ mang lại doanh thu</h2>
             </div>
 
@@ -241,21 +241,21 @@
             <div th:unless="${report.topServices.isEmpty()}" class="overflow-x-auto">
               <table class="w-full text-left border-collapse">
                 <thead>
-                  <tr class="bg-surface-container-low border-b border-outline-variant font-label text-label-sm text-on-surface-variant">
-                    <th class="py-gutter-md px-gutter-lg">Dịch vụ</th>
-                    <th class="py-gutter-md px-gutter-lg text-right">Số lịch</th>
-                    <th class="py-gutter-md px-gutter-lg text-right">Doanh thu ròng</th>
+                  <tr class="bg-surface-container-low border-b border-outline-variant font-label text-xs text-on-surface-variant">
+                    <th class="py-3 pl-4 pr-2">Dịch vụ</th>
+                    <th class="py-3 px-2 text-right whitespace-nowrap">Số lịch</th>
+                    <th class="py-3 pl-2 pr-4 text-right whitespace-nowrap">Doanh thu ròng</th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-surface-container font-body text-body-md">
+                <tbody class="divide-y divide-surface-container font-body text-sm">
                   <tr th:each="svc : ${report.topServices}">
-                    <td class="py-gutter-md px-gutter-lg">
-                      <span class="block font-title text-title-md text-on-surface" th:text="${svc.serviceName}"></span>
-                      <span class="block font-label text-label-sm text-on-surface-variant" th:text="${svc.categoryName}"></span>
+                    <td class="py-3 pl-4 pr-2 min-w-0">
+                      <span class="block font-title text-sm font-semibold text-on-surface" th:text="${svc.serviceName}"></span>
+                      <span class="block font-label text-xs text-on-surface-variant" th:text="${svc.categoryName}"></span>
                     </td>
-                    <td class="py-gutter-md px-gutter-lg text-right tabular-nums text-on-surface-variant"
+                    <td class="py-3 px-2 text-right whitespace-nowrap tabular-nums text-on-surface-variant"
                         th:text="${svc.appointmentCount}">0</td>
-                    <td class="py-gutter-md px-gutter-lg text-right font-label text-label-lg tabular-nums text-on-surface"
+                    <td class="py-3 pl-2 pr-4 text-right whitespace-nowrap font-label text-sm font-semibold tabular-nums text-on-surface"
                         th:text="${#numbers.formatDecimal(svc.netRevenue, 1, 'POINT', 0, 'COMMA')} + 'đ'">0đ</td>
                   </tr>
                 </tbody>
@@ -263,8 +263,8 @@
             </div>
           </section>
 
-          <section class="lg:col-span-6 bg-surface-container-lowest border border-outline-variant rounded-DEFAULT overflow-hidden">
-            <div class="p-gutter-xl border-b border-surface-container">
+          <section class="lg:col-span-6 min-w-0 bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+            <div class="p-gutter-lg border-b border-surface-container">
               <h2 class="font-headline text-headline-md text-on-surface">Hiệu suất thợ cắt tóc</h2>
             </div>
 
@@ -275,32 +275,32 @@
             <div th:unless="${report.topBarbers.isEmpty()}" class="overflow-x-auto">
               <table class="w-full text-left border-collapse">
                 <thead>
-                  <tr class="bg-surface-container-low border-b border-outline-variant font-label text-label-sm text-on-surface-variant">
-                    <th class="py-gutter-md px-gutter-lg">Thợ cắt tóc</th>
-                    <th class="py-gutter-md px-gutter-lg text-right">Hoàn thành</th>
-                    <th class="py-gutter-md px-gutter-lg text-right">Đánh giá</th>
-                    <th class="py-gutter-md px-gutter-lg text-right">Doanh thu ròng</th>
+                  <tr class="bg-surface-container-low border-b border-outline-variant font-label text-xs text-on-surface-variant">
+                    <th class="py-3 pl-4 pr-2">Thợ cắt tóc</th>
+                    <th class="py-3 px-2 text-right whitespace-nowrap">Hoàn thành</th>
+                    <th class="py-3 px-2 text-right whitespace-nowrap">Đánh giá</th>
+                    <th class="py-3 pl-2 pr-4 text-right whitespace-nowrap">Doanh thu</th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-surface-container font-body text-body-md">
+                <tbody class="divide-y divide-surface-container font-body text-sm">
                   <tr th:each="barber : ${report.topBarbers}">
-                    <td class="py-gutter-md px-gutter-lg">
-                      <span class="block font-title text-title-md text-on-surface" th:text="${barber.barberName}"></span>
-                      <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
-                        <span class="font-label text-label-sm text-on-surface-variant" th:text="${barber.branchName}"></span>
+                    <td class="py-3 pl-4 pr-2 min-w-0">
+                      <span class="block font-title text-sm font-semibold text-on-surface leading-snug" th:text="${barber.barberName}"></span>
+                      <div class="flex flex-wrap items-center gap-1 mt-0.5">
+                        <span class="font-label text-xs text-on-surface-variant" th:text="${barber.branchName}"></span>
                         <span th:if="${barber.badgeName != null}"
-                              class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm"
+                              class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-[11px] leading-tight whitespace-nowrap"
                               th:text="${barber.badgeName}"></span>
                       </div>
                     </td>
-                    <td class="py-gutter-md px-gutter-lg text-right tabular-nums text-on-surface-variant"
+                    <td class="py-3 px-2 text-right whitespace-nowrap tabular-nums text-on-surface-variant"
                         th:text="${barber.completedAppointments}">0</td>
-                    <td class="py-gutter-md px-gutter-lg text-right tabular-nums text-on-surface-variant">
+                    <td class="py-3 px-2 text-right whitespace-nowrap tabular-nums text-on-surface-variant">
                       <span th:if="${barber.avgRating != null}"
                             th:text="|★ ${#numbers.formatDecimal(barber.avgRating, 1, 'POINT', 1, 'COMMA')} (${barber.reviewCount})|"></span>
                       <span th:unless="${barber.avgRating != null}">—</span>
                     </td>
-                    <td class="py-gutter-md px-gutter-lg text-right font-label text-label-lg tabular-nums text-on-surface"
+                    <td class="py-3 pl-2 pr-4 text-right whitespace-nowrap font-label text-sm font-semibold tabular-nums text-on-surface"
                         th:text="${#numbers.formatDecimal(barber.netRevenue, 1, 'POINT', 0, 'COMMA')} + 'đ'">0đ</td>
                   </tr>
                 </tbody>

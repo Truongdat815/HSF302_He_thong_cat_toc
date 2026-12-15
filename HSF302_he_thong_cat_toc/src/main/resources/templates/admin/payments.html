@@ -29,7 +29,6 @@
 
         <div class="workspace-grid" th:classappend="${pageData.selectedAppointment != null ? 'invoice-layout' : ''}">
         <section aria-labelledby="selector-heading"
-                 th:with="toCollect=${pageData.appointmentOptions.?[holdStatus != 'EXPIRED' and remaining.signum() > 0]}"
                  class="ui-panel invoice-selector flex flex-col gap-gutter-md">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
             <div>
@@ -59,21 +58,6 @@
               Mở hóa đơn
             </button>
           </form>
-
-          <div th:if="${!toCollect.isEmpty()}"
-               class="invoice-queue flex flex-wrap items-center gap-gutter-sm pt-gutter-xs">
-            <span class="font-label text-label-sm text-on-surface-variant">Còn phải thu</span>
-            <a th:each="opt, iter : ${toCollect}"
-               th:if="${iter.index < 6}"
-               th:href="@{/admin/payments(appointmentId=${opt.appointmentId})}"
-               class="invoice-queue-link inline-flex items-center gap-gutter-xs px-3 py-1.5 rounded-lg border text-label-sm font-label transition-colors"
-               th:classappend="${opt.holdStatus == 'WAITING'} ? 'border-warning bg-secondary-container text-on-secondary-container hover:brightness-95' : 'border-outline-variant bg-surface-container-low text-on-surface hover:border-secondary'">
-              <span th:text="${opt.appointmentCode}"></span>
-              <span>·</span>
-              <span class="tabular-nums" th:text="${#numbers.formatDecimal(opt.remaining, 1, 'POINT', 0, 'COMMA')} + ' đ'"></span>
-              <span th:if="${opt.holdStatus == 'WAITING'}" class="uppercase">(Chờ cọc)</span>
-            </a>
-          </div>
         </section>
 
         <section th:if="${pageData.selectedAppointment != null}"

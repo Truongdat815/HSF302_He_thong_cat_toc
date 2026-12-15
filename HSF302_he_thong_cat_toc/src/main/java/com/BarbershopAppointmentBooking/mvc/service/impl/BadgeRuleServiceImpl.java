@@ -13,14 +13,19 @@ import com.BarbershopAppointmentBooking.mvc.service.BadgeRuleService;
 import com.BarbershopAppointmentBooking.mvc.service.ReviewQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.net.URI;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -33,10 +38,13 @@ public class BadgeRuleServiceImpl implements BadgeRuleService {
     private static final String INACTIVE = "INACTIVE";
     private static final BigDecimal MIN_AVG = new BigDecimal("1.00");
     private static final BigDecimal MAX_AVG = new BigDecimal("5.00");
+    private static final BigDecimal ONE_HUNDRED = new BigDecimal("100.00");
 
     private final BadgeRuleRepository badgeRuleRepository;
     private final BarberRepository barberRepository;
     private final ReviewQueryService reviewQueryService;
+    private final JdbcClient jdbc;
+    private final ObjectMapper mapper;
     private final Clock clock;
 
     @Override
@@ -47,7 +55,8 @@ public class BadgeRuleServiceImpl implements BadgeRuleService {
         List<BadgeViews.BarberQualificationPreview> previews = getLiveQualificationPreview();
         long activeRuleCount = rules.stream().filter(rule -> ACTIVE.equals(rule.getStatus())).count();
         long qualifiedBarberCount = previews.stream().filter(p -> p.qualifiedBadgeName() != null).count();
-        return new BadgeViews.AdminPageData(rules, previews, activeRuleCount, qualifiedBarberCount);
+        BigDecimal maxAllowedBonus = remainingBonusLimit().max(BigDecimal.ZERO);
+        return new BadgeViews.AdminPageData(rules, previews, activeRuleCount, qualifiedBarberCount, maxAllowedBonus);
     }
 
     @Override
@@ -63,7 +72,9 @@ public class BadgeRuleServiceImpl implements BadgeRuleService {
     @Override
     @Transactional
     public BadgeRuleDto createRule(BadgeRuleForm form) {
+        lockBranchesForCommissionCheck();
         ValidatedInput input = validateForm(null, form);
+        enforceCommissionCap(input.commissionBonusPercent());
         OffsetDateTime now = OffsetDateTime.now(clock);
         BadgeRule rule = new BadgeRule();
         rule.setName(input.name());
@@ -71,6 +82,7 @@ public class BadgeRuleServiceImpl implements BadgeRuleService {
         rule.setMinimumReviewCount(input.minimumReviewCount());
         rule.setMinimumAverageRating(input.minimumAverageRating());
         rule.setRankOrder(input.rankOrder());
+        rule.setCommissionBonusPercent(input.commissionBonusPercent());
         rule.setStatus(input.status() != null ? input.status() : INACTIVE);
         rule.setCreatedAt(now);
         rule.setUpdatedAt(now);
@@ -83,14 +95,17 @@ public class BadgeRuleServiceImpl implements BadgeRuleService {
         if (id == null) {
             throw new Tv5ValidationException("Không tìm thấy quy tắc danh hiệu.");
         }
+        lockBranchesForCommissionCheck();
         BadgeRule rule = badgeRuleRepository.findById(id)
                 .orElseThrow(() -> new Tv5ValidationException("Không tìm thấy quy tắc danh hiệu."));
         ValidatedInput input = validateForm(id, form);
+        enforceCommissionCap(input.commissionBonusPercent());
         rule.setName(input.name());
         rule.setIconUrl(input.iconUrl());
         rule.setMinimumReviewCount(input.minimumReviewCount());
         rule.setMinimumAverageRating(input.minimumAverageRating());
         rule.setRankOrder(input.rankOrder());
+        rule.setCommissionBonusPercent(input.commissionBonusPercent());
         if (input.status() != null) {
             rule.setStatus(input.status());
         }
@@ -104,8 +119,12 @@ public class BadgeRuleServiceImpl implements BadgeRuleService {
         if (id == null) {
             throw new Tv5ValidationException("Không tìm thấy quy tắc danh hiệu.");
         }
+        lockBranchesForCommissionCheck();
         BadgeRule rule = badgeRuleRepository.findById(id)
                 .orElseThrow(() -> new Tv5ValidationException("Không tìm thấy quy tắc danh hiệu."));
+        if (active && rule.getCommissionBonusPercent() != null) {
+            enforceCommissionCap(rule.getCommissionBonusPercent());
+        }
         rule.setStatus(active ? ACTIVE : INACTIVE);
         rule.setUpdatedAt(OffsetDateTime.now(clock));
         return BadgeRuleDto.convertToDto(badgeRuleRepository.saveAndFlush(rule));
@@ -196,7 +215,108 @@ public class BadgeRuleServiceImpl implements BadgeRuleService {
         }
 
         String iconUrl = sanitizeIconUrl(form.getIconUrl());
-        return new ValidatedInput(name, iconUrl, form.getMinimumReviewCount(), normalizedRating, form.getRankOrder(), status);
+        BigDecimal bonusPercent = normalizePercent(form.getCommissionBonusPercent());
+        return new ValidatedInput(name, iconUrl, form.getMinimumReviewCount(), normalizedRating,
+                form.getRankOrder(), bonusPercent, status);
+    }
+
+    private static BigDecimal normalizePercent(BigDecimal raw) {
+        if (raw == null || raw.signum() < 0 || raw.compareTo(ONE_HUNDRED) > 0) {
+            throw new Tv5ValidationException("Mức thưởng hoa hồng phải từ 0 đến 100%.");
+        }
+        try {
+            if (raw.stripTrailingZeros().scale() > 2) {
+                throw new Tv5ValidationException("Mức thưởng hoa hồng chỉ hỗ trợ tối đa 2 chữ số thập phân.");
+            }
+            return raw.setScale(2, RoundingMode.UNNECESSARY);
+        } catch (ArithmeticException ex) {
+            throw new Tv5ValidationException("Mức thưởng hoa hồng chỉ hỗ trợ tối đa 2 chữ số thập phân.", ex);
+        }
+    }
+
+    private void lockBranchesForCommissionCheck() {
+        jdbc.sql("select branch_id from barbershop.branch order by branch_id for update")
+                .query(Long.class)
+                .list();
+    }
+
+    private void enforceCommissionCap(BigDecimal candidateBonus) {
+        BigDecimal remaining = remainingBonusLimit();
+        if (candidateBonus.compareTo(remaining) > 0) {
+            throw new Tv5ValidationException("Tổng hoa hồng tối đa vượt 100%. Mức thưởng danh hiệu tối đa còn "
+                    + remaining.max(BigDecimal.ZERO).stripTrailingZeros().toPlainString() + "%.");
+        }
+    }
+
+    private BigDecimal remainingBonusLimit() {
+        BigDecimal otherTotal = maxBaseRate().add(maxShiftBonus()).add(maxLevelBonus());
+        return BigDecimal.valueOf(100).subtract(otherTotal);
+    }
+
+    private BigDecimal maxBaseRate() {
+        if (!hasColumn("barber_pay_rate", "commission_percent")) {
+            return BigDecimal.ZERO;
+        }
+        LocalDate today = LocalDate.now(clock.withZone(ZoneId.of("Asia/Ho_Chi_Minh")));
+        String filter = hasColumn("barber_pay_rate", "effective_to")
+                ? " where effective_to is null or effective_to >= :today"
+                : "";
+        var query = jdbc.sql("select coalesce(max(commission_percent), 0) from barbershop.barber_pay_rate" + filter);
+        return (filter.isEmpty() ? query : query.param("today", today))
+                .query(BigDecimal.class)
+                .single();
+    }
+
+    private BigDecimal maxShiftBonus() {
+        BigDecimal defaultMax = BigDecimal.TEN;
+        if (!hasColumn("branch", "payroll_shift_tiers")) {
+            return jdbc.sql("select count(*) from barbershop.branch").query(Long.class).single() == 0
+                    ? BigDecimal.ZERO
+                    : defaultMax;
+        }
+        return jdbc.sql("select coalesce(cast(payroll_shift_tiers as varchar), '') from barbershop.branch")
+                .query(String.class).list().stream()
+                .map(tiers -> extractMaxTierPercent(tiers, defaultMax))
+                .max(BigDecimal::compareTo)
+                .orElse(BigDecimal.ZERO);
+    }
+
+    private BigDecimal extractMaxTierPercent(String rawTiers, BigDecimal defaultMax) {
+        if (rawTiers == null || rawTiers.isBlank()) {
+            return defaultMax;
+        }
+        JsonNode root = mapper.readTree(rawTiers);
+        if (root.isString()) {
+            root = mapper.readTree(root.asString());
+        }
+        BigDecimal max = BigDecimal.ZERO;
+        for (JsonNode node : root) {
+            JsonNode pct = node.get("percent");
+            if (pct != null && pct.isNumber()) {
+                max = max.max(pct.decimalValue());
+            }
+        }
+        return max;
+    }
+
+    private BigDecimal maxLevelBonus() {
+        if (!hasColumn("barber_level", "commission_bonus_percent")) {
+            return BigDecimal.ZERO;
+        }
+        return jdbc.sql("select coalesce(max(commission_bonus_percent), 0) from barbershop.barber_level")
+                .query(BigDecimal.class)
+                .single();
+    }
+
+    private boolean hasColumn(String table, String column) {
+        return jdbc.sql("""
+                select count(*) from information_schema.columns
+                where lower(table_schema) = 'barbershop' and lower(table_name) = :table and lower(column_name) = :column
+                """)
+                .param("table", table)
+                .param("column", column)
+                .query(Long.class)
+                .single() > 0;
     }
 
     private static String sanitizeIconUrl(String raw) {
@@ -226,6 +346,7 @@ public class BadgeRuleServiceImpl implements BadgeRuleService {
             Integer minimumReviewCount,
             BigDecimal minimumAverageRating,
             Integer rankOrder,
+            BigDecimal commissionBonusPercent,
             String status
     ) {
     }

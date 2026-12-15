@@ -60,7 +60,7 @@ public final class BarberProfileViews {
             String customerName,
             String serviceName,
             String stageName,
-            Short rating,
+            BigDecimal rating,
             String comment,
             OffsetDateTime createdAt
     ) {
