@@ -32,7 +32,7 @@
               <span class="w-16 h-16 rounded-full bg-accent text-on-accent flex items-center justify-center font-display text-headline-md shrink-0" th:text="${profile.initials()}">HN</span>
               <div class="flex flex-col gap-gutter-xs">
                 <span class="inline-flex items-center self-start px-2.5 py-0.5 rounded-full bg-deep-red text-on-deep-red font-label text-label-sm" data-design-text-token="label-sm" th:if="${profile.tierName() != null}" th:text="${profile.tierName()}">Khách thân thiết</span>
-                <h2 id="card-customer-name" class="font-headline text-headline-md text-on-primary" data-design-text-token="headline-md" th:text="${profile.fullName()}">Khách hàng</h2>
+                <p id="card-customer-name" class="font-headline text-headline-md text-on-primary" data-design-text-token="headline-md" th:text="${profile.fullName()}">Khách hàng</p>
                 <span id="card-customer-phone" class="font-label text-label-sm text-on-primary-container tabular-nums" data-design-text-token="label-sm" th:text="${profile.phone()}">0908 456 789</span>
               </div>
             </div>

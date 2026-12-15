@@ -189,6 +189,8 @@
   <dialog id="create-customer-modal" class="workspace-dialog" aria-labelledby="create-customer-title">
     <form method="post" th:action="@{/admin/customers}" th:object="${customerForm}" class="workspace-stack" novalidate>
       <h3 id="create-customer-title" class="ui-section-title">Thêm khách hàng tại quầy</h3>
+      <p th:if="${openCreateCustomer == true and errorMessage != null}" role="alert" th:text="${errorMessage}"
+         class="rounded-xl border border-error/40 bg-deep-red-soft px-3 py-2 text-sm font-semibold text-deep-red">Có lỗi.</p>
       <p class="text-sm text-on-surface-variant">
         Khách đăng nhập bằng số điện thoại và mật khẩu ban đầu bạn đặt. Có email thì khách tự lấy lại mật khẩu được.
       </p>
