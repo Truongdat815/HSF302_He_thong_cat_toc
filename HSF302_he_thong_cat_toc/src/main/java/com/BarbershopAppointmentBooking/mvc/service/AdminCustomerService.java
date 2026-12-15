@@ -1,6 +1,7 @@
 package com.BarbershopAppointmentBooking.mvc.service;
 
 import com.BarbershopAppointmentBooking.mvc.dto.request.AdminCustomerCreateRequest;
+import com.BarbershopAppointmentBooking.mvc.dto.request.AdminCustomerUpdateRequest;
 import com.BarbershopAppointmentBooking.mvc.dto.request.CustomerTierRequest;
 import com.BarbershopAppointmentBooking.mvc.dto.response.AdminCustomerViews;
 
@@ -16,6 +17,8 @@ public interface AdminCustomerService {
      * SĐT phải hợp lệ và chưa có tài khoản. Trả về id khách vừa tạo.
      */
     Long createCustomer(AdminCustomerCreateRequest request);
+
+    void updateCustomer(Long customerId, AdminCustomerUpdateRequest request);
 
     AdminCustomerViews.CustomerPage searchCustomers(String query, Long tierId, String status, int page);
 

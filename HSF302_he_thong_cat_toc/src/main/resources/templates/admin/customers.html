@@ -98,15 +98,22 @@
                     </form>
                   </td>
                   <td class="py-gutter-sm px-gutter-md whitespace-nowrap">
-                    <form method="post" th:action="@{/admin/customers/{id}/status(id=${row.customerId()})}" class="flex flex-col items-start gap-1.5">
-                      <input type="hidden" name="returnUrl" th:value="${returnUrl}">
-                      <input type="hidden" name="active" th:value="${!row.active()}">
+                    <div class="flex flex-col items-start gap-1.5">
                       <span th:text="${row.active()} ? 'Đang hoạt động' : 'Đã khóa'"
                             th:class="${row.active()} ? 'px-2 py-0.5 rounded-full bg-[#E6F4EA] text-[#1E6B38] font-label text-[11px] font-bold whitespace-nowrap' : 'px-2 py-0.5 rounded-full bg-deep-red-soft text-deep-red font-label text-[11px] font-bold whitespace-nowrap'">Đang hoạt động</span>
-                      <button type="submit" th:text="${row.active()} ? 'Khóa tài khoản' : 'Mở khóa'"
-                              th:attr="onclick=${row.active()} ? 'return confirm(\'Khóa tài khoản này? Khách sẽ không đăng nhập được.\')' : null"
-                              th:class="${row.active()} ? 'inline-flex items-center whitespace-nowrap px-2.5 py-1 rounded-lg bg-deep-red-soft text-deep-red border border-deep-red/25 font-label text-xs font-bold leading-none hover:bg-deep-red hover:text-white transition' : 'inline-flex items-center whitespace-nowrap px-2.5 py-1 rounded-lg bg-[#E6F4EA] text-[#1E6B38] border border-[#1E6B38]/25 font-label text-xs font-bold leading-none hover:brightness-95 transition'">Khóa</button>
-                    </form>
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button"
+                                th:attr="data-customer-id=${row.customerId()},data-full-name=${row.fullName()},data-phone=${row.phone()},data-email=${row.email() ?: ''}"
+                                class="open-edit-customer inline-flex items-center whitespace-nowrap px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container-low font-label text-xs font-bold leading-none text-on-surface hover:border-matte-black transition">Sửa</button>
+                        <form method="post" th:action="@{/admin/customers/{id}/status(id=${row.customerId()})}" class="inline-flex">
+                          <input type="hidden" name="returnUrl" th:value="${returnUrl}">
+                          <input type="hidden" name="active" th:value="${!row.active()}">
+                          <button type="submit" th:text="${row.active()} ? 'Khóa tài khoản' : 'Mở khóa'"
+                                  th:attr="onclick=${row.active()} ? 'return confirm(\'Khóa tài khoản này? Khách sẽ không đăng nhập được.\')' : null"
+                                  th:class="${row.active()} ? 'inline-flex items-center whitespace-nowrap px-2.5 py-1 rounded-lg bg-deep-red-soft text-deep-red border border-deep-red/25 font-label text-xs font-bold leading-none hover:bg-deep-red hover:text-white transition' : 'inline-flex items-center whitespace-nowrap px-2.5 py-1 rounded-lg bg-[#E6F4EA] text-[#1E6B38] border border-[#1E6B38]/25 font-label text-xs font-bold leading-none hover:brightness-95 transition'">Khóa</button>
+                        </form>
+                      </div>
+                    </div>
                   </td>
                 </tr>
                 <tr th:if="${customers.rows().isEmpty()}">
@@ -227,13 +234,58 @@
       </div>
     </form>
   </dialog>
+
+  <dialog id="edit-customer-modal" class="workspace-dialog" aria-labelledby="edit-customer-title">
+    <form id="edit-customer-form" method="post" th:action="@{/admin/customers}" class="workspace-stack">
+      <input type="hidden" name="returnUrl" th:value="@{/admin/customers(q=${customers.query()},tierId=${customers.tierId()},status=${customers.status()},page=${customers.page()})}">
+      <h3 id="edit-customer-title" class="ui-section-title">Chỉnh sửa thông tin khách hàng</h3>
+      <label class="block space-y-1">
+        <span class="text-xs font-bold">Họ và tên *</span>
+        <input id="edit-customer-name" type="text" name="fullName" required minlength="2" maxlength="150"
+               class="w-full rounded-xl border-outline-variant bg-surface text-sm">
+      </label>
+      <label class="block space-y-1">
+        <span class="text-xs font-bold">Số điện thoại *</span>
+        <input id="edit-customer-phone" type="tel" name="phoneNumber" required inputmode="numeric" pattern="0[0-9]{9}" maxlength="10"
+               class="w-full rounded-xl border-outline-variant bg-surface text-sm tabular-nums">
+      </label>
+      <label class="block space-y-1">
+        <span class="text-xs font-bold">Email</span>
+        <input id="edit-customer-email" type="email" name="email" maxlength="254" placeholder="Không bắt buộc"
+               class="w-full rounded-xl border-outline-variant bg-surface text-sm">
+      </label>
+      <div class="flex flex-wrap justify-end gap-2">
+        <button type="button" id="close-edit-customer" class="ui-button">Đóng</button>
+        <button type="submit" class="ui-button ui-primary">Cập nhật</button>
+      </div>
+    </form>
+  </dialog>
+
   <script th:inline="javascript">
     (() => {
       const modal = document.getElementById('create-customer-modal');
-      if (!modal) return;
-      document.getElementById('open-create-customer').addEventListener('click', () => modal.showModal());
-      document.getElementById('close-create-customer').addEventListener('click', () => modal.close());
-      if (/*[[${openCreateCustomer == true}]]*/ false) modal.showModal();
+      if (modal) {
+        document.getElementById('open-create-customer').addEventListener('click', () => modal.showModal());
+        document.getElementById('close-create-customer').addEventListener('click', () => modal.close());
+        if (/*[[${openCreateCustomer == true}]]*/ false) modal.showModal();
+      }
+      const editModal = document.getElementById('edit-customer-modal');
+      const editForm = document.getElementById('edit-customer-form');
+      if (editModal && editForm) {
+        const nameInput = document.getElementById('edit-customer-name');
+        const phoneInput = document.getElementById('edit-customer-phone');
+        const emailInput = document.getElementById('edit-customer-email');
+        document.querySelectorAll('.open-edit-customer').forEach(btn => {
+          btn.addEventListener('click', () => {
+            editForm.action = '/admin/customers/' + btn.dataset.customerId + '/edit';
+            nameInput.value = btn.dataset.fullName || '';
+            phoneInput.value = btn.dataset.phone || '';
+            emailInput.value = btn.dataset.email || '';
+            editModal.showModal();
+          });
+        });
+        document.getElementById('close-edit-customer').addEventListener('click', () => editModal.close());
+      }
     })();
   </script>
 </body>

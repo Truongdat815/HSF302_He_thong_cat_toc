@@ -214,6 +214,28 @@ class AdminCustomerIntegrationTest {
         assertTrue(accounts.findByPhone("0931000012").isEmpty());
     }
 
+    @Test
+    void adminCanEditCustomerInfoAndRejectsDuplicatePhone() throws Exception {
+        mvc.perform(post("/admin/customers/{id}/edit", an.getId()).with(csrf()).with(admin)
+                        .param("fullName", "  Trần Văn An Mới ")
+                        .param("phoneNumber", "0931000099")
+                        .param("email", "An.Moi@Example.Test"))
+                .andExpect(redirectedUrl("/admin/customers"))
+                .andExpect(flash().attribute("successMessage", containsString("Đã cập nhật")));
+
+        Account updated = accounts.findById(an.getId()).orElseThrow();
+        assertEquals("Trần Văn An Mới", updated.getFullName());
+        assertEquals("0931000099", updated.getPhone());
+        assertEquals("an.moi@example.test", updated.getEmail());
+
+        mvc.perform(post("/admin/customers/{id}/edit", an.getId()).with(csrf()).with(admin)
+                        .param("fullName", "Trùng SĐT")
+                        .param("phoneNumber", "0931000002"))
+                .andExpect(redirectedUrl("/admin/customers"))
+                .andExpect(flash().attribute("errorMessage", containsString("đã có tài khoản")));
+        assertEquals("0931000099", accounts.findById(an.getId()).orElseThrow().getPhone());
+    }
+
     private Customer customer(String phone, String name) {
         Account account = new Account();
         account.setPhone(phone);

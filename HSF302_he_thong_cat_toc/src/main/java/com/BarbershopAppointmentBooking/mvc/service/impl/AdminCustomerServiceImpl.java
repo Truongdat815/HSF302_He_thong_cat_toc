@@ -1,6 +1,7 @@
 package com.BarbershopAppointmentBooking.mvc.service.impl;
 
 import com.BarbershopAppointmentBooking.mvc.dto.request.AdminCustomerCreateRequest;
+import com.BarbershopAppointmentBooking.mvc.dto.request.AdminCustomerUpdateRequest;
 import com.BarbershopAppointmentBooking.mvc.dto.request.CustomerTierRequest;
 import com.BarbershopAppointmentBooking.mvc.dto.response.AdminCustomerViews;
 import com.BarbershopAppointmentBooking.mvc.dto.response.CustomerMetricsDto;
@@ -85,6 +86,32 @@ public class AdminCustomerServiceImpl implements AdminCustomerService {
         customer.setCreatedAt(now);
         customer.setUpdatedAt(now);
         return customerRepository.save(customer).getId();
+    }
+
+    @Override
+    @Transactional
+    public void updateCustomer(Long customerId, AdminCustomerUpdateRequest request) {
+        Customer customer = loadCustomer(customerId);
+        Account account = customer.getAccount();
+        String phone = PhoneNumbers.normalize(request.getPhoneNumber());
+        if (!PhoneNumbers.isValid(phone)) {
+            throw new CustomerManagementException("Số điện thoại phải gồm 10 chữ số, bắt đầu bằng 0.");
+        }
+        if (accountRepository.existsByPhoneAndIdNot(phone, account.getId())) {
+            throw new CustomerManagementException(DUPLICATE_PHONE);
+        }
+        OffsetDateTime now = OffsetDateTime.now();
+        account.setFullName(request.getFullName().trim());
+        account.setPhone(phone);
+        String email = request.getEmail() == null ? "" : request.getEmail().trim();
+        account.setEmail(email.isEmpty() ? null : email.toLowerCase(Locale.ROOT));
+        account.setUpdatedAt(now);
+        try {
+            accountRepository.saveAndFlush(account);
+        } catch (DataIntegrityViolationException ex) {
+            throw new CustomerManagementException(DUPLICATE_PHONE);
+        }
+        customer.setUpdatedAt(now);
     }
 
     @Override

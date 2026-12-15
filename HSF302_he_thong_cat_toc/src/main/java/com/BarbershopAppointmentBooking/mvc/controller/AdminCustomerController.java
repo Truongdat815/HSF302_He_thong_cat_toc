@@ -1,6 +1,7 @@
 package com.BarbershopAppointmentBooking.mvc.controller;
 
 import com.BarbershopAppointmentBooking.mvc.dto.request.AdminCustomerCreateRequest;
+import com.BarbershopAppointmentBooking.mvc.dto.request.AdminCustomerUpdateRequest;
 import com.BarbershopAppointmentBooking.mvc.dto.request.CustomerTierRequest;
 import com.BarbershopAppointmentBooking.mvc.exception.CustomerManagementException;
 import com.BarbershopAppointmentBooking.mvc.service.AdminCustomerService;
@@ -71,6 +72,20 @@ public class AdminCustomerController {
         redirect.addFlashAttribute("customerForm", form);
         redirect.addFlashAttribute("openCreateCustomer", true);
         return "redirect:/admin/customers";
+    }
+
+    @PostMapping("/{id}/edit")
+    public String updateCustomer(@PathVariable Long id,
+                                 @Valid @ModelAttribute("customerEditForm") AdminCustomerUpdateRequest form,
+                                 BindingResult result,
+                                 @RequestParam(required = false) String returnUrl,
+                                 RedirectAttributes redirect) {
+        if (result.hasErrors()) {
+            redirect.addFlashAttribute("errorMessage", result.getFieldErrors().getFirst().getDefaultMessage());
+            return back(returnUrl);
+        }
+        run(redirect, "Đã cập nhật thông tin khách hàng.", () -> adminCustomerService.updateCustomer(id, form));
+        return back(returnUrl);
     }
 
     @PostMapping("/{id}/tier")
