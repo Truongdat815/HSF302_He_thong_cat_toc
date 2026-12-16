@@ -6,21 +6,20 @@ import com.BarbershopAppointmentBooking.mvc.exception.CatalogValidationException
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Set;
 
 public interface CommissionPolicyService {
     record Tier(int minimum, BigDecimal percent) {}
     record BranchTiers(Long id, String name, List<Tier> tiers) {}
-    record Choice(Long id, String label, Set<Long> eligible) {}
-    record Rate(Long id, Long barberId, Long stageId, Long serviceId, boolean combo, String barber, String name,
-                BigDecimal percent, LocalDate from, LocalDate to) {}
-    record Settings(List<Choice> services, List<Choice> stages, List<BranchTiers> branches,
-                    List<Rate> rates, LocalDate today, BigDecimal maxBase, BigDecimal maxShift,
+    record Choice(Long id, String label, int eligibleCount, BigDecimal currentPercent) {}
+    record ServiceRate(Long id, Long serviceId, String branchName, String serviceName, boolean combo,
+                       int barberCount, BigDecimal percent, LocalDate from, LocalDate to, boolean upcoming) {}
+    record Settings(List<Choice> services, BranchTiers branch,
+                    List<ServiceRate> rates, LocalDate today, BigDecimal maxBase, BigDecimal maxShift,
                     CommissionPolicyBonuses.Bonuses extra) {}
 
-    Settings settings();
-    void saveBatch(BarberPayRateBatchForm form);
-    void disable(Long id, LocalDate end);
+    Settings settings(Long branchId);
+    void saveBatch(Long branchId, BarberPayRateBatchForm form);
+    void disable(Long branchId, Long id, LocalDate end);
     void changeTier(Long branchId, Integer original, Integer minimum, BigDecimal percent, boolean remove);
     BigDecimal shiftBonus(Long branchId, long count);
 

@@ -143,3 +143,30 @@ body.admin-catalog:has(.stage-dialog[open]) { overflow: hidden; }
   border-color: var(--workspace-accent);
 }
 .stage-editor .stage-fields label { align-content: start; }
+
+/* Payroll controls follow the available panel width, including beside the sidebar. */
+.admin-catalog #range-filter { container-type: inline-size; }
+.payroll-filters, .payroll-tier {
+  display: grid;
+  align-items: end;
+  gap: .75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.payroll-actions, .payroll-tier [data-error], .payroll-tier .ui-primary { grid-column: 1 / -1; }
+.payroll-tier [data-error]:empty { display: none; }
+.payroll-tier label { justify-content: end; }
+.admin-catalog .payroll-filters .ui-input, .admin-catalog .payroll-tier .ui-input {
+  width: 100%;
+  max-width: 100%;
+}
+@container (width < 30rem) {
+  .payroll-filters { grid-template-columns: minmax(0, 1fr); }
+}
+@container (width >= 64rem) {
+  .payroll-filters { grid-template-columns: 1fr 1.15fr 1.3fr 1.3fr auto; }
+  .payroll-actions { grid-column: auto; }
+}
+@media (min-width: 640px) {
+  .payroll-tier { grid-template-columns: repeat(2, minmax(0, 1fr)) 6rem 6rem; }
+  .payroll-tier .ui-primary { grid-column: 3 / -1; }
+}
