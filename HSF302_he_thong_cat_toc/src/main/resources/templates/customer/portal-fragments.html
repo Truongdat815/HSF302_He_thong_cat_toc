@@ -32,51 +32,16 @@
 <body>
 
 <th:block th:fragment="portalNavItems(active)">
-  <p class="px-3 pt-2 pb-1 font-label text-[11px] uppercase tracking-wider text-on-primary-container/60">Tài khoản của tôi</p>
-  <a th:href="@{/customer/dashboard}"
-     th:class="${active == 'dashboard' ? 'flex items-center gap-2.5 px-3 py-2 rounded-xl bg-primary-container text-accent font-label text-[13px] font-semibold' : 'flex items-center gap-2.5 px-3 py-2 rounded-xl text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-[13px] font-semibold transition-colors duration-state-change ease-state-change'}"
-     th:attr="aria-current=${active == 'dashboard' ? 'page' : null}">
-    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">space_dashboard</span>
-    <span>Tổng quan</span>
-  </a>
-  <a th:href="@{/booking}"
-     th:class="${active == 'booking' ? 'flex items-center gap-2.5 px-3 py-2 rounded-xl bg-primary-container text-accent font-label text-[13px] font-semibold' : 'flex items-center gap-2.5 px-3 py-2 rounded-xl text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-[13px] font-semibold transition-colors duration-state-change ease-state-change'}"
-     th:attr="aria-current=${active == 'booking' ? 'page' : null}">
-    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">calendar_add_on</span>
-    <span>Đặt lịch mới</span>
-  </a>
-  <a th:href="@{/my-appointments}"
-     th:class="${active == 'appointments' ? 'flex items-center gap-2.5 px-3 py-2 rounded-xl bg-primary-container text-accent font-label text-[13px] font-semibold' : 'flex items-center gap-2.5 px-3 py-2 rounded-xl text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-[13px] font-semibold transition-colors duration-state-change ease-state-change'}"
-     th:attr="aria-current=${active == 'appointments' ? 'page' : null}">
-    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">event_note</span>
-    <span>Lịch hẹn của tôi</span>
-  </a>
-  <a th:href="@{/customer/profile}"
-     th:class="${active == 'profile' ? 'flex items-center gap-2.5 px-3 py-2 rounded-xl bg-primary-container text-accent font-label text-[13px] font-semibold' : 'flex items-center gap-2.5 px-3 py-2 rounded-xl text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-[13px] font-semibold transition-colors duration-state-change ease-state-change'}"
-     th:attr="aria-current=${active == 'profile' ? 'page' : null}">
-    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">person</span>
-    <span>Hồ sơ &amp; Sở thích</span>
-  </a>
+  <p class="workspace-nav-group">Tài khoản của tôi</p>
+  <a th:replace="~{fragments/workspace :: navLink(@{/customer/dashboard}, ${active == 'dashboard'}, 'space_dashboard', 'Tổng quan')}"></a>
+  <a th:replace="~{fragments/workspace :: navLink(@{/booking}, ${active == 'booking'}, 'calendar_add_on', 'Đặt lịch mới')}"></a>
+  <a th:replace="~{fragments/workspace :: navLink(@{/my-appointments}, ${active == 'appointments'}, 'event_note', 'Lịch hẹn của tôi')}"></a>
+  <a th:replace="~{fragments/workspace :: navLink(@{/customer/profile}, ${active == 'profile'}, 'person', 'Hồ sơ & Sở thích')}"></a>
 
-  <p class="px-3 pt-3 pb-1 font-label text-[11px] uppercase tracking-wider text-on-primary-container/60">Khám phá tiệm</p>
-  <a th:href="@{/customer/services}"
-     th:class="${active == 'services' ? 'flex items-center gap-2.5 px-3 py-2 rounded-xl bg-primary-container text-accent font-label text-[13px] font-semibold' : 'flex items-center gap-2.5 px-3 py-2 rounded-xl text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-[13px] font-semibold transition-colors duration-state-change ease-state-change'}"
-     th:attr="aria-current=${active == 'services' ? 'page' : null}">
-    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">content_cut</span>
-    <span>Bảng giá dịch vụ</span>
-  </a>
-  <a th:href="@{/customer/barbers}"
-     th:class="${active == 'barbers' ? 'flex items-center gap-2.5 px-3 py-2 rounded-xl bg-primary-container text-accent font-label text-[13px] font-semibold' : 'flex items-center gap-2.5 px-3 py-2 rounded-xl text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-[13px] font-semibold transition-colors duration-state-change ease-state-change'}"
-     th:attr="aria-current=${active == 'barbers' ? 'page' : null}">
-    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">badge</span>
-    <span>Đội ngũ thợ</span>
-  </a>
-  <a th:href="@{/customer/articles}"
-     th:class="${active == 'articles' ? 'flex items-center gap-2.5 px-3 py-2 rounded-xl bg-primary-container text-accent font-label text-[13px] font-semibold' : 'flex items-center gap-2.5 px-3 py-2 rounded-xl text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-[13px] font-semibold transition-colors duration-state-change ease-state-change'}"
-     th:attr="aria-current=${active == 'articles' ? 'page' : null}">
-    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">menu_book</span>
-    <span>Cẩm nang tóc</span>
-  </a>
+  <p class="workspace-nav-group">Khám phá tiệm</p>
+  <a th:replace="~{fragments/workspace :: navLink(@{/customer/services}, ${active == 'services'}, 'content_cut', 'Bảng giá dịch vụ')}"></a>
+  <a th:replace="~{fragments/workspace :: navLink(@{/customer/barbers}, ${active == 'barbers'}, 'badge', 'Đội ngũ thợ')}"></a>
+  <a th:replace="~{fragments/workspace :: navLink(@{/customer/articles}, ${active == 'articles'}, 'menu_book', 'Cẩm nang tóc')}"></a>
 </th:block>
 
 <aside th:fragment="portalSidebar(active)"
@@ -107,14 +72,14 @@
 </aside>
 
 <header th:fragment="portalMobileHeader(pageHeading, active)"
-        class="lg:hidden sticky top-0 z-40 bg-primary text-on-primary px-page-margin h-14 flex items-center justify-between gap-gutter-md border-b border-primary-container">
+        class="workspace-mobile lg:hidden sticky top-0 z-40 bg-primary text-on-primary px-page-margin h-14 flex items-center justify-between gap-gutter-md border-b border-primary-container">
   <div class="flex items-center gap-2.5 min-w-0">
     <a th:href="@{/customer/dashboard}" class="shrink-0">
       <img th:src="@{/img/logo-4m1w.svg}" alt="4M1W" class="h-7 w-auto object-contain">
     </a>
     <span class="font-headline text-title-md text-on-primary truncate" th:text="${pageHeading ?: 'Cổng khách hàng'}">Cổng khách hàng</span>
   </div>
-  <details class="relative">
+  <details class="relative shrink-0">
     <summary class="list-none cursor-pointer inline-flex items-center gap-gutter-xs px-3 py-1.5 rounded-xl border border-primary-container text-on-primary font-label text-label-sm hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
       <span class="material-symbols-outlined text-title-md" aria-hidden="true">menu</span>
       <span>Menu</span>

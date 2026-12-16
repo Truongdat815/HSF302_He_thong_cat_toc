@@ -55,9 +55,9 @@
     </div>
 
     <ol id="booking-progress" class="hidden grid-cols-3 ui-panel booking-progress p-2 text-center text-xs sm:text-sm font-semibold" aria-label="Tiến độ đặt lịch">
-      <li data-progress="1" class="rounded-lg py-2">Dịch vụ</li>
-      <li data-progress="2" class="rounded-lg py-2">Thợ và giờ</li>
-      <li data-progress="3" class="rounded-lg py-2">Xác nhận</li>
+      <li data-progress="1"><button type="button" disabled>Dịch vụ</button></li>
+      <li data-progress="2"><button type="button" disabled>Thợ và giờ</button></li>
+      <li data-progress="3"><button type="button" disabled>Kiểm tra lịch</button></li>
     </ol>
     <noscript><p class="text-sm">Bật JavaScript để xem giờ trống và đặt combo.</p></noscript>
 
@@ -103,7 +103,7 @@
 
           <div class="booking-service-grid grid grid-cols-1 sm:grid-cols-2 gap-3" th:unless="${#lists.isEmpty(services)}">
             <label th:each="svc : ${services}"
-                   class="cursor-pointer p-3.5 rounded-xl border border-outline-variant/80 bg-surface-low/40 hover:border-matte-black transition flex items-start justify-between gap-3">
+                   class="booking-service-choice cursor-pointer p-3.5 rounded-xl border border-outline-variant/80 flex items-start justify-between gap-3">
               <div class="flex items-start gap-3 min-w-0">
                 <input type="checkbox"
                        name="serviceIds"
@@ -124,7 +124,7 @@
                   </p>
                 </div>
               </div>
-              <span th:if="${svc.isCombo}" class="px-2 py-0.5 rounded-full bg-deep-red text-white text-[10px] font-bold shrink-0">COMBO</span>
+              <span th:if="${svc.isCombo}" class="ui-badge shrink-0">Combo</span>
             </label>
           </div>
         </section>
@@ -147,7 +147,7 @@
                      class="barber-radio mt-1 text-matte-black focus:ring-muted-gold">
               <div>
                 <p class="font-bold text-sm text-on-surface">Để tiệm chọn thợ</p>
-                <p class="text-xs text-on-surface-variant mt-0.5">Hệ thống tự chọn thợ đủ chuyên môn, ưu tiên người có ít giờ dịch vụ nhất trong tháng.</p>
+                <p class="text-xs text-on-surface-variant mt-0.5">Tiệm sẽ xếp thợ phù hợp với dịch vụ và giờ bạn chọn.</p>
               </div>
             </label>
 
@@ -354,7 +354,7 @@
               Thợ phụ trách trọn gói Combo
               <select id="combo-barber-select"
                       class="mt-1.5 w-full rounded-xl border-outline-variant bg-white text-sm font-semibold focus:border-matte-black focus:ring-muted-gold">
-                <option value="">Để tiệm chọn thợ (ưu tiên thợ ít giờ tháng nhất)</option>
+                <option value="">Để tiệm chọn thợ</option>
               </select>
             </label>
             <p id="combo-barber-note" class="text-xs text-on-surface-variant">

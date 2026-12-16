@@ -3,32 +3,31 @@
 <head th:fragment="head(title)" th:replace="~{admin/fragments :: adminHead(${title + ' · 4M1W Barbershop'})}"></head>
 <body>
 <th:block th:fragment="barberNavigationItems(active)">
-  <a th:href="@{/barber/dashboard}" th:classappend="${active == 'dashboard' ? 'is-active' : ''}" th:attr="aria-current=${active == 'dashboard' ? 'page' : null}"><span class="material-symbols-outlined" aria-hidden="true">dashboard</span><span>Tổng quan</span></a>
-  <a th:href="@{/barber/schedule}" th:classappend="${active == 'schedule' ? 'is-active' : ''}" th:attr="aria-current=${active == 'schedule' ? 'page' : null}"><span class="material-symbols-outlined" aria-hidden="true">calendar_month</span><span>Lịch và nghỉ phép</span></a>
-  <a th:href="@{/barber/profile}" th:classappend="${active == 'profile' ? 'is-active' : ''}" th:attr="aria-current=${active == 'profile' ? 'page' : null}"><span class="material-symbols-outlined" aria-hidden="true">person</span><span>Hồ sơ &amp; portfolio</span></a>
-  <a th:href="@{/barber/commissions}" th:classappend="${active == 'commissions' ? 'is-active' : ''}" th:attr="aria-current=${active == 'commissions' ? 'page' : null}"><span class="material-symbols-outlined" aria-hidden="true">account_balance_wallet</span><span>Hoa hồng của tôi</span></a>
+  <a th:replace="~{fragments/workspace :: navLink(@{/barber/dashboard}, ${active == 'dashboard'}, 'dashboard', 'Tổng quan')}"></a>
+  <a th:replace="~{fragments/workspace :: navLink(@{/barber/schedule}, ${active == 'schedule'}, 'calendar_month', 'Lịch và nghỉ phép')}"></a>
+  <a th:replace="~{fragments/workspace :: navLink(@{/barber/profile}, ${active == 'profile'}, 'person', 'Hồ sơ và ảnh')}"></a>
+  <a th:replace="~{fragments/workspace :: navLink(@{/barber/commissions}, ${active == 'commissions'}, 'account_balance_wallet', 'Hoa hồng của tôi')}"></a>
 </th:block>
 <aside th:fragment="sidebar(active)" class="staff-sidebar barber-sidebar" aria-label="Cổng làm việc của thợ">
   <div>
     <a class="barber-brand" th:href="@{/barber/dashboard}"><img th:src="@{/img/logo-4m1w.svg}" alt="4M1W Barbershop"><span>Cổng làm việc của thợ</span></a>
-    <p class="nav-label">Không gian làm việc</p>
     <nav class="barber-nav" aria-label="Điều hướng thợ"><th:block th:replace="~{barber/fragments :: barberNavigationItems(${active})}"></th:block></nav>
   </div>
   <div class="sidebar-account">
-    <span class="account-avatar" aria-hidden="true">TH</span>
+    <span class="account-avatar" aria-hidden="true" th:text="${#strings.isEmpty(profile.name) ? 'T' : #strings.substring(profile.name, 0, 1)}">T</span>
     <div><strong th:text="${profile.name}"></strong><span class="account-branch" th:text="${profile.branchName}"></span>
       <form th:action="@{/logout}" method="post"><button type="submit">Đăng xuất</button></form>
     </div>
   </div>
 </aside>
-<header th:fragment="mobileHeader(active)" class="staff-mobile-header barber-mobile-header">
+<header th:fragment="mobileHeader(active)" class="workspace-mobile staff-mobile-header barber-mobile-header">
   <a class="mobile-brand" th:href="@{/barber/dashboard}"><img th:src="@{/img/logo-4m1w.svg}" alt="4M1W"><span>Cổng thợ</span></a>
-  <details class="barber-mobile-menu"><summary><span class="material-symbols-outlined" aria-hidden="true">menu</span> Menu</summary>
+  <details class="barber-mobile-menu"><summary><span class="material-symbols-outlined" aria-hidden="true">menu</span> Điều hướng</summary>
     <nav class="barber-nav" aria-label="Điều hướng thợ di động"><th:block th:replace="~{barber/fragments :: barberNavigationItems(${active})}"></th:block>
       <div class="mobile-account"><strong th:text="${profile.name}"></strong><span th:text="${profile.branchName}"></span></div>
       <form th:action="@{/logout}" method="post"><button type="submit"><span class="material-symbols-outlined" aria-hidden="true">logout</span>Đăng xuất</button></form>
     </nav>
   </details>
 </header>
-<footer th:fragment="footer" class="portal-footer">4M1W Barbershop · Chăm chút từng đường kéo</footer>
+<footer th:fragment="footer" class="portal-footer">4M1W Barbershop</footer>
 </body></html>

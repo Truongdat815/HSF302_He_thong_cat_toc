@@ -13,23 +13,14 @@
 
         <header class="workspace-heading flex flex-col lg:flex-row lg:items-end justify-between gap-gutter-md">
           <div class="flex flex-col gap-gutter-xs">
-            <div class="flex flex-wrap items-center gap-gutter-sm">
-              <span class="px-3 py-1 rounded-full bg-surface-container border border-outline-variant font-label text-label-sm text-on-surface-variant tabular-nums"
-                    th:text="${dashboard.currentMonthLabel}">Tháng 12/2026</span>
-              <span class="px-3 py-1 rounded-full bg-secondary-container font-label text-label-sm text-on-secondary-container"
-                    th:text="${dashboard.selectedBranchName}">Tất cả chi nhánh</span>
-            </div>
-            <h1 class="font-display text-display-lg-mobile md:text-headline-lg text-on-surface">Tổng quan vận hành</h1>
-            <p class="font-body text-body-md text-on-surface-variant">
-              Số liệu tổng hợp đến hôm nay (<span class="tabular-nums" th:text="${#temporals.format(dashboard.today, 'dd/MM/yyyy')}">10/12/2026</span>).
-            </p>
+            <h1>Tổng quan tiệm</h1>
+            <p class="workspace-lead" th:text="|${dashboard.selectedBranchName} · ${#temporals.format(dashboard.today, 'dd/MM/yyyy')}|"></p>
           </div>
 
           <form method="get" th:action="@{/admin/dashboard}" class="flex flex-wrap items-end gap-gutter-sm">
             <label class="flex flex-col gap-gutter-xs">
               <span class="font-label text-label-sm text-on-surface-variant">Chi nhánh</span>
-              <select name="branchId" onchange="this.form.submit()"
-                      class="rounded-xl border-outline-variant bg-surface-container-lowest text-body-md text-on-surface focus:border-secondary focus:ring-secondary">
+              <select name="branchId" class="ui-input">
                 <option value="">Tất cả chi nhánh</option>
                 <option th:each="b : ${dashboard.branches}"
                         th:value="${b.id}"
@@ -37,13 +28,12 @@
                         th:selected="${dashboard.selectedBranchId != null and dashboard.selectedBranchId == b.id}"></option>
               </select>
             </label>
-            <button type="submit"
-                    class="px-4 py-2.5 rounded-xl bg-primary text-on-primary font-label text-label-sm hover:bg-primary-container transition-colors duration-state-change">
-              Lọc
+            <button type="submit" class="ui-button ui-primary">
+              Xem số liệu
             </button>
             <a th:href="@{/admin/reports(branchId=${dashboard.selectedBranchId})}"
-               class="px-4 py-2.5 rounded-xl bg-accent text-on-accent font-label text-label-sm hover:bg-secondary hover:text-on-secondary transition-colors duration-state-change">
-              Xem báo cáo chi tiết
+               class="ui-button">
+              Mở báo cáo
             </a>
           </form>
         </header>

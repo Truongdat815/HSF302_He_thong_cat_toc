@@ -43,12 +43,13 @@
     progress.querySelectorAll('[data-progress]').forEach(item => {
       const current = Number(item.dataset.progress) === step;
       current ? item.setAttribute('aria-current', 'step') : item.removeAttribute('aria-current');
+      item.querySelector('button').disabled = Number(item.dataset.progress) >= step;
       item.classList.toggle('bg-matte-black', current);
       item.classList.toggle('text-white', current);
     });
     back.classList.toggle('hidden', step === 1 && mode === 'single');
     const submit = active.querySelector('[data-booking-submit]');
-    next.textContent = step === 3 ? submit.querySelector('[data-booking-label]').textContent : step === 2 ? 'Kiểm tra lịch' : 'Tiếp tục';
+    next.textContent = step === 3 ? submit.querySelector('[data-booking-label]').textContent : step === 2 ? 'Kiểm tra lịch' : 'Chọn thợ và giờ';
     next.disabled = step === 3 && submit.disabled;
     id('booking-step-error').textContent = '';
     updateSummary();
@@ -59,6 +60,13 @@
       progress.scrollIntoView({block: 'start'});
     }
   }
+
+  progress.addEventListener('click', event => {
+    const target = event.target.closest('[data-progress] button');
+    if (!target || target.disabled) return;
+    const previousStep = Number(target.parentElement.dataset.progress);
+    showStep(previousStep, previousStep === 1 ? 'single' : mode);
+  });
 
   async function json(url, params) {
     const response = await fetch(url + '?' + new URLSearchParams(params));
@@ -144,7 +152,7 @@
     showPrice(fallback, hasPrice && !fixed);
 
     id('summary-services').textContent = selected.map(input => input.dataset.name).join(' · ');
-    id('summary-barber').textContent = chosenBarber()?.dataset.name || 'Tiệm sẽ chọn thợ ít giờ tháng nhất';
+    id('summary-barber').textContent = chosenBarber()?.dataset.name || 'Tiệm sẽ xếp thợ theo giờ hẹn';
     id('summary-date').textContent = displayDate(date.value);
     id('summary-time').textContent = time.value || 'Chưa chọn';
     id('summary-duration').textContent = selected.reduce((total, input) => total + (stageCatalog[input.value] || [])
@@ -152,7 +160,7 @@
     id('multistage-summary-title').textContent = comboService?.textContent || 'Combo';
     const comboBarberLabel = comboBarber?.value
       ? 'Thợ phụ trách trọn gói: ' + comboBarber.selectedOptions[0].textContent
-      : 'Thợ phụ trách trọn gói: Tiệm tự chọn thợ ít giờ tháng nhất';
+      : 'Thợ phụ trách trọn gói: Tiệm sẽ xếp thợ';
     const multiReviewBarber = id('multi-review-barber');
     if (multiReviewBarber) multiReviewBarber.textContent = comboBarberLabel;
     id('multi-review-list').replaceChildren(...stages.map(({stage, day, hour}) => {
@@ -244,7 +252,7 @@
       const savedBarber = draft.find(item => item.barberId != null)?.barberId;
       comboBarber.replaceChildren(new Option(
         comboEligibleBarberIds.length
-          ? 'Để tiệm chọn thợ (ưu tiên thợ ít giờ tháng nhất)'
+          ? 'Để tiệm chọn thợ'
           : 'Chưa có thợ đủ chuyên môn cho trọn gói Combo này',
         ''
       ));

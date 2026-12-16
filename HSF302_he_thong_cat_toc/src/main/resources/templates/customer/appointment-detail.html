@@ -44,8 +44,18 @@
         <p class="text-sm">Lịch hiện tại vẫn giữ nguyên cho đến khi bạn đồng ý.</p>
         <article th:each="change : ${pendingChanges}" class="space-y-2 border-t border-outline-variant pt-3">
           <h3 class="font-semibold" th:text="${change.stageName}"></h3>
-          <p class="text-sm" th:text="|Hiện tại · ${change.originalBarber} · ${#temporals.format(change.originalStart, 'HH:mm dd/MM/yyyy')}|"></p>
-          <p class="text-sm font-semibold" th:text="|Đề xuất · ${change.proposedBarber} · ${#temporals.format(change.proposedStart, 'HH:mm dd/MM/yyyy')}|"></p>
+          <dl class="flow-compare">
+            <div>
+              <dt class="flow-label">Lịch hiện tại</dt>
+              <dd class="text-sm" th:text="${change.originalBarber}"></dd>
+              <dd class="text-sm tabular-nums" th:text="${#temporals.format(change.originalStart, 'HH:mm · dd/MM/yyyy')}"></dd>
+            </div>
+            <div>
+              <dt class="flow-label">Lịch đề xuất</dt>
+              <dd class="text-sm" th:text="${change.proposedBarber}"></dd>
+              <dd class="text-sm font-semibold tabular-nums" th:text="${#temporals.format(change.proposedStart, 'HH:mm · dd/MM/yyyy')}"></dd>
+            </div>
+          </dl>
           <p class="text-sm" th:if="${change.note}" th:text="${change.note}"></p>
           <form method="post" class="flex flex-wrap gap-2"
                 th:action="@{/my-appointments/{id}/changes/{proposalId}/response(id=${appointment.appointmentId},proposalId=${change.id})}">
@@ -77,6 +87,8 @@
         <p th:if="${payment.bookingHold != null and payment.bookingHold.status == 'WAITING'}"
            class="rounded-lg bg-muted-gold-soft p-3 text-sm"
            th:text="|Cần thanh toán cọc ${#numbers.formatDecimal(payment.bookingHold.requiredAmount, 1, 'POINT', 0, 'COMMA')} đ trước ${#temporals.format(appointment.firstStartsAt == null ? payment.bookingHold.expiresAt : payment.bookingHold.expiresAt.withOffsetSameInstant(appointment.firstStartsAt.offset), 'HH:mm dd/MM/yyyy')}.|"></p>
+        <p th:if="${appointment.status == 'CANCELLED' and payment.bookingHold != null and payment.bookingHold.status == 'EXPIRED'}"
+           class="workspace-banner text-sm">Lịch đã hủy vì quá hạn đặt cọc.</p>
         <dl class="grid grid-cols-2 gap-3 text-sm">
           <dt>Tổng tiền phải trả</dt><dd class="text-right" th:text="|${#numbers.formatDecimal(payment.agreedTotal, 1, 'POINT', 0, 'COMMA')} đ|"></dd>
           <dt>Đã thanh toán</dt><dd class="text-right" th:text="|${#numbers.formatDecimal(payment.collectedTotal, 1, 'POINT', 0, 'COMMA')} đ|"></dd>

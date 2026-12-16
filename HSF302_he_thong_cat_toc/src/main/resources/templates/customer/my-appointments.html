@@ -103,8 +103,7 @@
           <div class="flex flex-wrap items-center gap-2">
             <a class="text-xs font-bold text-deep-red tabular-nums underline" th:text="${appt.appointmentCode}"
                th:href="@{/my-appointments/{id}(id=${appt.appointmentId})}"></a>
-            <a th:if="${pendingChanges.contains(appt.appointmentId)}" th:href="@{/my-appointments/{id}(id=${appt.appointmentId})}"
-               class="text-xs font-bold underline">Xem đề xuất đổi lịch</a>
+            <span th:if="${pendingChanges.contains(appt.appointmentId)}" class="ui-badge" data-status="PENDING">Chờ bạn phản hồi</span>
             <span class="ui-badge" th:attr="data-status=${appt.status}"
                   th:text="${appt.status == 'COMPLETED' ? 'Hoàn thành' : (appt.status == 'CONFIRMED' ? 'Đã xác nhận' : (appt.status == 'IN_PROGRESS' ? 'Đang phục vụ' : (appt.status == 'CANCELLED' ? 'Đã hủy' : (appt.status == 'NO_SHOW' ? 'Vắng mặt' : 'Chờ xác nhận'))))}"></span>
             <span th:if="${appt.firstStartsAt != null}" class="text-xs text-on-surface-variant tabular-nums"
@@ -138,28 +137,24 @@
 
         <div class="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end gap-3 shrink-0">
           <div class="text-left lg:text-right">
-            <p class="font-serif text-xl font-bold text-deep-red tabular-nums"
+            <p class="ui-amount text-lg"
                th:text="${#numbers.formatDecimal(appt.totalPrice, 1, 'POINT', 0, 'COMMA')} + ' đ'"></p>
             <p class="text-[11px] text-on-surface-variant tabular-nums" th:text="${appt.totalDurationMinutes} + ' phút'"></p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <a th:if="${appt.status != 'CANCELLED' and !#lists.isEmpty(appt.schedules)}"
-               th:href="@{/booking/ics/{id}(id=${appt.schedules[0].scheduleId})}"
-               title="Tải file .ics để lưu vào Google Calendar / Apple Calendar / Outlook"
-               class="inline-flex items-center gap-1 whitespace-nowrap px-3 py-1.5 rounded-xl border border-outline-variant text-xs font-bold hover:border-matte-black transition">
-              <span class="material-symbols-outlined notranslate text-[15px]" translate="no" aria-hidden="true">event</span>
-              <span>Lưu vào lịch</span>
-            </a>
+            <a th:href="@{/my-appointments/{id}(id=${appt.appointmentId})}"
+               class="ui-button ui-primary" th:text="${pendingChanges.contains(appt.appointmentId) ? 'Phản hồi đề xuất' : 'Xem chi tiết'}"></a>
             <a th:href="@{/my-appointments/{id}/rebook(id=${appt.appointmentId})}"
-               class="inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-xl bg-muted-gold-soft text-matte-black text-xs font-bold hover:brightness-95 transition">Đặt lại</a>
+               class="ui-button">Đặt lại</a>
             <button type="button"
                     th:if="${appt.canCancelOrReschedule and !#lists.isEmpty(appt.schedules)}"
-                    th:attr="data-schedule-id=${appt.schedules[0].scheduleId}"
-                    class="open-reschedule-btn inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-xl bg-matte-black text-muted-gold text-xs font-bold hover:opacity-90 transition">Đổi giờ</button>
+                    th:with="stage=${appt.schedules[0]}"
+                    th:attr="data-schedule-id=${stage.scheduleId},data-stage-id=${stage.serviceStageId},data-service-id=${stage.serviceId},data-branch-id=${appt.branchId},data-barber-id=${stage.barberId},data-is-combo=${stage.combo == true},data-code=${appt.appointmentCode},data-barber-name=${stage.barberName},data-date=${stage.startsAt != null ? #temporals.format(stage.startsAt, 'yyyy-MM-dd') : ''},data-time=${stage.startsAt != null ? #temporals.format(stage.startsAt, 'HH:mm') : ''}"
+                    class="open-reschedule-btn ui-button">Đổi thợ hoặc giờ</button>
             <button type="button"
                     th:if="${appt.canCancelOrReschedule}"
                     th:attr="data-appt-id=${appt.appointmentId},data-appt-code=${appt.appointmentCode}"
-                    class="open-cancel-btn inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-xl bg-deep-red-soft text-deep-red border border-deep-red/30 text-xs font-bold hover:bg-deep-red hover:text-white transition">Hủy lịch</button>
+                    class="open-cancel-btn ui-button ui-danger">Hủy lịch</button>
           </div>
         </div>
       </article>
@@ -168,9 +163,9 @@
     </main>
   </div>
 
-  <div id="cancel-modal" class="hidden fixed inset-0 z-50 bg-matte-black/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true">
-    <form id="cancel-form" th:action="@{/my-appointments}" method="post" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 border border-outline-variant shadow-2xl">
-      <h3 class="font-bold text-lg text-on-surface">Xác nhận hủy lịch hẹn</h3>
+  <dialog id="cancel-modal" class="workspace-dialog" aria-labelledby="customer-cancel-title">
+    <form id="cancel-form" th:action="@{/my-appointments}" method="post" class="workspace-stack">
+      <h3 id="customer-cancel-title" class="ui-section-title">Hủy lịch hẹn</h3>
       <p id="cancel-modal-desc" class="text-sm text-on-surface-variant"></p>
       <label class="block space-y-1.5">
         <span class="text-xs font-bold">Lý do hủy</span>
@@ -182,44 +177,39 @@
         </select>
       </label>
       <div class="flex justify-end gap-2 pt-2">
-        <button type="button" id="cancel-modal-close" class="px-4 py-2 rounded-xl border border-outline-variant text-sm font-semibold">Đóng</button>
-        <button type="submit" class="px-4 py-2 rounded-xl bg-deep-red text-white text-sm font-bold">Xác nhận hủy</button>
+        <button type="button" id="cancel-modal-close" class="ui-button">Giữ lịch hẹn</button>
+        <button type="submit" class="ui-button ui-danger">Xác nhận hủy</button>
       </div>
     </form>
-  </div>
+  </dialog>
 
-  <div id="reschedule-modal" class="hidden fixed inset-0 z-50 bg-matte-black/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true">
-    <form th:action="@{/my-appointments/reschedule}" method="post" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 border border-outline-variant shadow-2xl">
+  <dialog id="reschedule-modal" class="workspace-dialog" aria-labelledby="customer-reschedule-title">
+    <form th:action="@{/my-appointments/reschedule}" method="post" class="workspace-stack" th:attr="data-slot-endpoint=@{/api/schedule/availability},data-catalog-endpoint=@{/api/schedule/catalog}">
       <input type="hidden" id="reschedule-schedule-id" name="appointmentScheduleId">
-      <h3 class="font-bold text-lg text-on-surface">Dời lịch hẹn</h3>
+      <h3 id="customer-reschedule-title" class="ui-section-title">Đổi lịch hẹn</h3>
+      <div class="flow-context"><span>Lịch hiện tại</span><strong id="customer-reschedule-context"></strong></div>
       <label class="block space-y-1.5">
         <span class="text-xs font-bold">Thợ cắt tóc</span>
-        <select id="reschedule-barber-id" name="newBarberId" class="w-full rounded-xl border-outline-variant bg-surface-low text-sm">
+        <select id="reschedule-barber-id" name="newBarberId" class="ui-input">
           <option value="">Giữ thợ hiện tại</option>
-          <option th:each="barber : ${barbers}" th:value="${barber.id}"
+          <option th:each="barber : ${barbers}" th:value="${barber.id}" th:attr="data-branch-id=${barber.branch?.id}"
                   th:text="${barber.account != null ? barber.account.fullName : 'Thợ #' + barber.id}"></option>
         </select>
       </label>
-      <div class="grid grid-cols-2 gap-3">
-        <label class="block space-y-1.5">
-          <span class="text-xs font-bold">Ngày mới *</span>
-          <input type="date" name="newDate" required class="w-full rounded-xl border-outline-variant bg-surface-low text-sm">
-        </label>
-        <label class="block space-y-1.5">
-          <span class="text-xs font-bold">Giờ mới *</span>
-          <input type="time" name="newStartTime" required step="1800" class="w-full rounded-xl border-outline-variant bg-surface-low text-sm">
-        </label>
-      </div>
+      <label class="block space-y-1.5">Ngày hẹn mới
+        <input type="date" name="newDate" required class="ui-input">
+      </label>
+      <th:block th:replace="~{fragments/workspace :: rescheduleTime}"></th:block>
       <label class="block space-y-1.5">
         <span class="text-xs font-bold">Ghi chú</span>
         <input type="text" name="reason" placeholder="Lý do đổi giờ..." class="w-full rounded-xl border-outline-variant bg-surface-low text-sm">
       </label>
       <div class="flex justify-end gap-2 pt-2">
-        <button type="button" id="reschedule-modal-close" class="px-4 py-2 rounded-xl border border-outline-variant text-sm font-semibold">Đóng</button>
-        <button type="submit" class="px-4 py-2 rounded-xl bg-muted-gold text-matte-black text-sm font-bold">Lưu thay đổi</button>
+        <button type="button" id="reschedule-modal-close" class="ui-button">Đóng</button>
+        <button type="submit" class="ui-button ui-primary">Xác nhận đổi lịch</button>
       </div>
     </form>
-  </div>
+  </dialog>
 
   <div id="review-modal" class="hidden fixed inset-0 z-50 bg-matte-black/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="review-modal-title">
     <form th:action="@{/reviews}" method="post" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 border border-outline-variant shadow-2xl">
@@ -261,6 +251,7 @@
     </form>
   </div>
 
+  <script th:src="@{/js/reschedule-time.js}"></script>
   <script th:inline="javascript">
     (function () {
       const cancelModal = document.getElementById('cancel-modal');
@@ -269,6 +260,21 @@
       const rescheduleModal = document.getElementById('reschedule-modal');
       const rescheduleScheduleInput = document.getElementById('reschedule-schedule-id');
       const rescheduleBarberSelect = document.getElementById('reschedule-barber-id');
+      const rescheduleForm = rescheduleScheduleInput.form;
+      const slotPicker = createRescheduleTimePicker(rescheduleForm);
+      const barberOptions = [...rescheduleBarberSelect.options].slice(1);
+      let activeSchedule;
+      let barberCatalog;
+      function showBarbers(source, eligible) {
+        rescheduleBarberSelect.replaceChildren(new Option('Giữ thợ hiện tại', ''),
+          ...barberOptions.filter(option => option.dataset.branchId === source.branchId
+            && option.value !== source.barberId && (!eligible || eligible.has(option.value))));
+      }
+      const refreshSlots = () => {
+        if (!activeSchedule) return;
+        const barber = rescheduleBarberSelect.value || activeSchedule.barberId;
+        slotPicker.update(activeSchedule, barber ? [barber] : []);
+      };
       const reviewModal = document.getElementById('review-modal');
       const reviewDetailInput = document.getElementById('review-detail-id');
       const reviewContext = document.getElementById('review-modal-context');
@@ -278,26 +284,57 @@
         btn.addEventListener('click', () => {
           const id = btn.getAttribute('data-appt-id');
           const code = btn.getAttribute('data-appt-code');
+          cancelForm.reset();
           cancelForm.action = '/my-appointments/' + id + '/cancel';
           cancelDesc.textContent = 'Bạn có chắc chắn muốn hủy lịch hẹn ' + code + '?';
-          cancelModal.classList.remove('hidden');
+          cancelModal.showModal();
         });
       });
 
       document.getElementById('cancel-modal-close').addEventListener('click', () => {
-        cancelModal.classList.add('hidden');
+        cancelModal.close();
       });
 
       document.querySelectorAll('.open-reschedule-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          rescheduleScheduleInput.value = btn.getAttribute('data-schedule-id');
-          rescheduleBarberSelect.value = '';
-          rescheduleModal.classList.remove('hidden');
+        btn.addEventListener('click', async () => {
+          const source = btn.dataset;
+          activeSchedule = source;
+          rescheduleForm.reset();
+          showBarbers(source);
+          rescheduleScheduleInput.value = activeSchedule.scheduleId;
+          rescheduleForm.elements.newDate.value = activeSchedule.date;
+          document.getElementById('customer-reschedule-context').textContent = [
+            activeSchedule.code, activeSchedule.barberName, activeSchedule.time,
+            activeSchedule.date.split('-').reverse().join('/')
+          ].filter(Boolean).join(' · ');
+          rescheduleModal.showModal();
+          refreshSlots();
+          try {
+            barberCatalog ??= fetch(rescheduleForm.dataset.catalogEndpoint).then(response => {
+              if (!response.ok) throw new Error();
+              return response.json();
+            }).catch(error => { barberCatalog = null; throw error; });
+            const catalog = await barberCatalog;
+            if (activeSchedule !== source || !rescheduleModal.open) return;
+            const selected = rescheduleBarberSelect.value;
+            const eligible = new Set(eligibleRescheduleBarbers(catalog, source).map(barber => String(barber.id)));
+            showBarbers(source, eligible);
+            if (eligible.has(selected)) rescheduleBarberSelect.value = selected;
+            else if (selected) refreshSlots();
+          } catch {
+            // Keep the branch's options available if the skills catalog cannot be loaded.
+          }
         });
       });
 
       document.getElementById('reschedule-modal-close').addEventListener('click', () => {
-        rescheduleModal.classList.add('hidden');
+        rescheduleModal.close();
+      });
+      rescheduleBarberSelect.addEventListener('change', refreshSlots);
+      rescheduleForm.elements.newDate.addEventListener('change', refreshSlots);
+      rescheduleModal.addEventListener('close', () => {
+        activeSchedule = null;
+        slotPicker.reset();
       });
 
       const openReviewModal = (btn) => {

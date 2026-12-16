@@ -9,25 +9,26 @@
 <main class="workspace-page portal-main workspace-stack">
   <header class="workspace-heading">
     <div>
-      <h1>Tổng quan công việc</h1>
+      <h1>Lịch phục vụ</h1>
       <p class="workspace-lead" th:text="${profile.branchName}"></p>
     </div>
     <form class="workspace-tools" th:action="@{/barber/dashboard}" method="get">
       <label>Ngày làm việc<input class="ui-input" type="date" name="date" th:value="${dashboard.date}" required></label>
-      <button class="ui-button ui-primary">Xem công việc</button>
+      <button class="ui-button ui-primary">Xem lịch</button>
     </form>
   </header>
   <div class="workspace-grid workspace-side-right">
   <section class="ui-panel" aria-labelledby="barber-work-title">
-    <div class="section-heading"><h2 id="barber-work-title">Công việc được giao</h2><span class="muted" th:text="${#temporals.format(dashboard.date,'dd/MM/yyyy')}"></span></div>
+    <div class="section-heading"><h2 id="barber-work-title">Lịch hẹn của tôi</h2><span class="muted" th:text="${#temporals.format(dashboard.date,'dd/MM/yyyy')}"></span></div>
     <div class="empty" th:if="${#lists.isEmpty(dashboard.tasks)}"><h3>Chưa có công việc trong ngày này</h3><p>Chọn ngày khác hoặc xem ca làm đã được phân.</p><a class="button" th:href="@{/barber/schedule}">Xem lịch làm việc</a></div>
     <div class="task-list" th:unless="${#lists.isEmpty(dashboard.tasks)}">
       <article class="task-row" th:each="task : ${dashboard.tasks}">
         <div class="task-time"><strong th:text="${#temporals.format(task.start.atZoneSameInstant(timeZone),'HH:mm')}"></strong><span th:text="${#temporals.format(task.end.atZoneSameInstant(timeZone),'HH:mm')}"></span></div>
         <div class="task-description"><h3 th:text="${task.customerName}"></h3>
           <p th:text="${task.serviceName == task.stageName ? task.serviceName : task.serviceName + ' · ' + task.stageName}"></p><small th:text="${task.code}"></small></div>
-        <div><span class="ui-badge" th:attr="data-status=${task.status}" th:text="${statuses[task.status] ?: task.status}"></span><small class="payment-label" th:text="${paymentStatuses[task.paymentStatus]}"></small></div>
-        <a class="ui-button" th:href="@{/barber/appointments/{id}(id=${task.id})}">Xem chi tiết</a>
+        <div><span class="ui-badge" th:attr="data-status=${task.status}" th:text="${statuses[task.status] ?: task.status}"></span><small th:unless="${task.paymentStatus == 'NONE'}" class="payment-label" th:text="${paymentStatuses[task.paymentStatus]}"></small></div>
+        <a class="ui-button" th:href="@{/barber/appointments/{id}(id=${task.id})}"
+           th:text="${task.status == 'CONFIRMED' or task.status == 'IN_PROGRESS' ? 'Mở lịch phục vụ' : 'Xem chi tiết'}">Xem chi tiết</a>
       </article>
     </div>
   </section>

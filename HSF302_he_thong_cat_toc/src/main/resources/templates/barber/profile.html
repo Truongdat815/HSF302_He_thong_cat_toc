@@ -14,7 +14,7 @@
         <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <p class="font-label text-[11px] uppercase tracking-wider text-on-surface-variant font-semibold">Barber / Hồ sơ</p>
-            <h1 class="font-display text-2xl font-bold text-on-surface leading-tight">Hồ sơ cá nhân &amp; Portfolio</h1>
+            <h1>Hồ sơ và ảnh mẫu</h1>
           </div>
           <button type="button" id="open-upload-portfolio"
                   class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl !bg-matte-black !text-muted-gold !border !border-matte-black font-label text-xs font-bold hover:opacity-90 transition self-start sm:self-auto">
@@ -273,7 +273,7 @@
     <div class="flex items-start justify-between gap-3">
       <div>
         <h2 class="font-display text-xl font-bold text-on-surface">Chỉnh sửa nội dung tác phẩm</h2>
-        <p class="text-xs text-on-surface-variant mt-0.5">Cập nhật tên và chú thích của ảnh trong portfolio.</p>
+        <p class="text-xs text-on-surface-variant mt-0.5">Cập nhật tên và chú thích ảnh.</p>
       </div>
       <button type="button" data-close-modal="edit-portfolio-modal"
               class="p-1 rounded-lg text-on-surface-variant hover:bg-surface-container" aria-label="Đóng">
@@ -311,7 +311,7 @@
         <span class="w-9 h-9 rounded-full bg-deep-red-soft text-deep-red inline-flex items-center justify-center shrink-0">
           <span class="material-symbols-outlined notranslate text-[20px]" translate="no" aria-hidden="true">warning</span>
         </span>
-        <h2 class="font-display text-xl font-bold text-on-surface">Gỡ ảnh khỏi portfolio?</h2>
+        <h2 class="font-display text-xl font-bold text-on-surface">Gỡ ảnh mẫu?</h2>
       </div>
       <button type="button" data-close-modal="confirm-remove-photo-modal"
               class="p-1 rounded-lg text-on-surface-variant hover:bg-surface-container" aria-label="Đóng">
@@ -320,7 +320,7 @@
     </div>
 
     <p id="confirm-remove-photo-message" class="text-sm text-on-surface-variant leading-relaxed">
-      Bạn có chắc chắn muốn gỡ ảnh này khỏi portfolio không?
+      Ảnh này sẽ biến mất khỏi bộ ảnh mẫu của bạn.
     </p>
 
     <div class="flex justify-end gap-2 pt-2 border-t border-outline-variant/60">

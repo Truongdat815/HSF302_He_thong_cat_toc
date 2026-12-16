@@ -24,14 +24,19 @@
             <option th:each="barber : ${page.barbers}" th:value="${barber.id}" th:text="${barber.name}" th:selected="${barber.id == barberId}"></option>
           </select>
         </label>
-        <label class="grid gap-1 text-sm">Từ thời điểm
-          <input class="ui-input" type="datetime-local" name="from" th:value="${period?.from}">
-        </label>
-        <label class="grid gap-1 text-sm">Đến trước
-          <input class="ui-input" type="datetime-local" name="to" th:value="${period?.to}">
-        </label>
-        <button class="ui-button ui-primary">Xem</button>
-        <a th:href="@{/admin/payroll(month=${month},barberId=${barberId})}">Bỏ khoảng thời gian</a>
+        <button class="ui-button ui-primary">Xem bảng kê</button>
+        <details class="payroll-range" th:open="${period != null or invalidPeriod == true}">
+          <summary>Lọc theo khoảng thời gian</summary>
+          <div class="flow-fields">
+            <label class="grid gap-1 text-sm">Bắt đầu
+              <input class="ui-input" type="datetime-local" name="from" th:value="${period?.from}">
+            </label>
+            <label class="grid gap-1 text-sm">Đến trước
+              <input class="ui-input" type="datetime-local" name="to" th:value="${period?.to}">
+            </label>
+          </div>
+          <a th:if="${period != null or invalidPeriod == true}" th:href="@{/admin/payroll(month=${month},barberId=${barberId})}" class="ui-button">Quay về lọc theo tháng</a>
+        </details>
         <p id="range-error" role="alert" class="text-sm"></p>
       </form>
 
@@ -39,7 +44,7 @@
 
       <section class="ui-panel space-y-4" aria-labelledby="balance-title">
         <h2 id="balance-title" class="text-lg font-bold">Bảng kê theo thợ</h2>
-        <p class="text-sm">Khi chọn cả hai mốc, bảng kê dùng khoảng thời gian này thay cho tháng. Số có thể chi dựa trên tiền khách đã trả sau khi trừ tiền hoàn và hoa hồng đã chi.</p>
+        <p class="text-sm text-on-surface-variant" th:text="${period == null ? 'Hoa hồng phát sinh và đã chi được lọc theo tháng. Số còn có thể chi tính trên tất cả các kỳ.' : 'Bảng kê hiển thị các khoản theo khoảng thời gian đã chọn.'}"></p>
         <div class="ui-table-scroll" tabindex="0" role="region" aria-label="Bảng hoa hồng theo thợ">
           <table class="w-full text-left text-sm">
             <thead><tr><th class="p-2">Thợ</th><th class="p-2">Hoa hồng phát sinh</th><th class="p-2" th:text="${period == null ? 'Đã chi tháng này' : 'Đã chi trong kỳ'}"></th><th class="p-2">Đã chi dư sau hoàn tiền (mọi kỳ)</th><th class="p-2" th:text="${period == null ? 'Có thể chi (mọi kỳ)' : 'Có thể chi trong kỳ'}"></th></tr></thead>
