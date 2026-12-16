@@ -41,8 +41,8 @@ public class PayrollServiceImpl implements PayrollService {
 
     @Override
     @Transactional
-    public void saveRate(Long barberId, Long stageId, LocalDate effectiveFrom, BarberPayRateForm form) {
-        policy.saveBatch(new BarberPayRateBatchForm(Collections.singletonList(barberId), null,
+    public void saveRate(Long branchId, Long barberId, Long stageId, LocalDate effectiveFrom, BarberPayRateForm form) {
+        policy.saveBatch(branchId, new BarberPayRateBatchForm(Collections.singletonList(barberId), null,
                 Collections.singletonList(stageId), Collections.singletonList(form.commissionPercent()), effectiveFrom));
     }
 
@@ -100,24 +100,26 @@ public class PayrollServiceImpl implements PayrollService {
 
     private BigDecimal findRate(Long barberId, Long stageId, LocalDate day) {
         return rateRepository.findFirstByBarberIdAndStageIdAndEffectiveFromLessThanEqualOrderByEffectiveFromDesc(barberId, stageId, day)
+                .or(() -> rateRepository.findFirstByStageIdAndEffectiveFromLessThanEqualOrderByEffectiveFromDesc(stageId, day))
                 .filter(rate -> rate.getEffectiveTo() == null || day.isBefore(rate.getEffectiveTo()))
                 .map(BarberPayRate::getCommissionPercent).orElse(null);
     }
 
     @Override
     public Page month(YearMonth month, Long barberId) {
-        return statement(month, barberId, null);
+        return statement(null, month, barberId, null);
     }
 
     @Override
-    public Page statement(YearMonth month, Long barberId, PayrollService.Period period) {
+    public Page statement(Long branchId, YearMonth month, Long barberId, PayrollService.Period period) {
         var window = period != null ? period : new PayrollService.Period(month.atDay(1).atStartOfDay(),
                 month.plusMonths(1).atDay(1).atStartOfDay());
-        var recorded = balances(barberId);
-        var barbers = barberRepository.findAllByOrderByIdAsc().stream()
+        var recorded = balances(branchId, barberId);
+        var barbers = (branchId == null ? barberRepository.findAllByOrderByIdAsc()
+                : barberRepository.findByBranchIdOrderByIdAsc(branchId)).stream()
                 .sorted(Comparator.comparing(b -> b.getAccount().getFullName())).toList();
         var rows = recorded.stream().filter(b -> inPeriod(b.credit(), window)).toList();
-        var payouts = payoutHistory(window, barberId);
+        var payouts = payoutHistory(branchId, window, barberId);
         var totals = new ArrayList<BarberPay>();
         for (var barber : barbers) {
             Long id = barber.getId();
@@ -162,8 +164,8 @@ public class PayrollServiceImpl implements PayrollService {
                 credit.getComboSnapshot());
     }
 
-    private List<Balance> balances(Long barberId) {
-        var credits = commissionRepository.findCredits(barberId);
+    private List<Balance> balances(Long branchId, Long barberId) {
+        var credits = commissionRepository.findCredits(branchId, barberId);
         if (credits.isEmpty()) return List.of();
         var lines = credits.stream().map(c -> c.getLine().getId()).distinct().toList();
         var netByLine = payments.summarizeNetPaidByServiceLines(lines).stream()
@@ -221,13 +223,13 @@ public class PayrollServiceImpl implements PayrollService {
 
     @Override
     @Transactional
-    public BigDecimal recordPayout(Long barberId, Long adminId, String reference, BigDecimal expectedAmount) {
-        return recordPayout(barberId, adminId, reference, expectedAmount, null);
+    public BigDecimal recordPayout(Long branchId, Long barberId, Long adminId, String reference, BigDecimal expectedAmount) {
+        return recordPayout(branchId, barberId, adminId, reference, expectedAmount, null);
     }
 
     @Override
     @Transactional
-    public BigDecimal recordPayout(Long barberId, Long adminId, String reference, BigDecimal expectedAmount,
+    public BigDecimal recordPayout(Long branchId, Long barberId, Long adminId, String reference, BigDecimal expectedAmount,
                                    PayrollService.Period period) {
         if (reference == null || reference.isBlank() || reference.length() > 100) {
             throw new CatalogValidationException("Nhập mã đối soát chi tiền, tối đa 100 ký tự.");
@@ -237,20 +239,21 @@ public class PayrollServiceImpl implements PayrollService {
         branchIds.add(getBarber(barberId).getBranch().getId());
         branchIds.forEach(this::lockBranch);
         var barber = lockBarber(barberId);
-        if (!branchIds.contains(barber.getBranch().getId()) || !branchIds.containsAll(creditBranches(barberId))) {
+        if (!branchId.equals(barber.getBranch().getId()) || !branchIds.contains(branchId) || !branchIds.containsAll(creditBranches(barberId))) {
             throw new CatalogValidationException("Dữ liệu chi nhánh vừa thay đổi. Hãy tải lại trước khi ghi nhận chi tiền.");
         }
         var previous = payoutRepository.findByCommissionBarberIdAndReference(barberId, ref);
         if (!previous.isEmpty()) {
             var previousAmount = previous.stream().map(BarberCommissionPayout::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
             if (expectedAmount == null || previousAmount.compareTo(expectedAmount) != 0
-                    || previous.stream().anyMatch(p -> !inPeriod(p.getCommission(), period))) {
+                    || previous.stream().anyMatch(p -> !branchId.equals(p.getCommission().getLine().getAppointment().getBranch().getId())
+                            || !inPeriod(p.getCommission(), period))) {
                 throw new CatalogValidationException("Mã đối soát đã được dùng cho một khoản chi khác.");
             }
             return previousAmount;
         }
 
-        var balances = balances(barberId);
+        var balances = balances(branchId, barberId);
         var amount = available(balances, period);
         if (amount.signum() == 0 || expectedAmount == null || amount.compareTo(expectedAmount) != 0) {
             throw new CatalogValidationException("Số tiền có thể chi đã thay đổi. Hãy tải lại để đối soát.");
@@ -296,8 +299,8 @@ public class PayrollServiceImpl implements PayrollService {
         return commissionRepository.findCreditBranches(barberId);
     }
 
-    private List<BarberCommissionPayout> payoutHistory(PayrollService.Period period, Long barberId) {
-        return payoutRepository.findHistory(barberId, period.from().atOffset(ZoneOffset.MAX),
+    private List<BarberCommissionPayout> payoutHistory(Long branchId, PayrollService.Period period, Long barberId) {
+        return payoutRepository.findHistory(branchId, barberId, period.from().atOffset(ZoneOffset.MAX),
                         period.to().atOffset(ZoneOffset.MIN)).stream()
                 .filter(p -> period.contains(p.getPaidAt(), zone(p.getCommission()).getId())).toList();
     }
