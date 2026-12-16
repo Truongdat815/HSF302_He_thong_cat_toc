@@ -32,6 +32,10 @@ public interface BarberRepository extends JpaRepository<Barber, Long> {
     @Query("SELECT b FROM Barber b WHERE b.id IN :ids ORDER BY b.id ASC")
     List<Barber> findAllByIdInOrderByIdAscForUpdate(@Param("ids") Collection<Long> ids);
 
+    @Query("select b.branch.id from Barber b where b.id = :id")
+    Optional<Long> findBranchId(Long id);
+
+    @EntityGraph(attributePaths = {"account", "branch", "barberLevel"})
     @Query("from Barber b where b.branch.id=:id order by b.id")
     List<Barber> findByBranchIdOrderByIdAsc(@Param("id") Long id);
     @Lock(LockModeType.PESSIMISTIC_WRITE)

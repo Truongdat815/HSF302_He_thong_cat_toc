@@ -27,6 +27,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -170,8 +171,8 @@ class CustomerAndAdminCatalogIntegrationTest {
 
         mvc.perform(get(settingsUrl).param("priceId", priceId.toString()))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Chỉnh sửa giá theo cấp bậc")))
-                .andExpect(content().string(containsString("120.000 VNĐ")));
+                .andExpect(content().string(not(containsString("Chỉnh sửa giá theo cấp bậc"))))
+                .andExpect(content().string(not(containsString("120.000 VNĐ"))));
         assertThat(settings.getPriceForm(priceId).getPrice().toPlainString()).isEqualTo("120000");
 
         mvc.perform(post(settingsUrl + "/prices/{id}/edit", priceId).with(csrf())
@@ -196,7 +197,7 @@ class CustomerAndAdminCatalogIntegrationTest {
         assertThat(settings.getPriceForm(priceId).getPrice()).isEqualByComparingTo("0");
         assertThat(unpaidLine.getAgreedPrice()).isEqualByComparingTo("0");
         mvc.perform(get(settingsUrl)).andExpect(status().isOk())
-                .andExpect(content().string(containsString("Miễn phí")));
+                .andExpect(content().string(not(containsString("/admin/catalog-settings/prices"))));
 
         mvc.perform(post(settingsUrl + "/levels").with(csrf())
                         .param("id", levelId.toString()).param("name", "Senior Pro")

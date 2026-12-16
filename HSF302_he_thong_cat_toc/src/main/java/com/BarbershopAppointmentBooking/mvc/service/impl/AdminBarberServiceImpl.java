@@ -52,9 +52,15 @@ public class AdminBarberServiceImpl implements AdminBarberService {
     private final PasswordEncoder passwordEncoder;
 
     @Override
-    public List<Row> list(String query) {
+    public Long branchId(Long id) {
+        return barbers.findBranchId(id).orElseThrow(AdminBarberServiceImpl::notFound);
+    }
+
+    @Override
+    public List<Row> list(String query, Long branchId) {
+        if (branchId == null) return List.of();
         String keyword = query == null ? "" : query.strip().toLowerCase(Locale.ROOT);
-        var matches = barbers.findAllByOrderByIdAsc().stream()
+        var matches = barbers.findByBranchIdOrderByIdAsc(branchId).stream()
                 .filter(barber -> barber.getAccount().getFullName().toLowerCase(Locale.ROOT).contains(keyword)
                         || barber.getAccount().getPhone().contains(keyword))
                 .toList();
@@ -90,14 +96,14 @@ public class AdminBarberServiceImpl implements AdminBarberService {
     }
 
     @Override
-    public FormOptions getFormOptions(Long id) {
-        List<Option> branchOptions = catalog.branches();
+    public FormOptions getFormOptions(Long id, Long branchId) {
         List<Option> levelOptions = new ArrayList<>(catalog.levels());
         List<Option> specialtyOptions = new ArrayList<>(specialties());
-        List<Skill> serviceOptions = new ArrayList<>(skills());
+        List<Skill> serviceOptions = services.findAssignableInBranch(branchId).stream()
+                .map(AdminBarberServiceImpl::skill).collect(Collectors.toCollection(ArrayList::new));
 
         if (id == null) {
-            return new FormOptions(branchOptions, levelOptions, specialtyOptions, serviceOptions, accounts());
+            return new FormOptions(levelOptions, specialtyOptions, serviceOptions, accounts());
         }
 
         Row row = get(id);
@@ -115,7 +121,7 @@ public class AdminBarberServiceImpl implements AdminBarberService {
                 serviceOptions.add(assignedService);
             }
         }
-        return new FormOptions(branchOptions, levelOptions, specialtyOptions, serviceOptions, List.of());
+        return new FormOptions(levelOptions, specialtyOptions, serviceOptions, List.of());
     }
 
     @Override
@@ -128,12 +134,6 @@ public class AdminBarberServiceImpl implements AdminBarberService {
     public List<Option> specialties() {
         return specialties.findByStatusOrderByNameAscIdAsc(ACTIVE).stream()
                 .map(item -> new Option(item.getId(), item.getName())).toList();
-    }
-
-    @Override
-    public List<Skill> skills() {
-        return services.findByStatusAndBranchStatusAndServiceCategoryStatusOrderByIdAsc(ACTIVE, ACTIVE, ACTIVE)
-                .stream().map(AdminBarberServiceImpl::skill).toList();
     }
 
     @Override
@@ -394,7 +394,9 @@ public class AdminBarberServiceImpl implements AdminBarberService {
                 barber.getBranch().getName(), barber.getBarberLevel() == null ? null : barber.getBarberLevel().getName(),
                 specialties.stream().map(link -> new Option(link.getSpecialty().getId(), link.getSpecialty().getName()))
                         .sorted(Comparator.comparing(Option::name)).toList(),
-                skills.stream().map(link -> skill(link.getService())).sorted(Comparator.comparing(Skill::name)).toList());
+                skills.stream().map(link -> skill(link.getService()))
+                        .filter(skill -> skill.branchId().equals(barber.getBranch().getId()))
+                        .sorted(Comparator.comparing(Skill::name)).toList());
     }
 
     private static Skill skill(com.BarbershopAppointmentBooking.mvc.entity.Service service) {

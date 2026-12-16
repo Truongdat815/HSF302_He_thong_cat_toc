@@ -38,6 +38,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -66,6 +67,103 @@ class AdminServiceIntegrationTest {
     @BeforeEach
     void setup() {
         fixture = newFixture();
+    }
+
+    @Test
+    void scopesServicesAndBarbersToOneBranchAcrossPages() throws Exception {
+        var other = newFixture();
+        other.service.setName("Dịch vụ cơ sở khác");
+        other.barber.getAccount().setFullName("Thợ cơ sở khác");
+        em.flush();
+        var session = new org.springframework.mock.web.MockHttpSession();
+        String first = fixture.branch.getId().toString();
+        String second = other.branch.getId().toString();
+        mvc.perform(get(URL).session(session).param("branchId", first))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Haircut")))
+                .andExpect(content().string(not(containsString(other.service.getName()))));
+        mvc.perform(get("/admin/barbers/new").session(session))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Haircut")))
+                .andExpect(content().string(not(containsString(other.service.getName()))))
+                .andExpect(content().string(not(containsString("Thợ cơ sở khác"))));
+        mvc.perform(get(URL + "/{id}/stages", other.service.getId()).session(session))
+                .andExpect(status().isNotFound());
+        mvc.perform(post("/admin/barbers/{id}/status", other.barber.getId()).session(session).with(csrf())
+                        .param("active", "false").param("branchId", first))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/admin/barbers").session(session).param("branchId", second).param("q", "cơ sở"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Thợ cơ sở khác")));
+        mvc.perform(get(URL + "/combos/new").session(session))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(other.service.getName())))
+                .andExpect(content().string(not(containsString("Haircut"))));
+        mvc.perform(post(URL + "/{id}/status", fixture.service.getId()).session(session).with(csrf())
+                        .param("active", "false").param("branchId", first))
+                .andExpect(status().isConflict());
+        assertThat(fixture.service.getStatus()).isEqualTo("ACTIVE");
+        assertThat(other.barber.getStatus()).isEqualTo("ACTIVE");
+    }
+
+    @Test
+    void editsAllStagesInOneDialogAndReturnsUpdatedContentWithoutRedirects() throws Exception {
+        String path = URL + "/" + fixture.service.getId() + "/stages";
+        String branch = fixture.branch.getId().toString();
+        String header = "X-Stage-Dialog";
+        mvc.perform(post(path).with(csrf()).header(header, "true").param("branchId", branch)
+                        .param("name", "Gội dưỡng").param("sequenceOrder", "2")
+                        .param("estimatedDurationMinutes", "15").param("minimumGapMinutes", "5")
+                        .param("commissionBaseAmount", "12345.50").param("required", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Đã thêm công đoạn.")));
+        var second = stages.findByServiceIdOrderBySequenceOrderAsc(fixture.service.getId()).getLast();
+        mvc.perform(get(path).header(header, "true").param("branchId", branch).param("edit", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("<html"))))
+                .andExpect(content().string(containsString("data-name=\"Cut\"")))
+                .andExpect(content().string(containsString("data-name=\"Gội dưỡng\"")))
+                .andExpect(content().string(containsString("data-commission-base-amount=\"12345.50\"")))
+                .andExpect(content().string(not(containsString("restrictBarbers"))))
+                .andExpect(content().string(not(containsString("eligibleBarberIds"))))
+                .andExpect(content().string(not(containsString("Thợ đủ chuyên môn"))));
+        String edit = path + "/" + second.getId() + "/edit";
+        mvc.perform(post(edit).with(csrf()).header(header, "true").param("branchId", branch)
+                        .param("name", "Dưỡng tóc").param("sequenceOrder", "1")
+                        .param("estimatedDurationMinutes", "10").param("minimumGapMinutes", "0"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Thứ tự công đoạn đã được sử dụng")))
+                .andExpect(model().attribute("stageForm", org.hamcrest.Matchers.hasProperty(
+                        "name", org.hamcrest.Matchers.is("Dưỡng tóc"))));
+        mvc.perform(post(edit).with(csrf()).header(header, "true").param("branchId", branch)
+                        .param("name", "Dưỡng tóc").param("sequenceOrder", "2").param("_required", "on")
+                        .param("estimatedDurationMinutes", "10").param("minimumGapMinutes", "0"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-minutes=\"70\"")))
+                .andExpect(content().string(containsString("data-name=\"Dưỡng tóc\"")));
+        assertThat(second.getIsRequired()).isFalse();
+        assertThat(fixture.stage.getName()).isEqualTo("Cut");
+        mvc.perform(post(path + "/" + second.getId() + "/delete").with(csrf()).header(header, "true")
+                        .param("branchId", branch))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-minutes=\"60\"")))
+                .andExpect(content().string(not(containsString("Dưỡng tóc"))));
+    }
+
+    @Test
+    void showsStagesReadOnlyUntilEditAndRoutesGeneratedStagesToCombo() throws Exception {
+        var combo = createComboWith(singleService("Gội dưỡng", 20));
+        String path = URL + "/" + fixture.service.getId() + "/stages";
+        mvc.perform(get(path)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("<dialog")))
+                .andExpect(content().string(containsString("Chỉnh sửa")))
+                .andExpect(content().string(not(containsString("Lưu công đoạn"))));
+        mvc.perform(get(path).param("edit", "true")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Lưu công đoạn")));
+        mvc.perform(get(URL + "/{id}/stages", combo.getId())).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Công đoạn được tạo từ các dịch vụ trong gói.")))
+                .andExpect(content().string(containsString("/admin/services/combos/" + combo.getId() + "/edit")))
+                .andExpect(content().string(not(containsString("Lưu công đoạn"))));
     }
 
     @Test
@@ -144,7 +242,7 @@ class AdminServiceIntegrationTest {
         service.setBasePrice(new BigDecimal("150000.50"));
         em.flush();
 
-        mvc.perform(get(URL)).andExpect(status().isOk())
+        mvc.perform(get(URL).param("branchId", fixture.branch.getId().toString())).andExpect(status().isOk())
                 .andExpect(content().string(containsString("150.000,5 VNĐ")));
         mvc.perform(get("/customer/services").param("q", "Cắt kiểm tra giá")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("150.000,5 VNĐ")));
@@ -152,7 +250,7 @@ class AdminServiceIntegrationTest {
         service.setBasePrice(BigDecimal.ZERO);
         em.flush();
 
-        mvc.perform(get(URL)).andExpect(status().isOk())
+        mvc.perform(get(URL).param("branchId", fixture.branch.getId().toString())).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Miễn phí")));
         mvc.perform(get("/customer/services").param("q", "Cắt kiểm tra giá")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Miễn phí")));
@@ -165,10 +263,10 @@ class AdminServiceIntegrationTest {
         String first = fixture.service.getId().toString();
         String second = washing.getId().toString();
         String third = styling.getId().toString();
-        mvc.perform(get(URL + "/combos/new"))
+        mvc.perform(get(URL + "/combos/new").param("branchId", fixture.branch.getId().toString()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Tạo gói Combo mới")))
-                .andExpect(content().string(org.hamcrest.Matchers.not(containsString(">0 VNĐ<"))))
+                .andExpect(content().string(not(containsString(">0 VNĐ<"))))
                 .andExpect(content().string(containsString("Gội dưỡng")));
 
         mvc.perform(comboPost(URL + "/combos", "Combo thử", first, first))
@@ -213,7 +311,7 @@ class AdminServiceIntegrationTest {
         var withoutDiscount = catalog.getComboEditForm(combo.getId());
         withoutDiscount.setBasePrice(new BigDecimal("1000000"));
         catalog.updateCombo(combo.getId(), withoutDiscount);
-        mvc.perform(get(URL).param("tab", "combos")).andExpect(status().isOk())
+        mvc.perform(get(URL).param("branchId", fixture.branch.getId().toString()).param("tab", "combos")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Không giảm giá")));
     }
 
@@ -370,7 +468,7 @@ class AdminServiceIntegrationTest {
         catalog.updateCombo(combo.getId(), edit);
         assertThat(unpaid.getAgreedPrice()).isEqualByComparingTo("0");
         assertThat(partlyPaid.getAgreedPrice()).isEqualByComparingTo("15000");
-        mvc.perform(get(URL).param("tab", "combos")).andExpect(status().isOk())
+        mvc.perform(get(URL).param("branchId", fixture.branch.getId().toString()).param("tab", "combos")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Miễn phí")));
     }
 

@@ -3,6 +3,7 @@ package com.BarbershopAppointmentBooking.mvc.entity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
@@ -56,16 +57,16 @@ public class ServiceStage {
     @Column(name = "is_required", nullable = false)
     private Boolean isRequired;
 
-    @Column(name = "restrict_barbers")
-    private Boolean restrictBarbers;
-
     @Column(name = "commission_base_amount", precision = 14, scale = 2)
     private BigDecimal commissionBaseAmount;
 
+    // Migration 012 has no ON DELETE CASCADE. Keep only the mapping for cleanup on stage deletion.
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
     @ManyToMany
     @JoinTable(name = "service_stage_barber", schema = "barbershop",
             joinColumns = @JoinColumn(name = "service_stage_id"), inverseJoinColumns = @JoinColumn(name = "barber_id"))
-    private Set<Barber> eligibleBarbers = new LinkedHashSet<>();
+    private Set<Barber> legacyBarberLinks = new LinkedHashSet<>();
 
     @NotNull
     @ColumnDefault("CURRENT_TIMESTAMP")

@@ -366,33 +366,31 @@ class BookingIntegrationTest {
         edit.setBasePrice(new BigDecimal("500000"));
         serviceManagement.update(fx.multiStageService.getId(), edit);
         var first = serviceManagement.getStageEditForm(fx.multiStageService.getId(), fx.stage1.getId());
-        first.setRestrictBarbers(true);
-        first.setEligibleBarberIds(java.util.Set.of(fx.masterBarber.getId()));
         first.setCommissionBaseAmount(new BigDecimal("100000"));
         serviceManagement.saveStage(fx.multiStageService.getId(), fx.stage1.getId(), first);
         var second = serviceManagement.getStageEditForm(fx.multiStageService.getId(), fx.stage2WithGap.getId());
-        second.setRestrictBarbers(true);
-        second.setEligibleBarberIds(java.util.Set.of(fx.masterBarber.getId(), fx.seniorBarber.getId()));
         second.setCommissionBaseAmount(new BigDecimal("400000"));
         serviceManagement.saveStage(fx.multiStageService.getId(), fx.stage2WithGap.getId(), second);
 
+        // Old per-stage links must no longer narrow the service assignment.
+        em.createNativeQuery("insert into barbershop.service_stage_barber (service_stage_id, barber_id) values (?1, ?2)")
+                .setParameter(1, fx.stage1.getId()).setParameter(2, fx.masterBarber.getId()).executeUpdate();
         var stage = scheduleService.getCatalog().stages().stream().filter(s -> s.id().equals(fx.stage1.getId())).findFirst().orElseThrow();
-        assertEquals(List.of(fx.masterBarber.getId()), stage.barberIds());
+        assertEquals(java.util.Set.of(fx.masterBarber.getId(), fx.seniorBarber.getId()),
+                java.util.Set.copyOf(stage.barberIds()));
         var one = StageBookingRequestDto.builder().serviceId(fx.multiStageService.getId()).serviceStageId(fx.stage1.getId())
-                .barberId(fx.seniorBarber.getId()).appointmentDate(bookingDate).startTime(LocalTime.of(9, 0));
+                .barberId(fx.masterBarber.getId()).appointmentDate(bookingDate).startTime(LocalTime.of(9, 0));
         var two = StageBookingRequestDto.builder().serviceId(fx.multiStageService.getId()).serviceStageId(fx.stage2WithGap.getId())
-                .barberId(fx.seniorBarber.getId()).appointmentDate(bookingDate).startTime(LocalTime.of(14, 0));
+                .barberId(fx.masterBarber.getId()).appointmentDate(bookingDate).startTime(LocalTime.of(14, 0));
         var request = BookingRequestDto.builder().branchId(fx.branch.getId()).customerId(fx.customer1.getId())
                 .contactName("Khách Test").contactPhone("0911112222").policyAccepted(true);
-        assertEquals("BARBER_UNAVAILABLE", assertThrows(BookingException.class,
-                () -> bookingService.createMultiStageBooking(request.stageBookings(List.of(one.build(), two.build())).build())).getCode());
 
         var rateDate = LocalDate.of(2026, 12, 1);
         var month = YearMonth.from(rateDate);
         payroll.saveRate(fx.masterBarber.getId(), fx.stage1.getId(), rateDate, new BarberPayRateForm(new BigDecimal("40")));
         payroll.saveRate(fx.masterBarber.getId(), fx.stage2WithGap.getId(), rateDate, new BarberPayRateForm(new BigDecimal("40")));
         var booked = bookingService.createMultiStageBooking(request.stageBookings(
-                List.of(one.barberId(null).build(), two.barberId(null).build())).build());
+                List.of(one.build(), two.build())).build());
         var parts = booked.getSchedules();
         assertEquals(fx.masterBarber.getId(), parts.getFirst().getBarberId());
         assertEquals(fx.masterBarber.getId(), parts.getLast().getBarberId());
@@ -844,11 +842,12 @@ class BookingIntegrationTest {
                 .build()));
         assertEquals("INVALID_STAGE", duplicateStageEx.getCode());
 
-        // 3. Barber missing qualification on stage 2 -> BARBER_UNAVAILABLE
-        var stage2Form = serviceManagement.getStageEditForm(fx.multiStageService.getId(), fx.stage2WithGap.getId());
-        stage2Form.setRestrictBarbers(true);
-        stage2Form.setEligibleBarberIds(java.util.Set.of(fx.masterBarber.getId()));
-        serviceManagement.saveStage(fx.multiStageService.getId(), fx.stage2WithGap.getId(), stage2Form);
+        // 3. A barber without the service assignment cannot perform the combo.
+        var skill = new BarberServiceId();
+        skill.setBarberId(fx.seniorBarber.getId());
+        skill.setServiceId(fx.multiStageService.getId());
+        em.remove(em.find(BarberService.class, skill));
+        em.flush();
 
         BookingException unqualifiedEx = assertThrows(BookingException.class, () -> bookingService.createMultiStageBooking(BookingRequestDto.builder()
                 .branchId(fx.branch.getId())

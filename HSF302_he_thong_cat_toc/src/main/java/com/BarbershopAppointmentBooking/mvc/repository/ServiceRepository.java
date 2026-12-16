@@ -24,8 +24,14 @@ public interface ServiceRepository extends JpaRepository<Service, Long> {
     boolean existsByServiceCategoryIdAndStatus(Long serviceCategoryId, String status);
     boolean existsByComboItemsId(Long childServiceId);
 
-    @EntityGraph(attributePaths = {"branch", "serviceCategory"})
-    List<Service> findAllByOrderByNameAscIdAsc();
+    @EntityGraph(attributePaths = {"branch", "serviceCategory", "comboItems"})
+    List<Service> findByBranchIdOrderByNameAscIdAsc(Long branchId);
+
+    @Query("""
+            from Service s where s.branch.id = :branchId and s.branch.status = 'ACTIVE'
+              and s.status = 'ACTIVE' and s.serviceCategory.status = 'ACTIVE' order by s.name, s.id
+            """)
+    List<Service> findAssignableInBranch(Long branchId);
 
     @EntityGraph(attributePaths = {"branch", "serviceCategory"})
     List<Service> findByStatusAndBranchStatusAndServiceCategoryStatusOrderByIdAsc(

@@ -23,5 +23,5 @@ public interface NotificationService {
     NotificationViews.AdminPageData getAdminPage(String statusFilter,
                                                  String channelFilter,
                                                  String typeFilter,
-                                                 String keyword);
+                                                 String keyword, int page);
 }

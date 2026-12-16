@@ -4,6 +4,7 @@ import com.BarbershopAppointmentBooking.mvc.dto.request.BarberForm;
 import com.BarbershopAppointmentBooking.mvc.dto.request.CertificationForm;
 import com.BarbershopAppointmentBooking.mvc.exception.CatalogValidationException;
 import com.BarbershopAppointmentBooking.mvc.service.AdminBarberService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -19,31 +20,34 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class AdminBarberController {
 
     private final AdminBarberService barbers;
+    private final AdminCatalogBranch branch;
+
+    @ModelAttribute
+    void selectBranch(@PathVariable(required = false) Long id, @RequestParam(required = false) Long branchId,
+                      HttpServletRequest request, Model model) {
+        branch.select(branchId, id == null ? null : barbers.branchId(id), request, model);
+    }
 
     @GetMapping("/barbers")
     public String list(@RequestParam(defaultValue = "") String q, Model model) {
         model.addAttribute("query", q);
-        model.addAttribute("rows", barbers.list(q));
+        model.addAttribute("rows", barbers.list(q, AdminCatalogBranch.id(model)));
         return "admin/barbers";
     }
 
     @GetMapping("/barbers/new")
     public String add(Model model) {
         model.addAttribute("barberForm", new BarberForm());
-        model.addAttribute("query", "");
-        model.addAttribute("rows", barbers.list(""));
-        model.addAttribute("formOptions", barbers.getFormOptions(null));
-        return "admin/barbers";
+        model.addAttribute("formOptions", barbers.getFormOptions(null, AdminCatalogBranch.id(model)));
+        return list("", model);
     }
 
     @GetMapping("/barbers/{id}/edit")
     public String edit(@PathVariable Long id, Model model) {
         model.addAttribute("barberForm", barbers.getEditForm(id));
-        model.addAttribute("query", "");
-        model.addAttribute("rows", barbers.list(""));
         model.addAttribute("editingId", id);
-        model.addAttribute("formOptions", barbers.getFormOptions(id));
-        return "admin/barbers";
+        model.addAttribute("formOptions", barbers.getFormOptions(id, AdminCatalogBranch.id(model)));
+        return list("", model);
     }
 
     @PostMapping("/barbers")
@@ -61,10 +65,8 @@ public class AdminBarberController {
             }
         }
         form.setPassword(null);
-        model.addAttribute("query", "");
-        model.addAttribute("rows", barbers.list(""));
-        model.addAttribute("formOptions", barbers.getFormOptions(null));
-        return "admin/barbers";
+        model.addAttribute("formOptions", barbers.getFormOptions(null, AdminCatalogBranch.id(model)));
+        return list("", model);
     }
 
     @PostMapping("/barbers/{id}/edit")
@@ -81,11 +83,9 @@ public class AdminBarberController {
                 errors.reject("barber.save", "Không thể lưu hồ sơ thợ với dữ liệu đã nhập.");
             }
         }
-        model.addAttribute("query", "");
-        model.addAttribute("rows", barbers.list(""));
         model.addAttribute("editingId", id);
-        model.addAttribute("formOptions", barbers.getFormOptions(id));
-        return "admin/barbers";
+        model.addAttribute("formOptions", barbers.getFormOptions(id, AdminCatalogBranch.id(model)));
+        return list("", model);
     }
 
     @PostMapping("/barbers/{id}/status")

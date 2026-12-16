@@ -13,6 +13,7 @@ import com.BarbershopAppointmentBooking.mvc.repository.NotificationRepository;
 import com.BarbershopAppointmentBooking.mvc.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.core.JacksonException;
@@ -36,6 +37,7 @@ public class NotificationServiceImpl implements NotificationService {
     private static final String SENT = "SENT";
     private static final String FAILED = "FAILED";
     private static final String CANCELLED = "CANCELLED";
+    private static final int ADMIN_PAGE_SIZE = 20;
     private static final int MAX_ATTEMPTS = 3;
     private static final int RETRY_BACKOFF_MINUTES = 5;
 
@@ -218,7 +220,7 @@ public class NotificationServiceImpl implements NotificationService {
     public NotificationViews.AdminPageData getAdminPage(String statusFilter,
                                                       String channelFilter,
                                                       String typeFilter,
-                                                      String keyword) {
+                                                      String keyword, int page) {
         long pendingCount = notificationRepository.countByStatus(PENDING);
         long sentCount = notificationRepository.countByStatus(SENT);
         long failedCount = notificationRepository.countByStatus(FAILED);
@@ -229,44 +231,49 @@ public class NotificationServiceImpl implements NotificationService {
         String normType = normalizeFilter(typeFilter);
         String normKeyword = keyword == null ? "" : keyword.strip().toLowerCase(Locale.ROOT);
 
-        List<NotificationViews.NotificationRow> rows = notificationRepository.findAllWithContextOrderByCreatedAtDesc()
-                .stream()
-                .filter(n -> matchesFilter(n, normStatus, normChannel, normType, normKeyword))
-                .map(n -> {
-                    AppointmentSchedule sch = n.getAppointmentSchedule();
-                    AppointmentService aps = sch.getAppointmentService();
-                    Appointment appt = aps.getAppointment();
-                    return new NotificationViews.NotificationRow(
-                            n.getId(),
-                            appt.getId(),
-                            appt.getAppointmentCode(),
-                            appt.getContactName(),
-                            sch.getId(),
-                            aps.getServiceNameSnapshot(),
-                            sch.getStartsAt(),
-                            sch.getStatus(),
-                            n.getChannel(),
-                            n.getType(),
-                            n.getDestination(),
-                            n.getPayload(),
-                            n.getScheduledAt(),
-                            n.getSentAt(),
-                            n.getStatus(),
-                            n.getAttemptCount() == null ? 0 : n.getAttemptCount(),
-                            n.getIdempotencyKey(),
-                            n.getProviderReference(),
-                            n.getLastError(),
-                            n.getCreatedAt()
-                    );
-                })
-                .toList();
+        int pageIndex = Math.min(Math.max(0, page), Integer.MAX_VALUE / ADMIN_PAGE_SIZE);
+        var results = notificationRepository.findAdminPage(normStatus, normChannel, normType, normKeyword,
+                PageRequest.of(pageIndex, ADMIN_PAGE_SIZE));
+        if (results.isEmpty() && pageIndex > 0) {
+            int lastPage = Math.max(0, results.getTotalPages() - 1);
+            results = notificationRepository.findAdminPage(normStatus, normChannel, normType, normKeyword,
+                    PageRequest.of(lastPage, ADMIN_PAGE_SIZE));
+        }
+
+        var rows = results.map(n -> {
+            AppointmentSchedule sch = n.getAppointmentSchedule();
+            AppointmentService aps = sch.getAppointmentService();
+            Appointment appt = aps.getAppointment();
+            return new NotificationViews.NotificationRow(
+                    n.getId(),
+                    appt.getId(),
+                    appt.getAppointmentCode(),
+                    appt.getContactName(),
+                    sch.getId(),
+                    aps.getServiceNameSnapshot(),
+                    sch.getStartsAt(),
+                    sch.getStatus(),
+                    n.getChannel(),
+                    n.getType(),
+                    n.getDestination(),
+                    n.getPayload(),
+                    n.getScheduledAt(),
+                    n.getSentAt(),
+                    n.getStatus(),
+                    n.getAttemptCount() == null ? 0 : n.getAttemptCount(),
+                    n.getIdempotencyKey(),
+                    n.getProviderReference(),
+                    n.getLastError(),
+                    n.getCreatedAt()
+            );
+        });
 
         return new NotificationViews.AdminPageData(
                 pendingCount,
                 sentCount,
                 failedCount,
                 cancelledCount,
-                rows
+                rows.getContent(), rows.getNumber(), rows.getTotalPages(), rows.getTotalElements()
         );
     }
 
@@ -303,33 +310,6 @@ public class NotificationServiceImpl implements NotificationService {
         }
     }
 
-    private boolean matchesFilter(Notification n,
-                                  String statusFilter,
-                                  String channelFilter,
-                                  String typeFilter,
-                                  String keyword) {
-        if (statusFilter != null && !statusFilter.equalsIgnoreCase(n.getStatus())) {
-            return false;
-        }
-        if (channelFilter != null && !channelFilter.equalsIgnoreCase(n.getChannel())) {
-            return false;
-        }
-        if (typeFilter != null && !typeFilter.equalsIgnoreCase(n.getType())) {
-            return false;
-        }
-        if (keyword.isEmpty()) {
-            return true;
-        }
-        Appointment appt = n.getAppointmentSchedule().getAppointmentService().getAppointment();
-        return containsIgnoreCase(String.valueOf(n.getId()), keyword)
-                || containsIgnoreCase(appt.getAppointmentCode(), keyword)
-                || containsIgnoreCase(appt.getContactName(), keyword)
-                || containsIgnoreCase(n.getDestination(), keyword)
-                || containsIgnoreCase(n.getIdempotencyKey(), keyword)
-                || containsIgnoreCase(n.getProviderReference(), keyword)
-                || containsIgnoreCase(n.getPayload(), keyword);
-    }
-
     private String validateType(String type) {
         if (type == null || type.isBlank()) {
             throw new Tv5ValidationException("Loại thông báo không được để trống.");
@@ -343,13 +323,9 @@ public class NotificationServiceImpl implements NotificationService {
 
     private String normalizeFilter(String value) {
         if (value == null || value.isBlank() || "ALL".equalsIgnoreCase(value.strip())) {
-            return null;
+            return "";
         }
-        return value.strip();
-    }
-
-    private boolean containsIgnoreCase(String value, String needle) {
-        return value != null && value.toLowerCase(Locale.ROOT).contains(needle);
+        return value.strip().toUpperCase(Locale.ROOT);
     }
 
     private String truncate(String message, int maxLen) {

@@ -1,38 +1,36 @@
-<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth"><head th:replace="~{admin/fragments :: adminHead('Quản lý Dịch vụ &amp; Combo - 4M1W Barbershop Admin')}"></head>
-<body class="workspace-ui bg-surface text-on-surface font-body antialiased">
+<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth"><head th:replace="~{admin/fragments :: adminHead('Quản lý dịch vụ và combo - 4M1W Barbershop Admin')}"></head>
+<body class="workspace-ui admin-catalog bg-surface text-on-surface font-body antialiased">
   <div class="min-h-screen flex flex-col lg:flex-row" data-stitch-vh="min-h-screen===min-h-screen">
 
     <!-- Admin Dark Left Sidebar -->
     <aside th:replace="~{admin/fragments :: adminSidebar('services')}"></aside>
 
     <!-- Mobile Top Bar -->
-    <header th:replace="~{admin/fragments :: adminMobileHeader('Quản lý Dịch vụ &amp; Combo', 'services')}"></header>
+    <header th:replace="~{admin/fragments :: adminMobileHeader('Quản lý dịch vụ và combo', 'services')}"></header>
 
     <!-- Main Content -->
     <main class="workspace-page flex-1 min-w-0">
       <div class="w-full min-w-0 flex flex-col gap-gutter-xl">
 
-        <header class="workspace-heading flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-md">
-          <div class="flex flex-col gap-gutter-xs">
-            <h1 class="font-display text-display-lg-mobile md:text-headline-lg text-on-surface" data-design-text-token="headline-lg">Quản lý Dịch vụ &amp; Combo</h1>
-            <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Thiết lập thời lượng, giá niêm yết và trạng thái hiển thị trên trang đặt lịch.</p>
+        <header class="workspace-heading">
+          <div class="catalog-title">
+            <div class="flex flex-col gap-gutter-xs">
+              <h1 class="font-display text-display-lg-mobile md:text-headline-lg text-on-surface" data-design-text-token="headline-lg">Quản lý dịch vụ và combo</h1>
+              <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Thiết lập thời lượng, giá niêm yết và trạng thái hiển thị trên trang đặt lịch.</p>
+            </div>
+            <form th:replace="~{admin/fragments :: branchSwitcher('services')}"></form>
           </div>
-          <div class="flex flex-wrap items-center gap-gutter-sm shrink-0">
+          <div class="flex flex-wrap items-center gap-gutter-sm">
             <a class="inline-flex items-center gap-1.5 whitespace-nowrap px-4 py-2.5 rounded-xl border border-outline-variant bg-surface-container-lowest font-label text-label-sm text-on-surface hover:border-matte-black transition"
                href="/admin/service-categories" th:href="@{/admin/service-categories}">
               <span class="material-symbols-outlined text-[17px]" aria-hidden="true">category</span>
               <span>Quản lý danh mục</span>
             </a>
-            <a class="inline-flex items-center gap-1.5 whitespace-nowrap px-4 py-2.5 rounded-xl border border-outline-variant bg-surface-container-lowest font-label text-label-sm text-on-surface hover:border-matte-black transition"
-               th:href="@{/admin/catalog-settings}">
-              <span class="material-symbols-outlined text-[17px]" aria-hidden="true">sell</span>
-              <span>Giá theo cấp bậc</span>
-            </a>
-            <a th:href="@{/admin/services/new}" class="inline-flex items-center gap-1.5 whitespace-nowrap px-5 py-2.5 rounded-xl bg-accent text-on-accent font-label text-label-sm font-bold hover:brightness-105 transition shadow-sm">
+            <a th:if="${selectedBranch != null}" th:href="@{/admin/services/new(branchId=${selectedBranch.id})}" class="inline-flex items-center gap-1.5 whitespace-nowrap px-5 py-2.5 rounded-xl bg-accent text-on-accent font-label text-label-sm font-bold hover:brightness-105 transition shadow-sm">
               <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
               <span>Thêm dịch vụ lẻ</span>
             </a>
-            <a th:href="@{/admin/services/combos/new}" class="inline-flex items-center gap-1.5 rounded-xl bg-matte-black px-5 py-2.5 font-label text-label-sm font-bold text-white hover:opacity-90">
+            <a th:if="${selectedBranch != null}" th:href="@{/admin/services/combos/new(branchId=${selectedBranch.id})}" class="inline-flex items-center gap-1.5 rounded-xl bg-matte-black px-5 py-2.5 font-label text-label-sm font-bold text-white hover:opacity-90">
               <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
               <span>Tạo gói Combo</span>
             </a>
@@ -73,15 +71,15 @@
                 <tr th:each="row : ${rows}" th:if="${row.service.isCombo == false}">
                   <td class="py-gutter-md px-gutter-lg font-title text-title-md text-on-surface" data-design-text-token="title-md">
                     <span th:text="${row.service.name}"></span>
-                    <small class="block text-on-surface-variant" th:text="${row.branchName}"></small>
                   </td>
                   <td class="py-gutter-md px-gutter-lg"><span class="px-2.5 py-1 rounded-full bg-surface-container-high font-label text-label-sm text-on-surface"
                       data-design-text-token="label-sm" th:text="${row.categoryName}"></span></td>
-                  <td class="py-gutter-md px-gutter-lg tabular-nums text-on-surface-variant" data-design-text-token="body-md" th:text="|${row.duration()} phút|"></td>
+                  <td class="py-gutter-md px-gutter-lg tabular-nums text-on-surface-variant" data-design-text-token="body-md" th:id="|duration-${row.service.id}|" th:text="|${row.duration()} phút|"></td>
                   <td class="py-gutter-md px-gutter-lg text-right font-label text-label-lg tabular-nums" data-design-text-token="label-lg"
                       th:text="${@catalogFormatter.money(row.service.basePrice)}"></td>
                   <td class="py-gutter-md px-gutter-lg">
                     <form method="post" th:action="@{/admin/services/{id}/status(id=${row.service.id})}">
+                      <input type="hidden" name="branchId" th:value="${selectedBranch.id}">
                       <input type="hidden" name="active" th:value="${row.service.status != 'ACTIVE'}">
                       <input type="checkbox" th:checked="${row.service.status == 'ACTIVE'}" onchange="this.form.requestSubmit()"
                              th:attr="aria-label=|${row.service.status == 'ACTIVE' ? 'Ngừng' : 'Kích hoạt'} ${row.service.name}|"
@@ -91,12 +89,13 @@
                   </td>
                   <td class="py-gutter-md px-gutter-lg text-right">
                     <div class="inline-flex flex-wrap items-center justify-end gap-1.5">
-                      <a th:href="@{/admin/services/{id}/stages(id=${row.service.id})}"
+                      <a th:href="@{/admin/services/{id}/stages(id=${row.service.id},branchId=${selectedBranch.id})}"
+                         aria-haspopup="dialog" th:attr="aria-controls=|stages-${row.service.id}|"
                          class="inline-flex items-center gap-1 whitespace-nowrap px-3 py-1.5 rounded-lg bg-matte-black text-muted-gold font-label text-xs font-bold leading-none hover:opacity-90 transition">
                         <span class="material-symbols-outlined text-[15px]" aria-hidden="true">layers</span>
                         <span>Công đoạn</span>
                       </a>
-                      <a th:href="${row.service.isCombo} ? @{/admin/services/combos/{id}/edit(id=${row.service.id})} : @{/admin/services/{id}/edit(id=${row.service.id})}"
+                      <a th:href="@{/admin/services/{id}/edit(id=${row.service.id},branchId=${selectedBranch.id})}"
                          class="edit-svc-btn inline-flex items-center gap-1 whitespace-nowrap px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-low font-label text-xs font-bold leading-none text-on-surface hover:border-matte-black transition">
                         <span class="material-symbols-outlined text-[15px]" aria-hidden="true">edit</span>
                         <span>Sửa</span>
@@ -131,14 +130,14 @@
                 <tr th:each="row : ${rows}" th:if="${row.service.isCombo == true}">
                   <td class="py-gutter-md px-gutter-lg font-title text-title-md text-on-surface" data-design-text-token="title-md">
                     <span th:text="${row.service.name}"></span>
-                    <small class="block text-on-surface-variant" th:text="${row.branchName}"></small>
                   </td>
-                  <td class="py-gutter-md px-gutter-lg text-on-surface-variant" data-design-text-token="body-md">
+                  <td class="py-gutter-md px-gutter-lg text-on-surface-variant" data-design-text-token="body-md"
+                      th:id="${row.componentNames.isEmpty()} ? |summary-${row.service.id}| : null">
                     <span th:unless="${row.componentNames.isEmpty()}" th:text="${#strings.listJoin(row.componentNames, ' + ')}"></span>
                     <span th:if="${row.componentNames.isEmpty()}" th:each="stage, loop : ${row.stages}"><span th:unless="${loop.first}"> + </span><span th:text="${stage.name}"></span></span>
                     <span th:if="${row.stages.isEmpty()}" aria-label="Chưa có công đoạn">-</span>
                   </td>
-                  <td class="py-gutter-md px-gutter-lg tabular-nums text-on-surface-variant" data-design-text-token="body-md" th:text="|${row.duration()} phút|"></td>
+                  <td class="py-gutter-md px-gutter-lg tabular-nums text-on-surface-variant" data-design-text-token="body-md" th:id="|duration-${row.service.id}|" th:text="|${row.duration()} phút|"></td>
                   <td class="py-gutter-md px-gutter-lg text-right font-label text-label-lg tabular-nums" data-design-text-token="label-lg"
                       th:text="${@catalogFormatter.money(row.service.basePrice)}"></td>
                   <td class="py-gutter-md px-gutter-lg">
@@ -148,6 +147,7 @@
                   </td>
                   <td class="py-gutter-md px-gutter-lg">
                     <form method="post" th:action="@{/admin/services/{id}/status(id=${row.service.id})}">
+                      <input type="hidden" name="branchId" th:value="${selectedBranch.id}">
                       <input type="hidden" name="active" th:value="${row.service.status != 'ACTIVE'}">
                       <input type="checkbox" th:checked="${row.service.status == 'ACTIVE'}" onchange="this.form.requestSubmit()"
                              th:attr="aria-label=|${row.service.status == 'ACTIVE' ? 'Ngừng' : 'Kích hoạt'} ${row.service.name}|"
@@ -157,12 +157,13 @@
                   </td>
                   <td class="py-gutter-md px-gutter-lg text-right">
                     <div class="inline-flex flex-wrap items-center justify-end gap-1.5">
-                      <a th:href="@{/admin/services/{id}/stages(id=${row.service.id})}"
+                      <a th:href="@{/admin/services/{id}/stages(id=${row.service.id},branchId=${selectedBranch.id})}"
+                         aria-haspopup="dialog" th:attr="aria-controls=|stages-${row.service.id}|"
                          class="inline-flex items-center gap-1 whitespace-nowrap px-3 py-1.5 rounded-lg bg-matte-black text-muted-gold font-label text-xs font-bold leading-none hover:opacity-90 transition">
                         <span class="material-symbols-outlined text-[15px]" aria-hidden="true">layers</span>
                         <span>Công đoạn</span>
                       </a>
-                      <a th:href="${row.service.isCombo} ? @{/admin/services/combos/{id}/edit(id=${row.service.id})} : @{/admin/services/{id}/edit(id=${row.service.id})}"
+                      <a th:href="@{/admin/services/combos/{id}/edit(id=${row.service.id},branchId=${selectedBranch.id})}"
                          class="edit-svc-btn inline-flex items-center gap-1 whitespace-nowrap px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-low font-label text-xs font-bold leading-none text-on-surface hover:border-matte-black transition">
                         <span class="material-symbols-outlined text-[15px]" aria-hidden="true">edit</span>
                         <span>Sửa</span>
@@ -175,58 +176,85 @@
           </div>
         </section>
 
-        <section th:if="${stageService != null}" id="stages" th:attr="data-combo=${stageService.isCombo}"
-                 class="bg-surface-container-lowest border border-outline-variant rounded-xl p-gutter-lg">
-          <h2 class="font-headline text-headline-md" th:text="|Công đoạn · ${stageService.name}|"></h2>
-          <div class="overflow-x-auto" th:each="row : ${rows}" th:if="${row.service.id == stageService.id}">
-            <p th:if="${row.stages.isEmpty()}">Chưa có công đoạn.</p>
-            <table th:unless="${row.stages.isEmpty()}" class="w-full text-left">
-              <thead><tr><th>Thứ tự</th><th>Tên</th><th>Phút</th><th>Khoảng nghỉ (phút)</th><th>Bắt buộc</th><th th:unless="${generatedStages}">Thao tác</th></tr></thead>
-              <tbody>
-                <tr th:each="item : ${row.stages}" class="border-t border-outline-variant">
-                  <td th:text="${item.sequenceOrder}"></td><td th:text="${item.name}"></td>
-                  <td th:text="${item.estimatedDurationMinutes}"></td><td th:text="${item.minimumGapMinutes}"></td>
-                  <td th:text="${item.isRequired ? 'Có' : 'Không'}"></td>
-                  <td th:unless="${generatedStages}" class="flex flex-wrap gap-3 py-2">
-                    <a class="underline" th:href="@{/admin/services/{id}/stages/{stageId}/edit(id=${stageService.id},stageId=${item.id})}">Sửa</a>
-                    <form method="post" th:action="@{/admin/services/{id}/stages/{stageId}/delete(id=${stageService.id},stageId=${item.id})}">
-                      <button class="underline" type="submit">Xóa</button>
-                    </form>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <a th:if="${generatedStages}" class="mt-4 inline-block underline" th:href="@{/admin/services/combos/{id}/edit(id=${stageService.id})}">Sửa dịch vụ trong gói Combo</a>
-          <h3 th:unless="${generatedStages}" class="font-title mt-4" th:text="${stageEditingId == null ? 'Thêm công đoạn' : 'Sửa công đoạn'}"></h3>
-          <form th:unless="${generatedStages}" method="post" th:object="${stageForm}" class="grid gap-3 sm:grid-cols-2 mt-2"
-                th:action="${stageEditingId == null} ? @{/admin/services/{id}/stages(id=${stageService.id})} : @{/admin/services/{id}/stages/{stageId}/edit(id=${stageService.id},stageId=${stageEditingId})}">
-            <div th:if="${#fields.hasAnyErrors()}" class="text-error sm:col-span-2" role="alert">
-              <p th:each="message : ${#fields.allErrors()}" th:text="${message}"></p>
+        <th:block th:each="row : ${rows}">
+        <dialog th:fragment="stageDialog" class="workspace-dialog workspace-dialog-wide stage-dialog"
+                th:with="current=${row.service.id == stageServiceId},
+                         editing=${current and stageForm != null and row.componentNames.isEmpty()}"
+                th:id="|stages-${row.service.id}|" th:attr="aria-labelledby=|stage-title-${row.service.id}|,data-current=${current},data-combo=${row.service.isCombo},data-minutes=${row.duration()},data-service-id=${row.service.id}">
+          <header class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-on-surface-variant text-label-sm" th:text="${selectedBranch.name}"></p>
+              <h2 th:id="|stage-title-${row.service.id}|" th:text="|Công đoạn · ${row.service.name}|"></h2>
             </div>
-            <label class="grid">Tên công đoạn<input th:field="*{name}" maxlength="150" required></label>
-            <label class="grid">Mô tả<input th:field="*{description}"></label>
-            <label class="grid">Thứ tự<input type="number" th:field="*{sequenceOrder}" min="1" required></label>
-            <label class="grid">Thời lượng (phút)<input type="number" th:field="*{estimatedDurationMinutes}" min="1" required></label>
-            <label class="grid">Khoảng nghỉ tối thiểu (phút)<input type="number" th:field="*{minimumGapMinutes}" min="0" required></label>
-            <label class="grid">Giá phần việc (VNĐ, dùng khi có nhiều công đoạn)
-              <input type="number" th:field="*{commissionBaseAmount}" min="0" step="0.01">
-            </label>
-            <label class="self-end"><input type="checkbox" th:field="*{required}"> Bắt buộc</label>
-            <label class="sm:col-span-2"><input type="checkbox" th:field="*{restrictBarbers}"> Chỉ thợ được chọn mới thực hiện công đoạn này</label>
-            <fieldset class="sm:col-span-2 space-y-2">
-              <legend>Thợ đủ chuyên môn</legend>
-              <p th:if="${#lists.isEmpty(stageBarbers)}">Chưa có thợ được gán dịch vụ này.</p>
-              <label th:each="barber : ${stageBarbers}" class="block">
-                <input type="checkbox" th:field="*{eligibleBarberIds}" th:value="${barber.id}"> <span th:text="${barber.name}"></span>
+            <button type="button" class="ui-button" data-close aria-label="Đóng hộp thoại">
+              <span class="material-symbols-outlined" aria-hidden="true">close</span>
+            </button>
+          </header>
+          <p data-request-error hidden role="alert" class="text-error mt-3"></p>
+          <th:block th:if="${current}">
+            <p th:if="${notice}" th:text="${notice}" role="status" class="text-success mt-3" data-feedback></p>
+            <p th:if="${failure}" th:text="${failure}" role="alert" class="text-error mt-3" data-feedback></p>
+          </th:block>
+          <p th:if="${row.stages.isEmpty()}" class="workspace-banner my-4">Chưa có công đoạn.</p>
+          <ol th:unless="${row.stages.isEmpty()}" class="stage-list">
+            <li th:each="item : ${row.stages}">
+              <span class="stage-index" th:text="${item.sequenceOrder}"></span>
+              <div class="min-w-0 flex-1">
+                <strong th:text="${item.name}"></strong>
+                <p th:if="${!#strings.isEmpty(item.description)}" th:text="${item.description}"></p>
+                <p class="text-on-surface-variant text-label-sm"
+                   th:text="|${item.estimatedDurationMinutes} phút · Nghỉ tối thiểu ${item.minimumGapMinutes} phút · ${item.isRequired ? 'Bắt buộc' : 'Tùy chọn'}|"></p>
+              </div>
+              <div th:if="${editing}" class="stage-actions flex gap-2">
+                <button type="button" class="ui-button" data-stage-edit
+                        th:attr="data-action=@{/admin/services/{id}/stages/{stageId}/edit(id=${row.service.id},stageId=${item.id})},
+                                 data-name=${item.name},data-description=${item.description},
+                                 data-sequence-order=${item.sequenceOrder},data-estimated-duration-minutes=${item.estimatedDurationMinutes},
+                                 data-minimum-gap-minutes=${item.minimumGapMinutes},data-required=${item.isRequired},
+                                 data-commission-base-amount=${item.commissionBaseAmount?.toPlainString()},
+                                 aria-pressed=${stageEditingId == item.id},aria-label=|Sửa ${item.name}|">Sửa</button>
+                <form method="post" th:action="@{/admin/services/{id}/stages/{stageId}/delete(id=${row.service.id},stageId=${item.id})}">
+                  <input type="hidden" name="branchId" th:value="${selectedBranch.id}">
+                  <button class="ui-button text-error" type="submit">Xóa</button>
+                </form>
+              </div>
+            </li>
+          </ol>
+          <footer th:hidden="${editing}" class="flex flex-wrap items-center justify-end gap-3">
+            <p th:unless="${row.componentNames.isEmpty()}" class="text-on-surface-variant mr-auto">Công đoạn được tạo từ các dịch vụ trong gói.</p>
+            <button type="button" class="ui-button" data-close>Đóng</button>
+            <a class="ui-button ui-primary" th:attr="data-open-editor=${row.componentNames.isEmpty()}" th:href="${row.componentNames.isEmpty()}
+               ? @{/admin/services/{id}/stages(id=${row.service.id},branchId=${selectedBranch.id},edit=true)}
+               : @{/admin/services/combos/{id}/edit(id=${row.service.id},branchId=${selectedBranch.id})}">Chỉnh sửa</a>
+          </footer>
+          <section th:if="${editing}" class="stage-editor">
+            <div class="flex items-center justify-between mt-4">
+              <h3 class="font-title" th:text="${stageEditingId == null ? 'Thêm công đoạn' : 'Sửa công đoạn'}"></h3>
+              <button type="button" class="ui-button" data-stage-new th:hidden="${stageEditingId == null}">Thêm công đoạn</button>
+            </div>
+            <form method="post" th:object="${stageForm}" class="stage-fields grid gap-3 sm:grid-cols-2 mt-2" th:attr="data-editing=${stageEditingId != null},data-create=@{/admin/services/{id}/stages(id=${row.service.id})}"
+                  th:action="${stageEditingId == null} ? @{/admin/services/{id}/stages(id=${row.service.id})} : @{/admin/services/{id}/stages/{stageId}/edit(id=${row.service.id},stageId=${stageEditingId})}">
+              <input type="hidden" name="branchId" th:value="${selectedBranch.id}">
+              <div th:if="${#fields.hasAnyErrors()}" class="text-error sm:col-span-2" role="alert">
+                <p th:each="message : ${#fields.allErrors()}" th:text="${message}"></p>
+              </div>
+              <label class="grid">Tên công đoạn<input th:field="*{name}" maxlength="150" required></label>
+              <label class="grid">Mô tả<input th:field="*{description}"></label>
+              <label class="grid">Thứ tự<input type="number" th:field="*{sequenceOrder}" min="1" required></label>
+              <label class="grid">Thời lượng (phút)<input type="number" th:field="*{estimatedDurationMinutes}" min="1" required></label>
+              <label class="grid">Khoảng nghỉ tối thiểu (phút)<input type="number" th:field="*{minimumGapMinutes}" min="0" required></label>
+              <label class="grid">Giá phần việc (VNĐ, dùng khi có nhiều công đoạn)
+                <input type="number" th:field="*{commissionBaseAmount}" min="0" step="0.01">
               </label>
-            </fieldset>
-            <div class="flex gap-3">
-              <button type="submit" class="px-5 py-2.5 rounded-xl bg-accent text-on-accent">Lưu công đoạn</button>
-              <a th:if="${stageEditingId != null}" th:href="@{/admin/services/{id}/stages(id=${stageService.id})}" class="self-center underline">Hủy sửa</a>
-            </div>
-          </form>
-        </section>
+              <label class="self-end"><input type="checkbox" th:field="*{required}"> Bắt buộc</label>
+              <div class="flex flex-wrap gap-3 sm:col-span-2">
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-accent text-on-accent">Lưu công đoạn</button>
+                <button type="button" data-stage-cancel class="ui-button">Hủy sửa</button>
+              </div>
+            </form>
+          </section>
+        </dialog>
+        </th:block>
       </div>
     </main>
 
@@ -252,12 +280,11 @@
             <textarea th:field="*{description}" rows="2" class="w-full rounded-xl border-outline-variant bg-surface font-body text-body-md"></textarea>
           </label>
           <div class="grid gap-gutter-md sm:grid-cols-2">
-            <label class="flex flex-col gap-gutter-xs">Chi nhánh *
-              <select th:field="*{branchId}" required class="w-full rounded-xl border-outline-variant bg-surface font-body text-body-md">
-                <option value="">Chọn chi nhánh</option>
-                <option th:each="branch : ${branches}" th:value="${branch.id}" th:text="${branch.name}"></option>
-              </select>
-            </label>
+            <div class="grid gap-gutter-xs">
+              <span>Chi nhánh</span>
+              <strong class="catalog-branch-name" th:text="${selectedBranch?.name}"></strong>
+              <input type="hidden" name="branchId" th:value="${selectedBranch?.id}">
+            </div>
             <label class="flex flex-col gap-gutter-xs">Giá (VNĐ) *
               <input type="number" th:field="*{basePrice}" min="0" step="0.01" required class="w-full rounded-xl border-outline-variant bg-surface font-body text-body-md">
               <small th:if="${editingId != null}" class="text-on-surface-variant">Giá mới áp dụng cho hóa đơn chưa ghi nhận khoản thu thành công.</small>
@@ -304,12 +331,11 @@
             <textarea th:field="*{description}" rows="2" class="min-w-0 rounded-xl border-outline-variant bg-surface"></textarea>
           </label>
           <div class="grid gap-gutter-md sm:grid-cols-2">
-            <label class="grid min-w-0 gap-gutter-xs">Chi nhánh
-              <select th:field="*{branchId}" required class="w-full rounded-xl border-outline-variant bg-surface">
-                <option value="">Chọn chi nhánh</option>
-                <option th:each="branch : ${branches}" th:value="${branch.id}" th:text="${branch.name}"></option>
-              </select>
-            </label>
+            <div class="grid gap-gutter-xs">
+              <span>Chi nhánh</span>
+              <strong class="catalog-branch-name" th:text="${selectedBranch?.name}"></strong>
+              <input type="hidden" name="branchId" th:value="${selectedBranch?.id}">
+            </div>
             <label class="grid min-w-0 gap-gutter-xs">Danh mục
               <select th:field="*{serviceCategoryId}" required class="w-full rounded-xl border-outline-variant bg-surface">
                 <option value="">Chọn danh mục</option>
@@ -383,6 +409,7 @@
   </div>
 
   <script th:src="@{/js/admin-combo.js}" defer></script>
+  <script th:src="@{/js/admin-stages.js}" defer></script>
   <script>
     (function () {
       const tabs = document.querySelectorAll('.svc-tab');
@@ -390,6 +417,7 @@
       tabs.forEach((tab) => {
         tab.addEventListener('click', () => {
           const target = tab.getAttribute('data-svc-tab');
+          document.querySelector('.catalog-branch [name="tab"]').value = target;
           tabs.forEach((t) => {
             const active = t === tab;
             t.setAttribute('aria-selected', String(active));
@@ -407,7 +435,7 @@
       });
 
       if (document.getElementById('combo-modal') ||
-          document.getElementById('stages')?.dataset.combo === 'true' ||
+          document.querySelector('.stage-dialog[data-current=true]')?.dataset.combo === 'true' ||
           new URLSearchParams(window.location.search).get('tab') === 'combos') {
         document.querySelector('[data-svc-tab="combos"]').click();
       }
