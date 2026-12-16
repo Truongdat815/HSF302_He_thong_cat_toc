@@ -38,7 +38,6 @@ public interface CommissionPolicyRepository extends Repository<Branch, Long> {
             from ServiceStage s, BarberService bs join bs.barber b
             where bs.service=s.service and b.branch=s.service.branch and b.status='ACTIVE'
                 and b.account.status='ACTIVE' and s.service.status='ACTIVE' and s.service.branch.status='ACTIVE'
-                and (coalesce(s.restrictBarbers,false)=false or b member of s.eligibleBarbers)
             """)
     List<Eligibility> eligibleBarbers();
 

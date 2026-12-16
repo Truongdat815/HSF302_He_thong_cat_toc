@@ -873,10 +873,8 @@ public class ScheduleServiceImpl implements ScheduleService {
         var people=barbers.stream().map(b->new BarberView(b.getId(),b.getBranchId(),accounts.get(b.getId()).getFullName())).toList();
         var offers=stages.stream().map(s->{
             var service=services.get(s.getService().getId());
-            var allowed = s.getEligibleBarbers().stream().map(Barber::getId).collect(Collectors.toSet());
             return new StageView(s.getId(),service.getId(),service.getBranchId(),service.getName()+" — "+s.getName(),s.getEstimatedDurationMinutes(),
                     skills.stream().filter(x->x.getServiceId().equals(service.getId()))
-                            .filter(x -> !Boolean.TRUE.equals(s.getRestrictBarbers()) || allowed.contains(x.getBarberId()))
                             .filter(x -> people.stream().anyMatch(b -> b.id().equals(x.getBarberId()) && b.branchId().equals(service.getBranchId())))
                             .map(BarberServiceDto::getBarberId).toList());
         }).toList();

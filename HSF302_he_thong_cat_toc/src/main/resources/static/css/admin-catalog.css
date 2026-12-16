@@ -1,0 +1,145 @@
+/* Common typography for catalog pages, forms and dialogs. */
+body.admin-catalog {
+  --bh-font-display: var(--bh-font-body);
+  --catalog-label: .8125rem;
+  --catalog-body: .875rem;
+  margin: 0;
+  font-size: var(--catalog-body);
+  line-height: 1.5;
+}
+.admin-catalog :is(main, [role="dialog"], dialog) {
+  color: var(--workspace-ink);
+  font-family: var(--bh-font-body);
+}
+.admin-catalog :is(main, [role="dialog"], dialog) :is(input, select, textarea, .text-body-md, .text-sm, .text-label-lg, .font-title) {
+  font-size: var(--catalog-body);
+  line-height: 1.5;
+}
+.admin-catalog :is(main, [role="dialog"], dialog) :is(th, small, .text-xs, .text-label-sm, .ui-button) {
+  font-size: var(--catalog-label);
+  line-height: 1.45;
+  letter-spacing: normal;
+}
+.admin-catalog :is(main, [role="dialog"], dialog) :is(.text-on-surface-variant, small) {
+  color: var(--workspace-muted);
+}
+.admin-catalog :is(main, [role="dialog"], dialog) :is(.font-title, .font-label, legend, th) { font-weight: 600; }
+.admin-catalog :is(main, [role="dialog"], dialog) h2 {
+  font: 700 1.1875rem/1.4 var(--bh-font-body);
+  color: var(--workspace-ink);
+}
+.admin-catalog :is(main, [role="dialog"], dialog) :focus-visible {
+  outline: 2px solid #896400;
+  outline-offset: 2px;
+}
+/* Keep the workspace and native dialogs usable while external assets load. */
+.admin-catalog *, .admin-catalog *::before, .admin-catalog *::after { box-sizing: border-box; }
+.admin-catalog .svc-panel.hidden { display: none; }
+.admin-catalog :is(.svc-panel, #barber-list) > div { overflow-x: auto; }
+.admin-catalog .workspace-page > div { min-width: 0; }
+@media (min-width: 1024px) {
+  .admin-catalog > .min-h-screen { display: flex; }
+  .admin-catalog > .min-h-screen > header { display: none; }
+}
+@media (max-width: 1023px) {
+  .admin-catalog .staff-sidebar { display: none; }
+}
+.admin-catalog :is(.svc-panel, #barber-list) :is(td, th) { padding: 14px 16px; }
+.admin-catalog .workspace-page :is(.svc-panel, #barber-list) td a { min-height: 36px; }
+.admin-catalog .workspace-page .tabular-nums { white-space: nowrap; }
+.admin-catalog :is(input, select, textarea, fieldset, label) { min-width: 0; }
+.admin-catalog :is(main, [role="dialog"], dialog) [hidden] { display: none !important; }
+
+.admin-catalog .workspace-heading { align-items: stretch; flex-direction: column; gap: 20px; }
+.catalog-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.catalog-title > div { flex: 1 1 24rem; }
+.catalog-branch {
+  display: grid;
+  gap: 4px;
+  width: min(100%, 19rem);
+  min-width: 0;
+}
+.catalog-branch label { color: var(--workspace-muted); }
+.admin-catalog .catalog-branch select {
+  border-color: #b5a995;
+  padding-right: 36px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.catalog-branch-name {
+  padding: 10px 12px;
+  border-radius: var(--workspace-control-radius);
+  background: var(--workspace-subtle);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .catalog-branch { width: 100%; }
+  .admin-catalog .workspace-page :is(.svc-panel, #barber-list) td a { min-height: 44px; }
+}
+
+body.admin-catalog:has(.stage-dialog[open]) { overflow: hidden; }
+.admin-catalog .stage-dialog { overflow-wrap: anywhere; }
+.admin-catalog .stage-dialog [data-close] { flex-shrink: 0; }
+.stage-dialog header { align-items: flex-start; }
+.admin-catalog .stage-dialog .ui-button { min-height: 44px; }
+.admin-catalog .stage-dialog header button { width: 44px; }
+.stage-dialog .stage-list p { text-wrap: pretty; }
+.admin-catalog :is(dialog, [role="dialog"]) [aria-label="Đóng hộp thoại"] .material-symbols-outlined {
+  display: none;
+}
+.admin-catalog :is(dialog, [role="dialog"]) [aria-label="Đóng hộp thoại"]::before {
+  content: "";
+  display: block;
+  width: 18px;
+  height: 18px;
+  background:
+    linear-gradient(45deg, transparent 46%, currentColor 46% 54%, transparent 54%),
+    linear-gradient(-45deg, transparent 46%, currentColor 46% 54%, transparent 54%);
+}
+.stage-dialog header, .stage-dialog footer { display: flex; gap: 12px; justify-content: space-between; }
+.stage-dialog footer { flex-wrap: wrap; justify-content: flex-end; }
+.stage-dialog :is(h2,p) { margin: 0; }
+.stage-dialog .stage-fields { display: grid; gap: 12px; }
+.stage-dialog .stage-fields label.grid { display: grid; }
+.stage-list { padding: 0; margin-block: 16px; border-top: 1px solid var(--workspace-line); }
+.stage-list li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--workspace-line);
+}
+.stage-list li > div:first-of-type { flex-basis: min(100% - 48px, 14rem); }
+.stage-index {
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-weight: 700;
+  background: var(--workspace-gold-soft);
+}
+.admin-catalog .stage-fields input:not([type="checkbox"], [type="hidden"]) {
+  margin-top: 4px;
+  width: 100%;
+  border: 1px solid #b5a995;
+  border-radius: var(--workspace-control-radius);
+  padding: 8px 10px;
+}
+
+.stage-dialog[aria-busy="true"] { cursor: progress; }
+.stage-dialog[aria-busy="true"] :is(a, button) { pointer-events: none; opacity: .6; }
+.stage-actions { display: flex; gap: 8px; }
+.stage-dialog .stage-list li:has([aria-pressed="true"]) { background: var(--workspace-subtle); }
+.stage-dialog .stage-actions [aria-pressed="true"] {
+  background: var(--workspace-gold-soft);
+  border-color: var(--workspace-accent);
+}
+.stage-editor .stage-fields label { align-content: start; }

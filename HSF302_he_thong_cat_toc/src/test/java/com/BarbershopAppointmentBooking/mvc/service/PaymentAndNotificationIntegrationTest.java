@@ -861,6 +861,31 @@ class PaymentAndNotificationIntegrationTest {
                 .andExpect(redirectedUrl("/admin/notifications"))
                 .andExpect(flash().attribute("notice", containsString("gửi 1")));
     }
+    @Test
+    void adminNotificationsPaginatesFilteredResultsAndKeepsListContext() throws Exception {
+        var fixture = createTwoLineBooking(customerWithEmail, "08:00", "08:30", false);
+        var due = OffsetDateTime.now(clock);
+        long oldest = notificationService.enqueue(fixture.schedule1().getId(), "BOOKED", due, "page_%_0").getId();
+        for (int i = 1; i <= 20; i++) {
+            notificationService.enqueue(fixture.schedule1().getId(), "BOOKED", due, "page_%_" + i);
+        }
+        notificationService.enqueue(fixture.schedule1().getId(), "BOOKED", due, "page-abcd");
+
+        String url = "/admin/notifications";
+        mvc.perform(get(url).param("status", "pending").param("keyword", "PAGE_%_"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Trang 1 / 2 · 21 thông báo")))
+                .andExpect(content().string(containsString("page=1&amp;status=PENDING")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString(">#" + oldest + "<"))));
+        mvc.perform(get(url).param("page", "100").param("status", "PENDING").param("keyword", "PAGE_%_"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Trang 2 / 2 · 21 thông báo")))
+                .andExpect(content().string(containsString(">#" + oldest + "<")));
+        mvc.perform(post(url + "/" + oldest + "/cancel").with(csrf())
+                        .param("page", "1").param("status", "PENDING"))
+                .andExpect(redirectedUrl(url + "?page=1&status=PENDING"));
+    }
+
     private <T> T persist(T entity) {
         em.persist(entity);
         return entity;

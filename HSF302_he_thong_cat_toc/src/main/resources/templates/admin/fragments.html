@@ -13,6 +13,7 @@
   </th:block>
   <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
     <th:block th:replace="~{fragments/workspace :: assets}"></th:block>
+  <link rel="stylesheet" th:href="@{/css/admin-catalog.css}">
   <style>
     .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
       display: inline-block;
@@ -28,6 +29,20 @@
   </style>
 </head>
 <body>
+
+<form th:fragment="branchSwitcher(page)" method="get" class="catalog-branch"
+      th:action="${page == 'services'} ? @{/admin/services} : @{/admin/barbers}">
+  <label for="catalog-branch" class="font-label text-label-sm">Chi nhánh</label>
+  <input th:if="${page == 'services'}" type="hidden" name="tab" value="single">
+  <input th:if="${page == 'barbers' and !#strings.isEmpty(query)}" type="hidden" name="q" th:value="${query}">
+  <select id="catalog-branch" class="ui-input" name="branchId" onchange="this.form.requestSubmit()"
+          th:disabled="${branches.isEmpty()}">
+    <option th:if="${branches.isEmpty()}" value="">Chưa có chi nhánh</option>
+    <option th:each="branch : ${branches}" th:value="${branch.id}" th:text="${branch.name}"
+            th:selected="${branch.id == selectedBranch.id}"></option>
+  </select>
+  <noscript><button class="ui-button" type="submit">Chuyển chi nhánh</button></noscript>
+</form>
 
 <th:block th:fragment="adminNavItems(active)">
   <p class="px-3 pt-2 pb-1 font-label text-[11px] uppercase tracking-wider text-on-primary-container/60">Vận hành</p>

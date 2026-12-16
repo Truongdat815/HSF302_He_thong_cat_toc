@@ -129,12 +129,7 @@ public class BookingServiceImpl implements BookingService {
         }
         var uniqueIds = new HashSet<>(serviceIds);
         var withSkills = new HashSet<>(barberServiceRepository.findBarberIdsWithAllServices(uniqueIds, uniqueIds.size()));
-        var allowedByStage = serviceStageRepository.findByServiceIdInOrderBySequenceOrderAsc(uniqueIds).stream()
-                .filter(stage -> Boolean.TRUE.equals(stage.getIsRequired()) && Boolean.TRUE.equals(stage.getRestrictBarbers()))
-                .map(stage -> stage.getEligibleBarbers().stream().map(Barber::getId).collect(java.util.stream.Collectors.toSet()))
-                .toList();
-        return barbers.stream().filter(barber -> withSkills.contains(barber.getId()))
-                .filter(barber -> allowedByStage.stream().allMatch(ids -> ids.contains(barber.getId()))).toList();
+        return barbers.stream().filter(barber -> withSkills.contains(barber.getId())).toList();
     }
 
     @Override

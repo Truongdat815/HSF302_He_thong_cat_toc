@@ -17,6 +17,7 @@ import com.BarbershopAppointmentBooking.mvc.service.PricingService;
 import com.BarbershopAppointmentBooking.mvc.service.ServiceManagementService;
 import com.BarbershopAppointmentBooking.mvc.utils.CatalogFormatter;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -28,7 +29,6 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 
@@ -49,27 +49,43 @@ public class ServiceManagementServiceImpl implements ServiceManagementService {
     private final Clock clock;
 
     @Override
-    public List<Row> list() {
-        var groupedStages = stages.findAllByOrderBySequenceOrderAsc().stream()
+    public Long branchId(Long id) {
+        return services.findBranchId(id).orElseThrow(ServiceManagementServiceImpl::serviceNotFound);
+    }
+
+    @Override
+    public List<Row> list(Long branchId) {
+        if (branchId == null) return List.of();
+        var groupedStages = stages.findByServiceBranchIdOrderBySequenceOrderAsc(branchId).stream()
                 .map(ServiceStageDto::convertToDto)
                 .collect(Collectors.groupingBy(ServiceStageDto::getServiceId));
-        return services.findAllByOrderByNameAscIdAsc().stream()
-                .map(service -> {
-                    var serviceStages = groupedStages.getOrDefault(service.getId(), List.of());
-                    List<Service> components = Boolean.TRUE.equals(service.getIsCombo()) ? service.getComboItems() : List.of();
-                    var regularPrice = components.stream().map(Service::getBasePrice)
-                            .reduce(BigDecimal.ZERO, BigDecimal::add);
-                    boolean available = isAvailableComponent(service) && !serviceStages.isEmpty();
-                    return new Row(ServiceDto.convertToDto(service), service.getServiceCategory().getName(),
-                            service.getBranch().getName(), serviceStages,
-                            components.stream().map(Service::getName).toList(), regularPrice, available);
-                })
+        return services.findByBranchIdOrderByNameAscIdAsc(branchId).stream()
+                .map(service -> row(service, groupedStages.getOrDefault(service.getId(), List.of())))
                 .toList();
     }
 
     @Override
+    public Row stageRow(Long id) {
+        var service = services.findById(id).orElseThrow(ServiceManagementServiceImpl::serviceNotFound);
+        var items = stages.findByServiceIdOrderBySequenceOrderAsc(id).stream()
+                .map(ServiceStageDto::convertToDto).toList();
+        return row(service, items);
+    }
+
+    private Row row(Service service, List<ServiceStageDto> serviceStages) {
+        List<Service> components = Boolean.TRUE.equals(service.getIsCombo()) ? service.getComboItems() : List.of();
+        var regularPrice = components.stream().map(Service::getBasePrice)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        boolean available = isAvailableComponent(service) && !serviceStages.isEmpty();
+        return new Row(ServiceDto.convertToDto(service), service.getServiceCategory().getName(),
+                service.getBranch().getName(), serviceStages,
+                components.stream().map(Service::getName).toList(), regularPrice, available);
+    }
+
+    @Override
     public List<Option> branches() {
-        return branches.findAll().stream().map(branch -> new Option(branch.getId(), branch.getName())).toList();
+        return branches.findAll(Sort.by("id")).stream()
+                .map(branch -> new Option(branch.getId(), branch.getName())).toList();
     }
 
     @Override
@@ -130,11 +146,6 @@ public class ServiceManagementServiceImpl implements ServiceManagementService {
                 changed, changed && !hasStageHistory(id, savedStages));
     }
 
-    @Override
-    public boolean hasComboComponents(Long id) {
-        return !services.findById(id).orElseThrow(ServiceManagementServiceImpl::serviceNotFound).getComboItems().isEmpty();
-    }
-
     private void populateForm(ServiceForm form, ServiceDto service) {
         form.setName(service.getName());
         form.setDescription(service.getDescription());
@@ -153,16 +164,8 @@ public class ServiceManagementServiceImpl implements ServiceManagementService {
         form.setEstimatedDurationMinutes(stage.getEstimatedDurationMinutes());
         form.setMinimumGapMinutes(stage.getMinimumGapMinutes());
         form.setRequired(Boolean.TRUE.equals(stage.getIsRequired()));
-        form.setRestrictBarbers(Boolean.TRUE.equals(stage.getRestrictBarbers()));
-        form.setEligibleBarberIds(stage.getEligibleBarbers().stream().map(b -> b.getId()).collect(Collectors.toSet()));
         form.setCommissionBaseAmount(CatalogFormatter.formAmount(stage.getCommissionBaseAmount()));
         return form;
-    }
-
-    @Override
-    public List<Option> stageBarbers(Long serviceId) {
-        return stages.findBarbersForService(serviceId).stream()
-                .map(barber -> new Option(barber.getId(), barber.getAccount().getFullName())).toList();
     }
 
     @Override
@@ -306,8 +309,6 @@ public class ServiceManagementServiceImpl implements ServiceManagementService {
             stage.setEstimatedDurationMinutes(original.getEstimatedDurationMinutes());
             stage.setMinimumGapMinutes(original.getMinimumGapMinutes());
             stage.setIsRequired(original.getIsRequired());
-            stage.setRestrictBarbers(original.getRestrictBarbers());
-            stage.getEligibleBarbers().addAll(original.getEligibleBarbers());
             stage.setCreatedAt(now);
             stage.setUpdatedAt(now);
             copies.add(stage);
@@ -318,13 +319,10 @@ public class ServiceManagementServiceImpl implements ServiceManagementService {
     private record ComboComponents(List<Service> services, List<ServiceStage> stages) {}
 
     private record StageDefinition(String name, String description, int duration, int gap,
-                                   boolean required, boolean restricted, Set<Long> barberIds) {
+                                   boolean required) {
         private static StageDefinition from(ServiceStage stage) {
-            boolean restricted = Boolean.TRUE.equals(stage.getRestrictBarbers());
-            Set<Long> barberIds = restricted ? stage.getEligibleBarbers().stream()
-                    .map(barber -> barber.getId()).collect(Collectors.toSet()) : Set.of();
             return new StageDefinition(stage.getName(), stage.getDescription(), stage.getEstimatedDurationMinutes(),
-                    stage.getMinimumGapMinutes(), Boolean.TRUE.equals(stage.getIsRequired()), restricted, barberIds);
+                    stage.getMinimumGapMinutes(), Boolean.TRUE.equals(stage.getIsRequired()));
         }
     }
 
@@ -364,17 +362,7 @@ public class ServiceManagementServiceImpl implements ServiceManagementService {
         stage.setEstimatedDurationMinutes(form.getEstimatedDurationMinutes());
         stage.setMinimumGapMinutes(form.getMinimumGapMinutes());
         stage.setIsRequired(form.isRequired());
-        stage.setRestrictBarbers(form.isRestrictBarbers());
         stage.setCommissionBaseAmount(form.getCommissionBaseAmount());
-        stage.getEligibleBarbers().clear();
-        if (form.isRestrictBarbers()) {
-            var selected = stages.findBarbersForService(id).stream()
-                    .filter(barber -> form.getEligibleBarberIds().contains(barber.getId())).toList();
-            if (selected.size() != form.getEligibleBarberIds().size()) {
-                throw new CatalogValidationException("Chỉ chọn thợ đã được gán dịch vụ ở chi nhánh này.");
-            }
-            stage.getEligibleBarbers().addAll(selected);
-        }
         stage.setUpdatedAt(now);
         stages.saveAndFlush(stage);
         if (stage.getCommissionBaseAmount() != null) {
