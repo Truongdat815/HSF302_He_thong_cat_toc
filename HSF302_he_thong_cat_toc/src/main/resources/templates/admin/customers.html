@@ -48,9 +48,9 @@
           </button>
         </nav>
 
-        <div th:if="${successMessage}" role="status" th:text="${successMessage}"
+        <div th:if="${successMessage}" role="status" data-toast="success" th:text="${successMessage}"
              class="rounded-xl border border-accent bg-muted-gold-soft px-4 py-3 font-label text-label-lg text-on-surface">Đã lưu.</div>
-        <div th:if="${errorMessage}" role="alert" th:text="${errorMessage}"
+        <div th:if="${errorMessage}" role="alert" data-toast="error" th:text="${errorMessage}"
              class="rounded-xl border border-error/40 bg-deep-red-soft px-4 py-3 font-label text-label-lg text-deep-red">Có lỗi.</div>
 
         <!-- TAB 1: DANH SÁCH KHÁCH HÀNG (VIEW ONLY + POPUP SỬA / XÁC NHẬN KHÓA) -->

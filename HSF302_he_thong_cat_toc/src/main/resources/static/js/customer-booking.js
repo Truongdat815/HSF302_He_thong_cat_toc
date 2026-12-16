@@ -20,6 +20,7 @@
   const chosenServices = () => [...single.querySelectorAll('.svc-checkbox:checked')];
   const chosenBarber = () => single.querySelector('.barber-radio:checked');
   const stageCatalog = STAGE_CATALOG || {};
+  const barberServicePrices = typeof BARBER_SERVICE_PRICES !== 'undefined' && BARBER_SERVICE_PRICES ? BARBER_SERVICE_PRICES : {};
   const savedStages = BOOKING_STAGE_DRAFT || [];
   let mode = 'single';
   let step = 1;
@@ -82,18 +83,60 @@
     if (!chosenBarber() || chosenBarber().disabled) single.querySelector('.barber-radio[value=""]').checked = true;
   }
 
+  function syncServiceCardPrices() {
+    const selectedBarberInput = chosenBarber();
+    const barberId = selectedBarberInput?.value || '';
+    const barberPrices = barberId ? (barberServicePrices[barberId] || {}) : {};
+    const banner = id('selected-barber-banner');
+    const bannerName = id('selected-barber-banner-name');
+    if (banner && bannerName) {
+      if (barberId) {
+        const level = selectedBarberInput?.dataset.level;
+        bannerName.textContent = (selectedBarberInput?.dataset.name || 'Thợ đã chọn') + (level ? ' (' + level + ')' : '');
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+    single.querySelectorAll('[data-service-price-display]').forEach(el => {
+      const svcId = el.dataset.serviceId;
+      const base = Number(el.dataset.basePrice || 0);
+      const effective = barberId && barberPrices[svcId] != null ? Number(barberPrices[svcId]) : base;
+      el.textContent = money(effective);
+      const strike = single.querySelector('[data-service-base-strike][data-service-id="' + svcId + '"]');
+      if (strike) {
+        if (barberId && effective !== base) {
+          strike.textContent = money(base);
+          strike.classList.remove('hidden');
+        } else {
+          strike.textContent = '';
+          strike.classList.add('hidden');
+        }
+      }
+    });
+  }
+
   function updateSummary() {
+    syncServiceCardPrices();
     const request = ++quoteRequest;
     const selected = chosenServices();
     const comboService = service.selectedOptions[0];
-    const fallback = mode === 'combo'
-      ? Number(comboService?.dataset.price || 0)
-      : selected.reduce((total, input) => total + Number(input.dataset.price), 0);
     const fixed = mode === 'combo' ? comboBarber?.value : chosenBarber()?.value;
+    const barberPrices = fixed ? (barberServicePrices[fixed] || {}) : {};
+    const fallback = mode === 'combo'
+      ? Number((fixed && barberPrices[service.value] != null) ? barberPrices[service.value] : (comboService?.dataset.price || 0))
+      : selected.reduce((total, input) => {
+          const effective = (fixed && barberPrices[input.value] != null) ? Number(barberPrices[input.value]) : Number(input.dataset.price);
+          return total + effective;
+        }, 0);
+    const fixedLevel = mode === 'combo'
+      ? (BARBER_OPTIONS || []).find(b => String(b.id) === String(fixed))?.level
+      : chosenBarber()?.dataset.level;
     const hasPrice = mode === 'combo' ? Boolean(service.value) : selected.length > 0;
     const showPrice = (value, useBase) => {
       const text = money(value);
-      id('booking-step-total').textContent = hasPrice ? 'Tạm tính ' + text : '';
+      const levelSuffix = fixed && fixedLevel ? ' (hạng ' + fixedLevel + ')' : '';
+      id('booking-step-total').textContent = hasPrice ? 'Tạm tính ' + text + levelSuffix : '';
       id('summary-price').textContent = text;
       id('multi-review-total').textContent = text;
       id('booking-price-note').classList.toggle('hidden', !hasPrice || !useBase);
@@ -378,7 +421,18 @@
     updateSingleBarbers();
     updateSummary();
   }));
-  single.querySelectorAll('.barber-radio').forEach(input => input.addEventListener('change', () => refreshSingle()));
+  single.querySelectorAll('.barber-radio').forEach(input => input.addEventListener('change', () => {
+    updateSummary();
+    refreshSingle();
+  }));
+  id('clear-selected-barber')?.addEventListener('click', () => {
+    const autoRadio = single.querySelector('.barber-radio[value=""]');
+    if (autoRadio) {
+      autoRadio.checked = true;
+      updateSummary();
+      refreshSingle();
+    }
+  });
   date.addEventListener('change', () => refreshSingle());
   service.addEventListener('change', () => { buildStages(); refreshCombo(0); updateSummary(); });
   if (comboBarber) {

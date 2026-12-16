@@ -17,10 +17,6 @@
             <h1 class="font-display text-display-lg-mobile md:text-headline-lg text-on-surface">Kiểm duyệt Đánh giá &amp; Portfolio</h1>
             <p class="font-body text-body-md text-on-surface-variant">Quản lý hiển thị đánh giá khách hàng và duyệt hiển thị tác phẩm của thợ cắt tóc.</p>
           </div>
-          <a th:href="@{/admin/badges}" class="inline-flex items-center gap-gutter-xs px-4 py-2.5 rounded-xl border border-outline-variant bg-surface-container-lowest font-label text-label-lg text-on-surface hover:border-primary self-start">
-            <span class="material-symbols-outlined text-title-md text-accent" aria-hidden="true">workspace_premium</span>
-            <span>Quy tắc danh hiệu</span>
-          </a>
         </header>
 
         <div th:if="${notice}" role="status" class="rounded-xl border border-success/30 bg-[#E6F4EA] px-gutter-lg py-gutter-md font-label text-label-lg text-success" th:text="${notice}"></div>

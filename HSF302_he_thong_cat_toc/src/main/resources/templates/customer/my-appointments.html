@@ -23,9 +23,9 @@
           </a>
         </header>
 
-    <div th:if="${successMessage}" class="rounded-2xl p-4 bg-[#E6F4EA] border border-[#1E6B38]/30 text-[#1E6B38] text-sm font-semibold" th:text="${successMessage}"></div>
-    <div th:if="${conflictMessage}" class="rounded-2xl p-4 bg-deep-red-soft border border-deep-red text-deep-red text-sm font-semibold" th:text="${conflictMessage}"></div>
-    <div th:if="${errorMessage}" class="rounded-2xl p-4 bg-deep-red-soft border border-deep-red/40 text-deep-red text-sm font-semibold" th:text="${errorMessage}"></div>
+    <div th:if="${successMessage}" data-toast="success" class="rounded-2xl p-4 bg-[#E6F4EA] border border-[#1E6B38]/30 text-[#1E6B38] text-sm font-semibold" th:text="${successMessage}"></div>
+    <div th:if="${conflictMessage}" data-toast="error" class="rounded-2xl p-4 bg-deep-red-soft border border-deep-red text-deep-red text-sm font-semibold" th:text="${conflictMessage}"></div>
+    <div th:if="${errorMessage}" data-toast="error" class="rounded-2xl p-4 bg-deep-red-soft border border-deep-red/40 text-deep-red text-sm font-semibold" th:text="${errorMessage}"></div>
 
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
       <div class="bg-white rounded-2xl border border-outline-variant/80 p-4 flex items-center justify-between gap-3 shadow-sm overflow-hidden">

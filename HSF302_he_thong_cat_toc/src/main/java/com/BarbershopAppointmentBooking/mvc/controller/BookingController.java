@@ -85,6 +85,14 @@ public class BookingController {
         if (selectedBranchId == null && !branches.isEmpty()) {
             selectedBranchId = branches.get(0).getId();
         }
+        boolean freshVisit = branchId == null && serviceId == null && barberId == null && date == null && time == null
+                && !draft.isReviewPending()
+                && !model.containsAttribute("conflictMessage")
+                && !model.containsAttribute("errorMessage");
+        if (freshVisit) {
+            draft.setBarberId(null);
+            draft.setStartTime(null);
+        }
         boolean branchChanged = selectedBranchId != null && !Objects.equals(selectedBranchId, draft.getBranchId());
         draft.setBranchId(selectedBranchId);
         if (branchChanged) {
@@ -144,10 +152,16 @@ public class BookingController {
             stagesByService.put(svc.getId(), stageViews);
         }
         List<BarberOptionView> barberOptions = new ArrayList<>();
+        Map<Long, Map<Long, BigDecimal>> barberServicePrices = new LinkedHashMap<>();
         for (Barber b : allBranchBarbers) {
             String fullName = b.getAccount() != null ? b.getAccount().getFullName() : "Barber #" + b.getId();
             String level = b.getBarberLevel() != null ? b.getBarberLevel().getName() : "Barber";
             barberOptions.add(new BarberOptionView(b.getId(), fullName, level));
+            Map<Long, BigDecimal> pricesForBarber = new LinkedHashMap<>();
+            for (Service svc : services) {
+                pricesForBarber.put(svc.getId(), bookingService.resolveServicePrice(svc.getId(), b.getId()));
+            }
+            barberServicePrices.put(b.getId(), pricesForBarber);
         }
 
         model.addAttribute("branches", branches);
@@ -160,6 +174,7 @@ public class BookingController {
         model.addAttribute("maxDate", branchToday.plusDays(14));
         model.addAttribute("stagesByService", stagesByService);
         model.addAttribute("barberOptions", barberOptions);
+        model.addAttribute("barberServicePrices", barberServicePrices);
         model.addAttribute("totalDuration", bookingService.calculateTotalDurationMinutes(draft.getServiceIds()));
         model.addAttribute("estimatedTotal", computeEstimatedTotal(draft.getServiceIds(), draft.getBarberId()));
         model.addAttribute("bookingStartStep", model.containsAttribute("conflictMessage") || model.containsAttribute("errorMessage")
