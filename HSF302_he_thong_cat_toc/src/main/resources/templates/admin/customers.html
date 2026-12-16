@@ -12,185 +12,211 @@
           th:with="returnUrl=@{/admin/customers(q=${customers.query()},tierId=${customers.tierId()},status=${customers.status()},page=${customers.page()})}">
       <div class="w-full min-w-0 flex flex-col gap-5">
 
-        <header class="workspace-heading flex flex-col lg:flex-row lg:items-end justify-between gap-gutter-md">
+        <header class="workspace-heading flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md">
           <div class="flex flex-col gap-gutter-xs">
-            <h1 class="font-display text-display-lg-mobile md:text-headline-lg text-on-surface">Khách hàng</h1>
+            <h1 class="font-display text-display-lg-mobile md:text-headline-lg text-on-surface">Khách hàng &amp; Hạng khách</h1>
             <p class="font-body text-body-md text-on-surface-variant">
-              Số lượt đến, lần gần nhất và tổng chi tiêu tính từ lịch hẹn đã hoàn thành và thanh toán thực thu.
-              <span class="tabular-nums" th:text="${customers.totalElements()} + ' khách'">0 khách</span>
+              Quản lý hồ sơ khách hàng, lượt đến, tổng chi tiêu thực thu và danh mục hạng khách.
             </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
             <button type="button" id="open-create-customer"
-                    class="self-start inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-on-primary font-label text-label-lg hover:bg-secondary">
-              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person_add</span>
-              Thêm khách hàng
+                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-on-primary font-label text-label-lg hover:bg-secondary transition">
+              <span class="material-symbols-outlined notranslate text-[20px]" translate="no" aria-hidden="true">person_add</span>
+              <span>Thêm khách hàng</span>
+            </button>
+            <button type="button" id="open-create-tier"
+                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface font-label text-label-lg hover:border-matte-black transition">
+              <span class="material-symbols-outlined notranslate text-[20px]" translate="no" aria-hidden="true">workspace_premium</span>
+              <span>Thêm hạng khách</span>
             </button>
           </div>
-          <form method="get" th:action="@{/admin/customers}" class="flex flex-wrap items-end gap-gutter-sm">
-            <label class="flex flex-col gap-gutter-xs">
-              <span class="font-label text-label-sm text-on-surface-variant">Tìm</span>
-              <input type="search" name="q" th:value="${customers.query()}" placeholder="Tên hoặc SĐT..."
-                     class="rounded-xl border-outline-variant bg-surface-container-lowest text-body-md focus:border-secondary focus:ring-secondary">
-            </label>
-            <label class="flex flex-col gap-gutter-xs">
-              <span class="font-label text-label-sm text-on-surface-variant">Hạng</span>
-              <select name="tierId" class="rounded-xl border-outline-variant bg-surface-container-lowest text-body-md focus:border-secondary focus:ring-secondary">
-                <option value="">Tất cả</option>
-                <option th:each="tier : ${tiers}" th:value="${tier.id()}" th:text="${tier.name()}"
-                        th:selected="${customers.tierId() != null and customers.tierId() == tier.id()}">VIP</option>
-              </select>
-            </label>
-            <label class="flex flex-col gap-gutter-xs">
-              <span class="font-label text-label-sm text-on-surface-variant">Tài khoản</span>
-              <select name="status" class="rounded-xl border-outline-variant bg-surface-container-lowest text-body-md focus:border-secondary focus:ring-secondary">
-                <option value="">Tất cả</option>
-                <option value="ACTIVE" th:selected="${customers.status() == 'ACTIVE'}">Đang hoạt động</option>
-                <option value="INACTIVE" th:selected="${customers.status() == 'INACTIVE'}">Đã khóa</option>
-              </select>
-            </label>
-            <button type="submit" class="px-4 py-2.5 rounded-xl bg-primary text-on-primary font-label text-label-lg hover:bg-secondary">Lọc</button>
-          </form>
         </header>
+
+        <nav class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Chuyển mục quản lý khách hàng">
+          <button type="button" role="tab" id="tab-customers" data-tab-btn="customers" aria-selected="true"
+                  class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-label text-sm font-bold border transition bg-matte-black text-muted-gold border-matte-black">
+            <span class="material-symbols-outlined notranslate text-[18px]" translate="no" aria-hidden="true">groups</span>
+            <span>Danh sách khách hàng</span>
+            <span class="px-2 py-0.5 rounded-full bg-white/15 text-xs tabular-nums" th:text="${customers.totalElements()}">0</span>
+          </button>
+          <button type="button" role="tab" id="tab-tiers" data-tab-btn="tiers" aria-selected="false"
+                  class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-label text-sm font-bold border transition bg-surface-container-lowest text-on-surface border-outline-variant hover:border-matte-black">
+            <span class="material-symbols-outlined notranslate text-[18px]" translate="no" aria-hidden="true">loyalty</span>
+            <span>Hạng khách</span>
+            <span class="px-2 py-0.5 rounded-full bg-surface-container text-xs tabular-nums" th:text="${tiers.size()}">0</span>
+          </button>
+        </nav>
 
         <div th:if="${successMessage}" role="status" th:text="${successMessage}"
              class="rounded-xl border border-accent bg-muted-gold-soft px-4 py-3 font-label text-label-lg text-on-surface">Đã lưu.</div>
         <div th:if="${errorMessage}" role="alert" th:text="${errorMessage}"
              class="rounded-xl border border-error/40 bg-deep-red-soft px-4 py-3 font-label text-label-lg text-deep-red">Có lỗi.</div>
 
-        <section class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead class="bg-surface-container-low border-b border-outline-variant font-label text-label-sm text-on-surface-variant">
-                <tr>
-                  <th class="py-gutter-sm px-gutter-md">Khách hàng</th>
-                  <th class="py-gutter-sm px-gutter-md">Thợ quen</th>
-                  <th class="py-gutter-sm px-gutter-md text-right">Số lượt đến</th>
-                  <th class="py-gutter-sm px-gutter-md">Lần gần nhất</th>
-                  <th class="py-gutter-sm px-gutter-md text-right">Tổng chi tiêu</th>
-                  <th class="py-gutter-sm px-gutter-md">Hạng</th>
-                  <th class="py-gutter-sm px-gutter-md">Tài khoản</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-outline-variant">
-                <tr th:each="row : ${customers.rows()}" class="align-top">
-                  <td class="py-gutter-sm px-gutter-md">
-                    <div class="font-label text-label-lg text-on-surface" th:text="${row.fullName()}">Nguyễn Hoàng Nam</div>
-                    <div class="font-body text-body-md text-on-surface-variant tabular-nums" th:text="${row.phone()}">0908456789</div>
-                    <div class="font-body text-label-sm text-on-surface-variant" th:if="${row.email() != null}" th:text="${row.email()}">email</div>
-                  </td>
-                  <td class="py-gutter-sm px-gutter-md font-body text-body-md" th:text="${row.favoriteBarberName() ?: '—'}">Nguyễn Minh Tuấn</td>
-                  <td class="py-gutter-sm px-gutter-md text-right tabular-nums" th:text="${row.visitCount()}">14</td>
-                  <td class="py-gutter-sm px-gutter-md tabular-nums"
-                      th:text="${row.lastVisitAt() != null ? #temporals.format(row.lastVisitAt(), 'dd/MM/yyyy') : '—'}">18/11/2026</td>
-                  <td class="py-gutter-sm px-gutter-md text-right tabular-nums font-label text-label-lg"
-                      th:text="${#numbers.formatDecimal(row.netSpend(), 1, 'POINT', 0, 'COMMA')} + 'đ'">3.640.000đ</td>
-                  <td class="py-gutter-sm px-gutter-md whitespace-nowrap">
-                    <span th:if="${row.tierName() != null}"
-                          th:text="${row.tierActive() ? row.tierName() : row.tierName() + ' (ngừng dùng)'}"
-                          th:class="${row.tierActive()} ? 'inline-flex px-2.5 py-1 rounded-full bg-muted-gold-soft text-matte-black font-label text-xs font-bold' : 'inline-flex px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label text-xs font-semibold'">VIP</span>
-                    <span th:unless="${row.tierName() != null}" class="text-body-md text-on-surface-variant">Chưa xếp hạng</span>
-                  </td>
-                  <td class="py-gutter-sm px-gutter-md whitespace-nowrap">
-                    <div class="flex flex-col items-start gap-1.5">
+        <!-- TAB 1: DANH SÁCH KHÁCH HÀNG (VIEW ONLY + POPUP SỬA / XÁC NHẬN KHÓA) -->
+        <section id="panel-customers" data-tab-panel="customers" class="flex flex-col gap-4">
+          <form method="get" th:action="@{/admin/customers}"
+                class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex flex-wrap items-end gap-gutter-sm">
+            <label class="flex flex-col gap-gutter-xs flex-1 min-w-[200px]">
+              <span class="font-label text-label-sm text-on-surface-variant">Tìm kiếm</span>
+              <input type="search" name="q" th:value="${customers.query()}" placeholder="Tên hoặc SĐT..."
+                     class="w-full rounded-xl border-outline-variant bg-surface text-body-md focus:border-secondary focus:ring-secondary">
+            </label>
+            <label class="flex flex-col gap-gutter-xs min-w-[160px]">
+              <span class="font-label text-label-sm text-on-surface-variant">Hạng khách</span>
+              <select name="tierId" class="rounded-xl border-outline-variant bg-surface text-body-md focus:border-secondary focus:ring-secondary">
+                <option value="">Tất cả hạng</option>
+                <option th:each="tier : ${tiers}" th:value="${tier.id()}" th:text="${tier.name()}"
+                        th:selected="${customers.tierId() != null and customers.tierId() == tier.id()}">VIP</option>
+              </select>
+            </label>
+            <label class="flex flex-col gap-gutter-xs min-w-[160px]">
+              <span class="font-label text-label-sm text-on-surface-variant">Trạng thái tài khoản</span>
+              <select name="status" class="rounded-xl border-outline-variant bg-surface text-body-md focus:border-secondary focus:ring-secondary">
+                <option value="">Tất cả</option>
+                <option value="ACTIVE" th:selected="${customers.status() == 'ACTIVE'}">Đang hoạt động</option>
+                <option value="INACTIVE" th:selected="${customers.status() == 'INACTIVE'}">Đã khóa</option>
+              </select>
+            </label>
+            <div class="flex items-center gap-2">
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-primary text-on-primary font-label text-label-lg hover:bg-secondary">Lọc</button>
+              <a th:href="@{/admin/customers}" class="px-3.5 py-2.5 rounded-xl border border-outline-variant text-sm font-semibold hover:border-matte-black transition">Bỏ lọc</a>
+            </div>
+          </form>
+
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead class="bg-surface-container-low border-b border-outline-variant font-label text-label-sm text-on-surface-variant">
+                  <tr>
+                    <th class="py-gutter-sm px-gutter-md">Khách hàng</th>
+                    <th class="py-gutter-sm px-gutter-md">Thợ quen</th>
+                    <th class="py-gutter-sm px-gutter-md text-right">Số lượt đến</th>
+                    <th class="py-gutter-sm px-gutter-md">Lần gần nhất</th>
+                    <th class="py-gutter-sm px-gutter-md text-right">Tổng chi tiêu</th>
+                    <th class="py-gutter-sm px-gutter-md">Hạng</th>
+                    <th class="py-gutter-sm px-gutter-md">Trạng thái</th>
+                    <th class="py-gutter-sm px-gutter-md text-right">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-outline-variant">
+                  <tr th:each="row : ${customers.rows()}" class="align-middle hover:bg-surface-low/50 transition-colors">
+                    <td class="py-gutter-sm px-gutter-md">
+                      <div class="font-label text-label-lg text-on-surface" th:text="${row.fullName()}">Nguyễn Hoàng Nam</div>
+                      <div class="font-body text-body-md text-on-surface-variant tabular-nums" th:text="${row.phone()}">0908456789</div>
+                      <div class="font-body text-label-sm text-on-surface-variant" th:if="${row.email() != null}" th:text="${row.email()}">email</div>
+                    </td>
+                    <td class="py-gutter-sm px-gutter-md font-body text-body-md" th:text="${row.favoriteBarberName() ?: '—'}">Nguyễn Minh Tuấn</td>
+                    <td class="py-gutter-sm px-gutter-md text-right tabular-nums" th:text="${row.visitCount()}">14</td>
+                    <td class="py-gutter-sm px-gutter-md tabular-nums"
+                        th:text="${row.lastVisitAt() != null ? #temporals.format(row.lastVisitAt(), 'dd/MM/yyyy') : '—'}">18/11/2026</td>
+                    <td class="py-gutter-sm px-gutter-md text-right tabular-nums font-label text-label-lg"
+                        th:text="${#numbers.formatDecimal(row.netSpend(), 1, 'POINT', 0, 'COMMA')} + 'đ'">3.640.000đ</td>
+                    <td class="py-gutter-sm px-gutter-md whitespace-nowrap">
+                      <span th:if="${row.tierName() != null}"
+                            th:text="${row.tierActive() ? row.tierName() : row.tierName() + ' (ngừng dùng)'}"
+                            th:class="${row.tierActive()} ? 'inline-flex px-2.5 py-1 rounded-full bg-muted-gold-soft text-matte-black font-label text-xs font-bold' : 'inline-flex px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label text-xs font-semibold'">VIP</span>
+                      <span th:unless="${row.tierName() != null}" class="text-body-md text-on-surface-variant">Chưa xếp hạng</span>
+                    </td>
+                    <td class="py-gutter-sm px-gutter-md whitespace-nowrap">
                       <span th:text="${row.active()} ? 'Đang hoạt động' : 'Đã khóa'"
-                            th:class="${row.active()} ? 'px-2 py-0.5 rounded-full bg-[#E6F4EA] text-[#1E6B38] font-label text-[11px] font-bold whitespace-nowrap' : 'px-2 py-0.5 rounded-full bg-deep-red-soft text-deep-red font-label text-[11px] font-bold whitespace-nowrap'">Đang hoạt động</span>
-                      <div class="flex flex-wrap items-center gap-1.5">
+                            th:class="${row.active()} ? 'px-2.5 py-1 rounded-full bg-[#E6F4EA] text-[#1E6B38] font-label text-xs font-bold whitespace-nowrap' : 'px-2.5 py-1 rounded-full bg-deep-red-soft text-deep-red font-label text-xs font-bold whitespace-nowrap'">Đang hoạt động</span>
+                    </td>
+                    <td class="py-gutter-sm px-gutter-md whitespace-nowrap text-right">
+                      <div class="inline-flex items-center justify-end gap-1.5">
                         <button type="button"
                                 th:attr="data-customer-id=${row.customerId()},data-full-name=${row.fullName()},data-phone=${row.phone()},data-email=${row.email() ?: ''},data-tier-id=${row.tierId() ?: ''},data-favorite-barber-id=${row.favoriteBarberId() ?: ''}"
-                                class="open-edit-customer inline-flex items-center whitespace-nowrap px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container-low font-label text-xs font-bold leading-none text-on-surface hover:border-matte-black transition">Sửa</button>
-                        <form method="post" th:action="@{/admin/customers/{id}/status(id=${row.customerId()})}" class="inline-flex">
-                          <input type="hidden" name="returnUrl" th:value="${returnUrl}">
-                          <input type="hidden" name="active" th:value="${!row.active()}">
-                          <button type="submit" th:text="${row.active()} ? 'Khóa tài khoản' : 'Mở khóa'"
-                                  th:attr="onclick=${row.active()} ? 'return confirm(\'Khóa tài khoản này? Khách sẽ không đăng nhập được.\')' : null"
-                                  th:class="${row.active()} ? 'inline-flex items-center whitespace-nowrap px-2.5 py-1 rounded-lg bg-deep-red-soft text-deep-red border border-deep-red/25 font-label text-xs font-bold leading-none hover:bg-deep-red hover:text-white transition' : 'inline-flex items-center whitespace-nowrap px-2.5 py-1 rounded-lg bg-[#E6F4EA] text-[#1E6B38] border border-[#1E6B38]/25 font-label text-xs font-bold leading-none hover:brightness-95 transition'">Khóa</button>
-                        </form>
+                                class="open-edit-customer inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-low font-label text-xs font-bold leading-none text-on-surface hover:border-matte-black transition">Sửa</button>
+                        <button type="button"
+                                th:attr="data-action=@{/admin/customers/{id}/status(id=${row.customerId()})},data-active=${!row.active()},data-return-url=${returnUrl},data-title=${row.active() ? 'Xác nhận khóa tài khoản' : 'Xác nhận mở khóa tài khoản'},data-message=${row.active() ? 'Bạn có chắc chắn muốn khóa tài khoản khách hàng ' + row.fullName() + ' (' + row.phone() + ')? Khách sẽ không thể đăng nhập được nữa.' : 'Bạn có chắc chắn muốn mở khóa tài khoản khách hàng ' + row.fullName() + ' (' + row.phone() + ')?'},data-confirm-label=${row.active() ? 'Xác nhận khóa' : 'Xác nhận mở khóa'},data-danger=${row.active()}"
+                                th:text="${row.active()} ? 'Khóa' : 'Mở khóa'"
+                                th:class="${row.active()} ? 'open-confirm-action inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg bg-deep-red-soft text-deep-red border border-deep-red/25 font-label text-xs font-bold leading-none hover:bg-deep-red hover:text-white transition' : 'open-confirm-action inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg bg-[#E6F4EA] text-[#1E6B38] border border-[#1E6B38]/25 font-label text-xs font-bold leading-none hover:brightness-95 transition'">Khóa</button>
                       </div>
-                    </div>
-                  </td>
-                </tr>
-                <tr th:if="${customers.rows().isEmpty()}">
-                  <td colspan="7" class="py-gutter-xl px-gutter-md text-center font-body text-body-md text-on-surface-variant">
-                    Không có khách nào khớp bộ lọc.
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <nav th:if="${customers.totalPages() > 1}" aria-label="Phân trang"
-               class="flex flex-wrap items-center justify-between gap-3 px-gutter-md py-gutter-sm border-t border-outline-variant font-label text-label-sm">
-            <span class="tabular-nums text-on-surface-variant"
-                  th:text="'Trang ' + ${customers.page() + 1} + ' / ' + ${customers.totalPages()} + ' (' + ${customers.totalElements()} + ' khách)'">Trang 1 / 2</span>
-            <div class="flex items-center gap-1.5">
-              <a th:if="${customers.hasPrevious()}"
-                 th:href="@{/admin/customers(q=${customers.query()},tierId=${customers.tierId()},status=${customers.status()},page=${customers.page() - 1})}"
-                 class="px-3 py-1.5 rounded-lg border border-outline-variant hover:border-matte-black transition">← Trước</a>
-              <a th:each="p : ${#numbers.sequence(0, customers.totalPages() - 1)}"
-                 th:href="@{/admin/customers(q=${customers.query()},tierId=${customers.tierId()},status=${customers.status()},page=${p})}"
-                 th:text="${p + 1}"
-                 th:classappend="${p == customers.page()} ? 'bg-matte-black text-muted-gold border-matte-black' : 'border-outline-variant hover:border-matte-black'"
-                 class="px-3 py-1.5 rounded-lg border tabular-nums transition">1</a>
-              <a th:if="${customers.hasNext()}"
-                 th:href="@{/admin/customers(q=${customers.query()},tierId=${customers.tierId()},status=${customers.status()},page=${customers.page() + 1})}"
-                 class="px-3 py-1.5 rounded-lg border border-outline-variant hover:border-matte-black transition">Sau →</a>
+                    </td>
+                  </tr>
+                  <tr th:if="${customers.rows().isEmpty()}">
+                    <td colspan="8" class="py-gutter-xl px-gutter-md text-center font-body text-body-md text-on-surface-variant">
+                      Không có khách nào khớp bộ lọc.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
-          </nav>
+            <nav th:if="${customers.totalPages() > 1}" aria-label="Phân trang"
+                 class="flex flex-wrap items-center justify-between gap-3 px-gutter-md py-gutter-sm border-t border-outline-variant font-label text-label-sm">
+              <span class="tabular-nums text-on-surface-variant"
+                    th:text="'Trang ' + ${customers.page() + 1} + ' / ' + ${customers.totalPages()} + ' (' + ${customers.totalElements()} + ' khách · 5 khách/trang)'">Trang 1 / 2</span>
+              <div class="flex items-center gap-1.5">
+                <a th:if="${customers.hasPrevious()}"
+                   th:href="@{/admin/customers(q=${customers.query()},tierId=${customers.tierId()},status=${customers.status()},page=${customers.page() - 1})}"
+                   class="px-3 py-1.5 rounded-lg border border-outline-variant hover:border-matte-black transition">← Trước</a>
+                <a th:each="p : ${#numbers.sequence(0, customers.totalPages() - 1)}"
+                   th:href="@{/admin/customers(q=${customers.query()},tierId=${customers.tierId()},status=${customers.status()},page=${p})}"
+                   th:text="${p + 1}"
+                   th:classappend="${p == customers.page()} ? 'bg-matte-black text-muted-gold border-matte-black' : 'border-outline-variant hover:border-matte-black'"
+                   class="px-3 py-1.5 rounded-lg border tabular-nums transition">1</a>
+                <a th:if="${customers.hasNext()}"
+                   th:href="@{/admin/customers(q=${customers.query()},tierId=${customers.tierId()},status=${customers.status()},page=${customers.page() + 1})}"
+                   class="px-3 py-1.5 rounded-lg border border-outline-variant hover:border-matte-black transition">Sau →</a>
+              </div>
+            </nav>
+          </div>
         </section>
 
-        <section id="tiers" class="flex flex-col gap-gutter-md">
-          <div>
-            <h2 class="font-headline text-headline-md text-on-surface">Hạng khách</h2>
-            <p class="font-body text-body-md text-on-surface-variant">Ngừng dùng một hạng thì khách đang giữ hạng đó vẫn giữ, nhưng không gán mới được.</p>
-          </div>
-          <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead class="bg-surface-container-low border-b border-outline-variant font-label text-label-sm text-on-surface-variant">
-                <tr>
-                  <th class="py-gutter-sm px-gutter-md">Tên và mô tả</th>
-                  <th class="py-gutter-sm px-gutter-md text-right">Số khách</th>
-                  <th class="py-gutter-sm px-gutter-md">Trạng thái</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-outline-variant">
-                <tr th:each="tier : ${tiers}" class="align-top">
-                  <td class="py-gutter-sm px-gutter-md">
-                    <form method="post" th:action="@{/admin/customers/tiers/{id}/edit(id=${tier.id()})}" class="flex flex-col sm:flex-row gap-2">
-                      <input type="text" name="name" th:value="${tier.name()}" maxlength="80" required th:attr="aria-label='Tên hạng ' + ${tier.name()}"
-                             class="rounded-xl border-outline-variant bg-surface text-body-md py-1.5 sm:w-44">
-                      <input type="text" name="description" th:value="${tier.description()}" maxlength="500" placeholder="Mô tả"
-                             class="flex-1 rounded-xl border-outline-variant bg-surface text-body-md py-1.5">
-                      <button type="submit" class="inline-flex items-center whitespace-nowrap px-3.5 py-1.5 rounded-lg bg-matte-black text-muted-gold font-label text-xs font-bold leading-none hover:opacity-90 transition">Lưu</button>
-                    </form>
-                  </td>
-                  <td class="py-gutter-sm px-gutter-md text-right tabular-nums" th:text="${tier.customerCount()}">3</td>
-                  <td class="py-gutter-sm px-gutter-md whitespace-nowrap">
-                    <form method="post" th:action="@{/admin/customers/tiers/{id}/status(id=${tier.id()})}" class="flex flex-col items-start gap-1.5">
-                      <input type="hidden" name="active" th:value="${!tier.active()}">
+        <!-- TAB 2: HẠNG KHÁCH (VIEW ONLY + POPUP THÊM / SỬA / XÁC NHẬN NGỪNG DÙNG) -->
+        <section id="panel-tiers" data-tab-panel="tiers" class="hidden flex-col gap-4">
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+            <div class="px-gutter-md py-gutter-sm border-b border-outline-variant bg-surface-container-low/50 flex flex-wrap items-center justify-between gap-2">
+              <p class="font-body text-sm text-on-surface-variant">
+                Danh mục hạng dùng để phân nhóm và chăm sóc khách hàng. Ngừng dùng một hạng thì khách cũ vẫn giữ nguyên, nhưng không gán mới được.
+              </p>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead class="bg-surface-container-low border-b border-outline-variant font-label text-label-sm text-on-surface-variant">
+                  <tr>
+                    <th class="py-gutter-sm px-gutter-md">Tên hạng</th>
+                    <th class="py-gutter-sm px-gutter-md">Mô tả</th>
+                    <th class="py-gutter-sm px-gutter-md text-right">Số khách</th>
+                    <th class="py-gutter-sm px-gutter-md">Trạng thái</th>
+                    <th class="py-gutter-sm px-gutter-md text-right">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-outline-variant">
+                  <tr th:each="tier : ${tiers}" class="align-middle hover:bg-surface-low/50 transition-colors">
+                    <td class="py-gutter-sm px-gutter-md font-label text-label-lg text-on-surface whitespace-nowrap" th:text="${tier.name()}">VIP Gold</td>
+                    <td class="py-gutter-sm px-gutter-md font-body text-body-md text-on-surface-variant" th:text="${tier.description() ?: '—'}">Khách chi tiêu cao</td>
+                    <td class="py-gutter-sm px-gutter-md text-right tabular-nums font-semibold" th:text="${tier.customerCount()}">3</td>
+                    <td class="py-gutter-sm px-gutter-md whitespace-nowrap">
                       <span th:text="${tier.active()} ? 'Đang dùng' : 'Ngừng dùng'"
-                            th:class="${tier.active()} ? 'px-2 py-0.5 rounded-full bg-[#E6F4EA] text-[#1E6B38] font-label text-[11px] font-bold whitespace-nowrap' : 'px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-[11px] font-bold whitespace-nowrap'">Đang dùng</span>
-                      <button type="submit" th:text="${tier.active()} ? 'Ngừng dùng' : 'Dùng lại'"
-                              class="inline-flex items-center whitespace-nowrap px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container-low font-label text-xs font-bold leading-none text-on-surface hover:border-matte-black transition">Ngừng dùng</button>
-                    </form>
-                  </td>
-                </tr>
-                <tr th:if="${tiers.isEmpty()}">
-                  <td colspan="3" class="py-gutter-lg px-gutter-md text-center font-body text-body-md text-on-surface-variant">Chưa có hạng nào. Thêm hạng đầu tiên bên dưới.</td>
-                </tr>
-              </tbody>
-            </table>
+                            th:class="${tier.active()} ? 'px-2.5 py-1 rounded-full bg-[#E6F4EA] text-[#1E6B38] font-label text-xs font-bold whitespace-nowrap' : 'px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label text-xs font-bold whitespace-nowrap'">Đang dùng</span>
+                    </td>
+                    <td class="py-gutter-sm px-gutter-md whitespace-nowrap text-right">
+                      <div class="inline-flex items-center justify-end gap-1.5">
+                        <button type="button"
+                                th:attr="data-tier-id=${tier.id()},data-tier-name=${tier.name()},data-tier-desc=${tier.description() ?: ''}"
+                                class="open-edit-tier inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-low font-label text-xs font-bold leading-none text-on-surface hover:border-matte-black transition">Sửa</button>
+                        <button type="button"
+                                th:attr="data-action=@{/admin/customers/tiers/{id}/status(id=${tier.id()})},data-active=${!tier.active()},data-return-url='',data-title=${tier.active() ? 'Xác nhận ngừng dùng hạng' : 'Xác nhận dùng lại hạng'},data-message=${tier.active() ? 'Bạn có chắc chắn muốn ngừng dùng hạng ' + tier.name() + '? Khách đang giữ hạng này vẫn giữ nguyên nhưng không thể gán mới.' : 'Bạn có chắc chắn muốn kích hoạt lại hạng ' + tier.name() + '?'},data-confirm-label=${tier.active() ? 'Ngừng dùng' : 'Dùng lại'},data-danger=${tier.active()}"
+                                th:text="${tier.active()} ? 'Ngừng dùng' : 'Dùng lại'"
+                                th:class="${tier.active()} ? 'open-confirm-action inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg bg-deep-red-soft text-deep-red border border-deep-red/25 font-label text-xs font-bold leading-none hover:bg-deep-red hover:text-white transition' : 'open-confirm-action inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg bg-[#E6F4EA] text-[#1E6B38] border border-[#1E6B38]/25 font-label text-xs font-bold leading-none hover:brightness-95 transition'">Ngừng dùng</button>
+                      </div>
+                    </td>
+                  </tr>
+                  <tr th:if="${tiers.isEmpty()}">
+                    <td colspan="5" class="py-gutter-lg px-gutter-md text-center font-body text-body-md text-on-surface-variant">Chưa có hạng nào. Bấm "Thêm hạng khách" để tạo mới.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
-          <form method="post" th:action="@{/admin/customers/tiers}" th:object="${tierForm}"
-                class="flex flex-col sm:flex-row gap-2 bg-surface-container-low border border-outline-variant rounded-xl p-gutter-md">
-            <input type="text" th:field="*{name}" maxlength="80" required placeholder="Tên hạng mới, ví dụ: Thân thiết"
-                   class="rounded-xl border-outline-variant bg-surface text-body-md sm:w-64">
-            <input type="text" th:field="*{description}" maxlength="500" placeholder="Mô tả (không bắt buộc)"
-                   class="flex-1 rounded-xl border-outline-variant bg-surface text-body-md">
-            <button type="submit" class="px-4 py-2.5 rounded-xl bg-primary text-on-primary font-label text-label-lg hover:bg-secondary">Thêm hạng</button>
-          </form>
         </section>
+
       </div>
     </main>
   </div>
 
+  <!-- MODAL 1: THÊM KHÁCH HÀNG TẠI QUẦY -->
   <dialog id="create-customer-modal" class="workspace-dialog" aria-labelledby="create-customer-title">
     <form method="post" th:action="@{/admin/customers}" th:object="${customerForm}" class="workspace-stack" novalidate>
       <h3 id="create-customer-title" class="ui-section-title">Thêm khách hàng tại quầy</h3>
@@ -233,6 +259,7 @@
     </form>
   </dialog>
 
+  <!-- MODAL 2: CHỈNH SỬA KHÁCH HÀNG (HỌ TÊN, SĐT, EMAIL, HẠNG, THỢ QUEN) -->
   <dialog id="edit-customer-modal" class="workspace-dialog" aria-labelledby="edit-customer-title">
     <form id="edit-customer-form" method="post" th:action="@{/admin/customers}" class="workspace-stack">
       <input type="hidden" name="returnUrl" th:value="@{/admin/customers(q=${customers.query()},tierId=${customers.tierId()},status=${customers.status()},page=${customers.page()})}">
@@ -275,17 +302,105 @@
     </form>
   </dialog>
 
+  <!-- MODAL 3: THÊM HẠNG KHÁCH -->
+  <dialog id="create-tier-modal" class="workspace-dialog" aria-labelledby="create-tier-title">
+    <form method="post" th:action="@{/admin/customers/tiers}" th:object="${tierForm}" class="workspace-stack">
+      <h3 id="create-tier-title" class="ui-section-title">Thêm hạng khách mới</h3>
+      <label class="block space-y-1">
+        <span class="text-xs font-bold">Tên hạng *</span>
+        <input type="text" th:field="*{name}" maxlength="80" required placeholder="Ví dụ: Thân thiết, VIP Gold..."
+               class="w-full rounded-xl border-outline-variant bg-surface text-sm">
+      </label>
+      <label class="block space-y-1">
+        <span class="text-xs font-bold">Mô tả</span>
+        <textarea th:field="*{description}" rows="3" maxlength="500" placeholder="Điều kiện hoặc ghi chú chăm sóc..."
+                  class="w-full rounded-xl border-outline-variant bg-surface text-sm"></textarea>
+      </label>
+      <div class="flex flex-wrap justify-end gap-2">
+        <button type="button" id="close-create-tier" class="ui-button">Đóng</button>
+        <button type="submit" class="ui-button ui-primary">Thêm hạng</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL 4: CHỈNH SỬA HẠNG KHÁCH -->
+  <dialog id="edit-tier-modal" class="workspace-dialog" aria-labelledby="edit-tier-title">
+    <form id="edit-tier-form" method="post" th:action="@{/admin/customers/tiers}" class="workspace-stack">
+      <h3 id="edit-tier-title" class="ui-section-title">Chỉnh sửa hạng khách</h3>
+      <label class="block space-y-1">
+        <span class="text-xs font-bold">Tên hạng *</span>
+        <input id="edit-tier-name" type="text" name="name" maxlength="80" required
+               class="w-full rounded-xl border-outline-variant bg-surface text-sm">
+      </label>
+      <label class="block space-y-1">
+        <span class="text-xs font-bold">Mô tả</span>
+        <textarea id="edit-tier-desc" name="description" rows="3" maxlength="500" placeholder="Mô tả (không bắt buộc)"
+                  class="w-full rounded-xl border-outline-variant bg-surface text-sm"></textarea>
+      </label>
+      <div class="flex flex-wrap justify-end gap-2">
+        <button type="button" id="close-edit-tier" class="ui-button">Đóng</button>
+        <button type="submit" class="ui-button ui-primary">Lưu thay đổi</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL 5: XÁC NHẬN KHÓA / MỞ KHÓA / NGỪNG DÙNG -->
+  <dialog id="confirm-action-modal" class="workspace-dialog" aria-labelledby="confirm-action-title">
+    <form id="confirm-action-form" method="post" th:action="@{/admin/customers}" class="workspace-stack">
+      <input type="hidden" id="confirm-action-active" name="active" value="false">
+      <input type="hidden" id="confirm-action-return-url" name="returnUrl" value="">
+      <h3 id="confirm-action-title" class="ui-section-title">Xác nhận thao tác</h3>
+      <p id="confirm-action-message" class="text-sm text-on-surface-variant"></p>
+      <div class="flex flex-wrap justify-end gap-2">
+        <button type="button" id="close-confirm-action" class="ui-button">Hủy</button>
+        <button type="submit" id="confirm-action-submit" class="ui-button ui-danger">Xác nhận</button>
+      </div>
+    </form>
+  </dialog>
+
   <script th:inline="javascript">
     (() => {
-      const modal = document.getElementById('create-customer-modal');
-      if (modal) {
-        document.getElementById('open-create-customer').addEventListener('click', () => modal.showModal());
-        document.getElementById('close-create-customer').addEventListener('click', () => modal.close());
-        if (/*[[${openCreateCustomer == true}]]*/ false) modal.showModal();
+      // Tab switching (customers vs tiers)
+      const tabButtons = document.querySelectorAll('[data-tab-btn]');
+      const tabPanels = document.querySelectorAll('[data-tab-panel]');
+      function activateTab(tabName) {
+        tabButtons.forEach(btn => {
+          const active = btn.dataset.tabBtn === tabName;
+          btn.setAttribute('aria-selected', String(active));
+          btn.classList.toggle('bg-matte-black', active);
+          btn.classList.toggle('text-muted-gold', active);
+          btn.classList.toggle('border-matte-black', active);
+          btn.classList.toggle('bg-surface-container-lowest', !active);
+          btn.classList.toggle('text-on-surface', !active);
+          btn.classList.toggle('border-outline-variant', !active);
+        });
+        tabPanels.forEach(panel => {
+          const active = panel.dataset.tabPanel === tabName;
+          panel.classList.toggle('hidden', !active);
+          panel.classList.toggle('flex', active);
+        });
       }
-      const editModal = document.getElementById('edit-customer-modal');
-      const editForm = document.getElementById('edit-customer-form');
-      if (editModal && editForm) {
+      tabButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const name = btn.dataset.tabBtn;
+          activateTab(name);
+          history.replaceState(null, '', name === 'tiers' ? '#tiers' : location.pathname + location.search);
+        });
+      });
+      if (location.hash === '#tiers') activateTab('tiers');
+
+      // Modal 1: Create Customer
+      const createCustomerModal = document.getElementById('create-customer-modal');
+      if (createCustomerModal) {
+        document.getElementById('open-create-customer').addEventListener('click', () => createCustomerModal.showModal());
+        document.getElementById('close-create-customer').addEventListener('click', () => createCustomerModal.close());
+        if (/*[[${openCreateCustomer == true}]]*/ false) createCustomerModal.showModal();
+      }
+
+      // Modal 2: Edit Customer
+      const editCustomerModal = document.getElementById('edit-customer-modal');
+      const editCustomerForm = document.getElementById('edit-customer-form');
+      if (editCustomerModal && editCustomerForm) {
         const nameInput = document.getElementById('edit-customer-name');
         const phoneInput = document.getElementById('edit-customer-phone');
         const emailInput = document.getElementById('edit-customer-email');
@@ -293,16 +408,65 @@
         const barberSelect = document.getElementById('edit-customer-barber');
         document.querySelectorAll('.open-edit-customer').forEach(btn => {
           btn.addEventListener('click', () => {
-            editForm.action = '/admin/customers/' + btn.dataset.customerId + '/edit';
+            editCustomerForm.action = '/admin/customers/' + btn.dataset.customerId + '/edit';
             nameInput.value = btn.dataset.fullName || '';
             phoneInput.value = btn.dataset.phone || '';
             emailInput.value = btn.dataset.email || '';
             tierSelect.value = btn.dataset.tierId || '';
             barberSelect.value = btn.dataset.favoriteBarberId || '';
-            editModal.showModal();
+            editCustomerModal.showModal();
           });
         });
-        document.getElementById('close-edit-customer').addEventListener('click', () => editModal.close());
+        document.getElementById('close-edit-customer').addEventListener('click', () => editCustomerModal.close());
+      }
+
+      // Modal 3: Create Tier
+      const createTierModal = document.getElementById('create-tier-modal');
+      if (createTierModal) {
+        document.getElementById('open-create-tier').addEventListener('click', () => createTierModal.showModal());
+        document.getElementById('close-create-tier').addEventListener('click', () => createTierModal.close());
+      }
+
+      // Modal 4: Edit Tier
+      const editTierModal = document.getElementById('edit-tier-modal');
+      const editTierForm = document.getElementById('edit-tier-form');
+      if (editTierModal && editTierForm) {
+        const tierNameInput = document.getElementById('edit-tier-name');
+        const tierDescInput = document.getElementById('edit-tier-desc');
+        document.querySelectorAll('.open-edit-tier').forEach(btn => {
+          btn.addEventListener('click', () => {
+            editTierForm.action = '/admin/customers/tiers/' + btn.dataset.tierId + '/edit';
+            tierNameInput.value = btn.dataset.tierName || '';
+            tierDescInput.value = btn.dataset.tierDesc || '';
+            editTierModal.showModal();
+          });
+        });
+        document.getElementById('close-edit-tier').addEventListener('click', () => editTierModal.close());
+      }
+
+      // Modal 5: Confirm Action (Khóa/Mở khóa khách & Ngừng dùng/Dùng lại hạng)
+      const confirmModal = document.getElementById('confirm-action-modal');
+      const confirmForm = document.getElementById('confirm-action-form');
+      if (confirmModal && confirmForm) {
+        const titleEl = document.getElementById('confirm-action-title');
+        const msgEl = document.getElementById('confirm-action-message');
+        const activeInput = document.getElementById('confirm-action-active');
+        const returnUrlInput = document.getElementById('confirm-action-return-url');
+        const submitBtn = document.getElementById('confirm-action-submit');
+        document.querySelectorAll('.open-confirm-action').forEach(btn => {
+          btn.addEventListener('click', () => {
+            confirmForm.action = btn.dataset.action;
+            activeInput.value = btn.dataset.active;
+            returnUrlInput.value = btn.dataset.returnUrl || '';
+            titleEl.textContent = btn.dataset.title || 'Xác nhận thao tác';
+            msgEl.textContent = btn.dataset.message || '';
+            submitBtn.textContent = btn.dataset.confirmLabel || 'Xác nhận';
+            const isDanger = btn.dataset.danger === 'true';
+            submitBtn.className = isDanger ? 'ui-button ui-danger' : 'ui-button ui-primary';
+            confirmModal.showModal();
+          });
+        });
+        document.getElementById('close-confirm-action').addEventListener('click', () => confirmModal.close());
       }
     })();
   </script>
