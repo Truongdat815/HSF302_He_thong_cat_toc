@@ -36,6 +36,6 @@ public interface ServiceStageRepository extends JpaRepository<ServiceStage, Long
     @Query("from ServiceStage s where s.service.status='ACTIVE' and s.service.branch.status='ACTIVE' order by s.service.name,s.sequenceOrder")
     List<ServiceStage> findAvailableForSchedule();
 
-    @Query("from ServiceStage st join fetch st.service s join fetch s.branch order by s.name,st.sequenceOrder")
-    List<ServiceStage> findPayrollOptions();
+    @Query("from ServiceStage st join fetch st.service s join fetch s.branch where s.branch.id=:branchId order by s.name,st.sequenceOrder")
+    List<ServiceStage> findPayrollOptions(Long branchId);
 }

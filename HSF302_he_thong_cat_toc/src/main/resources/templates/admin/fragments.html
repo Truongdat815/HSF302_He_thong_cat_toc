@@ -31,10 +31,15 @@
 <body>
 
 <form th:fragment="branchSwitcher(page)" method="get" class="catalog-branch"
-      th:action="${page == 'services'} ? @{/admin/services} : @{/admin/barbers}">
+      th:action="@{/admin/{page}(page=${page})}">
   <label for="catalog-branch" class="font-label text-label-sm">Chi nhánh</label>
   <input th:if="${page == 'services'}" type="hidden" name="tab" value="single">
   <input th:if="${page == 'barbers' and !#strings.isEmpty(query)}" type="hidden" name="q" th:value="${query}">
+  <th:block th:if="${page == 'payroll'}">
+    <input type="hidden" name="month" th:value="${month}">
+    <input th:if="${period != null}" type="hidden" name="from" th:value="${period.from}">
+    <input th:if="${period != null}" type="hidden" name="to" th:value="${period.to}">
+  </th:block>
   <select id="catalog-branch" class="ui-input" name="branchId" onchange="this.form.requestSubmit()"
           th:disabled="${branches.isEmpty()}">
     <option th:if="${branches.isEmpty()}" value="">Chưa có chi nhánh</option>

@@ -35,10 +35,10 @@ public interface PayrollService {
     record Page(List<Option> barbers, List<BarberPay> totals,
                 List<CreditView> credits, List<PayoutView> payouts) {}
 
-    void saveRate(Long barberId, Long stageId, LocalDate effectiveFrom, @Valid BarberPayRateForm form);
+    void saveRate(Long branchId, Long barberId, Long stageId, LocalDate effectiveFrom, @Valid BarberPayRateForm form);
     void creditCompletedParts(Long lineId, OffsetDateTime completedAt);
     Page month(YearMonth month, Long barberId);
-    Page statement(YearMonth month, Long barberId, Period period);
-    BigDecimal recordPayout(Long barberId, Long adminId, String reference, BigDecimal expectedAmount);
-    BigDecimal recordPayout(Long barberId, Long adminId, String reference, BigDecimal expectedAmount, Period period);
+    Page statement(Long branchId, YearMonth month, Long barberId, Period period);
+    BigDecimal recordPayout(Long branchId, Long barberId, Long adminId, String reference, BigDecimal expectedAmount);
+    BigDecimal recordPayout(Long branchId, Long barberId, Long adminId, String reference, BigDecimal expectedAmount, Period period);
 }

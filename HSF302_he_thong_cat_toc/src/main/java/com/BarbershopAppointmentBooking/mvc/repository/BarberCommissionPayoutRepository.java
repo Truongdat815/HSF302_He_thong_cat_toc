@@ -13,7 +13,8 @@ public interface BarberCommissionPayoutRepository extends JpaRepository<BarberCo
     @Query("""
             from BarberCommissionPayout p join fetch p.commission c join fetch c.barber b join fetch b.account
             join fetch c.line l join fetch l.appointment a join fetch a.branch
-            where (:barber is null or b.id=:barber) and p.paidAt >= :from and p.paidAt < :to order by p.paidAt desc,p.id desc
+            where (:branchId is null or (a.branch.id=:branchId and b.branch.id=:branchId))
+              and (:barber is null or b.id=:barber) and p.paidAt >= :from and p.paidAt < :to order by p.paidAt desc,p.id desc
             """)
-    List<BarberCommissionPayout> findHistory(Long barber, OffsetDateTime from, OffsetDateTime to);
+    List<BarberCommissionPayout> findHistory(Long branchId, Long barber, OffsetDateTime from, OffsetDateTime to);
 }

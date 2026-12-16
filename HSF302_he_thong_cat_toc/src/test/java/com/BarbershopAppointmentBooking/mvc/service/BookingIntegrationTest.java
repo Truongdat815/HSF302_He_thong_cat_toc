@@ -26,6 +26,7 @@ import com.BarbershopAppointmentBooking.mvc.entity.BarberService;
 import com.BarbershopAppointmentBooking.mvc.entity.BarberServiceId;
 import com.BarbershopAppointmentBooking.mvc.entity.BookingHold;
 import com.BarbershopAppointmentBooking.mvc.entity.Branch;
+import com.BarbershopAppointmentBooking.mvc.exception.CatalogValidationException;
 import com.BarbershopAppointmentBooking.mvc.entity.BranchSchedule;
 import com.BarbershopAppointmentBooking.mvc.entity.Customer;
 import com.BarbershopAppointmentBooking.mvc.entity.Notification;
@@ -105,6 +106,7 @@ class BookingIntegrationTest {
     @Autowired CatalogSettingsService catalogSettings;
     @Autowired PaymentService payments;
     @Autowired PayrollService payroll;
+    @Autowired CommissionPolicyService commissionPolicy;
     @Autowired BarberPortalService barberPortal;
     @Autowired NotificationRepository notificationRepository;
     @Autowired BookingHoldRepository bookingHoldRepository;
@@ -334,7 +336,7 @@ class BookingIntegrationTest {
         pay.setMethod("CASH");
         pay.setIdempotencyKey("partial-combo-collection");
         var collection = payments.recordCollection(pay);
-        payroll.saveRate(fx.masterBarber.getId(), fx.stage1.getId(), bookingDate.withDayOfMonth(1),
+        payroll.saveRate(fx.branch.getId(), fx.masterBarber.getId(), fx.stage1.getId(), bookingDate.withDayOfMonth(1),
                 new BarberPayRateForm(new BigDecimal("30")));
         finishPayrollPart(booked.getSchedules().getFirst().getAppointmentDetailId(), fx.masterBarber.getId());
 
@@ -387,8 +389,8 @@ class BookingIntegrationTest {
 
         var rateDate = LocalDate.of(2026, 12, 1);
         var month = YearMonth.from(rateDate);
-        payroll.saveRate(fx.masterBarber.getId(), fx.stage1.getId(), rateDate, new BarberPayRateForm(new BigDecimal("40")));
-        payroll.saveRate(fx.masterBarber.getId(), fx.stage2WithGap.getId(), rateDate, new BarberPayRateForm(new BigDecimal("40")));
+        payroll.saveRate(fx.branch.getId(), fx.masterBarber.getId(), fx.stage1.getId(), rateDate, new BarberPayRateForm(new BigDecimal("40")));
+        payroll.saveRate(fx.branch.getId(), fx.masterBarber.getId(), fx.stage2WithGap.getId(), rateDate, new BarberPayRateForm(new BigDecimal("40")));
         var booked = bookingService.createMultiStageBooking(request.stageBookings(
                 List.of(one.build(), two.build())).build());
         var parts = booked.getSchedules();
@@ -414,8 +416,8 @@ class BookingIntegrationTest {
         admin.setCreatedAt(OffsetDateTime.now(clock));
         admin.setUpdatedAt(OffsetDateTime.now(clock));
         em.persist(admin);
-        assertEquals(new BigDecimal("200000"), payroll.recordPayout(fx.masterBarber.getId(), admin.getId(), "CHI-01", new BigDecimal("200000")));
-        assertEquals(new BigDecimal("200000"), payroll.recordPayout(fx.masterBarber.getId(), admin.getId(), "CHI-01", new BigDecimal("200000")));
+        assertEquals(new BigDecimal("200000"), payroll.recordPayout(fx.branch.getId(), fx.masterBarber.getId(), admin.getId(), "CHI-01", new BigDecimal("200000")));
+        assertEquals(new BigDecimal("200000"), payroll.recordPayout(fx.branch.getId(), fx.masterBarber.getId(), admin.getId(), "CHI-01", new BigDecimal("200000")));
         var refund = new PaymentRefundForm();
         refund.setAmount(new BigDecimal("100000"));
         refund.setMethod("CASH");
@@ -424,7 +426,7 @@ class BookingIntegrationTest {
         assertEquals(new BigDecimal("40000"), payroll.month(month, fx.masterBarber.getId()).totals().getFirst().excessPaid());
 
         var cut = bookingService.getServiceStages(fx.singleService.getId()).getFirst();
-        payroll.saveRate(fx.masterBarber.getId(), cut.getId(), rateDate, new BarberPayRateForm(new BigDecimal("50")));
+        payroll.saveRate(fx.branch.getId(), fx.masterBarber.getId(), cut.getId(), rateDate, new BarberPayRateForm(new BigDecimal("50")));
         var extra = bookingService.createBooking(request.stageBookings(null).serviceIds(List.of(fx.singleService.getId()))
                 .barberId(fx.masterBarber.getId()).appointmentDate(bookingDate).startTime(LocalTime.of(16, 0)).build());
         finishPayrollPart(extra.getSchedules().getFirst().getAppointmentDetailId(), fx.masterBarber.getId());
@@ -434,12 +436,161 @@ class BookingIntegrationTest {
         payments.recordCollection(collect);
         var canPay = extra.getTotalPrice().movePointLeft(1).multiply(new BigDecimal("5")).subtract(new BigDecimal("40000")).setScale(0);
         assertEquals(canPay, payroll.month(month, fx.masterBarber.getId()).totals().getFirst().payable());
-        assertEquals(canPay, payroll.recordPayout(fx.masterBarber.getId(), admin.getId(), "CHI-02", canPay));
+        assertEquals(canPay, payroll.recordPayout(fx.branch.getId(), fx.masterBarber.getId(), admin.getId(), "CHI-02", canPay));
         assertEquals(0, payroll.month(month, fx.masterBarber.getId()).totals().getFirst().payable().signum());
 
+        assertEquals("CHI-02", payroll.month(month, fx.masterBarber.getId()).payouts().getFirst().reference());
+        var barberAcc = fx.masterBarber.getAccount();
+        var barberPrincipal = new AccountPrincipal(barberAcc.getId(), barberAcc.getPhone(), barberAcc.getPasswordHash(),
+                barberAcc.getFullName(), Roles.BARBER, true);
+        mvc.perform(get("/barber/commissions").param("month", month.toString())
+                        .with(user(barberPrincipal)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("CHI-02")));
         mvc.perform(get("/admin/payroll").param("month", month.toString()).with(user("admin").roles(Roles.ADMIN)))
-                .andExpect(status().isOk()).andExpect(content().string(containsString("CHI-02")));
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Bảng kê theo thợ")))
+                .andExpect(content().string(containsString("Tỷ lệ hoa hồng cơ bản theo dịch vụ")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Chi tiết hoa hồng"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Lịch sử chi tiền"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Nhiều công đoạn cho một thợ"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Cấu hình tỷ lệ"))));
         mvc.perform(get("/admin/payroll").with(user("customer").roles(Roles.CUSTOMER))).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void serviceLevelBaseRateAppliesToAllEligibleBarbersAndDisablesUniformly() throws Exception {
+        Fixture fx = seedFixture();
+        LocalDate today = LocalDate.now(clock.withZone(zone));
+        YearMonth month = YearMonth.from(today);
+
+        mvc.perform(post("/admin/payroll/rates/batch").with(csrf()).with(user("admin").roles(Roles.ADMIN))
+                        .param("month", month.toString()).param("branchId", fx.branch.getId().toString())
+                        .param("serviceId", fx.multiStageService.getId().toString())
+                        .param("percentages", "35")
+                        .param("effectiveFrom", today.toString()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/payroll?branchId=" + fx.branch.getId() + "&month=" + month + "#commission-settings"));
+
+        var settings = commissionPolicy.settings(fx.branch.getId());
+        var saved = settings.rates().stream()
+                .filter(r -> r.serviceId().equals(fx.multiStageService.getId()))
+                .toList();
+        assertEquals(1, saved.size());
+        assertEquals(2, saved.getFirst().barberCount());
+        assertEquals(0, new BigDecimal("35").compareTo(saved.getFirst().percent()));
+
+        mvc.perform(post("/admin/payroll/rates/{id}/disable", saved.getFirst().id())
+                        .with(csrf()).with(user("admin").roles(Roles.ADMIN))
+                        .param("month", month.toString())
+                        .param("branchId", fx.branch.getId().toString()).param("end", today.toString()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/payroll?branchId=" + fx.branch.getId() + "&month=" + month + "#commission-settings"));
+
+        assertTrue(commissionPolicy.settings(fx.branch.getId()).rates().stream()
+                .noneMatch(r -> r.serviceId().equals(fx.multiStageService.getId())));
+    }
+
+    @Test
+    void payrollSwitchKeepsBranchAndRejectsForeignDataAndStaleForms() throws Exception {
+        Fixture fx = seedFixture();
+        var now = OffsetDateTime.now(clock.withZone(zone));
+        var other = payrollBranch("Chi nhánh thứ hai", now);
+        barber("Other Barber", "0901110009", "other@test.vn", other, fx.masterBarber.getBarberLevel(), now);
+        em.flush();
+        var month = YearMonth.from(now).toString();
+        var session = new org.springframework.mock.web.MockHttpSession();
+        var admin = user("admin").roles(Roles.ADMIN);
+        mvc.perform(get("/admin/payroll").with(admin).session(session)
+                        .param("branchId", fx.branch.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Perm 2-Step")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Other Barber"))));
+        mvc.perform(get("/admin/payroll").with(admin).session(session).param("branchId", other.getId().toString()))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Đặt lại")));
+        mvc.perform(get("/admin/payroll").with(admin).session(session))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Other Barber")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Perm 2-Step"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Master Tuấn"))));
+        mvc.perform(get("/admin/payroll").with(admin).session(session)
+                        .param("barberId", fx.masterBarber.getId().toString()))
+                .andExpect(status().isNotFound());
+        mvc.perform(post("/admin/payroll/tiers").with(admin).with(csrf()).session(session)
+                        .param("branchId", fx.branch.getId().toString()).param("month", month)
+                        .param("minimum", "30").param("percent", "15"))
+                .andExpect(status().isConflict());
+        mvc.perform(post("/admin/payroll/rates/batch").with(admin).with(csrf()).session(session)
+                        .param("branchId", other.getId().toString()).param("month", month)
+                        .param("serviceId", fx.multiStageService.getId().toString())
+                        .param("effectiveFrom", now.toLocalDate().toString()).param("percentages", "35"))
+                .andExpect(flash().attributeExists("failure"));
+        assertTrue(commissionPolicy.settings(fx.branch.getId()).rates().isEmpty());
+    }
+
+    @Test
+    void payrollDateRangeAndResetLinkKeepTheSelectedBranchAndBarber() throws Exception {
+        var fx = seedFixture();
+        var month = YearMonth.from(bookingDate).toString();
+        var branchId = fx.branch.getId().toString();
+        var barberId = fx.masterBarber.getId().toString();
+        var admin = user("admin").roles(Roles.ADMIN);
+        var from = bookingDate.atTime(8, 0).toString();
+        var to = bookingDate.plusDays(1).atTime(18, 0).toString();
+
+        var response = mvc.perform(get("/admin/payroll").with(admin)
+                        .param("branchId", branchId).param("barberId", barberId).param("month", month)
+                        .param("from", from).param("to", to))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeExists("period"))
+                .andExpect(content().string(containsString("Bảng kê hiển thị các khoản theo khoảng thời gian đã chọn.")))
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(response.contains("href=\"/admin/payroll?branchId=" + branchId
+                + "&amp;month=" + month + "&amp;barberId=" + barberId + "\""));
+        assertTrue(java.util.regex.Pattern.compile("<details[^>]*class=\"payroll-range\"[^>]*\\bopen(?:=|\\s|>)")
+                .matcher(response).find(), "The active date-range controls must remain visible.");
+
+        mvc.perform(get("/admin/payroll").with(admin)
+                        .param("branchId", branchId).param("barberId", barberId).param("month", month))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Số còn có thể chi tính trên tất cả các kỳ.")))
+                .andExpect(content().string(containsString("Xem bảng kê")));
+
+        var invalid = mvc.perform(get("/admin/payroll").with(admin)
+                        .param("branchId", branchId).param("month", month).param("from", from))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("invalidPeriod", true))
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(java.util.regex.Pattern.compile("<details[^>]*class=\"payroll-range\"[^>]*\\bopen(?:=|\\s|>)")
+                .matcher(invalid).find(), "Invalid date input must leave the controls visible for correction.");
+    }
+
+    @Test
+    void monthlyBonusUsesOnlySelectedBranch() {
+        var fx = seedFixture();
+        var other = payrollBranch("Other branch", OffsetDateTime.now(clock));
+        em.flush();
+        commissionPolicy.changeTier(other.getId(), 20, 20, new BigDecimal("15"), false);
+        em.flush();
+        em.clear();
+        assertEquals(0, new BigDecimal("15").compareTo(commissionPolicy.shiftBonus(other.getId(), 20)));
+        assertEquals(0, BigDecimal.TEN.compareTo(commissionPolicy.shiftBonus(fx.branch.getId(), 20)));
+    }
+
+    @Test
+    void payrollRejectsDisablingRatesAndPayingBarbersFromAnotherBranch() {
+        var fx = seedFixture();
+        var now = OffsetDateTime.now(clock.withZone(zone));
+        var other = payrollBranch("Other branch", now);
+        payroll.saveRate(fx.branch.getId(), fx.masterBarber.getId(), fx.stage1.getId(),
+                now.toLocalDate(), new BarberPayRateForm(new BigDecimal("35")));
+        var rateId = commissionPolicy.settings(fx.branch.getId()).rates().getFirst().id();
+        assertTrue(commissionPolicy.settings(other.getId()).rates().isEmpty());
+        assertThrows(CatalogValidationException.class,
+                () -> commissionPolicy.disable(other.getId(), rateId, now.toLocalDate()));
+        var error = assertThrows(CatalogValidationException.class, () -> payroll.recordPayout(
+                other.getId(), fx.masterBarber.getId(), 1L, "CHI-TEST", BigDecimal.ONE));
+        assertTrue(error.getMessage().contains("chi nhánh"));
     }
 
     private void finishPayrollPart(Long detailId, Long barberId) {
@@ -1098,10 +1249,9 @@ class BookingIntegrationTest {
                 .andExpect(content().string(containsString("BOOKING_STAGE_DRAFT")));
     }
 
-    private Fixture seedFixture() {
-        OffsetDateTime now = OffsetDateTime.now(clock.withZone(zone));
+    private Branch payrollBranch(String name, OffsetDateTime now) {
         Branch branch = new Branch();
-        branch.setName("4M1W Test Branch");
+        branch.setName(name);
         branch.setAddress("123 Nguyễn Huệ");
         branch.setPhone("02838220000");
         branch.setEmail("test@4m1w.vn");
@@ -1111,6 +1261,12 @@ class BookingIntegrationTest {
         branch.setCreatedAt(now);
         branch.setUpdatedAt(now);
         em.persist(branch);
+        return branch;
+    }
+
+    private Fixture seedFixture() {
+        OffsetDateTime now = OffsetDateTime.now(clock.withZone(zone));
+        Branch branch = payrollBranch("4M1W Test Branch", now);
 
         BarberLevel masterLevel = barberLevel("Master Barber", 1, now);
         BarberLevel seniorLevel = barberLevel("Senior Barber", 2, now);
