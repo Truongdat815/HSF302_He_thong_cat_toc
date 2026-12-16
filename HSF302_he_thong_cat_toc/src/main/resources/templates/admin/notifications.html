@@ -16,7 +16,7 @@
             <h1 class="font-display text-display-lg-mobile md:text-headline-lg text-on-surface">Hàng đợi Thông báo</h1>
             <p class="font-body text-body-md text-on-surface-variant">Theo dõi thông báo EMAIL/SMS đến hạn, xử lý tự hủy khi lịch đã hủy và thử lại bản ghi lỗi.</p>
           </div>
-          <form method="post" th:action="@{/admin/notifications/dispatch}">
+          <form method="post" th:action="@{/admin/notifications/dispatch(page=${pageData.page},status=${statusFilter},channel=${channelFilter},type=${typeFilter},keyword=${keyword})}">
             <button type="submit"
                     class="self-start sm:self-auto inline-flex items-center gap-gutter-xs px-5 py-2.5 rounded-xl bg-accent text-on-accent font-label text-label-lg hover:bg-secondary hover:text-on-secondary transition-colors">
               <span class="material-symbols-outlined text-title-md" aria-hidden="true">send</span>
@@ -160,14 +160,14 @@
                   <td class="py-3 px-3 text-right whitespace-nowrap">
                     <div class="inline-flex flex-nowrap justify-end gap-1.5">
                       <form th:if="${row.status == 'FAILED'}" method="post"
-                            th:action="@{/admin/notifications/{id}/retry(id=${row.id})}">
+                            th:action="@{/admin/notifications/{id}/retry(id=${row.id},page=${pageData.page},status=${statusFilter},channel=${channelFilter},type=${typeFilter},keyword=${keyword})}">
                         <button type="submit"
                                 class="inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg bg-accent text-on-accent font-label text-xs font-bold leading-none hover:brightness-105 transition">
                           Thử lại
                         </button>
                       </form>
                       <form th:if="${row.status == 'PENDING'}" method="post"
-                            th:action="@{/admin/notifications/{id}/cancel(id=${row.id})}">
+                            th:action="@{/admin/notifications/{id}/cancel(id=${row.id},page=${pageData.page},status=${statusFilter},channel=${channelFilter},type=${typeFilter},keyword=${keyword})}">
                         <button type="submit"
                                 class="inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg bg-deep-red-soft text-deep-red border border-deep-red/25 font-label text-xs font-bold leading-none hover:bg-deep-red hover:text-white transition">
                           Hủy
@@ -179,6 +179,19 @@
               </tbody>
             </table>
           </div>
+          <nav th:if="${pageData.totalPages > 1}" aria-label="Phân trang thông báo"
+               class="flex flex-wrap items-center justify-between gap-3 px-gutter-lg py-gutter-md border-t border-outline-variant">
+            <a th:if="${pageData.page > 0}"
+               th:href="@{/admin/notifications(page=${pageData.page - 1},status=${statusFilter},channel=${channelFilter},type=${typeFilter},keyword=${keyword})}"
+               class="ui-button">← Trang trước</a>
+            <span th:unless="${pageData.page > 0}"></span>
+            <span class="tabular-nums text-body-md"
+                  th:text="|Trang ${pageData.page + 1} / ${pageData.totalPages} · ${pageData.totalNotifications} thông báo|"></span>
+            <a th:if="${pageData.page + 1 < pageData.totalPages}"
+               th:href="@{/admin/notifications(page=${pageData.page + 1},status=${statusFilter},channel=${channelFilter},type=${typeFilter},keyword=${keyword})}"
+               class="ui-button">Trang sau →</a>
+            <span th:unless="${pageData.page + 1 < pageData.totalPages}"></span>
+          </nav>
         </section>
 
       </div>

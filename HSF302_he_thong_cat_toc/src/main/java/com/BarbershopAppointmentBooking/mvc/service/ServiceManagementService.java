@@ -13,7 +13,8 @@ import jakarta.validation.Valid;
 import java.util.List;
 
 public interface ServiceManagementService {
-    List<Row> list();
+    List<Row> list(Long branchId);
+    Long branchId(Long id);
     List<Option> branches();
     List<Option> categories();
     ServiceDto get(Long id);
@@ -21,9 +22,8 @@ public interface ServiceManagementService {
     ServiceForm getEditForm(Long id);
     ComboForm getComboEditForm(Long id);
     ComboStages getComboStages(Long id);
-    boolean hasComboComponents(Long id);
+    Row stageRow(Long id);
     ServiceStageForm getStageEditForm(Long id, Long stageId);
-    List<Option> stageBarbers(Long serviceId);
     Long create(@Valid ServiceForm form);
     void update(Long id, @Valid ServiceForm form);
     Long createCombo(@Valid ComboForm form);

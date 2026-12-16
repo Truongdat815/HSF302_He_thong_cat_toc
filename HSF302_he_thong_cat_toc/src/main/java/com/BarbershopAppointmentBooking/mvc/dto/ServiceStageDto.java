@@ -2,10 +2,12 @@ package com.BarbershopAppointmentBooking.mvc.dto;
 
 import com.BarbershopAppointmentBooking.mvc.entity.Service;
 import com.BarbershopAppointmentBooking.mvc.entity.ServiceStage;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.EntityManager;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 
 @Getter
@@ -19,6 +21,8 @@ public class ServiceStageDto {
     private Integer estimatedDurationMinutes;
     private Integer minimumGapMinutes;
     private Boolean isRequired;
+    @JsonIgnore
+    private BigDecimal commissionBaseAmount;
     private OffsetDateTime createdAt;
     private OffsetDateTime updatedAt;
 
@@ -36,6 +40,7 @@ public class ServiceStageDto {
         dto.estimatedDurationMinutes = entity.getEstimatedDurationMinutes();
         dto.minimumGapMinutes = entity.getMinimumGapMinutes();
         dto.isRequired = entity.getIsRequired();
+        dto.commissionBaseAmount = entity.getCommissionBaseAmount();
         dto.createdAt = entity.getCreatedAt();
         dto.updatedAt = entity.getUpdatedAt();
         return dto;
@@ -51,6 +56,7 @@ public class ServiceStageDto {
         entity.setEstimatedDurationMinutes(estimatedDurationMinutes);
         entity.setMinimumGapMinutes(minimumGapMinutes);
         entity.setIsRequired(isRequired);
+        entity.setCommissionBaseAmount(commissionBaseAmount);
         entity.setCreatedAt(createdAt);
         entity.setUpdatedAt(updatedAt);
         return entity;

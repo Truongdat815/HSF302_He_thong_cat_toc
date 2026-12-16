@@ -1,25 +1,29 @@
-<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth"><head th:replace="~{admin/fragments :: adminHead('Quản lý Thợ cắt tóc - 4M1W Barbershop Admin')}"></head>
-<body class="workspace-ui bg-surface text-on-surface font-body antialiased">
+<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth"><head th:replace="~{admin/fragments :: adminHead('Quản lý thợ cắt tóc - 4M1W Barbershop Admin')}"></head>
+<body class="workspace-ui admin-catalog bg-surface text-on-surface font-body antialiased">
   <div class="min-h-screen flex flex-col lg:flex-row" data-stitch-vh="min-h-screen===min-h-screen">
 
     <!-- Admin Dark Left Sidebar -->
     <aside th:replace="~{admin/fragments :: adminSidebar('barbers')}"></aside>
 
     <!-- Mobile Top Bar -->
-    <header th:replace="~{admin/fragments :: adminMobileHeader('Quản lý Thợ cắt tóc', 'barbers')}"></header>
+    <header th:replace="~{admin/fragments :: adminMobileHeader('Quản lý thợ cắt tóc', 'barbers')}"></header>
 
     <!-- Main Content -->
     <main class="workspace-page flex-1 min-w-0">
       <div class="w-full min-w-0 flex flex-col gap-gutter-xl">
 
         <!-- Header + Toolbar -->
-        <header class="workspace-heading flex flex-col gap-gutter-md">
-          <div class="flex flex-col gap-gutter-xs">
-            <h1 class="font-display text-display-lg-mobile md:text-headline-lg text-on-surface" data-design-text-token="headline-lg">Quản lý Thợ cắt tóc</h1>
-            <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Danh sách nhân sự, trạng thái nhận lịch và phân công dịch vụ thực hiện.</p>
+        <header class="workspace-heading">
+          <div class="catalog-title">
+            <div class="flex flex-col gap-gutter-xs">
+              <h1 class="font-display text-display-lg-mobile md:text-headline-lg text-on-surface" data-design-text-token="headline-lg">Quản lý thợ cắt tóc</h1>
+              <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Danh sách nhân sự, trạng thái nhận lịch và phân công dịch vụ thực hiện.</p>
+            </div>
+            <form th:replace="~{admin/fragments :: branchSwitcher('barbers')}"></form>
           </div>
-          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-gutter-md">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md">
             <form method="get" th:action="@{/admin/barbers}" class="flex min-w-0 gap-gutter-sm">
+              <input type="hidden" name="branchId" th:value="${selectedBranch?.id}">
               <div class="relative min-w-0 flex-1">
                 <span class="material-symbols-outlined text-title-md text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true">search</span>
                 <input id="barber-search" type="search" name="q" th:value="${query}" aria-label="Tìm thợ theo tên hoặc số điện thoại"
@@ -30,9 +34,9 @@
             <div class="flex flex-wrap gap-gutter-sm">
               <a th:href="@{/admin/catalog-settings}" class="inline-flex items-center gap-1.5 whitespace-nowrap px-4 py-2.5 rounded-xl border border-outline-variant bg-surface-container-lowest font-label text-label-sm text-on-surface hover:border-matte-black transition">
                 <span class="material-symbols-outlined text-[17px]" aria-hidden="true">tune</span>
-                <span>Cấp bậc, chuyên môn và giá</span>
+                <span>Cấp bậc và chuyên môn</span>
               </a>
-              <a th:href="@{/admin/barbers/new}" class="inline-flex items-center gap-1.5 whitespace-nowrap px-5 py-2.5 rounded-xl bg-accent text-on-accent font-label text-label-sm font-bold hover:brightness-105 transition shadow-sm">
+              <a th:if="${selectedBranch != null}" th:href="@{/admin/barbers/new(branchId=${selectedBranch.id})}" class="inline-flex items-center gap-1.5 whitespace-nowrap px-5 py-2.5 rounded-xl bg-accent text-on-accent font-label text-label-sm font-bold hover:brightness-105 transition shadow-sm">
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
                 <span>Thêm thợ</span>
               </a>
@@ -44,7 +48,7 @@
         <p th:if="${failure}" th:text="${failure}" role="alert" class="text-error"></p>
 
         <!-- Barbers Data Table -->
-        <section class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+        <section id="barber-list" class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
           <div class="overflow-x-auto">
             <table class="w-full min-w-[960px] text-left border-collapse">
               <thead>
@@ -84,6 +88,7 @@
                   </td>
                   <td class="py-gutter-md px-gutter-md whitespace-nowrap">
                     <form method="post" th:action="@{/admin/barbers/{id}/status(id=${row.barber.id})}">
+                      <input type="hidden" name="branchId" th:value="${selectedBranch.id}">
                       <input type="hidden" name="active" th:value="${row.barber.status != 'ACTIVE'}">
                       <label class="inline-flex items-center gap-gutter-xs cursor-pointer">
                         <input type="checkbox" th:checked="${row.barber.status == 'ACTIVE'}" onchange="this.form.requestSubmit()"
@@ -98,12 +103,12 @@
                   </td>
                   <td class="py-gutter-md px-gutter-md text-right whitespace-nowrap">
                     <div class="inline-flex items-center justify-end gap-1.5 flex-nowrap">
-                      <a th:href="@{/admin/barbers/{id}/edit(id=${row.barber.id})}"
+                      <a th:href="@{/admin/barbers/{id}/edit(id=${row.barber.id},branchId=${selectedBranch.id})}"
                          class="edit-barber-btn inline-flex items-center gap-1 whitespace-nowrap px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-low font-label text-xs font-bold leading-none text-on-surface hover:border-matte-black transition">
                         <span class="material-symbols-outlined text-[15px]" aria-hidden="true">edit</span>
                         <span>Sửa</span>
                       </a>
-                      <a th:href="@{/admin/barbers/{id}/certifications(id=${row.barber.id})}"
+                      <a th:href="@{/admin/barbers/{id}/certifications(id=${row.barber.id},branchId=${selectedBranch.id})}"
                          class="inline-flex items-center gap-1 whitespace-nowrap px-3 py-1.5 rounded-lg bg-matte-black text-muted-gold font-label text-xs font-bold leading-none hover:opacity-90 transition">
                         <span class="material-symbols-outlined text-[15px]" aria-hidden="true">verified</span>
                         <span>Chứng nhận</span>
@@ -157,12 +162,11 @@
             </label>
           </fieldset>
           <div class="grid sm:grid-cols-2 gap-gutter-md">
-            <label class="grid gap-gutter-xs font-label text-label-sm">Chi nhánh *
-              <select th:field="*{branchId}" required class="rounded-xl border-outline-variant bg-surface text-body-md">
-                <option value="">Chọn chi nhánh</option>
-                <option th:each="item : ${formOptions.branches}" th:value="${item.id}" th:text="${item.name}"></option>
-              </select>
-            </label>
+            <div class="grid gap-gutter-xs">
+              <span>Chi nhánh</span>
+              <strong class="catalog-branch-name" th:text="${selectedBranch?.name}"></strong>
+              <input type="hidden" name="branchId" th:value="${selectedBranch?.id}">
+            </div>
             <label class="grid gap-gutter-xs font-label text-label-sm">Cấp bậc
               <select th:field="*{barberLevelId}" class="rounded-xl border-outline-variant bg-surface text-body-md">
                 <option value="">Chưa xếp cấp bậc</option>
@@ -185,9 +189,9 @@
           </fieldset>
           <fieldset>
             <legend class="font-label text-label-lg">Dịch vụ đảm nhận</legend>
-            <p class="text-body-md text-on-surface-variant">Chọn dịch vụ cùng chi nhánh.</p>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-xs bg-surface-container-low p-gutter-md rounded-xl border border-outline-variant">
-              <label th:each="item : ${formOptions.skills}" th:attr="data-skill-branch=${item.branchId}" class="inline-flex items-center gap-gutter-xs cursor-pointer">
+            <p class="text-body-md text-on-surface-variant" th:if="${formOptions.skills.isEmpty()}">Chi nhánh này chưa có dịch vụ để phân công.</p>
+            <div th:unless="${formOptions.skills.isEmpty()}" class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-xs bg-surface-container-low p-gutter-md rounded-xl border border-outline-variant">
+              <label th:each="item : ${formOptions.skills}" class="inline-flex items-center gap-gutter-xs cursor-pointer">
                 <input type="checkbox" th:field="*{serviceIds}" th:value="${item.id}" class="rounded-sm border-outline-variant text-primary focus:ring-accent">
                 <span th:text="${item.name}" class="font-body text-body-md text-on-surface"></span>
               </label>
@@ -215,20 +219,5 @@
       updateAccountFields();
     }
 
-    const branch = document.getElementById('branchId');
-    if (branch) {
-      const labels = document.querySelectorAll('[data-skill-branch]');
-      function filterSkills() {
-        for (const label of labels) {
-          const eligible = label.dataset.skillBranch === branch.value;
-          label.classList.toggle('hidden', !eligible);
-          const checkbox = label.querySelector('input');
-          checkbox.disabled = !eligible;
-          if (!eligible) checkbox.checked = false;
-        }
-      }
-      branch.addEventListener('change', filterSkills);
-      filterSkills();
-    }
   </script>
 </body></html>
