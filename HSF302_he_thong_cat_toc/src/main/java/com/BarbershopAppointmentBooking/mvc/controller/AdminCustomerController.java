@@ -5,6 +5,7 @@ import com.BarbershopAppointmentBooking.mvc.dto.request.AdminCustomerUpdateReque
 import com.BarbershopAppointmentBooking.mvc.dto.request.CustomerTierRequest;
 import com.BarbershopAppointmentBooking.mvc.exception.CustomerManagementException;
 import com.BarbershopAppointmentBooking.mvc.service.AdminCustomerService;
+import com.BarbershopAppointmentBooking.mvc.service.CustomerService;
 import com.BarbershopAppointmentBooking.mvc.utils.CurrentActorResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -28,6 +29,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class AdminCustomerController {
 
     private final AdminCustomerService adminCustomerService;
+    private final CustomerService customerService;
     private final CurrentActorResolver currentActorResolver;
 
     @ModelAttribute("adminDisplayName")
@@ -43,6 +45,7 @@ public class AdminCustomerController {
                        Model model) {
         model.addAttribute("customers", adminCustomerService.searchCustomers(q, tierId, status, page));
         model.addAttribute("tiers", adminCustomerService.getTiers());
+        model.addAttribute("barbers", customerService.getFavoriteBarberOptions());
         if (!model.containsAttribute("tierForm")) {
             model.addAttribute("tierForm", new CustomerTierRequest());
         }

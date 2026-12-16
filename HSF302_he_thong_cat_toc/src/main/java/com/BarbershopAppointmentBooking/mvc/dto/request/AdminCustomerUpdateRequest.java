@@ -20,4 +20,8 @@ public class AdminCustomerUpdateRequest {
     @Email(message = "Email chưa đúng định dạng.")
     @Size(max = 254, message = "Email tối đa 254 ký tự.")
     private String email;
+
+    private Long tierId;
+
+    private Long favoriteBarberId;
 }

@@ -83,19 +83,11 @@
                       th:text="${row.lastVisitAt() != null ? #temporals.format(row.lastVisitAt(), 'dd/MM/yyyy') : '—'}">18/11/2026</td>
                   <td class="py-gutter-sm px-gutter-md text-right tabular-nums font-label text-label-lg"
                       th:text="${#numbers.formatDecimal(row.netSpend(), 1, 'POINT', 0, 'COMMA')} + 'đ'">3.640.000đ</td>
-                  <td class="py-gutter-sm px-gutter-md">
-                    <form method="post" th:action="@{/admin/customers/{id}/tier(id=${row.customerId()})}" class="flex items-center gap-2">
-                      <input type="hidden" name="returnUrl" th:value="${returnUrl}">
-                      <select name="tierId" th:attr="aria-label='Hạng của ' + ${row.fullName()}"
-                              class="rounded-xl border-outline-variant bg-surface text-body-md py-1.5 focus:border-secondary focus:ring-secondary">
-                        <option value="">Chưa xếp hạng</option>
-                        <option th:if="${row.tierId() != null and !row.tierActive()}" th:value="${row.tierId()}" selected disabled
-                                th:text="${row.tierName()} + ' (ngừng dùng)'">Cũ</option>
-                        <option th:each="tier : ${tiers}" th:if="${tier.active()}" th:value="${tier.id()}" th:text="${tier.name()}"
-                                th:selected="${row.tierId() != null and row.tierId() == tier.id()}">VIP</option>
-                      </select>
-                      <button type="submit" class="inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg bg-matte-black text-muted-gold font-label text-xs font-bold leading-none hover:opacity-90 transition">Lưu</button>
-                    </form>
+                  <td class="py-gutter-sm px-gutter-md whitespace-nowrap">
+                    <span th:if="${row.tierName() != null}"
+                          th:text="${row.tierActive() ? row.tierName() : row.tierName() + ' (ngừng dùng)'}"
+                          th:class="${row.tierActive()} ? 'inline-flex px-2.5 py-1 rounded-full bg-muted-gold-soft text-matte-black font-label text-xs font-bold' : 'inline-flex px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label text-xs font-semibold'">VIP</span>
+                    <span th:unless="${row.tierName() != null}" class="text-body-md text-on-surface-variant">Chưa xếp hạng</span>
                   </td>
                   <td class="py-gutter-sm px-gutter-md whitespace-nowrap">
                     <div class="flex flex-col items-start gap-1.5">
@@ -103,7 +95,7 @@
                             th:class="${row.active()} ? 'px-2 py-0.5 rounded-full bg-[#E6F4EA] text-[#1E6B38] font-label text-[11px] font-bold whitespace-nowrap' : 'px-2 py-0.5 rounded-full bg-deep-red-soft text-deep-red font-label text-[11px] font-bold whitespace-nowrap'">Đang hoạt động</span>
                       <div class="flex flex-wrap items-center gap-1.5">
                         <button type="button"
-                                th:attr="data-customer-id=${row.customerId()},data-full-name=${row.fullName()},data-phone=${row.phone()},data-email=${row.email() ?: ''}"
+                                th:attr="data-customer-id=${row.customerId()},data-full-name=${row.fullName()},data-phone=${row.phone()},data-email=${row.email() ?: ''},data-tier-id=${row.tierId() ?: ''},data-favorite-barber-id=${row.favoriteBarberId() ?: ''}"
                                 class="open-edit-customer inline-flex items-center whitespace-nowrap px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container-low font-label text-xs font-bold leading-none text-on-surface hover:border-matte-black transition">Sửa</button>
                         <form method="post" th:action="@{/admin/customers/{id}/status(id=${row.customerId()})}" class="inline-flex">
                           <input type="hidden" name="returnUrl" th:value="${returnUrl}">
@@ -125,16 +117,22 @@
             </table>
           </div>
           <nav th:if="${customers.totalPages() > 1}" aria-label="Phân trang"
-               class="flex items-center justify-between px-gutter-md py-gutter-sm border-t border-outline-variant font-label text-label-sm">
-            <a th:if="${customers.hasPrevious()}"
-               th:href="@{/admin/customers(q=${customers.query()},tierId=${customers.tierId()},status=${customers.status()},page=${customers.page() - 1})}"
-               class="text-secondary hover:underline">← Trang trước</a>
-            <span th:unless="${customers.hasPrevious()}"></span>
-            <span class="tabular-nums" th:text="'Trang ' + ${customers.page() + 1} + ' / ' + ${customers.totalPages()}">Trang 1 / 2</span>
-            <a th:if="${customers.hasNext()}"
-               th:href="@{/admin/customers(q=${customers.query()},tierId=${customers.tierId()},status=${customers.status()},page=${customers.page() + 1})}"
-               class="text-secondary hover:underline">Trang sau →</a>
-            <span th:unless="${customers.hasNext()}"></span>
+               class="flex flex-wrap items-center justify-between gap-3 px-gutter-md py-gutter-sm border-t border-outline-variant font-label text-label-sm">
+            <span class="tabular-nums text-on-surface-variant"
+                  th:text="'Trang ' + ${customers.page() + 1} + ' / ' + ${customers.totalPages()} + ' (' + ${customers.totalElements()} + ' khách)'">Trang 1 / 2</span>
+            <div class="flex items-center gap-1.5">
+              <a th:if="${customers.hasPrevious()}"
+                 th:href="@{/admin/customers(q=${customers.query()},tierId=${customers.tierId()},status=${customers.status()},page=${customers.page() - 1})}"
+                 class="px-3 py-1.5 rounded-lg border border-outline-variant hover:border-matte-black transition">← Trước</a>
+              <a th:each="p : ${#numbers.sequence(0, customers.totalPages() - 1)}"
+                 th:href="@{/admin/customers(q=${customers.query()},tierId=${customers.tierId()},status=${customers.status()},page=${p})}"
+                 th:text="${p + 1}"
+                 th:classappend="${p == customers.page()} ? 'bg-matte-black text-muted-gold border-matte-black' : 'border-outline-variant hover:border-matte-black'"
+                 class="px-3 py-1.5 rounded-lg border tabular-nums transition">1</a>
+              <a th:if="${customers.hasNext()}"
+                 th:href="@{/admin/customers(q=${customers.query()},tierId=${customers.tierId()},status=${customers.status()},page=${customers.page() + 1})}"
+                 class="px-3 py-1.5 rounded-lg border border-outline-variant hover:border-matte-black transition">Sau →</a>
+            </div>
           </nav>
         </section>
 
@@ -254,6 +252,22 @@
         <input id="edit-customer-email" type="email" name="email" maxlength="254" placeholder="Không bắt buộc"
                class="w-full rounded-xl border-outline-variant bg-surface text-sm">
       </label>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <label class="block space-y-1">
+          <span class="text-xs font-bold">Hạng khách</span>
+          <select id="edit-customer-tier" name="tierId" class="w-full rounded-xl border-outline-variant bg-surface text-sm">
+            <option value="">Chưa xếp hạng</option>
+            <option th:each="tier : ${tiers}" th:if="${tier.active()}" th:value="${tier.id()}" th:text="${tier.name()}">VIP</option>
+          </select>
+        </label>
+        <label class="block space-y-1">
+          <span class="text-xs font-bold">Thợ quen</span>
+          <select id="edit-customer-barber" name="favoriteBarberId" class="w-full rounded-xl border-outline-variant bg-surface text-sm">
+            <option value="">Chưa chọn</option>
+            <option th:each="barber : ${barbers}" th:value="${barber.id()}" th:text="${barber.label()}">Thợ</option>
+          </select>
+        </label>
+      </div>
       <div class="flex flex-wrap justify-end gap-2">
         <button type="button" id="close-edit-customer" class="ui-button">Đóng</button>
         <button type="submit" class="ui-button ui-primary">Cập nhật</button>
@@ -275,12 +289,16 @@
         const nameInput = document.getElementById('edit-customer-name');
         const phoneInput = document.getElementById('edit-customer-phone');
         const emailInput = document.getElementById('edit-customer-email');
+        const tierSelect = document.getElementById('edit-customer-tier');
+        const barberSelect = document.getElementById('edit-customer-barber');
         document.querySelectorAll('.open-edit-customer').forEach(btn => {
           btn.addEventListener('click', () => {
             editForm.action = '/admin/customers/' + btn.dataset.customerId + '/edit';
             nameInput.value = btn.dataset.fullName || '';
             phoneInput.value = btn.dataset.phone || '';
             emailInput.value = btn.dataset.email || '';
+            tierSelect.value = btn.dataset.tierId || '';
+            barberSelect.value = btn.dataset.favoriteBarberId || '';
             editModal.showModal();
           });
         });
