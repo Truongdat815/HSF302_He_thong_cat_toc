@@ -90,6 +90,17 @@
             Chưa có dịch vụ nào khả dụng cho chi nhánh này.
           </div>
 
+          <div id="selected-barber-banner" class="hidden rounded-xl border border-muted-gold/70 bg-muted-gold-soft/60 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-matte-black">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined notranslate text-[18px] text-secondary" translate="no" aria-hidden="true">person</span>
+              <span>Đang chọn thợ: <strong id="selected-barber-banner-name"></strong> — Giá dịch vụ hiển thị theo hạng thợ này.</span>
+            </div>
+            <button type="button" id="clear-selected-barber"
+                    class="px-2.5 py-1 rounded-lg border border-matte-black/25 bg-white font-semibold hover:bg-matte-black hover:text-muted-gold transition">
+              Để tiệm chọn thợ
+            </button>
+          </div>
+
           <div class="booking-service-grid grid grid-cols-1 sm:grid-cols-2 gap-3" th:unless="${#lists.isEmpty(services)}">
             <label th:each="svc : ${services}"
                    class="cursor-pointer p-3.5 rounded-xl border border-outline-variant/80 bg-surface-low/40 hover:border-matte-black transition flex items-start justify-between gap-3">
@@ -103,8 +114,14 @@
                 <div class="min-w-0">
                   <p class="font-bold text-sm text-on-surface leading-snug" th:text="${svc.name}"></p>
                   <p class="text-xs text-on-surface-variant mt-0.5 line-clamp-2" th:text="${svc.description}"></p>
-                  <p class="text-xs font-bold text-deep-red mt-1 tabular-nums"
-                     th:text="${#numbers.formatDecimal(svc.basePrice, 1, 'POINT', 0, 'COMMA')} + ' đ'"></p>
+                  <p class="text-xs font-bold text-deep-red mt-1 tabular-nums flex items-baseline gap-1.5 flex-wrap">
+                    <span data-service-price-display
+                          th:attr="data-service-id=${svc.id},data-base-price=${svc.basePrice}"
+                          th:text="${#numbers.formatDecimal(svc.basePrice, 1, 'POINT', 0, 'COMMA')} + ' đ'"></span>
+                    <span data-service-base-strike
+                          th:attr="data-service-id=${svc.id}"
+                          class="hidden text-[11px] font-normal text-on-surface-variant line-through"></span>
+                  </p>
                 </div>
               </div>
               <span th:if="${svc.isCombo}" class="px-2 py-0.5 rounded-full bg-deep-red text-white text-[10px] font-bold shrink-0">COMBO</span>
@@ -143,7 +160,7 @@
                      name="barberId"
                      th:value="${barber.id}"
                      th:checked="${draft.barberId != null and draft.barberId == barber.id}"
-                     th:attr="data-name=${barber.name}"
+                     th:attr="data-name=${barber.name},data-level=${barber.level}"
                      class="barber-radio mt-1 text-matte-black focus:ring-muted-gold">
               <div class="min-w-0">
                 <p class="font-bold text-sm text-on-surface truncate"
@@ -424,6 +441,7 @@
   <script th:inline="javascript">
     const STAGE_CATALOG = /*[[${stagesByService}]]*/ {};
     const BARBER_OPTIONS = /*[[${barberOptions}]]*/ [];
+    const BARBER_SERVICE_PRICES = /*[[${barberServicePrices}]]*/ {};
     const BOOKING_MIN_DATE = /*[[${minDate != null ? minDate.toString() : ''}]]*/ '';
     const BOOKING_MAX_DATE = /*[[${maxDate != null ? maxDate.toString() : ''}]]*/ '';
     const BOOKING_MODE = /*[[${bookingMode}]]*/ null;
