@@ -289,8 +289,11 @@ class BookingIntegrationTest {
                 .depositAmount(new BigDecimal("20000")).build());
         var waiting = bookingService.createBooking(booking.barberId(fx.seniorBarber.getId()).startTime(LocalTime.of(11, 0))
                 .depositAmount(new BigDecimal("50000")).build());
-        var byLevel = bookingService.createBooking(booking.barberId(fx.masterBarber.getId()).startTime(LocalTime.of(9, 0))
+        var byLevel = bookingService.createBooking(booking.barberId(fx.masterBarber.getId()).startTime(LocalTime.of(13, 0))
                 .depositAmount(null).build());
+        BookingException overlapEx = assertThrows(BookingException.class, () -> bookingService.createBooking(
+                booking.barberId(fx.masterBarber.getId()).startTime(LocalTime.of(9, 0)).depositAmount(null).build()));
+        assertEquals("CUSTOMER_TIME_OVERLAP", overlapEx.getCode());
 
         var collection = new PaymentCollectionForm();
         collection.setAppointmentId(paid.getAppointmentId());

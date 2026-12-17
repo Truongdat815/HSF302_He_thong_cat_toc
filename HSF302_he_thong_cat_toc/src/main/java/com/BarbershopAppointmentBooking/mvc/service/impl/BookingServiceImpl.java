@@ -223,6 +223,8 @@ public class BookingServiceImpl implements BookingService {
         OffsetDateTime startsAt = request.getAppointmentDate().atTime(request.getStartTime()).atZone(zone).toOffsetDateTime();
         OffsetDateTime endsAt = startsAt.plusMinutes(totalDuration);
         validateScheduleTimeRange(startsAt, now);
+        scheduleService.expireBookingHolds(branch.getId());
+        validateNoCustomerOverlap(customer.getId(), null, startsAt, endsAt);
 
         Barber assignedBarber = lockAndAssignBarber(branch, request.getServiceIds(), request.getBarberId(), startsAt, endsAt, request.getAppointmentDate(), totalDuration, zone);
 
@@ -383,10 +385,19 @@ public class BookingServiceImpl implements BookingService {
             }
         }
 
-        // Validate không cho 2 công đoạn trong cùng lịch hẹn (kể cả giữa 2 combo/dịch vụ khác nhau) trùng khung giờ
+        // Validate toàn bộ công đoạn/dịch vụ trong cùng 1 lịch hẹn phải cùng 1 ngày và không trùng khung giờ
         List<StagePlan> allPlansChrono = new ArrayList<>();
+        LocalDate appointmentDay = null;
         for (List<StagePlan> plans : plansByService.values()) {
-            allPlansChrono.addAll(plans);
+            for (StagePlan p : plans) {
+                if (appointmentDay == null) {
+                    appointmentDay = p.date;
+                } else if (!appointmentDay.equals(p.date)) {
+                    throw new BookingException("SAME_DAY_REQUIRED",
+                            "Tất cả các công đoạn và dịch vụ trong cùng một lịch hẹn phải nằm trong cùng một ngày.");
+                }
+                allPlansChrono.add(p);
+            }
         }
         allPlansChrono.sort(Comparator.comparing((StagePlan p) -> p.startsAt).thenComparing(p -> p.endsAt));
         for (int i = 1; i < allPlansChrono.size(); i++) {
@@ -406,6 +417,9 @@ public class BookingServiceImpl implements BookingService {
 
         Map<Long, List<TimeInterval>> reservedInRequest = new HashMap<>();
         scheduleService.expireBookingHolds(branch.getId());
+        for (StagePlan plan : allPlansChrono) {
+            validateNoCustomerOverlap(customer.getId(), null, plan.startsAt, plan.endsAt);
+        }
         for (Map.Entry<Long, List<StagePlan>> entry : plansByService.entrySet()) {
             Long serviceId = entry.getKey();
             Service service = serviceCache.get(serviceId);
@@ -1287,6 +1301,166 @@ public class BookingServiceImpl implements BookingService {
 
     @Override
     @Transactional(readOnly = true)
+    public boolean canBarberMarkNoShow(Long detailId, Long barberId) {
+        if (detailId == null || barberId == null) {
+            return false;
+        }
+        var detail = appointmentDetailRepository.findById(detailId).orElse(null);
+        if (detail == null || detail.getBarber() == null || !Objects.equals(detail.getBarber().getId(), barberId)) {
+            return false;
+        }
+        if (!"CONFIRMED".equalsIgnoreCase(detail.getStatus()) && !"CHECKED_IN".equalsIgnoreCase(detail.getStatus())) {
+            return false;
+        }
+        var appointment = detail.getAppointmentSchedule().getAppointmentService().getAppointment();
+        if (!"CONFIRMED".equalsIgnoreCase(appointment.getStatus()) && !"CHECKED_IN".equalsIgnoreCase(appointment.getStatus())) {
+            return false;
+        }
+        var now = nowForZone(resolveZone(appointment.getBranch()));
+        if (detail.getStartsAt() == null || now.isBefore(detail.getStartsAt())) {
+            return false;
+        }
+        return appointmentDetailRepository.findForAppointment(appointment.getId()).stream()
+                .noneMatch(d -> "IN_PROGRESS".equalsIgnoreCase(d.getStatus()) || "COMPLETED".equalsIgnoreCase(d.getStatus()));
+    }
+
+    @Override
+    @Transactional
+    public void markNoShowAsBarber(Long detailId, Long barberId, String reason) {
+        if (detailId == null || barberId == null) {
+            throw new BookingException("INVALID_REQUEST", "Thiếu thông tin phân công hoặc thợ.");
+        }
+        if (reason != null && reason.length() > 400) {
+            throw new BookingException("INVALID_REQUEST", "Lý do tối đa 400 ký tự.");
+        }
+        var detail = appointmentDetailRepository.findById(detailId)
+                .orElseThrow(() -> new BookingException("DETAIL_NOT_FOUND", "Không tìm thấy phân công."));
+        if (detail.getBarber() == null || !Objects.equals(detail.getBarber().getId(), barberId)) {
+            throw new BookingException("FORBIDDEN", "Chỉ thợ phụ trách mới có thể đánh dấu khách không đến.");
+        }
+        var appointment = detail.getAppointmentSchedule().getAppointmentService().getAppointment();
+        branchRepository.findByIdForUpdate(appointment.getBranch().getId())
+                .orElseThrow(() -> new ScheduleException("Không tìm thấy chi nhánh."));
+        entityManager.refresh(appointment);
+        entityManager.refresh(detail);
+
+        var zone = resolveZone(appointment.getBranch());
+        var now = nowForZone(zone);
+        if (detail.getStartsAt() == null || now.isBefore(detail.getStartsAt())) {
+            throw new BookingException("NO_SHOW_TOO_EARLY", "Chưa tới giờ hẹn, chưa thể đánh dấu khách không đến.");
+        }
+        if (!"CONFIRMED".equalsIgnoreCase(detail.getStatus()) && !"CHECKED_IN".equalsIgnoreCase(detail.getStatus())) {
+            throw new BookingException("NO_SHOW_UNAVAILABLE", "Không thể đánh dấu khách không đến ở trạng thái hiện tại.");
+        }
+        if (!"CONFIRMED".equalsIgnoreCase(appointment.getStatus()) && !"CHECKED_IN".equalsIgnoreCase(appointment.getStatus())) {
+            throw new BookingException("NO_SHOW_UNAVAILABLE", "Lịch hẹn không còn ở trạng thái chờ khách đến.");
+        }
+        boolean hasStartedOrDone = appointmentDetailRepository.findForAppointment(appointment.getId()).stream()
+                .anyMatch(d -> "IN_PROGRESS".equalsIgnoreCase(d.getStatus()) || "COMPLETED".equalsIgnoreCase(d.getStatus()));
+        if (hasStartedOrDone) {
+            throw new BookingException("WORK_IN_PROGRESS", "Lịch hẹn đã có công đoạn đang phục vụ hoặc hoàn thành.");
+        }
+
+        String cleanReason = (reason == null || reason.isBlank())
+                ? "Khách không đến theo giờ hẹn (thợ xác nhận)"
+                : "Khách không đến (thợ xác nhận): " + reason.trim();
+        markAppointmentAsNoShowInternal(appointment, cleanReason, now);
+    }
+
+    @Override
+    @Transactional
+    public int expirePastDayNoShows() {
+        List<Branch> activeBranches = getActiveBranches();
+        int expiredCount = 0;
+        for (Branch branch : activeBranches) {
+            ZoneId zone = resolveZone(branch);
+            OffsetDateTime now = nowForZone(zone);
+            OffsetDateTime startOfToday = now.toLocalDate().atStartOfDay(zone).toOffsetDateTime();
+
+            List<Appointment> candidates = appointmentRepository.findByBranchIdOrderByCreatedAtDesc(branch.getId()).stream()
+                    .filter(a -> "PENDING".equalsIgnoreCase(a.getStatus())
+                            || "CONFIRMED".equalsIgnoreCase(a.getStatus())
+                            || "CHECKED_IN".equalsIgnoreCase(a.getStatus()))
+                    .toList();
+            if (candidates.isEmpty()) {
+                continue;
+            }
+            for (Appointment appointment : candidates) {
+                List<AppointmentSchedule> schedules = appointmentScheduleRepository
+                        .findByAppointmentServiceAppointmentIdOrderByStartsAtAsc(appointment.getId());
+                if (schedules.isEmpty()) {
+                    continue;
+                }
+                OffsetDateTime latestEnd = schedules.stream()
+                        .map(s -> s.getEndsAt() != null ? s.getEndsAt() : s.getStartsAt())
+                        .filter(Objects::nonNull)
+                        .max(OffsetDateTime::compareTo)
+                        .orElse(null);
+                if (latestEnd == null || !latestEnd.isBefore(startOfToday)) {
+                    continue;
+                }
+                boolean hasStartedOrDone = appointmentDetailRepository.findForAppointment(appointment.getId()).stream()
+                        .anyMatch(d -> "IN_PROGRESS".equalsIgnoreCase(d.getStatus()) || "COMPLETED".equalsIgnoreCase(d.getStatus()));
+                if (hasStartedOrDone) {
+                    continue;
+                }
+                markAppointmentAsNoShowInternal(appointment, "Quá ngày hẹn — khách không đến (tự động hủy)", now);
+                expiredCount++;
+            }
+        }
+        return expiredCount;
+    }
+
+    private void markAppointmentAsNoShowInternal(Appointment appointment, String reason, OffsetDateTime now) {
+        List<AppointmentService> appServices = appointmentServiceRepository.findByAppointmentIdOrderByLineNoAsc(appointment.getId());
+        List<AppointmentSchedule> allSchedules = appointmentScheduleRepository
+                .findByAppointmentServiceAppointmentIdOrderByStartsAtAsc(appointment.getId());
+
+        AppointmentSchedule notificationTarget = null;
+        for (AppointmentService appService : appServices) {
+            List<AppointmentSchedule> schedules = allSchedules.stream()
+                    .filter(s -> s.getAppointmentService().getId().equals(appService.getId()))
+                    .toList();
+            for (AppointmentSchedule schedule : schedules) {
+                if (!"COMPLETED".equalsIgnoreCase(schedule.getStatus()) && !"CANCELLED".equalsIgnoreCase(schedule.getStatus())) {
+                    schedule.setStatus("CANCELLED");
+                    schedule.setUpdatedAt(now);
+                    appointmentScheduleRepository.save(schedule);
+                    notificationTarget = schedule;
+                }
+                List<AppointmentDetail> details = appointmentDetailRepository.findByAppointmentScheduleIdOrderByStartsAtAsc(schedule.getId());
+                for (AppointmentDetail detail : details) {
+                    if (!"COMPLETED".equalsIgnoreCase(detail.getStatus())) {
+                        detail.setStatus("CANCELLED");
+                        detail.setUpdatedAt(now);
+                        appointmentDetailRepository.saveAndFlush(detail);
+                        scheduleService.releaseBooking(detail.getId());
+                        cancelPendingProposals(detail.getId(), now);
+                    }
+                }
+                cancelPendingNotifications(schedule.getId(), now);
+            }
+            if (!"COMPLETED".equalsIgnoreCase(appService.getStatus()) && !"CANCELLED".equalsIgnoreCase(appService.getStatus())) {
+                appService.setStatus("CANCELLED");
+                appService.setUpdatedAt(now);
+                appointmentServiceRepository.save(appService);
+            }
+        }
+
+        // DB constraint appointment_status_check chỉ cho phép PENDING, CONFIRMED, IN_PROGRESS, COMPLETED, CANCELLED
+        appointment.setStatus("CANCELLED");
+        appointment.setCancelledAt(now);
+        appointment.setCancellationReason(reason);
+        appointment.setUpdatedAt(now);
+        appointmentRepository.saveAndFlush(appointment);
+
+        if (notificationTarget != null) {
+            enqueueNotification(notificationTarget, appointment, "CANCELLED", now);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public BookingDraftDto prepareRebookDraft(Long appointmentId, Long customerId) {
         Appointment appointment = appointmentRepository.findById(appointmentId)
                 .orElseThrow(() -> new BookingException("APPOINTMENT_NOT_FOUND", "Appointment not found: " + appointmentId));
@@ -1798,6 +1972,14 @@ public class BookingServiceImpl implements BookingService {
 
     protected OffsetDateTime nowForZone(ZoneId zone) {
         return OffsetDateTime.now(clock.withZone(zone));
+    }
+
+    private void validateNoCustomerOverlap(Long customerId, Long excludeAppointmentId, OffsetDateTime startsAt, OffsetDateTime endsAt) {
+        if (customerId != null && startsAt != null && endsAt != null
+                && appointmentScheduleRepository.existsActiveCustomerOverlap(customerId, excludeAppointmentId, startsAt, endsAt)) {
+            throw new BookingException("CUSTOMER_TIME_OVERLAP",
+                    "Bạn đã có một lịch hẹn khác trùng khung giờ này. Vui lòng chọn khung giờ khác.");
+        }
     }
 
     protected void validateScheduleTimeRange(OffsetDateTime startsAt, OffsetDateTime now) {

@@ -43,6 +43,14 @@
       <div><button class="ui-button ui-primary">Hoàn thành công việc</button></div>
     </form>
   </section>
+  <details class="ui-panel" th:if="${canMarkNoShow}">
+    <summary>Khách không đến (Hủy lịch)</summary>
+    <form th:action="@{/barber/appointments/{id}/no-show(id=${task.id})}" method="post" class="stack">
+      <p class="hint">Chỉ dùng khi đã tới giờ hẹn nhưng khách không có mặt tại tiệm. Hệ thống sẽ chuyển lịch sang trạng thái Khách không đến và mở lại khung giờ.</p>
+      <label>Ghi chú (không bắt buộc)<textarea name="reason" rows="2" maxlength="400" placeholder="Ví dụ: Đã gọi điện nhưng khách không nghe máy"></textarea></label>
+      <div><button type="submit" class="ui-button ui-danger">Xác nhận khách không đến</button></div>
+    </form>
+  </details>
   <details class="ui-panel" th:if="${canCancelPendingChange}">
     <summary>Hủy toàn bộ lịch hẹn đang chờ đổi</summary>
     <form th:action="@{/barber/appointments/{id}/cancel-pending-change(id=${task.id})}" method="post" class="stack">

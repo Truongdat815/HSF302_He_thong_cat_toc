@@ -96,6 +96,7 @@ public class CustomerAppointmentController {
                                      HttpSession session,
                                      Model model) {
         Long customerId = resolveSessionCustomerId(session);
+        bookingService.expirePastDayNoShows();
         List<AppointmentViewDto> appointments = bookingService.getCustomerAppointments(customerId, tab, keyword);
         List<AppointmentViewDto> all = bookingService.getCustomerAppointments(customerId, "ALL", null);
 
