@@ -77,20 +77,20 @@
   bind($('profile-form'),async data=>{
     await request('/profile','PUT',Object.fromEntries(data));
     $('edit-profile-modal')?.close();
-    reload('Đã lưu hồ sơ cá nhân.');
+    reload('Đã lưu hồ sơ.');
   });
   bind($('avatar-form'),async(data,form)=>{
     checkedImage(data);const result=await request('/avatar','POST',data);
     $('avatar-image').src=result.avatarUrl;form.reset();
     $('edit-avatar-modal')?.close();
-    notice('Đã cập nhật ảnh đại diện.');
+    notice('Đã đổi ảnh đại diện.');
   });
   bind($('portfolio-upload-form'),async data=>{
     const image=checkedImage(data), body=new FormData();
     body.append('metadata',new Blob([JSON.stringify({title:data.get('title'),caption:data.get('caption')})],{type:'application/json'}));
     body.append('image',image);await request('/portfolio','POST',body);
     $('upload-portfolio-modal')?.close();
-    reload('Đã thêm ảnh vào portfolio.');
+    reload('Đã thêm ảnh. Quản lý sẽ duyệt trước khi khách thấy.');
   });
 
   // Edit portfolio modal
@@ -106,7 +106,7 @@
     const id = data.get('id');
     await request('/portfolio/' + id, 'PUT', { title: data.get('title'), caption: data.get('caption') });
     $('edit-portfolio-modal')?.close();
-    reload('Đã lưu nội dung tác phẩm.');
+    reload('Đã lưu thay đổi.');
   });
 
   // Legacy inline portfolio edit support (if any)
@@ -121,7 +121,7 @@
     btn.addEventListener('click', () => {
       pendingRemoveId = btn.dataset.id;
       const title = btn.dataset.title || 'này';
-      $('confirm-remove-photo-message').textContent = 'Bạn có chắc chắn muốn gỡ ảnh "' + title + '" khỏi portfolio không?';
+      $('confirm-remove-photo-message').textContent = 'Khách sẽ không còn thấy ảnh "' + title + '" trên trang của bạn.';
       $('confirm-remove-photo-modal')?.showModal();
     });
   });
@@ -131,7 +131,7 @@
     $('confirm-remove-photo-modal')?.close();
     run(async () => {
       await request('/portfolio/' + idToDelete, 'DELETE');
-      reload('Đã gỡ ảnh khỏi portfolio.');
+      reload('Đã gỡ ảnh.');
     });
   });
 
@@ -139,16 +139,16 @@
   $('portfolio-list')?.addEventListener('click',event=>{
     const button=event.target.closest('button[data-action]');if(!button||busy)return;
     const item=button.closest('.portfolio-item');
-    if(button.dataset.action==='remove'&&!window.confirm('Gỡ ảnh này khỏi portfolio của bạn?'))return;
+    if(button.dataset.action==='remove'&&!window.confirm('Gỡ ảnh này khỏi trang của bạn?'))return;
     run(async()=>{
       if(button.dataset.action==='remove') {
-        await request('/portfolio/'+item.dataset.id,'DELETE');reload('Đã gỡ ảnh khỏi portfolio.');return;
+        await request('/portfolio/'+item.dataset.id,'DELETE');reload('Đã gỡ ảnh.');return;
       }
       const ids=[...$('portfolio-list').children].map(x=>Number(x.dataset.id));
       const index=ids.indexOf(Number(item.dataset.id)), next=index+(button.dataset.action==='up'?-1:1);
       if(next<0||next>=ids.length)return;
       [ids[index],ids[next]]=[ids[next],ids[index]];
-      await request('/portfolio/order','PUT',{ids});reload('Đã cập nhật thứ tự ảnh.');
+      await request('/portfolio/order','PUT',{ids});reload('Đã sắp xếp lại ảnh.');
     });
   });
   const message=sessionStorage.getItem('barberPortalMessage');
