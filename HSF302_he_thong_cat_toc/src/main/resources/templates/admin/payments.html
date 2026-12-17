@@ -43,15 +43,22 @@
             <input type="hidden" name="keyword" th:value="${keyword}" th:if="${!#strings.isEmpty(keyword)}">
             <div class="flex-1 flex flex-col gap-gutter-xs">
               <label for="appointmentSelector" class="font-label text-label-sm text-on-surface-variant">Lịch hẹn</label>
-              <select id="appointmentSelector" name="appointmentId"
-                      class="ui-input">
-                <option value="">Chọn lịch hẹn</option>
-                <option th:each="opt : ${pageData.appointmentOptions}"
-                        th:value="${opt.appointmentId}"
-                        th:selected="${selectedAppointmentId != null and selectedAppointmentId == opt.appointmentId}"
-                        th:text="|${opt.appointmentCode} · ${opt.contactName} (${opt.contactPhone}) — Còn lại: ${@catalogFormatter.vnd(opt.remaining)} [${opt.status == 'COMPLETED' ? 'Hoàn thành' : (opt.status == 'CONFIRMED' ? 'Đã xác nhận' : (opt.status == 'IN_PROGRESS' ? 'Đang phục vụ' : (opt.status == 'CANCELLED' ? 'Đã hủy' : 'Chờ xác nhận')))}${opt.holdStatus == 'WAITING' ? ' · Chờ cọc' : ''}]|">
-                </option>
-              </select>
+              <div class="relative">
+                <select id="appointmentSelector" name="appointmentId"
+                        class="ui-input !bg-none !pr-10">
+                  <option value="">Chọn lịch hẹn</option>
+                  <option th:each="opt : ${pageData.appointmentOptions}"
+                          th:value="${opt.appointmentId}"
+                          th:selected="${selectedAppointmentId != null and selectedAppointmentId == opt.appointmentId}"
+                          th:text="|${opt.appointmentCode} · ${opt.contactName} (${opt.contactPhone}) — Còn lại: ${@catalogFormatter.vnd(opt.remaining)} [${opt.status == 'COMPLETED' ? 'Hoàn thành' : (opt.status == 'CONFIRMED' ? 'Đã xác nhận' : (opt.status == 'IN_PROGRESS' ? 'Đang phục vụ' : (opt.status == 'CANCELLED' ? 'Đã hủy' : 'Chờ xác nhận')))}${opt.holdStatus == 'WAITING' ? ' · Chờ cọc' : ''}]|">
+                  </option>
+                </select>
+                <span aria-hidden="true"
+                      style="background-color: var(--workspace-panel);"
+                      class="pointer-events-none absolute inset-y-[2px] right-[2px] w-8 flex items-center justify-center rounded-r-[6px] text-on-surface-variant">
+                  <span class="material-symbols-outlined notranslate text-[18px]" translate="no">expand_more</span>
+                </span>
+              </div>
             </div>
             <button type="submit"
                     class="ui-button ui-primary shrink-0">
@@ -71,6 +78,8 @@
                     th:text="|Hóa đơn ${selected.appointmentCode}|"></h2>
                 <span class="px-3 py-1 rounded-full font-label text-label-sm whitespace-nowrap bg-matte-black text-white"
                       th:text="${selected.status == 'COMPLETED' ? 'Hoàn thành' : (selected.status == 'CONFIRMED' ? 'Đã xác nhận' : (selected.status == 'IN_PROGRESS' ? 'Đang phục vụ' : (selected.status == 'CANCELLED' ? 'Đã hủy' : (selected.status == 'NO_SHOW' ? 'Vắng mặt' : 'Chờ xác nhận'))))}"></span>
+                <a th:href="@{/admin/appointments/{id}(id=${selected.appointmentId})}"
+                   class="ui-button !min-h-[36px] !py-1.5 !px-3 !text-xs">Xem chi tiết đơn</a>
               </div>
               <p class="text-body-md text-on-surface-variant">
                 <span class="font-semibold text-on-surface" th:text="${selected.contactName}"></span> ·
@@ -328,22 +337,22 @@
           </div>
 
           <div th:unless="${pageData.payments.isEmpty()}" class="overflow-x-auto">
-            <table class="w-full min-w-[960px] text-left border-collapse">
+            <table class="w-full text-left border-collapse">
               <thead class="bg-surface-container-low border-b border-outline-variant font-label text-label-sm text-on-surface-variant">
                 <tr>
-                  <th class="py-gutter-md px-gutter-lg">Giao dịch</th>
-                  <th class="py-gutter-md px-gutter-lg">Lịch hẹn &amp; Khách</th>
-                  <th class="py-gutter-md px-gutter-lg">Loại &amp; Phương thức</th>
-                  <th class="py-gutter-md px-gutter-lg text-right">Số tiền</th>
-                  <th class="py-gutter-md px-gutter-lg">Phân bổ dịch vụ</th>
-                  <th class="py-gutter-md px-gutter-lg text-right">Tiền phân bổ</th>
-                  <th class="py-gutter-md px-gutter-lg">Trạng thái</th>
-                  <th class="py-gutter-md px-gutter-lg text-right">Thao tác</th>
+                  <th class="py-3 px-3 whitespace-nowrap">Giao dịch</th>
+                  <th class="py-3 px-3">Lịch hẹn &amp; Khách</th>
+                  <th class="py-3 px-3">Loại &amp; Phương thức</th>
+                  <th class="py-3 px-3 text-right whitespace-nowrap">Số tiền</th>
+                  <th class="py-3 px-3">Phân bổ dịch vụ</th>
+                  <th class="py-3 px-3 text-right whitespace-nowrap">Tiền phân bổ</th>
+                  <th class="py-3 px-3 whitespace-nowrap">Trạng thái</th>
+                  <th class="py-3 px-3 text-right whitespace-nowrap">Thao tác</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-surface-container text-body-md">
                 <tr th:each="row : ${pageData.payments}" class="hover:bg-surface-container-low/50 align-top">
-                  <td class="py-gutter-md px-gutter-lg">
+                  <td class="py-3 px-3 whitespace-nowrap">
                     <span class="font-title text-title-md tabular-nums" th:text="|#${row.id}|"></span>
                     <span th:if="${row.originalPaymentId != null}"
                           class="block text-label-sm text-on-surface-variant tabular-nums"
@@ -351,25 +360,25 @@
                     <span class="block text-label-sm text-on-surface-variant tabular-nums"
                           th:text="${row.paidAt != null ? #temporals.format(row.paidAt, 'HH:mm dd/MM/yyyy') : #temporals.format(row.createdAt, 'HH:mm dd/MM/yyyy')}"></span>
                   </td>
-                  <td class="py-gutter-md px-gutter-lg">
+                  <td class="py-3 px-3">
                     <a th:href="@{/admin/payments(appointmentId=${row.appointmentId})}"
-                       class="font-label text-label-lg text-secondary hover:underline tabular-nums"
+                       class="inline-block whitespace-nowrap font-label text-label-lg text-secondary hover:underline tabular-nums"
                        th:text="${row.appointmentCode}"></a>
                     <span class="block text-on-surface" th:text="${row.contactName}"></span>
                     <span class="block text-label-sm text-on-surface-variant tabular-nums"
                           th:text="|${row.contactPhone} · ${row.branchName}|"></span>
                   </td>
-                  <td class="py-gutter-md px-gutter-lg">
+                  <td class="py-3 px-3">
                     <span class="inline-flex px-2.5 py-0.5 rounded-full font-label text-label-sm whitespace-nowrap"
                           th:classappend="${row.type == 'COLLECTION'} ? 'bg-secondary-container text-on-secondary-container' : 'bg-deep-red-soft text-deep-red'"
                           th:text="${row.type == 'COLLECTION' ? 'Thu tiền' : 'Hoàn tiền'}"></span>
-                    <span class="block mt-gutter-xs font-label text-label-sm text-on-surface"
+                    <span class="block mt-gutter-xs font-label text-label-sm text-on-surface whitespace-nowrap"
                           th:text="${row.method == 'CASH' ? 'Tiền mặt' : (row.method == 'BANK_TRANSFER' ? 'Chuyển khoản' : (row.method == 'CARD' ? 'Thẻ' : (row.method == 'EWALLET' ? 'Ví điện tử' : row.method)))}"></span>
                     <span th:if="${row.transactionReference != null}"
                           class="block text-label-sm text-on-surface-variant"
                           th:text="|Ref: ${row.transactionReference}|"></span>
                   </td>
-                  <td class="py-gutter-md px-gutter-lg text-right">
+                  <td class="py-3 px-3 text-right whitespace-nowrap">
                     <span class="font-title text-title-md tabular-nums"
                           th:classappend="${row.type == 'COLLECTION'} ? 'text-success' : 'text-deep-red'"
                           th:text="|${@catalogFormatter.vnd(row.amount)}|"></span>
@@ -377,37 +386,41 @@
                           class="block text-label-sm text-on-surface-variant tabular-nums"
                           th:text="|Đã hoàn: ${@catalogFormatter.vnd(row.refundedTotal)}|"></span>
                   </td>
-                  <td class="py-gutter-md px-gutter-lg">
+                  <td class="py-3 px-3">
                     <ul th:unless="${row.allocations.isEmpty()}" class="flex flex-col gap-gutter-xs text-label-sm">
                       <li th:each="alloc : ${row.allocations}" th:text="${alloc.serviceName}"></li>
                     </ul>
                     <span th:if="${row.allocations.isEmpty()}" class="text-label-sm text-on-surface-variant">Chưa có phân bổ</span>
                   </td>
-                  <td class="py-gutter-md px-gutter-lg text-right">
+                  <td class="py-3 px-3 text-right whitespace-nowrap">
                     <ul th:unless="${row.allocations.isEmpty()}" class="flex flex-col gap-gutter-xs text-label-sm">
                       <li th:each="alloc : ${row.allocations}" class="tabular-nums font-label"
                           th:text="${@catalogFormatter.vnd(alloc.amount)}"></li>
                     </ul>
                     <span th:if="${row.allocations.isEmpty()}" class="text-label-sm text-on-surface-variant">—</span>
                   </td>
-                  <td class="py-gutter-md px-gutter-lg">
+                  <td class="py-3 px-3 whitespace-nowrap">
                     <span class="inline-flex px-2.5 py-1 rounded-full font-label text-label-sm whitespace-nowrap"
                           th:classappend="${row.status == 'SUCCEEDED'} ? 'bg-surface-container-low text-success border border-success' : 'bg-surface-container-high text-on-surface-variant'"
                           th:text="${row.status == 'SUCCEEDED' ? 'Thành công' : (row.status == 'PENDING' ? 'Đang chờ' : 'Thất bại')}"></span>
                   </td>
-                  <td class="py-gutter-md px-gutter-lg text-right">
-                    <div th:if="${row.type == 'COLLECTION' and row.status == 'SUCCEEDED' and row.refundableRemaining.signum() > 0}">
-                       <button type="button"
-                              class="open-refund-btn whitespace-nowrap px-3 py-1.5 rounded-xl bg-deep-red-soft text-deep-red font-label text-label-sm hover:brightness-95"
-                              th:attr="data-payment-id=${row.id},data-appointment-id=${row.appointmentId},data-appointment-code=${row.appointmentCode},data-method=${row.method},data-refundable=${row.refundableRemaining}">
-                        Hoàn tiền
-                      </button>
-                      <template th:id="|refund-lines-${row.id}|">
-                        <div th:each="alloc : ${row.allocations}"
-                             th:if="${alloc.refundableRemaining.signum() > 0}"
-                             class="refund-line-data"
-                             th:attr="data-line-id=${alloc.appointmentServiceId},data-service-name=${alloc.serviceName},data-refundable=${alloc.refundableRemaining}"></div>
-                      </template>
+                  <td class="py-3 px-3 text-right whitespace-nowrap">
+                    <div class="inline-flex flex-wrap items-center justify-end gap-2">
+                      <a th:href="@{/admin/appointments/{id}(id=${row.appointmentId})}"
+                         class="ui-button !min-h-[32px] !py-1 !px-2.5 !text-xs whitespace-nowrap">Chi tiết đơn</a>
+                      <div th:if="${row.type == 'COLLECTION' and row.status == 'SUCCEEDED' and row.refundableRemaining.signum() > 0}">
+                        <button type="button"
+                                class="open-refund-btn whitespace-nowrap px-3 py-1.5 rounded-xl bg-deep-red-soft text-deep-red font-label text-label-sm hover:brightness-95"
+                                th:attr="data-payment-id=${row.id},data-appointment-id=${row.appointmentId},data-appointment-code=${row.appointmentCode},data-method=${row.method},data-refundable=${row.refundableRemaining}">
+                          Hoàn tiền
+                        </button>
+                        <template th:id="|refund-lines-${row.id}|">
+                          <div th:each="alloc : ${row.allocations}"
+                               th:if="${alloc.refundableRemaining.signum() > 0}"
+                               class="refund-line-data"
+                               th:attr="data-line-id=${alloc.appointmentServiceId},data-service-name=${alloc.serviceName},data-refundable=${alloc.refundableRemaining}"></div>
+                        </template>
+                      </div>
                     </div>
                   </td>
                 </tr>

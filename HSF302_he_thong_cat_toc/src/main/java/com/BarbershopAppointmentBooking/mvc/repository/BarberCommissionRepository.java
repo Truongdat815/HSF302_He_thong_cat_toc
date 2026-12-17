@@ -1,10 +1,12 @@
 package com.BarbershopAppointmentBooking.mvc.repository;
 
 import com.BarbershopAppointmentBooking.mvc.entity.BarberCommission;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface BarberCommissionRepository extends JpaRepository<BarberCommission, Long> {
     @Query("""
@@ -29,4 +31,14 @@ public interface BarberCommissionRepository extends JpaRepository<BarberCommissi
     java.time.OffsetDateTime firstEarned(Long branch);
 
     List<BarberCommission> findByPayrollPeriodId(Long payrollPeriodId);
+
+    @Query("""
+            select max(c.commissionPercent - coalesce(c.reviewBonusPercent, 0))
+            from BarberCommission c
+            where c.commissionPercent is not null
+              and c.payrollPeriodId in (
+                  select p.id from PayrollPeriod p where p.branchId = :branchId and p.status = 'OPEN'
+              )
+            """)
+    BigDecimal findMaxOpenCommissionPercentWithoutReview(@Param("branchId") Long branchId);
 }

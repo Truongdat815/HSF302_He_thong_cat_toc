@@ -106,7 +106,19 @@ body.workspace-ui {
   color: var(--workspace-ink);
   font: inherit;
 }
-.ui-input:is(select) { padding-inline-end: 32px; }
+.workspace-ui select,
+.workspace-ui .ui-input:is(select) {
+  display: inline-block;
+  -webkit-appearance: none;
+  appearance: none;
+  padding-inline-end: 36px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.workspace-ui select::picker-icon {
+  display: none;
+}
 .ui-button {
   display: inline-flex;
   align-items: center;
