@@ -383,6 +383,21 @@ public class BookingServiceImpl implements BookingService {
             }
         }
 
+        // Validate không cho 2 công đoạn trong cùng lịch hẹn (kể cả giữa 2 combo/dịch vụ khác nhau) trùng khung giờ
+        List<StagePlan> allPlansChrono = new ArrayList<>();
+        for (List<StagePlan> plans : plansByService.values()) {
+            allPlansChrono.addAll(plans);
+        }
+        allPlansChrono.sort(Comparator.comparing((StagePlan p) -> p.startsAt).thenComparing(p -> p.endsAt));
+        for (int i = 1; i < allPlansChrono.size(); i++) {
+            StagePlan prev = allPlansChrono.get(i - 1);
+            StagePlan curr = allPlansChrono.get(i);
+            if (curr.startsAt.isBefore(prev.endsAt)) {
+                throw new BookingException("STAGE_TIME_OVERLAP",
+                        "Các công đoạn giữa các dịch vụ/combo không được trùng khung giờ với nhau.");
+            }
+        }
+
         List<Barber> lockedBarbers = barberRepository.findAllByIdInOrderByIdAscForUpdate(lockBarberIds);
         Map<Long, Barber> lockedMap = new HashMap<>();
         for (Barber b : lockedBarbers) {

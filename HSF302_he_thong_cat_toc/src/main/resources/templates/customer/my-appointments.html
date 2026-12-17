@@ -93,16 +93,19 @@
                     th:with="stage=${appt.schedules[0]}"
                     th:attr="data-schedule-id=${stage.scheduleId},data-stage-id=${stage.serviceStageId},data-service-id=${stage.serviceId},data-branch-id=${appt.branchId},data-barber-id=${stage.barberId},data-is-combo=${stage.combo == true},data-code=${appt.appointmentCode},data-barber-name=${stage.barberName},data-date=${stage.startsAt != null ? #temporals.format(stage.startsAt, 'yyyy-MM-dd') : ''},data-time=${stage.startsAt != null ? #temporals.format(stage.startsAt, 'HH:mm') : ''}"
                     class="open-reschedule-btn">Đổi thợ hoặc giờ</button>
-            <th:block th:if="${!#lists.isEmpty(appt.schedules)}">
-            <div th:each="sch : ${appt.schedules}" th:if="${sch.appointmentDetailId != null}" class="contents">
-              <th:block th:with="existingReview=${reviewsByDetailId != null ? reviewsByDetailId.get(sch.appointmentDetailId) : null}">
-                <span th:if="${existingReview != null}" th:text="|Bạn đã chấm ${existingReview.rating}/5 cho ${sch.stageName}|"></span>
+            <th:block th:with="reviewTargets=${reviewTargetsByApptId != null ? reviewTargetsByApptId.get(appt.appointmentId) : appt.schedules}">
+            <th:block th:if="${!#lists.isEmpty(reviewTargets)}">
+            <div th:each="sch : ${reviewTargets}" th:if="${sch.appointmentDetailId != null}" class="contents">
+              <th:block th:with="existingReview=${reviewsByDetailId != null ? reviewsByDetailId.get(sch.appointmentDetailId) : null},
+                                 reviewLabel=${sch.combo == true ? sch.serviceName : sch.stageName}">
+                <span th:if="${existingReview != null}" th:text="|Bạn đã chấm ${existingReview.rating}/5 cho ${reviewLabel}|"></span>
                 <button th:if="${existingReview == null and ('COMPLETED'.equalsIgnoreCase(sch.detailStatus) or 'COMPLETED'.equalsIgnoreCase(appt.status))}"
                         type="button"
-                        th:attr="data-detail-id=${sch.appointmentDetailId},data-barber-name=${sch.barberName},data-service-name=${sch.serviceName},data-stage-name=${sch.stageName}"
+                        th:attr="data-detail-id=${sch.appointmentDetailId},data-barber-name=${sch.barberName},data-service-name=${sch.serviceName},data-stage-name=${sch.combo == true ? 'Trọn gói Combo' : sch.stageName}"
                         class="open-review-btn" th:text="|Đánh giá ${sch.barberName}|">Đánh giá thợ</button>
               </th:block>
             </div>
+            </th:block>
             </th:block>
             <button type="button"
                     th:if="${appt.canCancelOrReschedule}"

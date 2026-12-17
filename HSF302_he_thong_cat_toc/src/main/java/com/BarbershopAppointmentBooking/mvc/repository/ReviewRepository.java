@@ -138,4 +138,6 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     List<Review> findAllWithContextOrderByCreatedAtDesc();
 
     long countByStatus(String status);
+
+    boolean existsByAppointmentDetailAppointmentScheduleAppointmentServiceId(Long appointmentServiceId);
 }
