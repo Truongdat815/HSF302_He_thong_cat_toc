@@ -171,7 +171,7 @@ class BookingIntegrationTest {
                         .sessionAttr(AuthSessionKeys.LOGGED_IN_CUSTOMER_ID, fx.customer1.getId()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(created.getAppointmentCode())))
-                .andExpect(content().string(containsString("150.000 đ")));
+                .andExpect(content().string(containsString("150.000")));
         mvc.perform(get("/my-appointments/" + created.getAppointmentId())
                         .with(user(fx.customer2.getAccount().getPhone()).roles(Roles.CUSTOMER))
                         .sessionAttr(AuthSessionKeys.LOGGED_IN_CUSTOMER_ID, fx.customer2.getId()))

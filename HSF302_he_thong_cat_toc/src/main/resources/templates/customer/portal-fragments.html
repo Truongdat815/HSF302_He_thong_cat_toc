@@ -112,9 +112,9 @@
     <b class="notice-count" data-notice-count hidden></b>
   </a>
   <details class="account-menu" data-account-menu>
-    <summary th:attr="aria-label=|Tài khoản của ${currentUser.fullName()}|">
-      <span class="account-avatar" aria-hidden="true" th:text="${currentUser.initials()}">KH</span>
-      <span class="account-name" th:text="${currentUser.fullName()}">Khách hàng</span>
+    <summary th:attr="aria-label=|Tài khoản của ${currentUser != null ? currentUser.fullName() : 'Khách hàng'}|">
+      <span class="account-avatar" aria-hidden="true" th:text="${currentUser != null ? currentUser.initials() : 'KH'}">KH</span>
+      <span class="account-name" th:text="${currentUser != null ? currentUser.fullName() : 'Khách hàng'}">Khách hàng</span>
       <span class="material-symbols-outlined notranslate" translate="no" aria-hidden="true">expand_more</span>
     </summary>
     <div class="account-panel">

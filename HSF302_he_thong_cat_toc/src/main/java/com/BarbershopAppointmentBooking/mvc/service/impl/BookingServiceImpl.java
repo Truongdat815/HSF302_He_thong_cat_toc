@@ -449,7 +449,8 @@ public class BookingServiceImpl implements BookingService {
                     List<Barber> orderedCandidates = new ArrayList<>();
                     for (Barber c : plan.candidates) {
                         Barber locked = lockedMap.get(c.getId());
-                        if (locked != null && "ACTIVE".equalsIgnoreCase(locked.getStatus())) {
+                        if (locked != null && "ACTIVE".equalsIgnoreCase(locked.getStatus())
+                                && Objects.equals(locked.getBranch().getId(), branch.getId())) {
                             orderedCandidates.add(locked);
                         }
                     }
@@ -1533,15 +1534,32 @@ public class BookingServiceImpl implements BookingService {
         if (request.getContactName() == null || request.getContactName().isBlank()) {
             throw new BookingException("CONTACT_NAME_REQUIRED", "Contact name is required");
         }
+        if (request.getContactName().trim().length() > 100) {
+            throw new BookingException("INVALID_CONTACT_NAME", "Họ và tên liên hệ tối đa 100 ký tự.");
+        }
         if (request.getContactPhone() == null || request.getContactPhone().isBlank()) {
             throw new BookingException("CONTACT_PHONE_REQUIRED", "Contact phone is required");
+        }
+        String normalizedPhone = request.getContactPhone().trim().replaceAll("[\\s.\\-]", "");
+        if (!normalizedPhone.matches("^\\+?[0-9]{9,15}$")) {
+            throw new BookingException("INVALID_CONTACT_PHONE", "Số điện thoại liên hệ phải gồm 9 đến 15 chữ số.");
+        }
+        if (request.getDepositAmount() != null && request.getDepositAmount().signum() < 0) {
+            throw new BookingException("INVALID_DEPOSIT_HOLD", "Số tiền đặt cọc không được âm.");
+        }
+        if (request.getNote() != null && request.getNote().length() > 1000) {
+            throw new BookingException("INVALID_NOTE", "Ghi chú tối đa 1000 ký tự.");
         }
     }
 
     protected Branch resolveBranch(Long branchId) {
         if (branchId != null) {
-            return branchRepository.findById(branchId)
+            Branch branch = branchRepository.findById(branchId)
                     .orElseThrow(() -> new BookingException("BRANCH_NOT_FOUND", "Branch not found: " + branchId));
+            if (!"ACTIVE".equalsIgnoreCase(branch.getStatus())) {
+                throw new BookingException("BRANCH_INACTIVE", "Chi nhánh đã ngừng hoạt động.");
+            }
+            return branch;
         }
         List<Branch> activeBranches = branchRepository.findByStatusOrderByIdAsc("ACTIVE");
         if (activeBranches.isEmpty()) {
@@ -1555,8 +1573,12 @@ public class BookingServiceImpl implements BookingService {
         if (customerId == null) {
             throw new BookingException("CUSTOMER_REQUIRED", "Please sign in as a customer to book an appointment");
         }
-        return customerRepository.findById(customerId)
+        Customer customer = customerRepository.findById(customerId)
                 .orElseThrow(() -> new BookingException("CUSTOMER_NOT_FOUND", "Customer not found: " + customerId));
+        if (customer.getAccount() != null && !"ACTIVE".equalsIgnoreCase(customer.getAccount().getStatus())) {
+            throw new BookingException("CUSTOMER_INACTIVE", "Tài khoản khách hàng đã bị khóa và không thể đặt lịch.");
+        }
+        return customer;
     }
 
     protected ZoneId resolveZone(Branch branch) {
@@ -1568,7 +1590,14 @@ public class BookingServiceImpl implements BookingService {
 
     protected List<Service> loadValidatedServices(List<Long> serviceIds, Long branchId) {
         List<Service> services = new ArrayList<>();
+        Set<Long> seen = new LinkedHashSet<>();
         for (Long serviceId : serviceIds) {
+            if (serviceId == null) {
+                throw new BookingException("SERVICES_REQUIRED", "Dịch vụ không hợp lệ.");
+            }
+            if (!seen.add(serviceId)) {
+                throw new BookingException("DUPLICATE_SERVICE", "Không thể chọn trùng cùng một dịch vụ trong một lịch hẹn.");
+            }
             Service service = serviceRepository.findById(serviceId)
                     .orElseThrow(() -> new BookingException("SERVICE_NOT_FOUND", "Service not found: " + serviceId));
             if (!"ACTIVE".equalsIgnoreCase(service.getStatus())) {
