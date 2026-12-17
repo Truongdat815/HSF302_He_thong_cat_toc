@@ -293,7 +293,7 @@
                   <h2 class="font-title text-title-md text-on-surface"
                       th:text="|Bậc thưởng đánh giá tháng · ${reviewBonusPage.branchName ?: 'Chi nhánh'}|">Bậc thưởng đánh giá tháng</h2>
                   <p class="font-body text-xs text-on-surface-variant mt-0.5">
-                    Áp dụng mức thưởng cao nhất theo số đơn hoàn thành đạt trung bình từ 4,5★ trở lên trong kỳ lương (tổng hoa hồng ≤ 100%).
+                    Áp dụng mức thưởng cao nhất trong các bậc đạt ngưỡng số đơn hoàn thành và số sao trung bình tối thiểu (1,00–5,00★) trong kỳ lương (tổng hoa hồng ≤ 100%).
                   </p>
                 </div>
                 <span class="font-label text-xs text-on-surface-variant tabular-nums"
@@ -310,14 +310,22 @@
                   <form th:each="tier : ${reviewBonusPage.tiers}"
                         method="post"
                         th:action="@{/admin/badges/review-tiers}"
-                        class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto_auto] gap-3 items-end p-3 rounded-xl border border-outline-variant bg-surface-container-low/50">
+                        class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_1fr_auto_auto] gap-3 items-end p-3 rounded-xl border border-outline-variant bg-surface-container-low/50">
                     <input type="hidden" name="branchId" th:value="${selectedBranchId}">
                     <input th:if="${selectedMonth != null}" type="hidden" name="month" th:value="${selectedMonth}">
                     <input type="hidden" name="original" th:value="${tier.minimum}">
+                    <input type="hidden" name="originalMinRating"
+                           th:value="${tier.minRating != null ? tier.minRating.stripTrailingZeros().toPlainString() : '4.5'}">
                     <label class="flex flex-col gap-1 font-label text-label-sm">
-                      <span>Số đơn >= 4.5★ tối thiểu</span>
+                      <span>Số đơn đạt chuẩn tối thiểu</span>
                       <input type="number" name="minimum" min="1" max="2147483647" required
                              th:value="${tier.minimum}"
+                             class="w-full rounded-xl border-outline-variant bg-surface text-body-md tabular-nums">
+                    </label>
+                    <label class="flex flex-col gap-1 font-label text-label-sm">
+                      <span>Ngưỡng sao TB tối thiểu (1–5★)</span>
+                      <input type="number" name="minRating" min="1.00" max="5.00" step="0.01" required
+                             th:value="${tier.minRating != null ? tier.minRating.stripTrailingZeros().toPlainString() : '4.5'}"
                              class="w-full rounded-xl border-outline-variant bg-surface text-body-md tabular-nums">
                     </label>
                     <label class="flex flex-col gap-1 font-label text-label-sm">
@@ -340,12 +348,17 @@
 
                 <form method="post"
                       th:action="@{/admin/badges/review-tiers}"
-                      class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end pt-3 border-t border-dashed border-outline-variant">
+                      class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_1fr_auto] gap-3 items-end pt-3 border-t border-dashed border-outline-variant">
                   <input type="hidden" name="branchId" th:value="${selectedBranchId}">
                   <input th:if="${selectedMonth != null}" type="hidden" name="month" th:value="${selectedMonth}">
                   <label class="flex flex-col gap-1 font-label text-label-sm">
-                    <span>Số đơn >= 4.5★ tối thiểu</span>
+                    <span>Số đơn đạt chuẩn tối thiểu</span>
                     <input type="number" name="minimum" min="1" max="2147483647" required placeholder="VD: 10"
+                           class="w-full rounded-xl border-outline-variant bg-surface text-body-md tabular-nums">
+                  </label>
+                  <label class="flex flex-col gap-1 font-label text-label-sm">
+                    <span>Ngưỡng sao TB tối thiểu (1–5★)</span>
+                    <input type="number" name="minRating" min="1.00" max="5.00" step="0.01" required value="4.5" placeholder="VD: 4.5"
                            class="w-full rounded-xl border-outline-variant bg-surface text-body-md tabular-nums">
                   </label>
                   <label class="flex flex-col gap-1 font-label text-label-sm">
@@ -382,7 +395,7 @@
                       <th class="py-2.5 px-4">Thợ cắt tóc</th>
                       <th class="py-2.5 px-4">Cấp bậc</th>
                       <th class="py-2.5 px-4 text-right">Đánh giá hiển thị</th>
-                      <th class="py-2.5 px-4 text-right">Đơn đạt >= 4.5★</th>
+                      <th class="py-2.5 px-4 text-right">Đơn đạt ngưỡng</th>
                       <th class="py-2.5 px-4">Bậc đạt</th>
                       <th class="py-2.5 px-4 text-right">% Thưởng dự kiến</th>
                     </tr>
@@ -392,10 +405,15 @@
                       <td class="py-3 px-4 font-semibold text-on-surface" th:text="${b.barberName}">Thợ</td>
                       <td class="py-3 px-4 text-on-surface-variant" th:text="${b.levelName ?: '—'}">—</td>
                       <td class="py-3 px-4 text-right tabular-nums" th:text="${b.publishedReviewCount}">0</td>
-                      <td class="py-3 px-4 text-right tabular-nums font-semibold text-on-surface" th:text="${b.qualifiedOrderCount}">0</td>
+                      <td class="py-3 px-4 text-right tabular-nums">
+                        <span class="font-semibold text-on-surface" th:text="${b.qualifiedOrderCount}">0</span>
+                        <span th:if="${b.evaluatedMinRating != null}"
+                              th:text="|(>= ${b.evaluatedMinRating.stripTrailingZeros().toPlainString()}★)|"
+                              class="text-xs text-on-surface-variant ml-1"></span>
+                      </td>
                       <td class="py-3 px-4">
                         <span th:if="${b.matchedMinimum != null}"
-                              th:text="|>= ${b.matchedMinimum} đơn|"
+                              th:text="|>= ${b.matchedMinimum} đơn (>= ${b.matchedMinRating != null ? b.matchedMinRating.stripTrailingZeros().toPlainString() : '4.5'}★)|"
                               class="inline-block px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-xs font-semibold tabular-nums"></span>
                         <span th:if="${b.matchedMinimum == null}" class="text-xs text-on-surface-variant">Chưa đạt</span>
                       </td>

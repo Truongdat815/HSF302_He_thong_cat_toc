@@ -16,7 +16,7 @@ if (comboForm) {
     const serverPriceError = document.getElementById('combo-price-server-error');
     const priceWarning = document.getElementById('combo-price-warning');
     const currency = new Intl.NumberFormat('vi-VN');
-    const amountPattern = /^(?:\d{1,12}(?:\.\d{1,2})?|\.\d{1,2})$/;
+    const amountPattern = /^\d{1,12}$/; // Giá combo chỉ nhận số nguyên VNĐ
 
     function toCents(amount) {
         const [whole, fraction = ''] = amount.split('.');
@@ -35,7 +35,7 @@ if (comboForm) {
         const invalid = price.validity.badInput || (price.value !== '' && !amountPattern.test(price.value));
         const hasServerError = serverPriceError && !serverPriceError.hidden;
         price.setAttribute('aria-invalid', String(invalid || Boolean(hasServerError)));
-        priceError.textContent = invalid ? 'Nhập giá không âm, tối đa 12 chữ số nguyên và 2 chữ số thập phân.' : '';
+        priceError.textContent = invalid ? 'Nhập giá là số nguyên VNĐ, không âm, không có số lẻ (tối đa 12 chữ số).' : '';
         priceError.hidden = !invalid || Boolean(hasServerError);
         return !invalid && !hasServerError && price.value !== '';
     }

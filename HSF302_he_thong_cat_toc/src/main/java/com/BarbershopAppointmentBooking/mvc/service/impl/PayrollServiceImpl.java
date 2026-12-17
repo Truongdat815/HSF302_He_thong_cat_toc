@@ -173,6 +173,9 @@ public class PayrollServiceImpl implements PayrollService {
     @Transactional
     public BigDecimal pay(Long branchId, Long barberId, Long adminId, String reference, BigDecimal amount,
                           String method, YearMonth month) {
+        if (amount != null && amount.stripTrailingZeros().scale() > 0) {
+            throw new CatalogValidationException("Số tiền chi phải là số nguyên VNĐ, không có số lẻ.");
+        }
         if (reference == null || reference.isBlank() || reference.length()>100)
             throw new CatalogValidationException("Nhập mã đối soát chi tiền, tối đa 100 ký tự.");
         if (!"CASH".equals(method) && !"TRANSFER".equals(method))

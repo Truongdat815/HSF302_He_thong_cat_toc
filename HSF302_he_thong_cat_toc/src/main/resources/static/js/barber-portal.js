@@ -57,6 +57,17 @@
   $('open-edit-avatar')?.addEventListener('click', () => $('edit-avatar-modal')?.showModal());
   $('open-upload-portfolio')?.addEventListener('click', () => $('upload-portfolio-modal')?.showModal());
 
+  $('open-cancel-overdue')?.addEventListener('click', () => $('cancel-overdue').showModal());
+
+  // Use the server's remaining time so a tab left open switches to cancellation at the deadline.
+  const endWait = Number($('task-actions')?.dataset.endWaitMs);
+  if (endWait >= 0 && endWait <= 2147483647) {
+    const deadline = Date.now() + endWait;
+    window.setTimeout(() => window.location.reload(), endWait);
+    window.addEventListener('pageshow', event => {
+      if (event.persisted && Date.now() >= deadline) window.location.reload();
+    });
+  }
   const startForm=$('task-start-form');
   if(startForm) {
     const wait=Number(startForm.dataset.waitMs);

@@ -18,7 +18,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.List;
 
 @Controller
 @RequiredArgsConstructor
@@ -85,9 +84,10 @@ public class CustomerCatalogController {
 
     private void populateDashboardModel(Long customerId, Model model) {
         CustomerProfileViews.Profile profile = customerService.getProfile(customerId);
-        List<AppointmentViewDto> upcomingAppointments = bookingService.getCustomerAppointments(customerId, "UPCOMING", null);
-        List<AppointmentViewDto> completedAppointments = bookingService.getCustomerAppointments(customerId, "COMPLETED", null);
-        AppointmentViewDto latestCompleted = completedAppointments.isEmpty() ? null : completedAppointments.get(0);
+        var appointments = bookingService.getCustomerAppointments(customerId, "ALL", null);
+        var upcomingAppointments = appointments.stream().filter(AppointmentViewDto::isUpcoming).toList();
+        model.addAttribute("overdueCount", appointments.stream().filter(AppointmentViewDto::isOverdue).count());
+        var latestCompleted = appointments.stream().filter(a -> "COMPLETED".equals(a.getStatus())).findFirst().orElse(null);
         var home = catalog.home();
 
         model.addAttribute("profile", profile);

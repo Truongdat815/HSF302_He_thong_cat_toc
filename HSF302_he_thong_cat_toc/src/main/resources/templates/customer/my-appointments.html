@@ -29,6 +29,10 @@
     <div th:if="${conflictMessage}" data-toast="error" class="rounded-2xl p-4 bg-deep-red-soft border border-deep-red text-deep-red text-sm font-semibold" th:text="${conflictMessage}"></div>
     <div th:if="${errorMessage}" data-toast="error" class="rounded-2xl p-4 bg-deep-red-soft border border-deep-red/40 text-deep-red text-sm font-semibold" th:text="${errorMessage}"></div>
 
+    <a th:if="${overdueCount > 0 and activeTab != 'OVERDUE'}" class="ui-button"
+       th:href="@{/my-appointments(tab='OVERDUE')}" th:text="|Xem ${overdueCount} lịch quá giờ đang chờ xử lý|"></a>
+    <p th:if="${activeTab == 'OVERDUE'}" class="font-semibold" th:text="|Lịch quá giờ đang chờ xử lý (${overdueCount})|"></p>
+
     <div id="visit-tabs" class="filter-row">
       <nav aria-label="Lọc lịch hẹn">
         <a th:href="@{/my-appointments(tab='ALL',keyword=${keyword})}"
@@ -80,8 +84,9 @@
           <h3><a th:href="@{/my-appointments/{id}(id=${appt.appointmentId})}" th:text="${#strings.listJoin(appt.serviceNames, ' + ')}">Cắt tóc nam</a></h3>
           <p><span th:text="${!#strings.isEmpty(appt.primaryBarberName) ? appt.primaryBarberName : 'Chưa phân thợ'}">Thợ</span>, <span th:text="${appt.branchName}">Chi nhánh</span></p>
           <p class="visit-state">
-            <span th:if="${pendingChanges.contains(appt.appointmentId)}" class="ui-badge" data-status="PENDING">Chờ bạn phản hồi</span>
-            <span class="ui-badge" th:attr="data-status=${appt.status}"
+            <span th:if="${!appt.overdue and pendingChanges.contains(appt.appointmentId)}" class="ui-badge" data-status="PENDING">Chờ bạn phản hồi</span>
+            <span th:if="${appt.overdue}" class="ui-badge" data-status="OVERDUE">Quá giờ</span>
+            <span th:unless="${appt.overdue}" class="ui-badge" th:attr="data-status=${appt.status}"
                   th:text="${appt.status == 'COMPLETED' ? 'Hoàn thành' : (appt.status == 'CONFIRMED' ? 'Đã xác nhận' : (appt.status == 'CHECKED_IN' ? 'Đã đến tiệm' : (appt.status == 'IN_PROGRESS' ? 'Đang phục vụ' : (appt.status == 'CANCELLED' ? 'Đã hủy' : (appt.status == 'NO_SHOW' ? 'Vắng mặt' : 'Chờ xác nhận')))))}"></span>
             <span class="tabular-nums" th:text="${appt.appointmentCode}">BH-0041</span>
           </p>

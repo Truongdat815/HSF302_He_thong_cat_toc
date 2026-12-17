@@ -119,7 +119,7 @@ body.workspace-ui { color-scheme: dark; background: var(--luxe-bg); color: var(-
 .ui-badge { background: var(--luxe-raised); color: var(--luxe-muted); border-radius: 6px; }
 .ui-badge[data-status=CONFIRMED], .ui-badge[data-status=COMPLETED] { background: #12291a; color: var(--luxe-success); }
 .ui-badge[data-status=PENDING], .ui-badge[data-status=IN_PROGRESS], .ui-badge[data-status=CHECKED_IN] { background: var(--luxe-gold-tint); color: #ffd87a; }
-.ui-badge[data-status=CANCELLED], .ui-badge[data-status=NO_SHOW], .ui-badge[data-status=REJECTED] { background: #3a1513; color: #ffb1ab; }
+.ui-badge[data-status=OVERDUE], .ui-badge[data-status=CANCELLED], .ui-badge[data-status=NO_SHOW], .ui-badge[data-status=REJECTED] { background: #3a1513; color: #ffb1ab; }
 .workspace-tabs a:hover, .workspace-tabs a[aria-current=page] { border-bottom-color: var(--luxe-gold); }
 .ui-panel { border-radius: 14px; }
 /* Khối tách nền bằng sắc độ, không dựa vào viền */

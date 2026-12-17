@@ -75,6 +75,7 @@
               <option value="PENDING" th:selected="${selectedStatus == 'PENDING'}">Chờ xác nhận</option>
               <option value="CONFIRMED" th:selected="${selectedStatus == 'CONFIRMED'}">Đã xác nhận</option>
               <option value="IN_PROGRESS" th:selected="${selectedStatus == 'IN_PROGRESS'}">Đang phục vụ</option>
+              <option value="OVERDUE" th:selected="${selectedStatus == 'OVERDUE'}">Quá giờ</option>
               <option value="COMPLETED" th:selected="${selectedStatus == 'COMPLETED'}">Hoàn thành</option>
               <option value="CANCELLED" th:selected="${selectedStatus == 'CANCELLED'}">Đã hủy</option>
             </select>
@@ -108,7 +109,8 @@
                   <h2 class="font-bold text-lg" th:text="${appt.contactName}"></h2>
                   <p class="text-sm text-on-surface-variant" th:text="|${appt.appointmentCode} · ${appt.branchName}|"></p>
                 </div>
-                <span class="ui-badge self-start" th:attr="data-status=${appt.status}" th:switch="${appt.status}">
+                <span class="ui-badge self-start" th:attr="data-status=${appt.displayStatus}" th:switch="${appt.displayStatus}">
+                  <span th:case="'OVERDUE'">Quá giờ</span>
                   <span th:case="'CONFIRMED'">Đã xác nhận</span>
                   <span th:case="'IN_PROGRESS'">Đang phục vụ</span>
                   <span th:case="'COMPLETED'">Hoàn thành</span>
@@ -119,6 +121,7 @@
                   <span th:case="*">Chờ xác nhận</span>
                 </span>
               </header>
+              <p th:if="${!#strings.isEmpty(appt.cancellationReason)}" class="text-sm text-deep-red" th:text="|Lý do hủy: ${appt.cancellationReason}|"></p>
               <p th:if="${appt.schedules.size() > 1 or appt.schedules.isEmpty() or appt.schedules[0].stageName != #strings.listJoin(appt.serviceNames, ', ')}"
                  class="text-sm" th:text="${#strings.listJoin(appt.serviceNames, ', ')}"></p>
               <ul class="appointment-stage-list">
@@ -132,7 +135,7 @@
                       <span th:if="${!#strings.isEmpty(stage.barberName)}" th:text="| · ${stage.barberName}|"></span>
                     </p>
                   </div>
-                  <button type="button" th:if="${(stage.detailStatus == 'PENDING' or stage.detailStatus == 'CONFIRMED') and stage.startsAt != null and (stage.combo != true or stage.comboPrimaryAction == true)}"
+                  <button type="button" th:if="${!appt.overdue and (stage.detailStatus == 'PENDING' or stage.detailStatus == 'CONFIRMED') and stage.startsAt != null and (stage.combo != true or stage.comboPrimaryAction == true)}"
                           th:attr="data-schedule-id=${stage.scheduleId},data-stage-id=${stage.serviceStageId},data-service-id=${stage.serviceId},data-service-name=${stage.serviceName},data-is-combo=${stage.combo == true},data-stage-name=${stage.stageName},data-branch-id=${appt.branchId},data-barber-id=${stage.barberId},data-barber-name=${stage.barberName},data-fixed-barber=${stage.barberRequested != false},data-date=${#temporals.format(stage.startsAt, 'yyyy-MM-dd')},data-time=${#temporals.format(stage.startsAt, 'HH:mm')}"
                           th:text="${stage.combo == true ? 'Đổi lịch combo' : 'Đổi thợ hoặc giờ'}"
                           class="admin-reschedule-btn ui-button"></button>
@@ -149,7 +152,7 @@
                    class="ui-button">Chi tiết đơn</a>
                 <a th:href="@{/admin/payments(appointmentId=${appt.appointmentId})}"
                    class="ui-button">Xem hóa đơn</a>
-                <button type="button" th:if="${appt.status != 'CANCELLED' and appt.status != 'COMPLETED'}"
+                <button type="button" th:if="${appt.overdue or (appt.status != 'CANCELLED' and appt.status != 'COMPLETED' and appt.status != 'IN_PROGRESS')}"
                         th:attr="data-appt-id=${appt.appointmentId},data-appt-code=${appt.appointmentCode}"
                         class="admin-cancel-btn ui-button ui-danger">Hủy lịch</button>
               </footer>
@@ -167,7 +170,7 @@
       <p id="admin-cancel-desc" class="text-sm text-on-surface-variant"></p>
       <label class="block space-y-1">
         <span class="text-xs font-bold">Lý do hủy bắt buộc *</span>
-        <textarea name="reason" required rows="3" placeholder="Nhập lý do hủy hoặc ghi nhận từ khách..."
+        <textarea name="reason" required maxlength="400" rows="3" placeholder="Nhập lý do hủy hoặc ghi nhận từ khách..."
                   class="w-full rounded-xl border-outline-variant bg-surface-low text-sm"></textarea>
       </label>
       <div class="flex justify-end gap-2">

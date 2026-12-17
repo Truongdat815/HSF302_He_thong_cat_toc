@@ -114,7 +114,7 @@ class AdminServiceIntegrationTest {
         mvc.perform(post(path).with(csrf()).header(header, "true").param("branchId", branch)
                         .param("name", "Gội dưỡng").param("sequenceOrder", "2")
                         .param("estimatedDurationMinutes", "15").param("minimumGapMinutes", "5")
-                        .param("commissionBaseAmount", "12345.50").param("required", "true"))
+                        .param("commissionBaseAmount", "12345").param("required", "true"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Đã thêm công đoạn.")));
         var second = stages.findByServiceIdOrderBySequenceOrderAsc(fixture.service.getId()).getLast();
@@ -123,7 +123,7 @@ class AdminServiceIntegrationTest {
                 .andExpect(content().string(not(containsString("<html"))))
                 .andExpect(content().string(containsString("data-name=\"Cut\"")))
                 .andExpect(content().string(containsString("data-name=\"Gội dưỡng\"")))
-                .andExpect(content().string(containsString("data-commission-base-amount=\"12345.50\"")))
+                .andExpect(content().string(containsString("data-commission-base-amount=\"12345")))
                 .andExpect(content().string(not(containsString("restrictBarbers"))))
                 .andExpect(content().string(not(containsString("eligibleBarberIds"))))
                 .andExpect(content().string(not(containsString("Thợ đủ chuyên môn"))));
@@ -201,6 +201,37 @@ class AdminServiceIntegrationTest {
         mvc.perform(post(detail + "/stages/" + stage.getId() + "/delete").with(csrf()))
                 .andExpect(flash().attribute("failure", containsString("ít nhất một công đoạn")));
         assertThat(stages.existsById(stage.getId())).isTrue();
+    }
+
+    @Test
+    void rejectsDecimalMoneyBecauseVndHasNoFraction() throws Exception {
+        var child = singleService("Gội kiểm tra số lẻ", 20);
+        String branchId = fixture.branch.getId().toString();
+        String categoryId = fixture.service.getServiceCategory().getId().toString();
+
+        mvc.perform(post(URL).with(csrf()).param("name", "Dịch vụ giá lẻ")
+                        .param("branchId", branchId).param("serviceCategoryId", categoryId)
+                        .param("basePrice", "150000.5"))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeHasFieldErrors("serviceForm", "basePrice"))
+                .andExpect(content().string(containsString("Giá phải là số nguyên VNĐ, không có số lẻ.")));
+
+        mvc.perform(post(URL + "/combos").with(csrf()).param("name", "Combo giá lẻ")
+                        .param("branchId", branchId).param("serviceCategoryId", categoryId)
+                        .param("serviceIds", fixture.service.getId().toString(), child.getId().toString())
+                        .param("basePrice", "99999.99"))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeHasFieldErrors("comboForm", "basePrice"));
+
+        mvc.perform(post(URL + "/{id}/stages/{stageId}/edit", fixture.service.getId(), fixture.stage.getId())
+                        .with(csrf()).param("name", "Công đoạn giá lẻ")
+                        .param("sequenceOrder", "1").param("estimatedDurationMinutes", "20")
+                        .param("minimumGapMinutes", "0").param("commissionBaseAmount", "100.5"))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeHasFieldErrors("stageForm", "commissionBaseAmount"));
+
+        assertThat(services.findAll()).extracting(Service::getName)
+                .doesNotContain("Dịch vụ giá lẻ", "Combo giá lẻ");
     }
 
     @Test
@@ -462,9 +493,9 @@ class AdminServiceIntegrationTest {
         em.flush();
 
         var edit = catalog.getComboEditForm(combo.getId());
-        edit.setBasePrice(new BigDecimal("21000.50"));
+        edit.setBasePrice(new BigDecimal("21000"));
         catalog.updateCombo(combo.getId(), edit);
-        assertThat(unpaid.getAgreedPrice()).isEqualByComparingTo("21000.50");
+        assertThat(unpaid.getAgreedPrice()).isEqualByComparingTo("21000");
         assertThat(partlyPaid.getAgreedPrice()).isEqualByComparingTo("15000");
 
         edit.setBasePrice(BigDecimal.ZERO);

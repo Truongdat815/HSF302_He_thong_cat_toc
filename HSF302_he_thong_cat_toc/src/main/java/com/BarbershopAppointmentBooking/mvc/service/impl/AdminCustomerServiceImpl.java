@@ -9,7 +9,13 @@ import com.BarbershopAppointmentBooking.mvc.entity.Account;
 import com.BarbershopAppointmentBooking.mvc.entity.Barber;
 import com.BarbershopAppointmentBooking.mvc.entity.Customer;
 import com.BarbershopAppointmentBooking.mvc.entity.CustomerTier;
+import com.BarbershopAppointmentBooking.mvc.dto.booking.CancelRequestDto;
+import com.BarbershopAppointmentBooking.mvc.entity.Appointment;
+import com.BarbershopAppointmentBooking.mvc.exception.BookingException;
+import com.BarbershopAppointmentBooking.mvc.exception.CustomerHasOpenAppointmentsException;
 import com.BarbershopAppointmentBooking.mvc.exception.CustomerManagementException;
+import com.BarbershopAppointmentBooking.mvc.repository.AppointmentRepository;
+import com.BarbershopAppointmentBooking.mvc.service.BookingService;
 import com.BarbershopAppointmentBooking.mvc.repository.AccountRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.BarberRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.CustomerRepository;
@@ -38,6 +44,9 @@ public class AdminCustomerServiceImpl implements AdminCustomerService {
 
     private static final String ACTIVE = "ACTIVE";
     private static final String INACTIVE = "INACTIVE";
+    /** Lịch chưa xử lý xong: chặn khóa tài khoản cho đến khi Admin xác nhận hủy. */
+    private static final java.util.Set<String> OPEN_STATUSES = java.util.Set.of("PENDING", "CONFIRMED", "IN_PROGRESS");
+    private static final String LOCK_CANCEL_REASON = "Tài khoản khách bị khóa";
     private static final String DUPLICATE_PHONE = "Số điện thoại này đã có tài khoản. Hãy tìm khách trong danh sách.";
 
     private final CustomerRepository customerRepository;
@@ -46,6 +55,8 @@ public class AdminCustomerServiceImpl implements AdminCustomerService {
     private final AccountRepository accountRepository;
     private final BarberRepository barberRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AppointmentRepository appointmentRepository;
+    private final BookingService bookingService;
 
     @Override
     @Transactional
@@ -195,10 +206,39 @@ public class AdminCustomerServiceImpl implements AdminCustomerService {
 
     @Override
     @Transactional
-    public void setCustomerActive(Long customerId, boolean active) {
+    public int setCustomerActive(Long customerId, boolean active, boolean cancelOpenAppointments) {
         Account account = loadCustomer(customerId).getAccount();
+        int cancelled = 0;
+        if (!active) {
+            List<Appointment> open = appointmentRepository.findByCustomerIdOrderByCreatedAtDesc(customerId).stream()
+                    .filter(a -> OPEN_STATUSES.contains(a.getStatus()))
+                    .toList();
+            List<String> inProgress = open.stream().filter(a -> "IN_PROGRESS".equals(a.getStatus()))
+                    .map(Appointment::getAppointmentCode).toList();
+            if (!inProgress.isEmpty()) {
+                throw new CustomerManagementException("Khách đang được phục vụ (" + String.join(", ", inProgress)
+                        + "). Hãy chờ hoàn thành lịch này rồi mới khóa tài khoản.");
+            }
+            if (!open.isEmpty() && !cancelOpenAppointments) {
+                throw new CustomerHasOpenAppointmentsException(open.stream().map(Appointment::getAppointmentCode).toList());
+            }
+            for (Appointment appointment : open) {
+                try {
+                    bookingService.cancelAppointment(CancelRequestDto.builder()
+                            .appointmentId(appointment.getId())
+                            .reason(LOCK_CANCEL_REASON)
+                            .adminOverride(true)
+                            .build(), null, true);
+                    cancelled++;
+                } catch (BookingException ex) {
+                    throw new CustomerManagementException("Không hủy được lịch " + appointment.getAppointmentCode()
+                            + ": " + ex.getMessage() + ". Tài khoản chưa bị khóa.");
+                }
+            }
+        }
         account.setStatus(active ? ACTIVE : INACTIVE);
         account.setUpdatedAt(OffsetDateTime.now());
+        return cancelled;
     }
 
     @Override
