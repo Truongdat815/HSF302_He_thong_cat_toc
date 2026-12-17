@@ -1284,10 +1284,20 @@ public class BookingServiceImpl implements BookingService {
             moves.add(new StageMove(line, s, d, targetBarber, sStart, sEnd, !Objects.equals(d.getBarber().getId(), targetBarber.getId())));
         }
 
-        // Kiểm tra xem khách có thay đổi ít nhất 1 thông tin (ngày, thợ hoặc giờ) hay không
-        boolean hasAnyChange = moves.stream().anyMatch(m -> m.barberChanged() || !m.newStart().isEqual(m.schedule().getStartsAt()));
+        // Đảm bảo request bao phủ toàn bộ công đoạn đang mở (PENDING/CONFIRMED) của lịch hẹn (chống giả mạo F12 gửi thiếu công đoạn)
+        long activeDetailCount = appointmentDetailRepository.findForAppointment(appointment.getId()).stream()
+                .filter(d -> List.of("PENDING", "CONFIRMED").contains(d.getStatus()))
+                .count();
+        if (moves.size() != activeDetailCount) {
+            throw new BookingException("INVALID_RESCHEDULE", "Vui lòng chọn đầy đủ khung giờ cho tất cả dịch vụ và công đoạn trong lịch hẹn.");
+        }
+
+        // Kiểm tra xem khách có thay đổi ít nhất 1 thông tin (ngày, thợ hoặc giờ) so với chính lịch hiện tại hay không
+        boolean hasAnyChange = moves.stream().anyMatch(m -> m.barberChanged()
+                || !m.newStart().truncatedTo(java.time.temporal.ChronoUnit.MINUTES)
+                        .isEqual(m.schedule().getStartsAt().truncatedTo(java.time.temporal.ChronoUnit.MINUTES)));
         if (!hasAnyChange) {
-            throw new BookingException("NO_CHANGE", "Bạn chưa thay đổi ngày, thợ hoặc khung giờ nào so với lịch hiện tại.");
+            throw new BookingException("NO_CHANGE", "Lịch mới đang trùng hoàn toàn với lịch hiện tại (cùng ngày, thợ và khung giờ). Vui lòng chọn thay đổi khác.");
         }
 
         // Kiểm tra quy tắc trong từng gói Combo: 1 Combo = 1 Thợ & đúng thứ tự + khoảng chờ minimumGapMinutes

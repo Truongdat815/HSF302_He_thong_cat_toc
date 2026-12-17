@@ -244,27 +244,71 @@
       function validateModalSubmit() {
         const allPicked = activeRows.length > 0 && activeRows.every(r => Boolean(r.timeInput.value));
         let hasOverlap = false;
+        let hasWrongStageOrder = false;
         const intervals = activeRows
           .filter(r => r.timeInput.value)
           .map(r => {
             const s = toMinutes(r.timeInput.value);
-            return { name: r.target.serviceName, start: s, end: s + (r.target.durationMinutes || 30) };
-          })
-          .sort((a, b) => a.start - b.start);
-        for (let i = 1; i < intervals.length; i++) {
-          if (intervals[i].start < intervals[i - 1].end) {
+            return {
+              appointmentServiceId: r.target.appointmentServiceId,
+              name: r.target.serviceName,
+              start: s,
+              end: s + (r.target.durationMinutes || 30)
+            };
+          });
+
+        // Kiểm tra thứ tự công đoạn trong cùng 1 Combo (công đoạn sau phải sau công đoạn trước)
+        const byGroup = new Map();
+        for (const r of activeRows) {
+          if (!byGroup.has(r.target.appointmentServiceId)) byGroup.set(r.target.appointmentServiceId, []);
+          byGroup.get(r.target.appointmentServiceId).push(r);
+        }
+        for (const gRows of byGroup.values()) {
+          if (gRows.length > 1) {
+            for (let i = 1; i < gRows.length; i++) {
+              const prevStart = toMinutes(gRows[i - 1].timeInput.value);
+              const currStart = toMinutes(gRows[i].timeInput.value);
+              if (prevStart != null && currStart != null) {
+                const prevEnd = prevStart + (gRows[i - 1].target.durationMinutes || 30);
+                if (currStart < prevEnd) {
+                  hasWrongStageOrder = true;
+                  break;
+                }
+              }
+            }
+          }
+          if (hasWrongStageOrder) break;
+        }
+
+        const sorted = [...intervals].sort((a, b) => a.start - b.start);
+        for (let i = 1; i < sorted.length; i++) {
+          if (sorted[i].start < sorted[i - 1].end) {
             hasOverlap = true;
             break;
           }
         }
-        if (hasOverlap) {
-          overlapWarning.textContent = 'Các dịch vụ bạn chọn đang bị trùng khung giờ với nhau. Vui lòng chọn giờ nối tiếp nhau.';
+
+        const isSameAsOriginal = allPicked && activeRows.every(r => {
+          const sameDate = sharedDateInput.value === r.target.date;
+          const sameBarber = !r.barberSelect.value || r.barberSelect.value === String(r.target.barberId);
+          const sameTime = r.timeInput.value === r.target.time;
+          return sameDate && sameBarber && sameTime;
+        });
+
+        if (hasWrongStageOrder) {
+          overlapWarning.textContent = 'Công đoạn sau trong Combo phải bắt đầu sau khi công đoạn trước kết thúc.';
+          overlapWarning.classList.remove('hidden');
+        } else if (hasOverlap) {
+          overlapWarning.textContent = 'Các dịch vụ/công đoạn bạn chọn đang bị trùng khung giờ với nhau. Vui lòng chọn giờ nối tiếp nhau.';
+          overlapWarning.classList.remove('hidden');
+        } else if (isSameAsOriginal) {
+          overlapWarning.textContent = 'Lịch mới đang trùng hoàn toàn với lịch hiện tại (cùng ngày, thợ và khung giờ). Vui lòng chọn ngày, thợ hoặc khung giờ khác.';
           overlapWarning.classList.remove('hidden');
         } else {
           overlapWarning.textContent = '';
           overlapWarning.classList.add('hidden');
         }
-        submitBtn.disabled = !allPicked || hasOverlap;
+        submitBtn.disabled = !allPicked || hasOverlap || hasWrongStageOrder || isSameAsOriginal;
       }
 
       function populateRowBarbers(row) {
