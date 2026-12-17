@@ -107,8 +107,10 @@ public class CustomerAppointmentController {
                 .toList();
         Map<Long, ReviewDto> reviewsByDetailId = reviewService.findByAppointmentDetailIds(detailIds);
         Map<Long, List<AppointmentScheduleViewDto>> reviewTargetsByApptId = new java.util.LinkedHashMap<>();
+        Map<Long, List<AppointmentScheduleViewDto>> rescheduleTargetsByApptId = new java.util.LinkedHashMap<>();
         for (AppointmentViewDto appt : appointments) {
             reviewTargetsByApptId.put(appt.getAppointmentId(), collapseComboReviewTargets(appt.getSchedules(), reviewsByDetailId));
+            rescheduleTargetsByApptId.put(appt.getAppointmentId(), collapseRescheduleTargets(appt.getSchedules()));
         }
 
         long upcomingCount = all.stream().filter(AppointmentViewDto::isUpcoming).count();
@@ -123,6 +125,7 @@ public class CustomerAppointmentController {
                 .collect(Collectors.toSet()));
         model.addAttribute("reviewsByDetailId", reviewsByDetailId);
         model.addAttribute("reviewTargetsByApptId", reviewTargetsByApptId);
+        model.addAttribute("rescheduleTargetsByApptId", rescheduleTargetsByApptId);
         model.addAttribute("reviewDetailId", reviewDetailId);
         model.addAttribute("activeTab", tab.toUpperCase());
         model.addAttribute("keyword", keyword != null ? keyword : "");
@@ -152,6 +155,41 @@ public class CustomerAppointmentController {
             redirectAttributes.addFlashAttribute("errorMessage", BookingMessages.localize(ex));
         }
         return fromDetail ? "redirect:/my-appointments/" + id : "redirect:/my-appointments";
+    }
+
+    @PostMapping("/{id}/reschedule-all")
+    public String rescheduleWholeAppointment(@PathVariable Long id,
+                                             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate newDate,
+                                             @RequestParam(name = "scheduleIds") Long[] scheduleIds,
+                                             @RequestParam(name = "newBarberIds", required = false) String[] newBarberIds,
+                                             @RequestParam(name = "newStartTimes") String[] newStartTimes,
+                                             @RequestParam(required = false) String reason,
+                                             HttpSession session,
+                                             RedirectAttributes redirectAttributes) {
+        Long customerId = resolveSessionCustomerId(session);
+        try {
+            if (scheduleIds == null || newStartTimes == null || scheduleIds.length == 0 || scheduleIds.length != newStartTimes.length) {
+                throw new BookingException("INVALID_RESCHEDULE", "Vui lòng chọn đầy đủ khung giờ cho tất cả dịch vụ.");
+            }
+            List<BookingService.RescheduleItemRequest> items = new java.util.ArrayList<>();
+            for (int i = 0; i < scheduleIds.length; i++) {
+                Long barberId = null;
+                if (newBarberIds != null && i < newBarberIds.length && newBarberIds[i] != null && !newBarberIds[i].isBlank()) {
+                    barberId = Long.parseLong(newBarberIds[i].trim());
+                }
+                LocalTime startTime = LocalTime.parse(newStartTimes[i].trim());
+                items.add(new BookingService.RescheduleItemRequest(scheduleIds[i], barberId, startTime));
+            }
+            bookingService.rescheduleAppointment(id, newDate, items, reason, customerId, false);
+            redirectAttributes.addFlashAttribute("successMessage", "Đã đổi lịch hẹn thành công.");
+        } catch (BookingConflictException | com.BarbershopAppointmentBooking.mvc.exception.ScheduleException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        } catch (BookingException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", BookingMessages.localize(ex));
+        } catch (IllegalArgumentException | java.time.format.DateTimeParseException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Dữ liệu đổi lịch không hợp lệ. Vui lòng chọn lại.");
+        }
+        return "redirect:/my-appointments";
     }
 
     @PostMapping("/reschedule")
@@ -194,6 +232,23 @@ public class CustomerAppointmentController {
             redirectAttributes.addFlashAttribute("errorMessage", BookingMessages.localize(ex));
             return "redirect:/my-appointments";
         }
+    }
+
+    private List<AppointmentScheduleViewDto> collapseRescheduleTargets(List<AppointmentScheduleViewDto> schedules) {
+        if (schedules == null || schedules.isEmpty()) {
+            return List.of();
+        }
+        List<AppointmentScheduleViewDto> result = new java.util.ArrayList<>();
+        for (AppointmentScheduleViewDto sch : schedules) {
+            if (sch == null || sch.getScheduleId() == null) {
+                continue;
+            }
+            if ("COMPLETED".equalsIgnoreCase(sch.getStatus()) || "CANCELLED".equalsIgnoreCase(sch.getStatus())) {
+                continue;
+            }
+            result.add(sch);
+        }
+        return result;
     }
 
     private List<AppointmentScheduleViewDto> collapseComboReviewTargets(

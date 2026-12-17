@@ -14,6 +14,7 @@ import com.BarbershopAppointmentBooking.mvc.entity.ServiceStage;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 
 public interface BookingService {
@@ -22,6 +23,11 @@ public interface BookingService {
     void allowBarberReassignment(Long appointmentId, Long customerId);
     List<TimeSlotDto> getReassignmentSlots(Long appointmentScheduleId, Long targetBarberId, LocalDate date,
                                            boolean dutySubstitution, Long actorCustomerId, boolean isAdmin);
+    default List<TimeSlotDto> getReassignmentSlots(Long appointmentScheduleId, Long targetBarberId, LocalDate date,
+                                                   boolean dutySubstitution, boolean perStage,
+                                                   Long actorCustomerId, boolean isAdmin) {
+        return getReassignmentSlots(appointmentScheduleId, targetBarberId, date, dutySubstitution, actorCustomerId, isAdmin);
+    }
     List<AppointmentChangeView> getLatestAppointmentChanges(List<Long> appointmentIds);
     List<Branch> getActiveBranches();
 
@@ -51,6 +57,11 @@ public interface BookingService {
     AppointmentViewDto getAppointmentViewByCode(String appointmentCode);
 
     AppointmentViewDto rescheduleSchedule(RescheduleRequestDto request, Long actorCustomerId, boolean isAdmin);
+
+    record RescheduleItemRequest(Long appointmentScheduleId, Long newBarberId, LocalTime newStartTime) {}
+
+    AppointmentViewDto rescheduleAppointment(Long appointmentId, LocalDate newDate, List<RescheduleItemRequest> items,
+                                             String reason, Long actorCustomerId, boolean isAdmin);
 
     AppointmentViewDto cancelAppointment(CancelRequestDto request, Long actorCustomerId, boolean isAdmin);
     boolean canBarberCancelPendingChange(Long detailId, Long barberId);

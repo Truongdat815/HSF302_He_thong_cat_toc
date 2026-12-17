@@ -450,11 +450,12 @@ public class BookingController {
                                                     @RequestParam(required = false) Long barberId,
                                                     @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
                                                     @RequestParam(defaultValue = "false") boolean dutySubstitution,
+                                                    @RequestParam(defaultValue = "false") boolean perStage,
                                                     HttpSession session) {
         Long customerId = resolveSessionCustomerId(session);
         boolean isAdmin = isSessionAdmin(session);
         try {
-            return bookingService.getReassignmentSlots(appointmentScheduleId, barberId, date, dutySubstitution, customerId, isAdmin);
+            return bookingService.getReassignmentSlots(appointmentScheduleId, barberId, date, dutySubstitution, perStage, customerId, isAdmin);
         } catch (BookingException ex) {
             if ("FORBIDDEN".equalsIgnoreCase(ex.getCode())) {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, ex.getMessage());
