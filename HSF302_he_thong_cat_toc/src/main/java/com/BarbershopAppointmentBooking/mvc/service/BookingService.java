@@ -14,6 +14,7 @@ import com.BarbershopAppointmentBooking.mvc.entity.ServiceStage;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 
 public interface BookingService {
@@ -51,6 +52,11 @@ public interface BookingService {
     AppointmentViewDto getAppointmentViewByCode(String appointmentCode);
 
     AppointmentViewDto rescheduleSchedule(RescheduleRequestDto request, Long actorCustomerId, boolean isAdmin);
+
+    record RescheduleItemRequest(Long appointmentScheduleId, Long newBarberId, LocalTime newStartTime) {}
+
+    AppointmentViewDto rescheduleAppointment(Long appointmentId, LocalDate newDate, List<RescheduleItemRequest> items,
+                                             String reason, Long actorCustomerId, boolean isAdmin);
 
     AppointmentViewDto cancelAppointment(CancelRequestDto request, Long actorCustomerId, boolean isAdmin);
     boolean canBarberCancelPendingChange(Long detailId, Long barberId);

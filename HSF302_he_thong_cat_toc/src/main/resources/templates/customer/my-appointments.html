@@ -151,38 +151,30 @@
     </form>
   </dialog>
 
-  <dialog id="reschedule-modal" class="workspace-dialog" aria-labelledby="customer-reschedule-title">
-    <form th:action="@{/my-appointments/reschedule}" method="post" class="workspace-stack" th:attr="data-slot-endpoint=@{/api/booking/reassignment-slots},data-catalog-endpoint=@{/api/schedule/catalog}">
-      <input type="hidden" id="reschedule-schedule-id" name="appointmentScheduleId">
+  <dialog id="reschedule-modal" class="workspace-dialog workspace-dialog-wide" aria-labelledby="customer-reschedule-title">
+    <form id="customer-reschedule-form" th:action="@{/my-appointments/reschedule}" method="post" class="workspace-stack"
+          th:attr="data-slot-endpoint=@{/api/booking/reassignment-slots},data-catalog-endpoint=@{/api/schedule/catalog}">
       <h3 id="customer-reschedule-title" class="ui-section-title">Đổi lịch hẹn</h3>
       <div class="flow-context"><span>Lịch hiện tại</span><strong id="customer-reschedule-context"></strong></div>
-      <div id="reschedule-service-picker" class="space-y-1.5 hidden">
-        <span class="block text-xs font-bold">Chọn dịch vụ / gói cần đổi thợ hoặc giờ</span>
-        <div id="reschedule-service-list" class="space-y-1.5"></div>
-      </div>
       <label class="block space-y-1.5">
-        <span class="text-xs font-bold">Ngày hẹn</span>
-        <input type="date" name="newDate" required class="ui-input">
-        <span id="reschedule-sameday-note" class="hidden block text-[11px] text-on-surface-variant"></span>
+        <span class="text-xs font-bold">Ngày hẹn mới (chung cho cả lịch) *</span>
+        <input type="date" id="reschedule-shared-date" name="newDate" required class="ui-input">
       </label>
-      <label class="block space-y-1.5">
-        <span class="text-xs font-bold">Thợ cắt tóc</span>
-        <select id="reschedule-barber-id" name="newBarberId" class="ui-input">
-          <option value="">Giữ thợ hiện tại</option>
-          <option th:each="barber : ${barbers}" th:value="${barber.id}" th:attr="data-branch-id=${barber.branch?.id}"
-                  th:text="${barber.account != null ? barber.account.fullName : 'Thợ #' + barber.id}"></option>
-        </select>
-      </label>
-      <th:block th:replace="~{fragments/workspace :: rescheduleTime}"></th:block>
+      <div id="reschedule-items-container" class="space-y-3"></div>
+      <p id="reschedule-overlap-warning" class="hidden rounded-xl bg-deep-red-soft border border-deep-red/30 px-3 py-2 text-xs font-semibold text-deep-red" role="alert"></p>
       <label class="block space-y-1.5">
         <span class="text-xs font-bold">Ghi chú</span>
-        <input type="text" name="reason" placeholder="Lý do đổi giờ..." class="w-full rounded-xl border-outline-variant bg-surface-low text-sm">
+        <input type="text" name="reason" maxlength="400" placeholder="Lý do đổi giờ hoặc đổi thợ..." class="w-full rounded-xl border-outline-variant bg-surface-low text-sm">
       </label>
       <div class="flex justify-end gap-2 pt-2">
         <button type="button" id="reschedule-modal-close" class="ui-button">Đóng</button>
-        <button type="submit" class="ui-button ui-primary">Xác nhận đổi lịch</button>
+        <button type="submit" id="reschedule-submit-btn" class="ui-button ui-primary" disabled>Xác nhận đổi lịch</button>
       </div>
     </form>
+    <select id="reschedule-barber-pool" class="hidden" aria-hidden="true">
+      <option th:each="barber : ${barbers}" th:value="${barber.id}" th:attr="data-branch-id=${barber.branch?.id}"
+              th:text="${barber.account != null ? barber.account.fullName : 'Thợ #' + barber.id}"></option>
+    </select>
   </dialog>
 
   <div id="review-modal" class="hidden fixed inset-0 z-50 bg-matte-black/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="review-modal-title">
@@ -232,64 +224,129 @@
       const cancelForm = document.getElementById('cancel-form');
       const cancelDesc = document.getElementById('cancel-modal-desc');
       const rescheduleModal = document.getElementById('reschedule-modal');
-      const rescheduleScheduleInput = document.getElementById('reschedule-schedule-id');
-      const rescheduleBarberSelect = document.getElementById('reschedule-barber-id');
-      const rescheduleForm = rescheduleScheduleInput.form;
-      const slotPicker = createRescheduleTimePicker(rescheduleForm);
-      const barberOptions = [...rescheduleBarberSelect.options].slice(1);
-      const rescheduleServicePicker = document.getElementById('reschedule-service-picker');
-      const rescheduleServiceList = document.getElementById('reschedule-service-list');
-      const rescheduleSameDayNote = document.getElementById('reschedule-sameday-note');
+      const rescheduleForm = document.getElementById('customer-reschedule-form');
+      const sharedDateInput = document.getElementById('reschedule-shared-date');
+      const itemsContainer = document.getElementById('reschedule-items-container');
+      const overlapWarning = document.getElementById('reschedule-overlap-warning');
+      const submitBtn = document.getElementById('reschedule-submit-btn');
+      const barberPool = [...document.getElementById('reschedule-barber-pool').options];
       const rescheduleTargetsMap = /*[[${rescheduleTargetsByApptId}]]*/ {};
-      let activeSchedule;
       let barberCatalog;
       let loadedCatalog = null;
+      let activeRows = [];
 
-      function showBarbers(source, eligible) {
-        const keepLabel = source.barberName
-          ? 'Giữ thợ hiện tại (' + source.barberName + ')'
-          : 'Giữ thợ hiện tại';
-        rescheduleBarberSelect.replaceChildren(new Option(keepLabel, ''),
-          ...barberOptions.filter(option => option.dataset.branchId === String(source.branchId)
-            && option.value !== String(source.barberId) && (!eligible || eligible.has(option.value))));
+      function toMinutes(hhmm) {
+        if (!hhmm || !hhmm.includes(':')) return null;
+        const [h, m] = hhmm.split(':').map(Number);
+        return h * 60 + m;
       }
-      const refreshSlots = () => {
-        if (!activeSchedule) return;
-        const barber = rescheduleBarberSelect.value || activeSchedule.barberId;
-        slotPicker.update(activeSchedule, barber ? [barber] : []);
-      };
 
-      function selectRescheduleTarget(target, sameDayLocked) {
-        activeSchedule = target;
-        rescheduleScheduleInput.value = target.scheduleId;
-        rescheduleForm.elements.newDate.value = target.date;
-        rescheduleForm.elements.newDate.readOnly = Boolean(sameDayLocked);
-        rescheduleForm.elements.newDate.classList.toggle('opacity-70', Boolean(sameDayLocked));
-        if (rescheduleSameDayNote) {
-          if (sameDayLocked) {
-            rescheduleSameDayNote.textContent = 'Đơn có nhiều dịch vụ/combo: đổi thợ hoặc giờ trong cùng ngày ' + target.date.split('-').reverse().join('/') + '.';
-            rescheduleSameDayNote.classList.remove('hidden');
-          } else {
-            rescheduleSameDayNote.textContent = '';
-            rescheduleSameDayNote.classList.add('hidden');
+      function validateModalSubmit() {
+        const allPicked = activeRows.length > 0 && activeRows.every(r => Boolean(r.timeInput.value));
+        let hasOverlap = false;
+        const intervals = activeRows
+          .filter(r => r.timeInput.value)
+          .map(r => {
+            const s = toMinutes(r.timeInput.value);
+            return { name: r.target.serviceName, start: s, end: s + (r.target.durationMinutes || 30) };
+          })
+          .sort((a, b) => a.start - b.start);
+        for (let i = 1; i < intervals.length; i++) {
+          if (intervals[i].start < intervals[i - 1].end) {
+            hasOverlap = true;
+            break;
           }
         }
-        document.getElementById('customer-reschedule-context').textContent = [
-          target.code, target.serviceName, 'Thợ: ' + (target.barberName || 'Chưa phân'),
-          target.time, target.date.split('-').reverse().join('/')
-        ].filter(Boolean).join(' · ');
+        if (hasOverlap) {
+          overlapWarning.textContent = 'Các dịch vụ bạn chọn đang bị trùng khung giờ với nhau. Vui lòng chọn giờ nối tiếp nhau.';
+          overlapWarning.classList.remove('hidden');
+        } else {
+          overlapWarning.textContent = '';
+          overlapWarning.classList.add('hidden');
+        }
+        submitBtn.disabled = !allPicked || hasOverlap;
+      }
+
+      function populateRowBarbers(row) {
+        const t = row.target;
+        const prev = row.barberSelect.value;
         const eligible = loadedCatalog
-          ? new Set(eligibleRescheduleBarbers(loadedCatalog, target).map(b => String(b.id)))
+          ? new Set(eligibleRescheduleBarbers(loadedCatalog, t).map(b => String(b.id)))
           : null;
-        showBarbers(target, eligible);
-        rescheduleServiceList?.querySelectorAll('button[data-target-schedule]').forEach(btn => {
-          const isSelected = btn.dataset.targetSchedule === String(target.scheduleId);
-          btn.classList.toggle('border-matte-black', isSelected);
-          btn.classList.toggle('bg-muted-gold-soft/70', isSelected);
-          btn.classList.toggle('border-outline-variant', !isSelected);
-          btn.classList.toggle('bg-surface-low/50', !isSelected);
-        });
-        refreshSlots();
+        const keepLabel = t.barberName ? 'Giữ thợ hiện tại (' + t.barberName + ')' : 'Giữ thợ hiện tại';
+        row.barberSelect.replaceChildren(
+          new Option(keepLabel, ''),
+          ...barberPool
+            .filter(opt => opt.dataset.branchId === String(t.branchId)
+              && opt.value !== String(t.barberId)
+              && (!eligible || eligible.has(opt.value)))
+            .map(opt => new Option(opt.textContent, opt.value))
+        );
+        if (prev && [...row.barberSelect.options].some(o => o.value === prev)) {
+          row.barberSelect.value = prev;
+        }
+      }
+
+      async function loadRowSlots(row) {
+        row.reqSeq = (row.reqSeq || 0) + 1;
+        const seq = row.reqSeq;
+        row.timeInput.value = '';
+        row.slotsWrap.replaceChildren();
+        row.selectedBadge.textContent = '';
+        validateModalSubmit();
+        if (!sharedDateInput.value) {
+          row.statusEl.textContent = 'Vui lòng chọn ngày hẹn.';
+          return;
+        }
+        row.statusEl.textContent = 'Đang tải khung giờ trống…';
+        try {
+          const query = new URLSearchParams({
+            appointmentScheduleId: row.target.scheduleId,
+            date: sharedDateInput.value,
+            dutySubstitution: 'false'
+          });
+          const chosenBarber = row.barberSelect.value || row.target.barberId;
+          if (chosenBarber) query.set('barberId', String(chosenBarber));
+          const resp = await fetch(rescheduleForm.dataset.slotEndpoint + '?' + query);
+          if (seq !== row.reqSeq) return;
+          if (!resp.ok) {
+            let msg = '';
+            try { msg = (await resp.json())?.message || ''; } catch {}
+            row.statusEl.textContent = msg || 'Không tải được khung giờ trống.';
+            return;
+          }
+          const slots = await resp.json();
+          if (seq !== row.reqSeq) return;
+          const times = [...new Set((slots || [])
+            .filter(s => s.available !== false && s.startTime)
+            .map(s => String(s.startTime).slice(0, 5)))].sort();
+          if (!times.length) {
+            row.statusEl.textContent = 'Thợ không đi làm hoặc đã kín lịch trong ngày này. Hãy chọn thợ hoặc ngày khác.';
+            return;
+          }
+          row.statusEl.textContent = 'Chọn khung giờ trống (' + times.length + ' khung giờ):';
+          for (const hhmm of times) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.dataset.time = hhmm;
+            btn.textContent = hhmm;
+            btn.className = 'ui-button';
+            btn.addEventListener('click', () => {
+              row.timeInput.value = hhmm;
+              row.selectedBadge.textContent = 'Đã chọn: ' + hhmm;
+              row.slotsWrap.querySelectorAll('button').forEach(b => {
+                const act = b.dataset.time === hhmm;
+                b.classList.toggle('ui-primary', act);
+                b.setAttribute('aria-pressed', String(act));
+              });
+              validateModalSubmit();
+            });
+            row.slotsWrap.append(btn);
+          }
+        } catch {
+          if (seq !== row.reqSeq) return;
+          row.statusEl.textContent = 'Không tải được khung giờ trống. Vui lòng thử lại.';
+        }
       }
       const reviewModal = document.getElementById('review-modal');
       const reviewDetailInput = document.getElementById('review-detail-id');
@@ -315,6 +372,7 @@
         btn.addEventListener('click', async () => {
           const source = btn.dataset;
           rescheduleForm.reset();
+          rescheduleForm.action = '/my-appointments/' + source.apptId + '/reschedule-all';
           const rawTargets = (rescheduleTargetsMap && source.apptId && rescheduleTargetsMap[source.apptId])
             ? rescheduleTargetsMap[source.apptId]
             : [];
@@ -327,7 +385,8 @@
                   scheduleId: String(t.scheduleId),
                   stageId: String(t.serviceStageId || ''),
                   serviceId: String(t.serviceId || ''),
-                  serviceName: t.serviceName || source.serviceName || '',
+                  serviceName: t.serviceName || source.serviceName || 'Dịch vụ',
+                  durationMinutes: Number(t.durationMinutes || 30),
                   branchId: String(source.branchId),
                   barberId: String(t.barberId || ''),
                   barberName: t.barberName || '',
@@ -341,7 +400,8 @@
                 scheduleId: String(source.scheduleId),
                 stageId: String(source.stageId || ''),
                 serviceId: String(source.serviceId || ''),
-                serviceName: source.serviceName || '',
+                serviceName: source.serviceName || 'Dịch vụ',
+                durationMinutes: 30,
                 branchId: String(source.branchId),
                 barberId: String(source.barberId || ''),
                 barberName: source.barberName || '',
@@ -351,47 +411,76 @@
                 time: source.time
               }];
 
-          const isMulti = targets.length > 1;
-          rescheduleServiceList.replaceChildren();
-          if (isMulti) {
-            rescheduleServicePicker.classList.remove('hidden');
-            targets.forEach((t, idx) => {
-              const itemBtn = document.createElement('button');
-              itemBtn.type = 'button';
-              itemBtn.dataset.targetSchedule = t.scheduleId;
-              itemBtn.className = 'w-full text-left rounded-xl border border-outline-variant bg-surface-low/50 px-3 py-2 text-xs transition hover:border-matte-black';
-              const line1 = document.createElement('div');
-              line1.className = 'font-bold text-on-surface';
-              line1.textContent = (idx + 1) + '. ' + (t.serviceName || 'Dịch vụ') + (t.isCombo === 'true' ? ' (Combo trọn gói)' : '');
-              const line2 = document.createElement('div');
-              line2.className = 'text-[11px] text-on-surface-variant mt-0.5';
-              line2.textContent = 'Thợ hiện tại: ' + (t.barberName || 'Chưa phân') + ' · ' + t.time;
-              itemBtn.append(line1, line2);
-              itemBtn.addEventListener('click', () => selectRescheduleTarget(t, true));
-              rescheduleServiceList.append(itemBtn);
-            });
-          } else {
-            rescheduleServicePicker.classList.add('hidden');
-          }
+          sharedDateInput.value = targets[0].date;
+          document.getElementById('customer-reschedule-context').textContent =
+            source.code + ' · ' + targets.map(t => t.serviceName + ' (' + (t.barberName || 'Chưa phân') + ', ' + t.time + ')').join(' + ')
+            + ' · ' + targets[0].date.split('-').reverse().join('/');
+
+          itemsContainer.replaceChildren();
+          activeRows = [];
+          targets.forEach((t, idx) => {
+            const card = document.createElement('div');
+            card.className = 'rounded-xl border border-outline-variant bg-surface-low/40 p-3 space-y-2.5';
+
+            const head = document.createElement('div');
+            head.className = 'flex items-center justify-between gap-2';
+            const titleEl = document.createElement('strong');
+            titleEl.className = 'text-xs font-bold text-on-surface';
+            titleEl.textContent = (targets.length > 1 ? (idx + 1) + '. ' : '') + t.serviceName + (t.isCombo === 'true' ? ' (Combo trọn gói)' : '');
+            const selectedBadge = document.createElement('span');
+            selectedBadge.className = 'text-xs font-bold text-deep-red tabular-nums';
+            head.append(titleEl, selectedBadge);
+
+            const hiddenSched = document.createElement('input');
+            hiddenSched.type = 'hidden';
+            hiddenSched.name = 'scheduleIds';
+            hiddenSched.value = t.scheduleId;
+
+            const timeInput = document.createElement('input');
+            timeInput.type = 'hidden';
+            timeInput.name = 'newStartTimes';
+
+            const barberWrap = document.createElement('label');
+            barberWrap.className = 'block space-y-1';
+            const barberLbl = document.createElement('span');
+            barberLbl.className = 'text-[11px] font-semibold text-on-surface-variant';
+            barberLbl.textContent = 'Thợ cắt tóc (hiện tại: ' + (t.barberName || 'Chưa phân') + ')';
+            const barberSelect = document.createElement('select');
+            barberSelect.name = 'newBarberIds';
+            barberSelect.className = 'ui-input';
+            barberWrap.append(barberLbl, barberSelect);
+
+            const statusEl = document.createElement('p');
+            statusEl.className = 'text-xs text-on-surface-variant';
+            const slotsWrap = document.createElement('div');
+            slotsWrap.className = 'flex flex-wrap gap-1.5';
+
+            card.append(hiddenSched, timeInput, head, barberWrap, statusEl, slotsWrap);
+            itemsContainer.append(card);
+
+            const row = { target: t, barberSelect, timeInput, statusEl, slotsWrap, selectedBadge, reqSeq: 0 };
+            populateRowBarbers(row);
+            barberSelect.addEventListener('change', () => loadRowSlots(row));
+            activeRows.push(row);
+          });
 
           rescheduleModal.showModal();
-          selectRescheduleTarget(targets[0], isMulti);
+          activeRows.forEach(row => loadRowSlots(row));
+
           try {
             barberCatalog ??= fetch(rescheduleForm.dataset.catalogEndpoint).then(response => {
               if (!response.ok) throw new Error();
               return response.json();
             }).catch(error => { barberCatalog = null; throw error; });
             loadedCatalog = await barberCatalog;
-            if (!rescheduleModal.open || !activeSchedule) return;
-            const selected = rescheduleBarberSelect.value;
-            const eligible = new Set(eligibleRescheduleBarbers(loadedCatalog, activeSchedule).map(barber => String(barber.id)));
-            showBarbers(activeSchedule, eligible);
-            if (eligible.has(selected)) rescheduleBarberSelect.value = selected;
-            else if (selected) refreshSlots();
-          } catch {
-            // Keep the branch's options available if the skills catalog cannot be loaded.
-          }
+            if (!rescheduleModal.open) return;
+            activeRows.forEach(row => populateRowBarbers(row));
+          } catch {}
         });
+      });
+
+      sharedDateInput.addEventListener('change', () => {
+        activeRows.forEach(row => loadRowSlots(row));
       });
 
       // Trang chi tiết gửi khách sang đây bằng #doi-lich-<mã giờ hẹn>: mở sẵn hộp thoại đổi lịch.
@@ -404,11 +493,10 @@
       document.getElementById('reschedule-modal-close').addEventListener('click', () => {
         rescheduleModal.close();
       });
-      rescheduleBarberSelect.addEventListener('change', refreshSlots);
-      rescheduleForm.elements.newDate.addEventListener('change', refreshSlots);
       rescheduleModal.addEventListener('close', () => {
-        activeSchedule = null;
-        slotPicker.reset();
+        activeRows = [];
+        itemsContainer.replaceChildren();
+        overlapWarning.classList.add('hidden');
       });
 
       const openReviewModal = (btn) => {

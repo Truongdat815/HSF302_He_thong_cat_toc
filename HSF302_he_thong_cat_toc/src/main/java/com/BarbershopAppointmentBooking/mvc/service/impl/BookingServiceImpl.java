@@ -828,7 +828,7 @@ public class BookingServiceImpl implements BookingService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public List<TimeSlotDto> getReassignmentSlots(Long appointmentScheduleId, Long targetBarberId,
                                                   LocalDate date, boolean dutySubstitution,
                                                   Long actorCustomerId, boolean isAdmin) {
@@ -887,6 +887,10 @@ public class BookingServiceImpl implements BookingService {
             return List.of();
         }
 
+        var allOwnDetails = appointmentDetailRepository.findForAppointment(appointment.getId()).stream()
+                .filter(d -> List.of("PENDING", "CONFIRMED").contains(d.getStatus()))
+                .toList();
+        boolean hasMultipleServices = appointmentServiceRepository.findByAppointmentIdOrderByLineNoAsc(appointment.getId()).size() > 1;
         var available = new java.util.TreeMap<OffsetDateTime, TimeSlotDto>();
         for (int mins = 6 * 60; mins <= 23 * 60 + 30; mins += SLOT_STEP_MINUTES) {
             LocalTime candidateTime = LocalTime.of(mins / 60, mins % 60);
@@ -926,13 +930,13 @@ public class BookingServiceImpl implements BookingService {
             }
             boolean sameTime = newStart.isEqual(originalDetail.getStartsAt());
             for (Barber candidate : candidates) {
-                if (sameTime && candidate.getId().equals(originalDetail.getBarber().getId())) {
+                if (!hasMultipleServices && sameTime && candidate.getId().equals(originalDetail.getBarber().getId())) {
                     continue;
                 }
                 boolean fitsAll = true;
                 for (int i = 0; i < targetSchedules.size(); i++) {
                     if (!isBarberAvailableForShiftedStage(branch.getId(), candidate.getId(),
-                            shiftedStarts.get(i), shiftedEnds.get(i), targetDetails, dutySubstitution)) {
+                            shiftedStarts.get(i), shiftedEnds.get(i), allOwnDetails, dutySubstitution)) {
                         fitsAll = false;
                         break;
                     }
@@ -1167,6 +1171,173 @@ public class BookingServiceImpl implements BookingService {
         appointment.setUpdatedAt(now);
         appointmentRepository.save(appointment);
 
+        return mapToAppointmentView(appointment);
+    }
+
+    @Override
+    @Transactional
+    public AppointmentViewDto rescheduleAppointment(Long appointmentId, LocalDate newDate,
+                                                    List<RescheduleItemRequest> items,
+                                                    String reason, Long actorCustomerId, boolean isAdmin) {
+        if (appointmentId == null || newDate == null || items == null || items.isEmpty()) {
+            throw new BookingException("INVALID_RESCHEDULE", "Thiếu thông tin ngày hoặc khung giờ cần đổi.");
+        }
+        if (reason != null && reason.length() > 400) {
+            throw new BookingException("INVALID_REQUEST", "Ghi chú tối đa 400 ký tự.");
+        }
+
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() -> new BookingException("APPOINTMENT_NOT_FOUND", "Không tìm thấy lịch hẹn."));
+        Branch branch = appointment.getBranch();
+        branchRepository.findByIdForUpdate(branch.getId())
+                .orElseThrow(() -> new ScheduleException("Không tìm thấy chi nhánh."));
+        entityManager.refresh(appointment);
+
+        if (!isAdmin && (actorCustomerId == null || !Objects.equals(appointment.getCustomer().getId(), actorCustomerId))) {
+            throw new BookingException("FORBIDDEN", "Bạn không có quyền đổi lịch hẹn này.");
+        }
+        if ("CANCELLED".equalsIgnoreCase(appointment.getStatus()) || "COMPLETED".equalsIgnoreCase(appointment.getStatus())) {
+            throw new BookingException("INVALID_STATE", "Không thể đổi lịch hẹn đã hoàn thành hoặc đã hủy.");
+        }
+
+        ZoneId zone = resolveZone(branch);
+        OffsetDateTime now = nowForZone(zone);
+        scheduleService.expireBookingHolds(branch.getId());
+
+        record StageMove(AppointmentService line, AppointmentSchedule schedule, AppointmentDetail detail,
+                         Barber targetBarber, OffsetDateTime newStart, OffsetDateTime newEnd, boolean barberChanged) {}
+
+        List<StageMove> moves = new ArrayList<>();
+        Set<Long> lockBarberIds = new TreeSet<>();
+        Set<Long> seenScheduleIds = new LinkedHashSet<>();
+
+        for (RescheduleItemRequest item : items) {
+            if (item == null || item.appointmentScheduleId() == null || item.newStartTime() == null) {
+                throw new BookingException("INVALID_RESCHEDULE", "Vui lòng chọn đầy đủ khung giờ cho tất cả dịch vụ.");
+            }
+            validateSlotGridAlignment(item.newStartTime());
+            AppointmentSchedule anchor = appointmentScheduleRepository.findById(item.appointmentScheduleId())
+                    .orElseThrow(() -> new BookingException("SCHEDULE_NOT_FOUND", "Không tìm thấy lịch trình dịch vụ."));
+            AppointmentService line = anchor.getAppointmentService();
+            if (!Objects.equals(line.getAppointment().getId(), appointment.getId())) {
+                throw new BookingException("FORBIDDEN", "Dịch vụ không thuộc lịch hẹn này.");
+            }
+            boolean wholeCombo = isComboService(line);
+            List<AppointmentSchedule> groupSchedules = resolveTargetSchedulesForChange(line, anchor, wholeCombo);
+            OffsetDateTime anchorNewStart = newDate.atTime(item.newStartTime()).atZone(zone).toOffsetDateTime();
+            Duration shift = Duration.between(anchor.getStartsAt(), anchorNewStart);
+
+            List<List<Barber>> stageBarbers = groupSchedules.stream()
+                    .map(s -> serviceStageRepository.findEligibleBarbers(s.getServiceStage().getId()))
+                    .toList();
+            List<Barber> commonEligible = intersectEligibleBarbers(stageBarbers);
+
+            for (AppointmentSchedule s : groupSchedules) {
+                if (!seenScheduleIds.add(s.getId())) {
+                    throw new BookingException("INVALID_RESCHEDULE", "Không thể trùng lặp dịch vụ trong yêu cầu đổi lịch.");
+                }
+                AppointmentDetail d = appointmentDetailRepository.findByAppointmentScheduleIdOrderByStartsAtAsc(s.getId())
+                        .stream().findFirst()
+                        .orElseThrow(() -> new BookingException("DETAIL_NOT_FOUND", "Không tìm thấy phân công thợ."));
+                if (!List.of("PENDING", "CONFIRMED").contains(d.getStatus())) {
+                    throw new BookingException("INVALID_STATE", "Chỉ có thể đổi lịch cho công đoạn chưa bắt đầu.");
+                }
+                if (!isAdmin) {
+                    int notice = appointment.getCancelNoticeMinutes() != null ? appointment.getCancelNoticeMinutes() : 120;
+                    if (now.plusMinutes(notice).isAfter(s.getStartsAt())) {
+                        throw new BookingException("NOTICE_WINDOW_VIOLATION",
+                                "Cần báo trước ít nhất " + notice + " phút trước giờ hẹn để đổi lịch.");
+                    }
+                }
+                OffsetDateTime sStart = s.getStartsAt().plus(shift);
+                OffsetDateTime sEnd = s.getEndsAt().plus(shift);
+                validateScheduleTimeRange(sStart, now);
+                if (!sStart.atZoneSameInstant(zone).toLocalDate().equals(newDate)) {
+                    throw new BookingException("SAME_DAY_REQUIRED", "Tất cả dịch vụ trong cùng lịch hẹn phải nằm trong cùng một ngày.");
+                }
+
+                Barber targetBarber = item.newBarberId() != null
+                        ? barberRepository.findById(item.newBarberId())
+                            .orElseThrow(() -> new BookingException("BARBER_NOT_FOUND", "Không tìm thấy thợ đã chọn."))
+                        : d.getBarber();
+                if (!"ACTIVE".equalsIgnoreCase(targetBarber.getStatus())
+                        || !Objects.equals(targetBarber.getBranch().getId(), branch.getId())) {
+                    throw new BookingException("BARBER_UNAVAILABLE", "Thợ đã chọn không hoạt động tại chi nhánh này.");
+                }
+                boolean eligible = commonEligible.stream().anyMatch(b -> b.getId().equals(targetBarber.getId()));
+                if (!eligible) {
+                    throw new BookingException("BARBER_UNAVAILABLE",
+                            wholeCombo ? "Thợ đã chọn không đủ chuyên môn cho toàn bộ gói Combo."
+                                    : "Thợ đã chọn không đủ chuyên môn cho dịch vụ này.");
+                }
+                lockBarberIds.add(d.getBarber().getId());
+                lockBarberIds.add(targetBarber.getId());
+                moves.add(new StageMove(line, s, d, targetBarber, sStart, sEnd, !Objects.equals(d.getBarber().getId(), targetBarber.getId())));
+            }
+        }
+
+        // Kiểm tra các khung giờ mới trong cùng lịch hẹn không đè lên nhau
+        List<StageMove> chrono = new ArrayList<>(moves);
+        chrono.sort(Comparator.comparing(StageMove::newStart).thenComparing(StageMove::newEnd));
+        for (int i = 1; i < chrono.size(); i++) {
+            if (chrono.get(i).newStart().isBefore(chrono.get(i - 1).newEnd())) {
+                throw new BookingException("STAGE_TIME_OVERLAP",
+                        "Các dịch vụ/công đoạn mới chọn đang bị trùng khung giờ với nhau. Vui lòng chọn giờ nối tiếp nhau.");
+            }
+        }
+
+        // Kiểm tra không trùng với đơn hàng KHÁC của cùng khách hàng
+        for (StageMove m : chrono) {
+            validateNoCustomerOverlap(appointment.getCustomer().getId(), appointment.getId(), m.newStart(), m.newEnd());
+        }
+
+        // Khóa thợ theo thứ tự ID tăng dần (chống Deadlock)
+        barberRepository.findAllByIdInOrderByIdAscForUpdate(lockBarberIds);
+
+        // Tạm nhả toàn bộ slot cũ của chính lịch hẹn này trong transaction (nếu lỗi sẽ rollback tự động!)
+        for (StageMove m : moves) {
+            scheduleService.releaseBooking(m.detail().getId());
+        }
+        entityManager.flush();
+
+        // Kiểm tra từng slot mới với lịch làm việc của thợ & các khách khác (kèm chống trùng trong chính request)
+        Map<Long, List<TimeInterval>> reservedNow = new HashMap<>();
+        for (StageMove m : moves) {
+            if (!isBarberFreeForInterval(branch, m.targetBarber(), newDate, m.newStart(), m.newEnd(), m.detail().getId(), zone)
+                    || overlapsInMemory(reservedNow.get(m.targetBarber().getId()), m.newStart(), m.newEnd())) {
+                throw new BookingException("SLOT_UNAVAILABLE",
+                        "Thợ " + (m.targetBarber().getAccount() != null ? m.targetBarber().getAccount().getFullName() : "#" + m.targetBarber().getId())
+                                + " không còn trống vào khung giờ " + m.newStart().atZoneSameInstant(zone).toLocalTime() + ".");
+            }
+            reservedNow.computeIfAbsent(m.targetBarber().getId(), k -> new ArrayList<>())
+                    .add(new TimeInterval(m.newStart(), m.newEnd()));
+        }
+
+        // Lưu toàn bộ lịch mới và khóa slot mới
+        for (StageMove m : moves) {
+            m.schedule().setStartsAt(m.newStart());
+            m.schedule().setEndsAt(m.newEnd());
+            m.schedule().setUpdatedAt(now);
+            appointmentScheduleRepository.save(m.schedule());
+
+            m.detail().setBarber(m.targetBarber());
+            m.detail().setStartsAt(m.newStart());
+            m.detail().setEndsAt(m.newEnd());
+            if (m.barberChanged()) {
+                m.detail().setBarberRequested(true);
+            }
+            if (reason != null && !reason.isBlank()) {
+                m.detail().setNote(reason.trim());
+            }
+            m.detail().setUpdatedAt(now);
+            appointmentDetailRepository.saveAndFlush(m.detail());
+
+            cancelPendingProposals(m.detail().getId(), now);
+            reserveAppointmentDetail(m.detail().getId());
+        }
+
+        appointment.setUpdatedAt(now);
+        appointmentRepository.saveAndFlush(appointment);
         return mapToAppointmentView(appointment);
     }
 
