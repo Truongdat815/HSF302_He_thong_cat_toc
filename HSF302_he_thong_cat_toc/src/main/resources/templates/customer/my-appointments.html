@@ -1,20 +1,22 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth">
-<head th:replace="~{customer/portal-fragments :: portalHead('Lịch hẹn của tôi — 4M1W Barbershop')}">
-  <title>Lịch hẹn của tôi — 4M1W Barbershop</title>
+<head th:replace="~{customer/portal-fragments :: portalHead('Lịch hẹn của tôi - 4M1W Barbershop')}">
+  <title>Lịch hẹn của tôi - 4M1W Barbershop</title>
 </head>
-<body class="workspace-ui bg-surface text-on-surface font-body antialiased">
+<body class="night-edition workspace-ui bg-surface text-on-surface font-body antialiased">
+  <link rel="stylesheet" th:href="@{/css/customer-visits.css(v=2)}">
   <div class="min-h-screen flex flex-col lg:flex-row">
     <aside th:replace="~{customer/portal-fragments :: portalSidebar('appointments')}"></aside>
     <header th:replace="~{customer/portal-fragments :: portalMobileHeader('Lịch hẹn của tôi', 'appointments')}"></header>
 
-    <main class="workspace-page flex-1 min-w-0">
+    <main class="workspace-page desk-mast flex-1 min-w-0">
+      <div th:replace="~{customer/portal-fragments :: portalMast('Lịch hẹn của tôi')}"></div>
       <div class="w-full min-w-0 space-y-5">
 
         <header class="workspace-heading flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div class="space-y-1">
             <h1 class="font-display text-2xl sm:text-3xl font-bold text-on-surface">Lịch hẹn của tôi</h1>
-            <p class="font-body text-body-md text-on-surface-variant">Quản lý lịch hẹn sắp tới, dời lịch, hủy lịch, thêm vào lịch cá nhân và đặt lại nhanh.</p>
+            <p class="font-body text-body-md text-on-surface-variant">Quản lý lịch sắp tới và xem lại những lần đã ghé tiệm.</p>
           </div>
           <a th:unless="${#lists.isEmpty(appointments)}" th:href="@{/booking}"
              class="ui-button ui-primary self-start">
@@ -27,65 +29,25 @@
     <div th:if="${conflictMessage}" data-toast="error" class="rounded-2xl p-4 bg-deep-red-soft border border-deep-red text-deep-red text-sm font-semibold" th:text="${conflictMessage}"></div>
     <div th:if="${errorMessage}" data-toast="error" class="rounded-2xl p-4 bg-deep-red-soft border border-deep-red/40 text-deep-red text-sm font-semibold" th:text="${errorMessage}"></div>
 
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="bg-white rounded-2xl border border-outline-variant/80 p-4 flex items-center justify-between gap-3 shadow-sm overflow-hidden">
-        <div class="min-w-0">
-          <p class="text-xs font-semibold text-on-surface-variant">Tổng lịch hẹn</p>
-          <p class="font-serif text-3xl font-bold mt-1 tabular-nums text-matte-black" th:text="${allCount}"></p>
-        </div>
-        <span class="w-11 h-11 rounded-xl bg-surface-low flex items-center justify-center shrink-0 overflow-hidden text-matte-black">
-          <span class="material-symbols-outlined notranslate text-[22px]" translate="no" aria-hidden="true">calendar_month</span>
-        </span>
-      </div>
-      <div class="bg-white rounded-2xl border border-outline-variant/80 p-4 flex items-center justify-between gap-3 shadow-sm overflow-hidden">
-        <div class="min-w-0">
-          <p class="text-xs font-semibold text-on-surface-variant">Sắp tới</p>
-          <p class="font-serif text-3xl font-bold mt-1 tabular-nums text-[#1E6B38]" th:text="${upcomingCount}"></p>
-        </div>
-        <span class="w-11 h-11 rounded-xl bg-surface-low flex items-center justify-center shrink-0 overflow-hidden text-[#1E6B38]">
-          <span class="material-symbols-outlined notranslate text-[22px]" translate="no" aria-hidden="true">event_available</span>
-        </span>
-      </div>
-      <div class="bg-white rounded-2xl border border-outline-variant/80 p-4 flex items-center justify-between gap-3 shadow-sm overflow-hidden">
-        <div class="min-w-0">
-          <p class="text-xs font-semibold text-on-surface-variant">Đã hoàn thành</p>
-          <p class="font-serif text-3xl font-bold mt-1 tabular-nums text-muted-gold" th:text="${completedCount}"></p>
-        </div>
-        <span class="w-11 h-11 rounded-xl bg-surface-low flex items-center justify-center shrink-0 overflow-hidden text-muted-gold">
-          <span class="material-symbols-outlined notranslate text-[22px]" translate="no" aria-hidden="true">task_alt</span>
-        </span>
-      </div>
-      <div class="bg-white rounded-2xl border border-outline-variant/80 p-4 flex items-center justify-between gap-3 shadow-sm overflow-hidden">
-        <div class="min-w-0">
-          <p class="text-xs font-semibold text-on-surface-variant">Đã hủy</p>
-          <p class="font-serif text-3xl font-bold mt-1 tabular-nums text-deep-red" th:text="${cancelledCount}"></p>
-        </div>
-        <span class="w-11 h-11 rounded-xl bg-surface-low flex items-center justify-center shrink-0 overflow-hidden text-deep-red">
-          <span class="material-symbols-outlined notranslate text-[22px]" translate="no" aria-hidden="true">event_busy</span>
-        </span>
-      </div>
-    </div>
-
-    <div class="bg-white rounded-2xl border border-outline-variant/80 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-sm">
-      <div class="flex flex-wrap items-center gap-2">
+    <div id="visit-tabs" class="filter-row">
+      <nav aria-label="Lọc lịch hẹn">
         <a th:href="@{/my-appointments(tab='ALL',keyword=${keyword})}"
-           th:classappend="${activeTab == 'ALL'} ? 'bg-matte-black text-muted-gold' : 'bg-surface-container text-on-surface-variant hover:text-on-surface'"
-           class="px-3.5 py-2 rounded-xl text-xs font-bold transition">Tất cả</a>
+           th:classappend="${activeTab == 'ALL'} ? 'bg-matte-black' : 'bg-surface-container'"
+           th:attr="aria-current=${activeTab == 'ALL' ? 'page' : null}">Tất cả<small th:text="${allCount}">0</small></a>
         <a th:href="@{/my-appointments(tab='UPCOMING',keyword=${keyword})}"
-           th:classappend="${activeTab == 'UPCOMING'} ? 'bg-matte-black text-muted-gold' : 'bg-surface-container text-on-surface-variant hover:text-on-surface'"
-           class="px-3.5 py-2 rounded-xl text-xs font-bold transition">Sắp tới</a>
+           th:classappend="${activeTab == 'UPCOMING'} ? 'bg-matte-black' : 'bg-surface-container'"
+           th:attr="aria-current=${activeTab == 'UPCOMING' ? 'page' : null}">Sắp tới<small th:text="${upcomingCount}">0</small></a>
         <a th:href="@{/my-appointments(tab='COMPLETED',keyword=${keyword})}"
-           th:classappend="${activeTab == 'COMPLETED'} ? 'bg-matte-black text-muted-gold' : 'bg-surface-container text-on-surface-variant hover:text-on-surface'"
-           class="px-3.5 py-2 rounded-xl text-xs font-bold transition">Hoàn thành</a>
+           th:classappend="${activeTab == 'COMPLETED'} ? 'bg-matte-black' : 'bg-surface-container'"
+           th:attr="aria-current=${activeTab == 'COMPLETED' ? 'page' : null}">Hoàn thành<small th:text="${completedCount}">0</small></a>
         <a th:href="@{/my-appointments(tab='CANCELLED',keyword=${keyword})}"
-           th:classappend="${activeTab == 'CANCELLED'} ? 'bg-matte-black text-muted-gold' : 'bg-surface-container text-on-surface-variant hover:text-on-surface'"
-           class="px-3.5 py-2 rounded-xl text-xs font-bold transition">Đã hủy</a>
-      </div>
-      <form th:action="@{/my-appointments}" method="get" class="relative w-full lg:w-80 flex gap-2">
+           th:classappend="${activeTab == 'CANCELLED'} ? 'bg-matte-black' : 'bg-surface-container'"
+           th:attr="aria-current=${activeTab == 'CANCELLED' ? 'page' : null}">Đã hủy<small th:text="${cancelledCount}">0</small></a>
+      </nav>
+      <form th:action="@{/my-appointments}" method="get" role="search">
         <input type="hidden" name="tab" th:value="${activeTab}">
-        <input type="search" name="keyword" th:value="${keyword}" placeholder="Tìm mã lịch, tên thợ, dịch vụ..."
-               class="w-full px-3.5 py-2 rounded-xl border-outline-variant bg-surface-low text-sm focus:border-matte-black focus:ring-muted-gold">
-        <button type="submit" class="px-4 py-2 rounded-xl bg-matte-black text-muted-gold text-xs font-bold shrink-0">Tìm</button>
+        <input type="search" name="keyword" th:value="${keyword}" aria-label="Tìm lịch hẹn" placeholder="Mã lịch, tên thợ, dịch vụ">
+        <button type="submit" class="ui-button">Tìm</button>
       </form>
     </div>
 
@@ -96,69 +58,67 @@
       <a th:href="@{/booking}" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-muted-gold text-matte-black font-bold text-sm">Đặt lịch ngay</a>
     </div>
 
-    <div class="space-y-4" th:unless="${#lists.isEmpty(appointments)}">
-      <article th:each="appt : ${appointments}"
-               class="ui-panel customer-appointment">
-        <div class="space-y-2">
-          <div class="flex flex-wrap items-center gap-2">
-            <a class="text-xs font-bold text-deep-red tabular-nums underline" th:text="${appt.appointmentCode}"
-               th:href="@{/my-appointments/{id}(id=${appt.appointmentId})}"></a>
+    <div id="my-visits" class="visits" th:unless="${#lists.isEmpty(appointments)}">
+      <article th:each="appt : ${appointments}" class="visit"
+               th:attr="data-state=${appt.status},data-visit-starts=${appt.firstStartsAt},data-visit-total=${appt.totalPrice}">
+        <p class="visit-when">
+          <th:block th:if="${appt.firstStartsAt != null}">
+            <b class="visit-day" aria-hidden="true" th:text="${#temporals.format(appt.firstStartsAt, 'dd')}">18</b>
+            <em class="not-italic" aria-hidden="true" th:text="|Tháng ${#temporals.format(appt.firstStartsAt, 'MM, yyyy')}|">Tháng 12, 2026</em>
+            <strong th:text="${#temporals.format(appt.firstStartsAt, 'HH:mm')}">09:30</strong>
+            <span class="sr-only" th:text="${#temporals.format(appt.firstStartsAt, 'dd/MM/yyyy')}">18/12/2026</span>
+          </th:block>
+        </p>
+        <div class="visit-face" aria-hidden="true">
+          <span class="material-symbols-outlined notranslate" translate="no">content_cut</span>
+          <th:block th:each="barber : ${barbers}" th:if="${!#lists.isEmpty(appt.schedules) and barber.id == appt.schedules[0].barberId}">
+            <th:block th:replace="~{fragments/barber-avatar :: avatar(${barber.avatarUrl}, ${appt.schedules[0].barberName}, '', false, null)}"></th:block>
+          </th:block>
+        </div>
+        <div class="visit-what">
+          <p class="visit-count"></p>
+          <h3><a th:href="@{/my-appointments/{id}(id=${appt.appointmentId})}" th:text="${#strings.listJoin(appt.serviceNames, ' + ')}">Cắt tóc nam</a></h3>
+          <p><span th:text="${!#strings.isEmpty(appt.primaryBarberName) ? appt.primaryBarberName : 'Chưa phân thợ'}">Thợ</span>, <span th:text="${appt.branchName}">Chi nhánh</span></p>
+          <p class="visit-state">
             <span th:if="${pendingChanges.contains(appt.appointmentId)}" class="ui-badge" data-status="PENDING">Chờ bạn phản hồi</span>
             <span class="ui-badge" th:attr="data-status=${appt.status}"
-                  th:text="${appt.status == 'COMPLETED' ? 'Hoàn thành' : (appt.status == 'CONFIRMED' ? 'Đã xác nhận' : (appt.status == 'IN_PROGRESS' ? 'Đang phục vụ' : (appt.status == 'CANCELLED' ? 'Đã hủy' : (appt.status == 'NO_SHOW' ? 'Vắng mặt' : 'Chờ xác nhận'))))}"></span>
-            <span th:if="${appt.firstStartsAt != null}" class="text-xs text-on-surface-variant tabular-nums"
-                  th:text="'• ' + ${#temporals.format(appt.firstStartsAt, 'dd/MM/yyyy HH:mm')}"></span>
-          </div>
-          <h3 class="font-bold text-base text-on-surface" th:text="${#strings.listJoin(appt.serviceNames, ' + ')}"></h3>
-          <p class="text-xs text-on-surface-variant">
-            Thợ thực hiện: <span class="font-semibold text-on-surface" th:text="${appt.primaryBarberName}"></span>
-            • Chi nhánh: <span class="font-semibold text-on-surface" th:text="${appt.branchName}"></span>
+                  th:text="${appt.status == 'COMPLETED' ? 'Hoàn thành' : (appt.status == 'CONFIRMED' ? 'Đã xác nhận' : (appt.status == 'CHECKED_IN' ? 'Đã đến tiệm' : (appt.status == 'IN_PROGRESS' ? 'Đang phục vụ' : (appt.status == 'CANCELLED' ? 'Đã hủy' : (appt.status == 'NO_SHOW' ? 'Vắng mặt' : 'Chờ xác nhận')))))}"></span>
+            <span class="tabular-nums" th:text="${appt.appointmentCode}">BH-0041</span>
           </p>
-          <p th:if="${appt.cancellationReason != null}" class="text-xs text-deep-red" th:text="'Lý do hủy: ' + ${appt.cancellationReason}"></p>
-          <div th:if="${!#lists.isEmpty(appt.schedules)}" class="flex flex-wrap gap-2 pt-1">
-            <div th:each="sch : ${appt.schedules}" th:if="${sch.appointmentDetailId != null}" class="inline-flex items-center gap-2">
-              <th:block th:with="existingReview=${reviewsByDetailId != null ? reviewsByDetailId.get(sch.appointmentDetailId) : null}">
-                <span th:if="${existingReview != null}"
-                      class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-muted-gold-soft text-matte-black text-xs font-bold tabular-nums">
-                  <span class="material-symbols-outlined notranslate text-[14px] text-muted-gold" translate="no" aria-hidden="true">star</span>
-                  <span th:text="|${existingReview.rating}/5 · Đã đánh giá (${sch.stageName})|"></span>
-                </span>
-                <button th:if="${existingReview == null and ('COMPLETED'.equalsIgnoreCase(sch.detailStatus) or 'COMPLETED'.equalsIgnoreCase(appt.status))}"
-                        type="button"
-                        th:attr="data-detail-id=${sch.appointmentDetailId},data-barber-name=${sch.barberName},data-service-name=${sch.serviceName},data-stage-name=${sch.stageName}"
-                        class="open-review-btn inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-muted-gold text-matte-black text-xs font-bold hover:brightness-105 transition">
-                  <span class="material-symbols-outlined notranslate text-[15px]" translate="no" aria-hidden="true">rate_review</span>
-                  <span th:text="|Đánh giá thợ (${sch.barberName})|"></span>
-                </button>
-              </th:block>
-            </div>
-          </div>
-        </div>
-
-        <div class="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end gap-3 shrink-0">
-          <div class="text-left lg:text-right">
-            <p class="ui-amount text-lg"
-               th:text="${#numbers.formatDecimal(appt.totalPrice, 1, 'POINT', 0, 'COMMA')} + ' đ'"></p>
-            <p class="text-[11px] text-on-surface-variant tabular-nums" th:text="${appt.totalDurationMinutes} + ' phút'"></p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <a th:href="@{/my-appointments/{id}(id=${appt.appointmentId})}"
-               class="ui-button ui-primary" th:text="${pendingChanges.contains(appt.appointmentId) ? 'Phản hồi đề xuất' : 'Xem chi tiết'}"></a>
-            <a th:href="@{/my-appointments/{id}/rebook(id=${appt.appointmentId})}"
-               class="ui-button">Đặt lại</a>
+          <p th:if="${appt.cancellationReason != null}" th:text="|Lý do hủy: ${appt.cancellationReason}|">Lý do hủy</p>
+          <div class="visit-links">
+            <a th:href="@{/my-appointments/{id}/rebook(id=${appt.appointmentId})}">Đặt lại</a>
             <button type="button"
                     th:if="${appt.canCancelOrReschedule and !#lists.isEmpty(appt.schedules)}"
                     th:with="stage=${appt.schedules[0]}"
                     th:attr="data-schedule-id=${stage.scheduleId},data-stage-id=${stage.serviceStageId},data-service-id=${stage.serviceId},data-branch-id=${appt.branchId},data-barber-id=${stage.barberId},data-is-combo=${stage.combo == true},data-code=${appt.appointmentCode},data-barber-name=${stage.barberName},data-date=${stage.startsAt != null ? #temporals.format(stage.startsAt, 'yyyy-MM-dd') : ''},data-time=${stage.startsAt != null ? #temporals.format(stage.startsAt, 'HH:mm') : ''}"
-                    class="open-reschedule-btn ui-button">Đổi thợ hoặc giờ</button>
+                    class="open-reschedule-btn">Đổi thợ hoặc giờ</button>
+            <th:block th:if="${!#lists.isEmpty(appt.schedules)}">
+            <div th:each="sch : ${appt.schedules}" th:if="${sch.appointmentDetailId != null}" class="contents">
+              <th:block th:with="existingReview=${reviewsByDetailId != null ? reviewsByDetailId.get(sch.appointmentDetailId) : null}">
+                <span th:if="${existingReview != null}" th:text="|Bạn đã chấm ${existingReview.rating}/5 cho ${sch.stageName}|"></span>
+                <button th:if="${existingReview == null and ('COMPLETED'.equalsIgnoreCase(sch.detailStatus) or 'COMPLETED'.equalsIgnoreCase(appt.status))}"
+                        type="button"
+                        th:attr="data-detail-id=${sch.appointmentDetailId},data-barber-name=${sch.barberName},data-service-name=${sch.serviceName},data-stage-name=${sch.stageName}"
+                        class="open-review-btn" th:text="|Đánh giá ${sch.barberName}|">Đánh giá thợ</button>
+              </th:block>
+            </div>
+            </th:block>
             <button type="button"
                     th:if="${appt.canCancelOrReschedule}"
                     th:attr="data-appt-id=${appt.appointmentId},data-appt-code=${appt.appointmentCode}"
-                    class="open-cancel-btn ui-button ui-danger">Hủy lịch</button>
+                    class="open-cancel-btn ui-danger">Hủy lịch</button>
           </div>
+        </div>
+        <div class="visit-side">
+          <p><b th:text="|${#numbers.formatDecimal(appt.totalPrice, 1, 'POINT', 0, 'COMMA')} VNĐ|">180.000 VNĐ</b> <span th:text="|${appt.totalDurationMinutes} phút|">75 phút</span></p>
+          <a th:href="@{/my-appointments/{id}(id=${appt.appointmentId})}" class="ui-button"
+             th:classappend="${pendingChanges.contains(appt.appointmentId)} ? 'ui-primary'"
+             th:text="${pendingChanges.contains(appt.appointmentId) ? 'Phản hồi đề xuất' : 'Xem chi tiết'}">Xem chi tiết</a>
         </div>
       </article>
     </div>
+    <script th:src="@{/js/customer-visits.js(v=1)}"></script>
       </div>
     </main>
   </div>
@@ -306,7 +266,7 @@
           document.getElementById('customer-reschedule-context').textContent = [
             activeSchedule.code, activeSchedule.barberName, activeSchedule.time,
             activeSchedule.date.split('-').reverse().join('/')
-          ].filter(Boolean).join(' · ');
+          ].filter(Boolean).join(', ');
           rescheduleModal.showModal();
           refreshSlots();
           try {
@@ -327,6 +287,13 @@
         });
       });
 
+      // Trang chi tiết gửi khách sang đây bằng #doi-lich-<mã giờ hẹn>: mở sẵn hộp thoại đổi lịch.
+      const wanted = location.hash.match(/^#doi-lich-(\d+)$/)?.[1];
+      if (wanted) {
+        document.querySelector('.open-reschedule-btn[data-schedule-id="' + wanted + '"]')?.click();
+        history.replaceState(null, '', location.pathname + location.search);
+      }
+
       document.getElementById('reschedule-modal-close').addEventListener('click', () => {
         rescheduleModal.close();
       });
@@ -342,7 +309,7 @@
         const barberName = btn.getAttribute('data-barber-name') || '';
         const serviceName = btn.getAttribute('data-service-name') || '';
         const stageName = btn.getAttribute('data-stage-name') || '';
-        reviewContext.textContent = [barberName, serviceName, stageName].filter(Boolean).join(' • ');
+        reviewContext.textContent = [barberName, serviceName, stageName].filter(Boolean).join(', ');
         reviewModal.classList.remove('hidden');
       };
 
