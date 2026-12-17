@@ -163,9 +163,13 @@ class PayrollLedger {
     }
 
     private record Basis(BigDecimal price, BigDecimal part, BigDecimal denominator, BigDecimal rate) {
+        BigDecimal eligibleReceipts(BigDecimal net) {
+            return net.max(ZERO).min(price);
+        }
+
         BigDecimal due(BigDecimal net) {
             if (rate == null || part == null || denominator.signum() == 0) return ZERO;
-            return net.max(ZERO).min(price).multiply(part).multiply(rate).movePointLeft(2)
+            return eligibleReceipts(net).multiply(part).multiply(rate).movePointLeft(2)
                     .divide(denominator,0,RoundingMode.DOWN);
         }
 
@@ -271,7 +275,7 @@ class PayrollLedger {
                 stage.getName(),basis.rate(),basis.due(basis.price()),cleared,paidAtEnd,local(earnedAt,zone),
                 c.getBasePercent(),c.getShiftPercent(),c.getBadgePercent(),c.getLevelPercent(),c.getComboSnapshot(),
                 c.getReviewBonusPercent(),c.getLine().getAppointment().getId(),c.getDetail().getId(),
-                basis.price(),basis.part(),received,refunded,status));
+                basis.price(),basis.part(),received,refunded,status,basis.denominator(),basis.eligibleReceipts(received)));
     }
 
     private static void consume(Deque<Portion> portions, BigDecimal amount, boolean oldest) {
