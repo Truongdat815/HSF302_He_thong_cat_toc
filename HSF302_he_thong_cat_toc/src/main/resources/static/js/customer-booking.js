@@ -418,15 +418,22 @@
         day.min = BOOKING_MIN_DATE;
         day.max = BOOKING_MAX_DATE;
         day.required = true;
-        day.value = saved?.appointmentDate || date.value || BOOKING_MIN_DATE;
+        const firstDayValue = stages.length ? stages[0].day.value : (saved?.appointmentDate || date.value || BOOKING_MIN_DATE);
+        day.value = index === 0 ? firstDayValue : stages[0].day.value;
+        if (index > 0) {
+          day.readOnly = true;
+          day.title = 'Tất cả công đoạn và dịch vụ trong cùng một lịch hẹn diễn ra trong cùng một ngày';
+        }
         const hour = document.createElement('select');
         hour.name = prefix + 'startTime';
         hour.required = true;
         hour.add(new Option('Chọn giờ trống', ''));
-        for (const [label, input] of [['Ngày thực hiện', day], ['Giờ bắt đầu', hour]]) {
+        for (const [label, input] of [[index === 0 ? 'Ngày thực hiện (chung cho cả lịch)' : 'Ngày thực hiện (cùng ngày)', day], ['Giờ bắt đầu', hour]]) {
           const wrapper = document.createElement('label');
           wrapper.className = 'block text-sm font-semibold';
-          input.className = 'mt-1 w-full rounded-xl border-outline-variant bg-white text-sm';
+          input.className = input === day && index > 0
+            ? 'mt-1 w-full rounded-xl border-outline-variant bg-surface-low/80 text-on-surface-variant text-sm cursor-not-allowed'
+            : 'mt-1 w-full rounded-xl border-outline-variant bg-white text-sm';
           wrapper.append(label, input);
           fields.append(wrapper);
         }
@@ -454,6 +461,12 @@
           savedHour: saved?.startTime?.slice(0, 5) || ''
         });
         day.addEventListener('change', () => {
+          if (index === 0) {
+            for (let k = 1; k < stages.length; k++) {
+              stages[k].day.value = day.value;
+              stages[k].savedHour = '';
+            }
+          }
           stages[index].savedHour = '';
           refreshCombo(index);
         });
@@ -492,7 +505,7 @@
         item.status.textContent = 'Chọn giờ cho công đoạn trước.';
         continue;
       }
-      if (previous && item.day.value < previous.day.value) item.day.value = previous.day.value;
+      if (index > 0 && currentStages[0]) item.day.value = currentStages[0].day.value;
       if (!item.day.value || !item.day.validity.valid) {
         item.status.textContent = 'Chọn ngày trong khoảng đặt lịch.';
         continue;
