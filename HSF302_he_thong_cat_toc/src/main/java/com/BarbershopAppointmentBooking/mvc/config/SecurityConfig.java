@@ -66,7 +66,7 @@ public class SecurityConfig {
                         "/customer/dashboard", "/customer/dashboard.html",
                         "/customer/profile", "/customer/profile.html",
                         "/reviews", "/reviews/**").hasRole(Roles.CUSTOMER)
-                .requestMatchers("/booking/success/**", "/booking/ics/**").hasAnyRole(Roles.CUSTOMER, Roles.ADMIN)
+                .requestMatchers("/booking/success/**", "/api/booking/reassignment-slots").hasAnyRole(Roles.CUSTOMER, Roles.ADMIN)
                 // Quản trị
                 .requestMatchers("/admin/**", "/api/admin/**", "/api/schedule/admin/**",
                         "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").hasRole(Roles.ADMIN)

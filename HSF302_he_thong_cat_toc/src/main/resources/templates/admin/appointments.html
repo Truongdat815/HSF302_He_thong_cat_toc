@@ -145,6 +145,8 @@
               </div>
               <footer class="flex flex-wrap items-center gap-2 pt-1">
                 <span class="ui-amount mr-auto text-sm" th:text="|${#numbers.formatDecimal(appt.totalPrice, 1, 'POINT', 0, 'COMMA')} VNĐ|"></span>
+                <a th:href="@{/admin/appointments/{id}(id=${appt.appointmentId})}"
+                   class="ui-button">Chi tiết đơn</a>
                 <a th:href="@{/admin/payments(appointmentId=${appt.appointmentId})}"
                    class="ui-button">Xem hóa đơn</a>
                 <button type="button" th:if="${appt.status != 'CANCELLED' and appt.status != 'COMPLETED'}"
@@ -176,7 +178,7 @@
   </dialog>
 
   <dialog id="admin-reschedule-modal" class="workspace-dialog" aria-labelledby="admin-reschedule-title">
-    <form th:action="@{/admin/appointments/reschedule}" method="post" class="workspace-stack" th:attr="data-slot-endpoint=@{/api/schedule/availability}">
+    <form th:action="@{/admin/appointments/reschedule}" method="post" class="workspace-stack" th:attr="data-slot-endpoint=@{/api/booking/reassignment-slots}">
       <input type="hidden" id="admin-reschedule-schedule-id" name="appointmentScheduleId">
       <input type="hidden" name="returnBranchId" th:value="${selectedBranchId}">
       <input type="hidden" name="returnDate" th:value="${selectedDate}">
@@ -321,18 +323,20 @@
         if (!fixed) available.forEach(barber => rescheduleBarberSelect.add(new Option(barber.name, barber.id)));
         rescheduleBarberSelect.value = available.some(barber => String(barber.id) === previous) ? previous : '';
         rescheduleBarberSelect.required = coverage;
-        proposalSubmit.disabled = coverage && !available.length;
+        proposalSubmit.dataset.externalDisabled = String(coverage && !available.length);
+        proposalSubmit.disabled = (coverage && !available.length) || !proposalFields.newStartTime.value;
         proposalStatus.textContent = coverage && !available.length ? 'Không có thợ dự phòng đủ chuyên môn trong chi nhánh.' : '';
         barberHint.textContent = fixed
-          ? 'Lịch này giữ thợ hiện tại. Bạn có thể đề xuất giờ khác với cùng thợ.'
-          : coverage ? 'Chọn người thay cho lịch hẹn này.' : 'Chọn thợ hoặc để hệ thống tìm người phù hợp.';
+          ? 'Khách đã chỉ định thợ này. Cần khách bấm "Cho phép tiệm đổi thợ khác" trên trang chi tiết đơn trước khi đổi sang thợ khác, hoặc đề xuất giờ khác với cùng thợ.'
+          : coverage ? 'Chọn thợ dự phòng thay thế cho lịch hẹn này.' : 'Chọn thợ thay thế hoặc để hệ thống tự chọn thợ trống phù hợp.';
         refreshTimePicker();
       }
       function refreshTimePicker() {
         if (!proposal?.eligible) return;
         const {source, eligible} = proposal;
         const chosen = rescheduleBarberSelect.value;
-        const barbers = chosen ? [chosen] : eligible.map(barber => barber.id);
+        const fixed = source.fixedBarber === 'true';
+        const barbers = chosen ? [chosen] : (fixed ? [source.barberId] : eligible.map(barber => barber.id));
         slotPicker.update(source, barbers, proposalFields.dutySubstitution.checked);
       }
       document.querySelectorAll('.admin-reschedule-btn').forEach(btn => {

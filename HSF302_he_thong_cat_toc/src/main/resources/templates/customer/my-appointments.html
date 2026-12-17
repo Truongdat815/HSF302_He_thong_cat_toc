@@ -144,7 +144,7 @@
   </dialog>
 
   <dialog id="reschedule-modal" class="workspace-dialog" aria-labelledby="customer-reschedule-title">
-    <form th:action="@{/my-appointments/reschedule}" method="post" class="workspace-stack" th:attr="data-slot-endpoint=@{/api/schedule/availability},data-catalog-endpoint=@{/api/schedule/catalog}">
+    <form th:action="@{/my-appointments/reschedule}" method="post" class="workspace-stack" th:attr="data-slot-endpoint=@{/api/booking/reassignment-slots},data-catalog-endpoint=@{/api/schedule/catalog}">
       <input type="hidden" id="reschedule-schedule-id" name="appointmentScheduleId">
       <h3 id="customer-reschedule-title" class="ui-section-title">Đổi lịch hẹn</h3>
       <div class="flow-context"><span>Lịch hiện tại</span><strong id="customer-reschedule-context"></strong></div>
