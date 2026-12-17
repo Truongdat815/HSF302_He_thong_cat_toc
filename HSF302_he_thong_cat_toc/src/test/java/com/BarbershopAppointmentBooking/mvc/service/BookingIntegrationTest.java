@@ -94,10 +94,18 @@ class BookingIntegrationTest {
         @Primary
         Clock bookingTestClock() {
             // 2026-12-09 08:00 Asia/Ho_Chi_Minh (01:00 UTC)
-            return Clock.fixed(Instant.parse("2026-12-09T01:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"));
+            return new PayrollTestClock();
         }
     }
 
+    static class PayrollTestClock extends Clock {
+        private Instant time = Instant.parse("2026-12-09T01:00:00Z");
+        @Override public Instant instant() { return time; }
+        @Override public ZoneId getZone() { return ZoneId.of("Asia/Ho_Chi_Minh"); }
+        @Override public Clock withZone(ZoneId id) { return Clock.fixed(time,id); }
+    }
+
+    @Autowired PayrollPeriodService periods;
     @Autowired MockMvc mvc;
     @Autowired EntityManager em;
     @Autowired BookingService bookingService;
@@ -171,7 +179,7 @@ class BookingIntegrationTest {
                         .sessionAttr(AuthSessionKeys.LOGGED_IN_CUSTOMER_ID, fx.customer1.getId()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(created.getAppointmentCode())))
-                .andExpect(content().string(containsString("150.000 đ")));
+                .andExpect(content().string(containsString("150.000 VNĐ")));
         mvc.perform(get("/my-appointments/" + created.getAppointmentId())
                         .with(user(fx.customer2.getAccount().getPhone()).roles(Roles.CUSTOMER))
                         .sessionAttr(AuthSessionKeys.LOGGED_IN_CUSTOMER_ID, fx.customer2.getId()))
@@ -424,6 +432,10 @@ class BookingIntegrationTest {
         refund.setIdempotencyKey("payroll-combo-refund");
         payments.recordRefund(payment.payment().getId(), refund);
         assertEquals(new BigDecimal("40000"), payroll.month(month, fx.masterBarber.getId()).totals().getFirst().excessPaid());
+        var afterRefund = payroll.month(month, fx.masterBarber.getId());
+        assertEquals(new BigDecimal("40000"), afterRefund.totals().getFirst().reduction());
+        assertTrue(afterRefund.movements().stream().anyMatch(m -> m.amount().equals(new BigDecimal("-40000"))
+                && m.code().equals(booked.getAppointmentCode())));
 
         var cut = bookingService.getServiceStages(fx.singleService.getId()).getFirst();
         payroll.saveRate(fx.branch.getId(), fx.masterBarber.getId(), cut.getId(), rateDate, new BarberPayRateForm(new BigDecimal("50")));
@@ -446,7 +458,28 @@ class BookingIntegrationTest {
         mvc.perform(get("/barber/commissions").param("month", month.toString())
                         .with(user(barberPrincipal)))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("CHI-02")));
+                .andExpect(content().string(containsString("CHI-02")))
+                .andExpect(content().string(containsString("/barber/appointments/")));
+        mvc.perform(get("/barber/commissions").param("month", month.toString())
+                        .param("status", "EXCESS").param("q", booked.getAppointmentCode())
+                        .param("page", "99").with(user(barberPrincipal)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Chi tiết hoa hồng (1)")))
+                .andExpect(content().string(containsString("(40.000 VNĐ)")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString(extra.getAppointmentCode()))));
+        mvc.perform(get("/barber/commissions").param("branchId", "-1").with(user(barberPrincipal)))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/admin/payroll/barbers/{id}",fx.masterBarber.getId()).with(user(barberPrincipal)))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/admin/payroll/barbers/{id}",fx.masterBarber.getId())
+                        .param("month",month.toString()).param("branchId",fx.branch.getId().toString())
+                        .with(user("admin").roles(Roles.ADMIN)))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("CHI-02")))
+                .andExpect(content().string(containsString("/orders/"+booked.getAppointmentId())));
+        mvc.perform(get("/admin/payroll/barbers/{id}/orders/{order}",fx.masterBarber.getId(),booked.getAppointmentId())
+                        .param("month",month.toString()).param("branchId",fx.branch.getId().toString())
+                        .with(user("admin").roles(Roles.ADMIN)))
+                .andExpect(status().isOk()).andExpect(content().string(containsString(booked.getAppointmentCode())));
         mvc.perform(get("/admin/payroll").param("month", month.toString()).with(user("admin").roles(Roles.ADMIN)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Bảng kê theo thợ")))
@@ -553,7 +586,7 @@ class BookingIntegrationTest {
         mvc.perform(get("/admin/payroll").with(admin)
                         .param("branchId", branchId).param("barberId", barberId).param("month", month))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Số còn có thể chi tính trên tất cả các kỳ.")))
+                .andExpect(content().string(containsString("Số có thể chi hiện tại đã trừ các khoản trả sau ngày chốt.")))
                 .andExpect(content().string(containsString("Xem bảng kê")));
 
         var invalid = mvc.perform(get("/admin/payroll").with(admin)
@@ -591,6 +624,84 @@ class BookingIntegrationTest {
         var error = assertThrows(CatalogValidationException.class, () -> payroll.recordPayout(
                 other.getId(), fx.masterBarber.getId(), 1L, "CHI-TEST", BigDecimal.ONE));
         assertTrue(error.getMessage().contains("chi nhánh"));
+    }
+
+    @Test
+    void payrollRollsForwardRefundsAndSeparatesTheBranchAfterTransfer() {
+        var fx = seedFixture();
+        var branch = fx.branch.getId();
+        var barber = fx.masterBarber.getId();
+        var december = YearMonth.of(2026,12);
+        var fake = (PayrollTestClock) clock;
+        var initial = fake.time;
+        try {
+            var stage = bookingService.getServiceStages(fx.singleService.getId()).getFirst();
+            payroll.saveRate(branch,barber,stage.getId(),december.atDay(1),new BarberPayRateForm(new BigDecimal("50")));
+            var booked = bookingService.createBooking(BookingRequestDto.builder().branchId(branch).customerId(fx.customer1.getId())
+                    .contactName("Test").contactPhone("0911112222").policyAccepted(true)
+                    .serviceIds(List.of(fx.singleService.getId())).barberId(barber).appointmentDate(bookingDate)
+                    .startTime(LocalTime.of(16,0)).build());
+            finishPayrollPart(booked.getSchedules().getFirst().getAppointmentDetailId(),barber);
+            var collect = new PaymentCollectionForm();
+            collect.setAppointmentId(booked.getAppointmentId());
+            collect.setAmount(booked.getTotalPrice());
+            collect.setMethod("CASH");
+            collect.setIdempotencyKey("rollover-payment");
+            var receipt = payments.recordCollection(collect);
+            var admin = new Admin();
+            admin.setAccount(account("Payroll", "0999900789", "rollover@example.test",OffsetDateTime.now(clock)));
+            admin.setCreatedAt(OffsetDateTime.now(clock));
+            admin.setUpdatedAt(OffsetDateTime.now(clock));
+            em.persist(admin);
+            var due = booked.getTotalPrice().divide(new BigDecimal("2")).setScale(0);
+            var partial = new BigDecimal("10000");
+            payroll.pay(branch,barber,admin.getId(),"FIRST",partial,"TRANSFER",december);
+            payroll.pay(branch,barber,admin.getId(),"FIRST",partial,"TRANSFER",december);
+            periods.configure(branch,31);
+            var window = periods.cycle(branch,null).window();
+            assertEquals(LocalDate.of(2026,11,26),window.from().toLocalDate());
+            assertEquals(LocalDate.of(2026,12,26),window.to().toLocalDate());
+            fake.time = Instant.parse("2026-12-25T17:00:00Z");
+            periods.catchUp(branch);
+            var january = periods.cycle(branch,null);
+            assertEquals(december.plusMonths(1),january.month());
+            assertEquals(window.to(),january.window().from());
+            assertEquals(LocalDate.of(2027,2,1),january.window().to().toLocalDate());
+            var debt = due.subtract(partial);
+            var old = payroll.statement(branch,december,barber,null);
+            assertEquals("CLOSED",old.cycle().status());
+            assertEquals(debt,old.totals().getFirst().closing());
+            assertEquals(1,old.payouts().size());
+            var other = payrollBranch("New branch",OffsetDateTime.now(clock));
+            fx.masterBarber.setBranch(other);
+            em.flush();
+            assertEquals(0,payroll.statement(other.getId(),null,barber,null).totals().getFirst().payable().signum());
+            payroll.pay(branch,barber,admin.getId(),"SECOND",debt,"CASH",december);
+            assertEquals(0,payroll.statement(branch,december,barber,null).totals().getFirst().payable().signum());
+            fake.time = Instant.parse("2027-01-04T00:00:00Z");
+            var refund = new PaymentRefundForm();
+            refund.setAmount(new BigDecimal("10000"));
+            refund.setMethod("CASH");
+            refund.setIdempotencyKey("rollover-refund");
+            payments.recordRefund(receipt.payment().getId(),refund);
+            var jan = payroll.statement(branch,january.month(),barber,null).totals().getFirst();
+            assertEquals(debt,jan.opening());
+            assertEquals(new BigDecimal("5000"),jan.reduction());
+            assertEquals(new BigDecimal("-5000"),jan.closing());
+            fake.time = Instant.parse("2027-03-03T01:00:00Z");
+            periods.catchUp(branch);
+            periods.catchUp(branch);
+            var march = payroll.statement(branch,null,barber,null).totals().getFirst();
+            assertEquals(new BigDecimal("-5000"),march.opening());
+            assertEquals(new BigDecimal("5000"),march.excessPaid());
+            assertEquals(debt,payroll.statement(branch,december,barber,null).totals().getFirst().closing());
+            payroll.reverse(branch,barber,old.payouts().getFirst().id(),admin.getId(),"Sai mã");
+            assertEquals(new BigDecimal("5000"),payroll.statement(branch,null,barber,null).totals().getFirst().payable());
+            assertThrows(CatalogValidationException.class,
+                    () -> payroll.pay(branch,barber,admin.getId(),"OVER",partial,"CASH",null));
+        } finally {
+            fake.time = initial;
+        }
     }
 
     private void finishPayrollPart(Long detailId, Long barberId) {
