@@ -42,6 +42,8 @@ import com.BarbershopAppointmentBooking.mvc.repository.NotificationRepository;
 import com.BarbershopAppointmentBooking.mvc.security.AuthSessionKeys;
 import com.BarbershopAppointmentBooking.mvc.security.AccountPrincipal;
 import com.BarbershopAppointmentBooking.mvc.security.Roles;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -522,6 +524,32 @@ class BookingIntegrationTest {
 
         assertTrue(commissionPolicy.settings(fx.branch.getId()).rates().stream()
                 .noneMatch(r -> r.serviceId().equals(fx.multiStageService.getId())));
+    }
+
+    @Test
+    void missingBranchInPayrollServicesAndRoutesReturnsClientErrorInsteadOf500() throws Exception {
+        Fixture fx = seedFixture();
+        YearMonth month = YearMonth.from(bookingDate);
+
+        ResponseStatusException statementEx = assertThrows(ResponseStatusException.class,
+                () -> payroll.statement(999999L, month, null, null));
+        assertEquals(HttpStatus.NOT_FOUND, statementEx.getStatusCode());
+        assertEquals("Không tìm thấy chi nhánh.", statementEx.getReason());
+
+        ResponseStatusException cycleEx = assertThrows(ResponseStatusException.class,
+                () -> periods.cycle(999999L, month));
+        assertEquals(HttpStatus.NOT_FOUND, cycleEx.getStatusCode());
+        assertEquals("Không tìm thấy chi nhánh.", cycleEx.getReason());
+
+        ResponseStatusException branchesEx = assertThrows(ResponseStatusException.class,
+                () -> payroll.branchesFor(999999L));
+        assertEquals(HttpStatus.NOT_FOUND, branchesEx.getStatusCode());
+
+        mvc.perform(get("/admin/payroll").param("branchId", "999999").with(user("admin").roles(Roles.ADMIN)))
+                .andExpect(status().is4xxClientError());
+        mvc.perform(get("/admin/payroll/barbers/{id}", fx.masterBarber.getId())
+                        .param("branchId", "999999").with(user("admin").roles(Roles.ADMIN)))
+                .andExpect(status().is4xxClientError());
     }
 
     @Test
