@@ -285,7 +285,8 @@ class BookingIntegrationTest {
                 .serviceIds(List.of(fx.singleService.getId())).appointmentDate(bookingDate)
                 .contactName("Khách Test").contactPhone("0911112222").policyAccepted(true);
         var unpaid = bookingService.createBooking(booking.barberId(fx.seniorBarber.getId()).startTime(LocalTime.of(9, 0)).build());
-        var paid = bookingService.createBooking(booking.barberId(fx.seniorBarber.getId()).startTime(LocalTime.of(10, 0)).build());
+        var paid = bookingService.createBooking(booking.barberId(fx.seniorBarber.getId()).startTime(LocalTime.of(10, 0))
+                .depositAmount(new BigDecimal("20000")).build());
         var waiting = bookingService.createBooking(booking.barberId(fx.seniorBarber.getId()).startTime(LocalTime.of(11, 0))
                 .depositAmount(new BigDecimal("50000")).build());
         var byLevel = bookingService.createBooking(booking.barberId(fx.masterBarber.getId()).startTime(LocalTime.of(9, 0))
@@ -329,7 +330,7 @@ class BookingIntegrationTest {
         edit.setBasePrice(new BigDecimal("500000"));
         serviceManagement.update(fx.multiStageService.getId(), edit);
         var first = serviceManagement.getStageEditForm(fx.multiStageService.getId(), fx.stage1.getId());
-        first.setCommissionBaseAmount(new BigDecimal("100000"));
+        first.setCommissionBaseAmount(new BigDecimal("20000"));
         serviceManagement.saveStage(fx.multiStageService.getId(), fx.stage1.getId(), first);
         var firstPart = StageBookingRequestDto.builder().serviceId(fx.multiStageService.getId())
                 .serviceStageId(fx.stage1.getId()).barberId(fx.masterBarber.getId())
@@ -339,10 +340,11 @@ class BookingIntegrationTest {
                 .appointmentDate(bookingDate).startTime(LocalTime.of(14, 0)).build();
         var booked = bookingService.createMultiStageBooking(BookingRequestDto.builder().branchId(fx.branch.getId())
                 .customerId(fx.customer1.getId()).contactName("Khách Test").contactPhone("0911112222")
+                .depositAmount(new BigDecimal("50000"))
                 .policyAccepted(true).stageBookings(List.of(firstPart, secondPart)).build());
         var pay = new PaymentCollectionForm();
         pay.setAppointmentId(booked.getAppointmentId());
-        pay.setAmount(new BigDecimal("500000"));
+        pay.setAmount(new BigDecimal("50000"));
         pay.setMethod("CASH");
         pay.setIdempotencyKey("partial-combo-collection");
         var collection = payments.recordCollection(pay);
@@ -354,19 +356,19 @@ class BookingIntegrationTest {
                 .reason("Khách dừng sau công đoạn đầu").build(), null, true);
         assertEquals("CANCELLED", cancelled.getStatus());
         var summary = payments.getAppointmentSummary(booked.getAppointmentId());
-        assertEquals(0, new BigDecimal("100000").compareTo(summary.agreedTotal()));
-        assertEquals(0, new BigDecimal("400000").compareTo(summary.refundDue()));
+        assertEquals(0, new BigDecimal("20000").compareTo(summary.agreedTotal()));
+        assertEquals(0, new BigDecimal("30000").compareTo(summary.refundDue()));
         var credits = payroll.month(YearMonth.from(bookingDate), null).credits();
         assertEquals(1, credits.size());
-        assertEquals(new BigDecimal("30000"), payroll.month(YearMonth.from(bookingDate), fx.masterBarber.getId())
+        assertEquals(new BigDecimal("6000"), payroll.month(YearMonth.from(bookingDate), fx.masterBarber.getId())
                 .totals().getFirst().earnedInMonth());
 
         var refund = new PaymentRefundForm();
         refund.setMethod("CASH");
-        refund.setAmount(new BigDecimal("400001"));
+        refund.setAmount(new BigDecimal("30001"));
         refund.setIdempotencyKey("partial-combo-refund");
         assertThrows(Tv5ValidationException.class, () -> payments.recordRefund(collection.payment().getId(), refund));
-        refund.setAmount(new BigDecimal("400000"));
+        refund.setAmount(new BigDecimal("30000"));
         payments.recordRefund(collection.payment().getId(), refund);
         assertEquals(0, payments.getAppointmentSummary(booked.getAppointmentId()).refundDue().signum());
     }

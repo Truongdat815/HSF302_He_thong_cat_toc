@@ -276,18 +276,18 @@ class MonthlyReviewBonusIntegrationTest {
                 .policyAccepted(true)
                 .build());
 
+        Long detailId = booked.getSchedules().getFirst().getAppointmentDetailId();
+        AppointmentDetail detail = em.find(AppointmentDetail.class, detailId);
+        detail.setStatus("IN_PROGRESS");
+        em.flush();
+        barberPortalService.completeTask(barber.getId(), detailId, new BarberPortalRequests.Completion(null));
+
         var collect = new PaymentCollectionForm();
         collect.setAppointmentId(booked.getAppointmentId());
         collect.setMethod("CASH");
         collect.setAmount(new BigDecimal("200000.00"));
         collect.setIdempotencyKey("review-bonus-close-pay");
         paymentService.recordCollection(collect);
-
-        Long detailId = booked.getSchedules().getFirst().getAppointmentDetailId();
-        AppointmentDetail detail = em.find(AppointmentDetail.class, detailId);
-        detail.setStatus("IN_PROGRESS");
-        em.flush();
-        barberPortalService.completeTask(barber.getId(), detailId, new BarberPortalRequests.Completion(null));
 
         review(detail, new BigDecimal("4.5"), "PUBLISHED", bookingDate.atTime(12, 0).atZone(ZONE).toOffsetDateTime());
         em.flush();
@@ -473,6 +473,24 @@ class MonthlyReviewBonusIntegrationTest {
                         .param("minimum", "1")
                         .param("percent", "5"))
                 .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attributeExists("failure"));
+
+        mvc.perform(post("/admin/badges/review-tiers").with(csrf())
+                        .param("branchId", branch.getId().toString())
+                        .param("month", "2026-12")
+                        .param("minimum", "1")
+                        .param("minRating", "5.01")
+                        .param("percent", "5"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attributeExists("failure"));
+
+        mvc.perform(post("/admin/badges/review-tiers").with(csrf())
+                        .param("branchId", branch.getId().toString())
+                        .param("month", "2026-12")
+                        .param("minimum", "1")
+                        .param("minRating", "4.75")
+                        .param("percent", "5"))
+                .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrlPattern("/admin/badges?tab=review-bonus*"))
                 .andExpect(flash().attributeExists("notice"));
 
@@ -482,13 +500,16 @@ class MonthlyReviewBonusIntegrationTest {
                         .param("month", "2026-12"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("+5%")))
+                .andExpect(content().string(containsString("4.75")))
                 .andExpect(content().string(containsString("Thợ Hải")));
 
         mvc.perform(post("/admin/badges/review-tiers").with(csrf())
                         .param("branchId", branch.getId().toString())
                         .param("month", "2026-12")
                         .param("original", "1")
+                        .param("originalMinRating", "4.75")
                         .param("minimum", "1")
+                        .param("minRating", "4.5")
                         .param("percent", "95"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(flash().attributeExists("failure"));
@@ -497,6 +518,7 @@ class MonthlyReviewBonusIntegrationTest {
                         .param("branchId", branch.getId().toString())
                         .param("month", "2026-12")
                         .param("original", "1")
+                        .param("originalMinRating", "4.75")
                         .param("remove", "true"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(flash().attributeExists("notice"));
@@ -510,6 +532,103 @@ class MonthlyReviewBonusIntegrationTest {
         mvc.perform(get("/admin/payroll").param("branchId", branch.getId().toString()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("/admin/badges?tab=review-bonus")));
+    }
+
+    @Test
+    void customAndDecimalStarThresholdsSupportExactComparisonAndMultiTierSelection() throws Exception {
+        clock.setInstant(Instant.parse("2026-12-15T03:00:00Z"));
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        Branch branch = branch("4M1W Custom Stars", now);
+        BarberLevel level = level("Stylist", 1, BigDecimal.ZERO, "ACTIVE", now);
+        Barber barberLowCombo = barber("Thợ A Combo 4.25", branch, level, now);
+        Barber barberMiss = barber("Thợ B Combo 4.00", branch, level, now);
+        Barber barberHigh = barber("Thợ C Cao 4.80", branch, level, now);
+        Customer customer = customer("Khách Đánh Giá", now);
+        ServiceCategory cat = category("Combo", now);
+        var combo = service(branch, cat, "Combo Custom", new BigDecimal("200000"), true, now);
+        ServiceStage stage1 = stage(combo, "Bước 1", 1, 20, 0, now);
+        ServiceStage stage2 = stage(combo, "Bước 2", 2, 20, 0, now);
+        var single = service(branch, cat, "Cắt lẻ", new BigDecimal("100000"), false, now);
+        ServiceStage singleStage = stage(single, "Cắt", 1, 25, 0, now);
+        em.flush();
+
+        assertThatThrownBy(() -> monthlyReviewBonusService.changeTier(
+                branch.getId(), null, null, 1, null, new BigDecimal("2.00"), false))
+                .isInstanceOf(Tv5ValidationException.class);
+        assertThatThrownBy(() -> monthlyReviewBonusService.changeTier(
+                branch.getId(), null, null, 1, new BigDecimal("0.99"), new BigDecimal("2.00"), false))
+                .isInstanceOf(Tv5ValidationException.class);
+        assertThatThrownBy(() -> monthlyReviewBonusService.changeTier(
+                branch.getId(), null, null, 1, new BigDecimal("5.01"), new BigDecimal("2.00"), false))
+                .isInstanceOf(Tv5ValidationException.class);
+        assertThatThrownBy(() -> monthlyReviewBonusService.changeTier(
+                branch.getId(), null, null, 1, new BigDecimal("4.125"), new BigDecimal("2.00"), false))
+                .isInstanceOf(Tv5ValidationException.class);
+
+        monthlyReviewBonusService.changeTier(
+                branch.getId(), null, null, 1, new BigDecimal("4.25"), new BigDecimal("2.50"), false);
+        monthlyReviewBonusService.changeTier(
+                branch.getId(), null, null, 1, new BigDecimal("4.75"), new BigDecimal("5.50"), false);
+
+        assertThatThrownBy(() -> monthlyReviewBonusService.changeTier(
+                branch.getId(), null, null, 1, new BigDecimal("4.25"), new BigDecimal("3.00"), false))
+                .isInstanceOf(Tv5ValidationException.class);
+
+        List<AppointmentDetail> comboExact = comboDetails(
+                branch, customer, combo, stage1, stage2, barberLowCombo, now.minusDays(2));
+        review(comboExact.get(0), new BigDecimal("4.5"), "PUBLISHED", now.minusDays(2));
+        review(comboExact.get(1), new BigDecimal("4.0"), "PUBLISHED", now.minusDays(2));
+
+        List<AppointmentDetail> comboBelow = comboDetails(
+                branch, customer, combo, stage1, stage2, barberMiss, now.minusDays(1));
+        review(comboBelow.get(0), new BigDecimal("4.0"), "PUBLISHED", now.minusDays(1));
+        review(comboBelow.get(1), new BigDecimal("4.0"), "PUBLISHED", now.minusDays(1));
+
+        AppointmentDetail highOrder = completedDetail(branch, customer, single, singleStage, barberHigh, "COMPLETED", now.minusHours(3));
+        review(highOrder, new BigDecimal("4.8"), "PUBLISHED", now.minusHours(3));
+        AppointmentDetail midOrder = completedDetail(branch, customer, single, singleStage, barberHigh, "COMPLETED", now.minusHours(2));
+        review(midOrder, new BigDecimal("4.3"), "PUBLISHED", now.minusHours(2));
+        em.flush();
+
+        OffsetDateTime from = LocalDate.of(2026, 11, 26).atStartOfDay(ZONE).toOffsetDateTime();
+        OffsetDateTime to = LocalDate.of(2026, 12, 26).atStartOfDay(ZONE).toOffsetDateTime();
+
+        assertThat(monthlyReviewBonusService.percent(branch.getId(), barberLowCombo.getId(), from, to))
+                .isEqualByComparingTo("2.50");
+        assertThat(monthlyReviewBonusService.percent(branch.getId(), barberMiss.getId(), from, to))
+                .isEqualByComparingTo("0.00");
+        assertThat(monthlyReviewBonusService.percent(branch.getId(), barberHigh.getId(), from, to))
+                .isEqualByComparingTo("5.50");
+
+        var preview = monthlyReviewBonusService.preview(branch.getId(), YearMonth.of(2026, 12));
+        assertThat(preview.tiers()).containsExactly(
+                new MonthlyReviewBonusService.Tier(1, new BigDecimal("4.25"), new BigDecimal("2.50")),
+                new MonthlyReviewBonusService.Tier(1, new BigDecimal("4.75"), new BigDecimal("5.50"))
+        );
+        assertThat(preview.barbers()).anySatisfy(bp -> {
+            assertThat(bp.barberId()).isEqualTo(barberLowCombo.getId());
+            assertThat(bp.qualifiedOrderCount()).isEqualTo(1L);
+            assertThat(bp.evaluatedMinRating()).isEqualByComparingTo("4.25");
+            assertThat(bp.matchedMinRating()).isEqualByComparingTo("4.25");
+            assertThat(bp.bonusPercent()).isEqualByComparingTo("2.50");
+        });
+        assertThat(preview.barbers()).anySatisfy(bp -> {
+            assertThat(bp.barberId()).isEqualTo(barberHigh.getId());
+            assertThat(bp.qualifiedOrderCount()).isEqualTo(1L);
+            assertThat(bp.evaluatedMinRating()).isEqualByComparingTo("4.75");
+            assertThat(bp.matchedMinRating()).isEqualByComparingTo("4.75");
+            assertThat(bp.bonusPercent()).isEqualByComparingTo("5.50");
+        });
+
+        mvc.perform(get("/admin/badges")
+                        .param("tab", "review-bonus")
+                        .param("branchId", branch.getId().toString())
+                        .param("month", "2026-12"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Ngưỡng sao TB tối thiểu")))
+                .andExpect(content().string(containsString("4.25")))
+                .andExpect(content().string(containsString("4.75")))
+                .andExpect(content().string(containsString("+5,50%")));
     }
 
     private Branch branch(String name, OffsetDateTime now) {

@@ -126,13 +126,16 @@ public class AdminBadgeController {
     @PostMapping("/badges/review-tiers")
     public String updateReviewTier(@RequestParam Long branchId,
                                    @RequestParam(required = false) Integer original,
+                                   @RequestParam(required = false) BigDecimal originalMinRating,
                                    @RequestParam(required = false) Integer minimum,
+                                   @RequestParam(required = false) BigDecimal minRating,
                                    @RequestParam(required = false) BigDecimal percent,
                                    @RequestParam(defaultValue = "false") boolean remove,
                                    @RequestParam(required = false) YearMonth month,
                                    RedirectAttributes redirectAttributes) {
         try {
-            monthlyReviewBonusService.changeTier(branchId, original, minimum, percent, remove);
+            monthlyReviewBonusService.changeTier(
+                    branchId, original, originalMinRating, minimum, minRating, percent, remove);
             redirectAttributes.addFlashAttribute("notice",
                     remove ? "Đã xóa bậc thưởng đánh giá tháng." : "Đã lưu bậc thưởng đánh giá tháng.");
         } catch (Tv5ValidationException ex) {

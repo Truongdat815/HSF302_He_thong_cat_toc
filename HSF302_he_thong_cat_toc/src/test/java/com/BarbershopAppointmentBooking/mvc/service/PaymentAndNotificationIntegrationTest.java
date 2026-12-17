@@ -361,21 +361,45 @@ class PaymentAndNotificationIntegrationTest {
 
         MutableClockConfig.NOW.set(BASE_INSTANT.plusSeconds(120));
 
-        PaymentCollectionForm rest = new PaymentCollectionForm();
-        rest.setAppointmentId(fx.appointment().getId());
-        rest.setAmount(new BigDecimal("120000"));
-        rest.setMethod("BANK_TRANSFER");
-        rest.setTransactionReference("VCB-999");
-        rest.setIdempotencyKey("col-rest-2");
+        PaymentCollectionForm overDeposit = new PaymentCollectionForm();
+        overDeposit.setAppointmentId(fx.appointment().getId());
+        overDeposit.setAmount(new BigDecimal("120000"));
+        overDeposit.setMethod("BANK_TRANSFER");
+        overDeposit.setIdempotencyKey("col-over-deposit");
+        assertThrows(Tv5ValidationException.class, () -> paymentService.recordCollection(overDeposit));
 
-        PaymentViews.RecordedResult secondResult = paymentService.recordCollection(rest);
+        PaymentCollectionForm completeDeposit = new PaymentCollectionForm();
+        completeDeposit.setAppointmentId(fx.appointment().getId());
+        completeDeposit.setAmount(new BigDecimal("20000"));
+        completeDeposit.setMethod("BANK_TRANSFER");
+        completeDeposit.setTransactionReference("VCB-999");
+        completeDeposit.setIdempotencyKey("col-deposit-2");
+
+        PaymentViews.RecordedResult secondResult = paymentService.recordCollection(completeDeposit);
         assertFalse(secondResult.idempotentReplay());
         assertTrue(secondResult.holdConfirmedNow());
         assertEquals("PAID", secondResult.holdStatus());
         assertEquals("CONFIRMED", secondResult.appointmentStatus());
-        assertEquals(2, secondResult.allocations().size());
-        assertEquals(0, new BigDecimal("70000").compareTo(secondResult.allocations().get(0).getAmount()));
-        assertEquals(0, new BigDecimal("50000").compareTo(secondResult.allocations().get(1).getAmount()));
+        assertEquals(1, secondResult.allocations().size());
+        assertEquals(0, new BigDecimal("20000").compareTo(secondResult.allocations().getFirst().getAmount()));
+
+        PaymentCollectionForm rest = new PaymentCollectionForm();
+        rest.setAppointmentId(fx.appointment().getId());
+        rest.setAmount(new BigDecimal("100000"));
+        rest.setMethod("CASH");
+        rest.setIdempotencyKey("col-rest-before-done");
+        assertThrows(Tv5ValidationException.class, () -> paymentService.recordCollection(rest));
+
+        fx.appointment().setStatus("IN_PROGRESS");
+        persist(fx.appointment());
+        em.flush();
+        assertThrows(Tv5ValidationException.class, () -> paymentService.recordCollection(rest));
+
+        completeFixture(fx);
+        PaymentViews.RecordedResult finalResult = paymentService.recordCollection(rest);
+        assertEquals(2, finalResult.allocations().size());
+        assertEquals(0, new BigDecimal("50000").compareTo(finalResult.allocations().get(0).getAmount()));
+        assertEquals(0, new BigDecimal("50000").compareTo(finalResult.allocations().get(1).getAmount()));
 
         BookingHold refreshedHold = bookingHoldRepository.findByAppointmentId(fx.appointment().getId()).orElseThrow();
         assertEquals("PAID", refreshedHold.getStatus());
@@ -390,6 +414,7 @@ class PaymentAndNotificationIntegrationTest {
     @Test
     void rejectsBr09MismatchOverpaymentCancelledAndExpiredHold() {
         BookingFixture fx = createTwoLineBooking(customerWithEmail, "10:00", "10:30", true);
+        completeFixture(fx);
 
         PaymentCollectionForm br09Mismatch = new PaymentCollectionForm();
         br09Mismatch.setAppointmentId(fx.appointment().getId());
@@ -465,6 +490,7 @@ class PaymentAndNotificationIntegrationTest {
     @Test
     void idempotentReplayAndKeyConflictDetectionForCollectionAndRefund() {
         BookingFixture fx = createTwoLineBooking(customerWithEmail, "13:00", "13:30", false);
+        completeFixture(fx);
 
         PaymentCollectionForm form = new PaymentCollectionForm();
         form.setAppointmentId(fx.appointment().getId());
@@ -540,6 +566,7 @@ class PaymentAndNotificationIntegrationTest {
     @Test
     void refundRespectsPaymentAndLineCaps() {
         BookingFixture fx = createTwoLineBooking(customerWithEmail, "14:00", "14:30", false);
+        completeFixture(fx);
 
         PaymentCollectionForm col1 = new PaymentCollectionForm();
         col1.setAppointmentId(fx.appointment().getId());
@@ -722,6 +749,7 @@ class PaymentAndNotificationIntegrationTest {
     @Test
     void paidInvoiceHidesCollectionUntilRefundCreatesAnOutstandingBalance() throws Exception {
         var fx = createTwoLineBooking(customerWithEmail, "08:00", "08:30", true);
+        completeFixture(fx);
         String invoice = "/admin/payments?appointmentId=" + fx.appointment().getId();
         var collection = new PaymentCollectionForm();
         collection.setAppointmentId(fx.appointment().getId());
@@ -784,6 +812,15 @@ class PaymentAndNotificationIntegrationTest {
                         .param("appointmentId", fx.appointment().getId().toString())
                         .param("amount", "100000")
                         .param("method", "CASH")
+                        .param("idempotencyKey", "mvc-over-deposit"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/payments?appointmentId=" + fx.appointment().getId()))
+                .andExpect(flash().attributeExists("failure"));
+
+        mvc.perform(post("/admin/payments").with(csrf())
+                        .param("appointmentId", fx.appointment().getId().toString())
+                        .param("amount", "50000")
+                        .param("method", "CASH")
                         .param("idempotencyKey", "mvc-col-1")
                         .param("returnUrl", "https://evil.example/phish"))
                 .andExpect(status().is3xxRedirection())
@@ -791,6 +828,7 @@ class PaymentAndNotificationIntegrationTest {
                 .andExpect(flash().attribute("notice", containsString("F19")));
 
         Long paymentId = paymentRepository.findByIdempotencyKey("mvc-col-1").orElseThrow().getId();
+        completeFixture(fx);
 
         mvc.perform(post("/admin/payments/" + paymentId + "/refund").with(csrf())
                         .param("appointmentId", fx.appointment().getId().toString())
@@ -890,6 +928,7 @@ class PaymentAndNotificationIntegrationTest {
     @Test
     void adminPaymentsRendersOrderDetailLinksAndDetailPageReturnsOk() throws Exception {
         var fx = createTwoLineBooking(customerWithEmail, "08:00", "08:30", true);
+        completeFixture(fx);
         long appointmentId = fx.appointment().getId();
         String detailHref = "/admin/appointments/" + appointmentId;
 
@@ -933,6 +972,113 @@ class PaymentAndNotificationIntegrationTest {
         mvc.perform(get(detailHref))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(fx.appointment().getAppointmentCode())));
+    }
+
+    @Test
+    void blocksNonDepositCollectionForAllNonCompletedStatusesAndAllowsCancelledCompletedLinesOnly() {
+        for (String status : List.of("PENDING", "CONFIRMED", "CHECKED_IN", "IN_PROGRESS", "NO_SHOW", "REJECTED")) {
+            BookingFixture fx = createTwoLineBooking(customerWithEmail, "15:00", "15:30", false);
+            fx.appointment().setStatus(status);
+            persist(fx.appointment());
+            em.flush();
+
+            var summary = paymentService.getAppointmentSummary(fx.appointment().getId());
+            assertFalse(summary.canCollect(), "Status " + status + " must block collection without deposit hold");
+            assertEquals(0, BigDecimal.ZERO.compareTo(summary.collectibleAmount()));
+
+            PaymentCollectionForm blocked = new PaymentCollectionForm();
+            blocked.setAppointmentId(fx.appointment().getId());
+            blocked.setAmount(new BigDecimal("50000"));
+            blocked.setMethod("CASH");
+            blocked.setIdempotencyKey("blocked-status-" + status);
+            assertThrows(Tv5ValidationException.class, () -> paymentService.recordCollection(blocked));
+        }
+
+        BookingFixture noShowWithHold = createTwoLineBooking(customerWithEmail, "16:00", "16:30", true);
+        scheduleService.createBookingHold(noShowWithHold.appointment().getId(), new BigDecimal("50000"));
+        noShowWithHold.appointment().setStatus("NO_SHOW");
+        persist(noShowWithHold.appointment());
+        em.flush();
+        assertFalse(paymentService.getAppointmentSummary(noShowWithHold.appointment().getId()).canCollect());
+        PaymentCollectionForm noShowForm = new PaymentCollectionForm();
+        noShowForm.setAppointmentId(noShowWithHold.appointment().getId());
+        noShowForm.setAmount(new BigDecimal("50000"));
+        noShowForm.setMethod("CASH");
+        noShowForm.setIdempotencyKey("noshow-with-hold");
+        assertThrows(Tv5ValidationException.class, () -> paymentService.recordCollection(noShowForm));
+
+        BookingFixture partialCancelled = createTwoLineBooking(customerWithEmail, "17:00", "17:30", false);
+        partialCancelled.line1().setStatus("COMPLETED");
+        partialCancelled.line2().setStatus("PENDING");
+        partialCancelled.appointment().setStatus("CANCELLED");
+        persist(partialCancelled.line1());
+        persist(partialCancelled.line2());
+        persist(partialCancelled.appointment());
+        em.flush();
+
+        var cancelSummary = paymentService.getAppointmentSummary(partialCancelled.appointment().getId());
+        assertTrue(cancelSummary.canCollect());
+        assertFalse(cancelSummary.depositOnlyCollection());
+        assertEquals(0, new BigDecimal("100000").compareTo(cancelSummary.collectibleAmount()));
+
+        PaymentCollectionForm payUncompletedLine = new PaymentCollectionForm();
+        payUncompletedLine.setAppointmentId(partialCancelled.appointment().getId());
+        payUncompletedLine.setAmount(new BigDecimal("50000"));
+        payUncompletedLine.setMethod("CASH");
+        payUncompletedLine.setIdempotencyKey("cancel-uncompleted-line");
+        payUncompletedLine.setAllocations(List.of(
+                new PaymentAllocationLineForm(partialCancelled.line2().getId(), new BigDecimal("50000"))
+        ));
+        assertThrows(Tv5ValidationException.class, () -> paymentService.recordCollection(payUncompletedLine));
+
+        PaymentCollectionForm exceedCompletedLine = new PaymentCollectionForm();
+        exceedCompletedLine.setAppointmentId(partialCancelled.appointment().getId());
+        exceedCompletedLine.setAmount(new BigDecimal("120000"));
+        exceedCompletedLine.setMethod("CASH");
+        exceedCompletedLine.setIdempotencyKey("cancel-exceed-completed");
+        assertThrows(Tv5ValidationException.class, () -> paymentService.recordCollection(exceedCompletedLine));
+
+        PaymentCollectionForm payCompletedLine = new PaymentCollectionForm();
+        payCompletedLine.setAppointmentId(partialCancelled.appointment().getId());
+        payCompletedLine.setAmount(new BigDecimal("100000"));
+        payCompletedLine.setMethod("CASH");
+        payCompletedLine.setIdempotencyKey("cancel-completed-ok");
+        var paid = paymentService.recordCollection(payCompletedLine);
+        assertEquals(1, paid.allocations().size());
+        assertEquals(partialCancelled.line1().getId(), paid.allocations().getFirst().getAppointmentServiceId());
+    }
+
+    @Test
+    void adminPaymentsHtmlHidesCollectionFormWhenBlockedAndCapsDepositOnlyForm() throws Exception {
+        BookingFixture inProgress = createTwoLineBooking(customerWithEmail, "18:00", "18:30", false);
+        inProgress.appointment().setStatus("IN_PROGRESS");
+        persist(inProgress.appointment());
+        em.flush();
+
+        mvc.perform(get("/admin/payments").param("appointmentId", inProgress.appointment().getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Chưa thể thu tiền khi lịch hẹn chưa hoàn thành (COMPLETED).")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("id=\"collectionForm\""))));
+
+        BookingFixture pendingHold = createTwoLineBooking(customerWithEmail, "08:00", "08:30", true);
+        scheduleService.createBookingHold(pendingHold.appointment().getId(), new BigDecimal("50000"));
+
+        mvc.perform(get("/admin/payments").param("appointmentId", pendingHold.appointment().getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"collectionForm\"")))
+                .andExpect(content().string(containsString("chỉ được thu phần tiền cọc giữ chỗ còn lại tối đa")))
+                .andExpect(content().string(containsString("value=\"50000\"")))
+                .andExpect(content().string(containsString("max=\"50000.00\"")));
+    }
+
+    private void completeFixture(BookingFixture fx) {
+        fx.line1().setStatus("COMPLETED");
+        fx.line2().setStatus("COMPLETED");
+        fx.appointment().setStatus("COMPLETED");
+        persist(fx.line1());
+        persist(fx.line2());
+        persist(fx.appointment());
+        em.flush();
     }
 
     private <T> T persist(T entity) {
