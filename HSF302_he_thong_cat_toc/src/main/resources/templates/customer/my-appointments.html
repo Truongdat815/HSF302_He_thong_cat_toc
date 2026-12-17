@@ -171,7 +171,7 @@
         <button type="submit" id="reschedule-submit-btn" class="ui-button ui-primary" disabled>Xác nhận đổi lịch</button>
       </div>
     </form>
-    <select id="reschedule-barber-pool" class="hidden" aria-hidden="true">
+    <select id="reschedule-barber-pool" hidden style="display:none" aria-hidden="true">
       <option th:each="barber : ${barbers}" th:value="${barber.id}" th:attr="data-branch-id=${barber.branch?.id}"
               th:text="${barber.account != null ? barber.account.fullName : 'Thợ #' + barber.id}"></option>
     </select>
