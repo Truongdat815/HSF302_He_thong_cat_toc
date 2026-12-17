@@ -5,6 +5,7 @@ import com.BarbershopAppointmentBooking.mvc.dto.request.BarberForm;
 import com.BarbershopAppointmentBooking.mvc.dto.request.CertificationForm;
 import com.BarbershopAppointmentBooking.mvc.dto.response.AdminBarberViews.FormOptions;
 import com.BarbershopAppointmentBooking.mvc.dto.response.AdminBarberViews.Row;
+import com.BarbershopAppointmentBooking.mvc.dto.response.BarberAppointmentConflictDto;
 import com.BarbershopAppointmentBooking.mvc.dto.response.CatalogViews.Option;
 import jakarta.validation.Valid;
 
@@ -21,6 +22,7 @@ public interface AdminBarberService {
     void create(@Valid BarberForm form);
     void update(Long id, @Valid BarberForm form);
     void setActive(Long id, boolean active);
+    List<BarberAppointmentConflictDto> openAppointments(Long id);
     List<CertificationDto> certifications(Long id);
     CertificationForm getCertificationEditForm(Long id, Long certificationId);
     void addCertification(Long id, @Valid CertificationForm form);

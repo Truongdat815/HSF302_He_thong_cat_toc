@@ -193,10 +193,10 @@ class ScheduleIntegrationTest {
         mvc.perform(get("/login")).andExpect(status().isOk());
     }
     @Test void publicSlotsUseCatalogDurationAndDoNotExposeCustomerData() throws Exception {
-        mvc.perform(get("/customer/booking-step3-time")).andExpect(status().is3xxRedirection())
+        mvc.perform(get("/customer/booking-step3-time").with(user("customer").roles("CUSTOMER"))).andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/booking/step3"));
         roster(date,"09:00","17:00",false);
-        mvc.perform(get("/api/schedule/availability").param("branchId",branch.getId().toString()).param("barberId",barber.getId().toString())
+        mvc.perform(get("/api/schedule/availability").with(user("customer").roles("CUSTOMER")).param("branchId",branch.getId().toString()).param("barberId",barber.getId().toString())
                 .param("stageId",stage.getId().toString()).param("date",date.toString()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.slots[0].start").exists()).andExpect(jsonPath("$.customerName").doesNotExist());
     }

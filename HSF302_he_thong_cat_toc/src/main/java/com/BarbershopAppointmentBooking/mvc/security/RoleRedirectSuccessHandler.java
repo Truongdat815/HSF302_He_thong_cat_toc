@@ -83,13 +83,14 @@ public class RoleRedirectSuccessHandler implements AuthenticationSuccessHandler 
         if (path.startsWith("/barber")) {
             return Roles.BARBER.equals(role);
         }
-        if (path.startsWith("/my-appointments") || path.startsWith("/customer/dashboard")
-                || path.startsWith("/customer/profile") || path.startsWith("/booking/step4")
-                || path.startsWith("/booking/confirm") || path.startsWith("/reviews")) {
-            return Roles.CUSTOMER.equals(role);
-        }
         if (path.startsWith("/booking/success")) {
             return Roles.CUSTOMER.equals(role) || Roles.ADMIN.equals(role);
+        }
+        if (path.startsWith("/my-appointments") || path.startsWith("/customer/dashboard")
+                || path.startsWith("/customer/profile") || path.equals("/booking")
+                || path.startsWith("/booking/") || path.startsWith("/customer/booking-step3-time")
+                || path.startsWith("/reviews")) {
+            return Roles.CUSTOMER.equals(role);
         }
         return true;
     }

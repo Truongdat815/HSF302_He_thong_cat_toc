@@ -36,6 +36,30 @@ public interface AppointmentDetailRepository extends JpaRepository<AppointmentDe
     List<BarberServiceTime> findBarberServiceTimes(@Param("barberIds") Collection<Long> barberIds,
                                                  @Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to);
 
+
+    interface OpenBarberAppointment {
+        Long getAppointmentId();
+        String getAppointmentCode();
+        String getStatus();
+        Long getServiceId();
+    }
+
+    @Query("""
+            select distinct a.id as appointmentId, a.appointmentCode as appointmentCode,
+                   a.status as status, stage.service.id as serviceId
+            from AppointmentDetail d
+            join d.appointmentSchedule s
+            join s.serviceStage stage
+            join s.appointmentService line
+            join line.appointment a
+            where d.barber.id = :barberId
+              and d.status in :statuses and s.status in :statuses
+              and line.status in :statuses and a.status in :statuses
+            order by a.appointmentCode, a.id
+            """)
+    List<OpenBarberAppointment> findOpenAppointmentsForBarber(@Param("barberId") Long barberId,
+                                                              @Param("statuses") Collection<String> statuses);
+
     interface BarberCompletionProjection {
         Long getBarberId();
         long getCompletedAppointments();

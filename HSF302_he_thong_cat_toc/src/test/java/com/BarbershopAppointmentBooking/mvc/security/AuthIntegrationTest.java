@@ -186,4 +186,17 @@ class AuthIntegrationTest {
         account.setUpdatedAt(OffsetDateTime.now());
         return accounts.saveAndFlush(account);
     }
+    @Test
+    void guestBookingRequiresLogin() throws Exception {
+        for (String path : new String[]{"/booking", "/booking/step2", "/booking/step3", "/customer/booking-step3-time"}) {
+            mvc.perform(get(path)).andExpect(status().is3xxRedirection())
+                    .andExpect(header().string("Location", containsString("/login")));
+        }
+        for (String path : new String[]{"/booking/step1", "/booking/step2", "/booking/step3", "/booking/confirm"}) {
+            mvc.perform(post(path).with(csrf())).andExpect(status().is3xxRedirection())
+                    .andExpect(header().string("Location", containsString("/login")));
+        }
+        mvc.perform(get("/api/booking/slots")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/booking/quote")).andExpect(status().isUnauthorized());
+    }
 }

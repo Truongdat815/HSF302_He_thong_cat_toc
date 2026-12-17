@@ -2,6 +2,7 @@ package com.BarbershopAppointmentBooking.mvc.controller;
 
 import com.BarbershopAppointmentBooking.mvc.dto.request.BarberForm;
 import com.BarbershopAppointmentBooking.mvc.dto.request.CertificationForm;
+import com.BarbershopAppointmentBooking.mvc.exception.BarberAppointmentConflictException;
 import com.BarbershopAppointmentBooking.mvc.exception.CatalogValidationException;
 import com.BarbershopAppointmentBooking.mvc.service.AdminBarberService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -44,7 +45,10 @@ public class AdminBarberController {
 
     @GetMapping("/barbers/{id}/edit")
     public String edit(@PathVariable Long id, Model model) {
-        model.addAttribute("barberForm", barbers.getEditForm(id));
+        var savedForm = barbers.getEditForm(id);
+        model.addAttribute("barberForm", savedForm);
+        model.addAttribute("assignedProfile", savedForm);
+        model.addAttribute("openAppointments", barbers.openAppointments(id));
         model.addAttribute("editingId", id);
         model.addAttribute("formOptions", barbers.getFormOptions(id, AdminCatalogBranch.id(model)));
         return list("", model);
@@ -77,6 +81,8 @@ public class AdminBarberController {
                 barbers.update(id, form);
                 redirect.addFlashAttribute("notice", "Đã cập nhật hồ sơ thợ.");
                 return "redirect:/admin/barbers";
+            } catch (BarberAppointmentConflictException ex) {
+                model.addAttribute("appointmentConflict", ex);
             } catch (CatalogValidationException ex) {
                 errors.reject("barber.save", ex.getMessage());
             } catch (DataIntegrityViolationException ex) {
@@ -85,6 +91,8 @@ public class AdminBarberController {
         }
         model.addAttribute("editingId", id);
         model.addAttribute("formOptions", barbers.getFormOptions(id, AdminCatalogBranch.id(model)));
+        model.addAttribute("assignedProfile", barbers.getEditForm(id));
+        model.addAttribute("openAppointments", barbers.openAppointments(id));
         return list("", model);
     }
 
@@ -104,6 +112,7 @@ public class AdminBarberController {
         model.addAttribute("certificationForm", new CertificationForm());
         model.addAttribute("row", barbers.get(id));
         model.addAttribute("certifications", barbers.certifications(id));
+        model.addAttribute("openAppointments", barbers.openAppointments(id));
         return "admin/barber-certifications";
     }
 
@@ -122,6 +131,7 @@ public class AdminBarberController {
         }
         model.addAttribute("row", barbers.get(id));
         model.addAttribute("certifications", barbers.certifications(id));
+        model.addAttribute("openAppointments", barbers.openAppointments(id));
         return "admin/barber-certifications";
     }
 
@@ -131,6 +141,7 @@ public class AdminBarberController {
         model.addAttribute("editingCertificateId", certificateId);
         model.addAttribute("row", barbers.get(id));
         model.addAttribute("certifications", barbers.certifications(id));
+        model.addAttribute("openAppointments", barbers.openAppointments(id));
         return "admin/barber-certifications";
     }
 
@@ -143,6 +154,8 @@ public class AdminBarberController {
                 barbers.updateCertification(id, certificateId, form);
                 redirect.addFlashAttribute("notice", "Đã cập nhật chứng nhận.");
                 return "redirect:/admin/barbers/{id}/certifications";
+            } catch (BarberAppointmentConflictException ex) {
+                model.addAttribute("appointmentConflict", ex);
             } catch (CatalogValidationException ex) {
                 errors.reject("certificate.save", ex.getMessage());
             }
@@ -150,14 +163,19 @@ public class AdminBarberController {
         model.addAttribute("editingCertificateId", certificateId);
         model.addAttribute("row", barbers.get(id));
         model.addAttribute("certifications", barbers.certifications(id));
+        model.addAttribute("openAppointments", barbers.openAppointments(id));
         return "admin/barber-certifications";
     }
 
     @PostMapping("/barbers/{id}/certifications/{certificateId}/delete")
     public String deleteCertification(@PathVariable Long id, @PathVariable Long certificateId,
                                       RedirectAttributes redirect) {
-        barbers.deleteCertification(id, certificateId);
-        redirect.addFlashAttribute("notice", "Đã xóa chứng nhận.");
+        try {
+            barbers.deleteCertification(id, certificateId);
+            redirect.addFlashAttribute("notice", "Đã xóa chứng nhận.");
+        } catch (BarberAppointmentConflictException ex) {
+            redirect.addFlashAttribute("appointmentConflict", ex);
+        }
         return "redirect:/admin/barbers/{id}/certifications";
     }
 
