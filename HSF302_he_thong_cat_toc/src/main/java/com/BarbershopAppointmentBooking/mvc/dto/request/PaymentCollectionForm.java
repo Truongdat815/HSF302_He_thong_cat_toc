@@ -1,5 +1,6 @@
 package com.BarbershopAppointmentBooking.mvc.dto.request;
 
+import com.BarbershopAppointmentBooking.mvc.validation.WholeVnd;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
@@ -20,8 +21,9 @@ public class PaymentCollectionForm {
     private Long appointmentId;
 
     @NotNull(message = "Vui lòng nhập số tiền thanh toán.")
-    @DecimalMin(value = "0.01", message = "Số tiền thanh toán phải lớn hơn 0.")
-    @Digits(integer = 12, fraction = 2, message = "Số tiền tối đa 12 chữ số nguyên và 2 chữ số thập phân.")
+    @DecimalMin(value = "1", message = "Số tiền thanh toán phải lớn hơn 0.")
+    @Digits(integer = 12, fraction = 2, message = "Số tiền tối đa 12 chữ số.")
+    @WholeVnd(message = "Số tiền phải là số nguyên VNĐ, không có số lẻ.")
     private BigDecimal amount;
 
     @NotBlank(message = "Vui lòng chọn phương thức thanh toán.")

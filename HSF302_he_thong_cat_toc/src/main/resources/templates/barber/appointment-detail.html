@@ -16,7 +16,7 @@
       <h1 th:text="${task.customerName}"></h1>
       <p class="workspace-lead" th:text="|${task.code} · ${profile.branchName}|"></p>
     </div>
-    <span class="ui-badge" th:attr="data-status=${task.status}" th:text="${statuses[task.status] ?: task.status}"></span>
+    <span class="ui-badge" th:attr="data-status=${task.overdue ? 'OVERDUE' : task.status}" th:text="${task.overdue ? 'Quá giờ' : (statuses[task.status] ?: task.status)}"></span>
   </header>
   <div class="workspace-grid workspace-side-right">
   <section class="ui-panel"><h2>Chi tiết lịch hẹn</h2><dl class="detail-grid">
@@ -25,11 +25,13 @@
     <div><dt>Bắt đầu</dt><dd th:text="${#temporals.format(task.start.atZoneSameInstant(timeZone),'dd/MM/yyyy HH:mm')}"></dd></div>
     <div><dt>Kết thúc</dt><dd th:text="${#temporals.format(task.end.atZoneSameInstant(timeZone),'dd/MM/yyyy HH:mm')}"></dd></div>
     <div><dt>Số điện thoại liên hệ</dt><dd th:text="${task.contactPhone}"></dd></div>
-    <div><dt>Trạng thái lịch hẹn</dt><dd th:text="${statuses[task.bookingStatus] ?: task.bookingStatus}"></dd></div>
+    <div><dt>Trạng thái lịch hẹn</dt><dd th:text="${task.overdue ? 'Quá giờ' : (statuses[task.bookingStatus] ?: task.bookingStatus)}"></dd></div>
+    <div th:if="${!#strings.isEmpty(task.cancellationReason)}"><dt>Lý do hủy</dt><dd class="preserve-lines" th:text="${task.cancellationReason}"></dd></div>
     <div th:unless="${task.paymentStatus == 'NONE'}"><dt>Tiền cọc</dt><dd th:text="${paymentStatuses[task.paymentStatus]}"></dd></div>
   </dl></section>
   <div class="workspace-stack">
-  <section class="ui-panel space-y-3" th:if="${task.status == 'CONFIRMED' || task.status == 'IN_PROGRESS'}">
+  <section id="task-actions" class="ui-panel space-y-3" th:attr="data-end-wait-ms=${endWaitMillis}"
+           th:if="${!task.overdue and (task.status == 'CONFIRMED' or task.status == 'IN_PROGRESS')}">
     <h2>Phục vụ khách</h2>
     <form id="task-start-form" th:if="${task.status == 'CONFIRMED'}"
           th:with="paymentBlocked=${task.paymentStatus == 'WAITING' || task.paymentStatus == 'EXPIRED'}"
@@ -43,7 +45,26 @@
       <div><button class="ui-button ui-primary">Hoàn thành công việc</button></div>
     </form>
   </section>
-  <details class="ui-panel" th:if="${canCancelPendingChange}">
+  <section class="ui-panel space-y-3" th:if="${task.overdue}">
+    <h2>Lịch hẹn đã quá giờ</h2>
+    <p class="hint" th:text="|Lịch đã kết thúc lúc ${#temporals.format(task.appointmentEnd.atZoneSameInstant(timeZone), 'HH:mm dd/MM/yyyy')}. Hệ thống sẽ tự hủy sau 2 giờ nếu bạn chưa xử lý.|"></p>
+    <button type="button" id="open-cancel-overdue" class="ui-button ui-danger" aria-haspopup="dialog">Hủy lịch hẹn</button>
+    <dialog id="cancel-overdue" class="workspace-dialog" aria-labelledby="cancel-overdue-title">
+      <form th:action="@{/barber/appointments/{id}/no-show(id=${task.id})}" method="post" class="workspace-stack">
+        <h2 id="cancel-overdue-title" th:text="|Hủy lịch hẹn ${task.code}?|"></h2>
+        <p>Toàn bộ phần việc chưa hoàn thành sẽ bị hủy. Khách hàng và quản trị viên sẽ thấy lý do hủy.</p>
+        <label>Lý do hủy
+          <textarea name="reason" rows="3" required maxlength="400" autofocus
+                    th:text="${task.bookingStatus == 'IN_PROGRESS' or task.bookingStatus == 'CHECKED_IN' or task.status == 'IN_PROGRESS' ? 'Quá giờ phục vụ' : 'Khách không tới'}"></textarea>
+        </label>
+        <div class="flex flex-wrap justify-end gap-2">
+          <button type="button" class="ui-button" data-close-modal="cancel-overdue">Quay lại</button>
+          <button type="submit" name="confirmed" value="true" class="ui-button ui-danger">Xác nhận hủy</button>
+        </div>
+      </form>
+    </dialog>
+  </section>
+  <details class="ui-panel" th:if="${canCancelPendingChange and !task.overdue}">
     <summary>Hủy toàn bộ lịch hẹn đang chờ đổi</summary>
     <form th:action="@{/barber/appointments/{id}/cancel-pending-change(id=${task.id})}" method="post" class="stack">
       <label>Lý do hủy<textarea name="reason" rows="3" required maxlength="400"></textarea></label>

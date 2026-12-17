@@ -19,7 +19,8 @@
             <h1 class="font-display text-2xl font-bold">Chi tiết lịch hẹn</h1>
             <p class="text-sm text-on-surface-variant tabular-nums mt-0.5" th:text="${appointment.appointmentCode}"></p>
           </div>
-          <span class="ui-badge self-start" th:attr="data-status=${appointment.status}" th:switch="${appointment.status}">
+          <span class="ui-badge self-start" th:attr="data-status=${appointment.displayStatus}" th:switch="${appointment.displayStatus}">
+            <span th:case="'OVERDUE'">Quá giờ</span>
             <span th:case="'CONFIRMED'">Đã xác nhận</span><span th:case="'PENDING'">Chờ xác nhận</span>
             <span th:case="'CHECKED_IN'">Đã đến tiệm</span><span th:case="'IN_PROGRESS'">Đang phục vụ</span>
             <span th:case="'COMPLETED'">Hoàn thành</span><span th:case="'CANCELLED'">Đã hủy</span>
@@ -33,6 +34,8 @@
            th:text="${appointment.schedules.size() == 1 ? 'Thợ phụ trách: ' + appointment.primaryBarberName : 'Thợ phụ trách: ' + appointment.primaryBarberName + ', ' + appointment.schedules.size() + ' công đoạn'}"></p>
         <p class="font-semibold text-sm" th:text="${appointment.branchName}"></p>
         <p class="text-sm text-on-surface-variant" th:if="${appointment.branchAddress}" th:text="${appointment.branchAddress}"></p>
+        <p th:if="${appointment.overdue}" class="text-sm text-deep-red"
+             th:text="|Lịch đã quá giờ kết thúc (${#temporals.format(appointment.lastEndsAt, 'HH:mm dd/MM/yyyy')}). Hệ thống sẽ tự hủy sau 2 giờ nếu tiệm chưa xử lý.|"></p>
         <p th:if="${appointment.cancellationReason}" th:text="|Lý do hủy: ${appointment.cancellationReason}|" class="text-sm text-deep-red"></p>
         <div class="detail-actions">
           <a th:if="${appointment.canCancelOrReschedule and !#lists.isEmpty(appointment.schedules)}" class="ui-button ui-primary"
@@ -52,7 +55,7 @@
          class="rounded-2xl p-4 bg-[#E6F4EA] border border-[#1E6B38]/30 text-[#1E6B38] text-sm font-semibold"></p>
       <p th:if="${errorMessage}" th:text="${errorMessage}" role="alert"
          class="rounded-2xl p-4 bg-deep-red-soft border border-deep-red/40 text-deep-red text-sm font-semibold"></p>
-      <section th:unless="${#lists.isEmpty(pendingChanges)}" aria-labelledby="changes-title"
+      <section th:if="${!appointment.overdue and !#lists.isEmpty(pendingChanges)}" aria-labelledby="changes-title"
                class="rounded-2xl border border-muted-gold bg-muted-gold-soft p-5 space-y-4">
         <h2 id="changes-title" class="text-lg font-bold">Tiệm đề xuất đổi lịch</h2>
         <p class="text-sm">Lịch hiện tại vẫn giữ nguyên cho đến khi bạn đồng ý.</p>

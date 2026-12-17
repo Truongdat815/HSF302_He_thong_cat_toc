@@ -6,7 +6,9 @@ import com.BarbershopAppointmentBooking.mvc.repository.*;
 import com.BarbershopAppointmentBooking.mvc.service.*;
 import com.BarbershopAppointmentBooking.mvc.service.PayrollService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 import java.time.*;
 import java.util.*;
 
@@ -137,7 +139,11 @@ public class PayrollPeriodServiceImpl implements PayrollPeriodService {
 
     @Override
     public PayrollService.Cycle cycle(Long id, YearMonth selected) {
-        var b = branches.findById(id).orElseThrow();
+        if (id == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy chi nhánh.");
+        }
+        var b = branches.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy chi nhánh."));
         var p = resolve(b,selected);
         var zone = ZoneId.of(p.getTimezone());
         var range = new PayrollService.Period(p.getStartsAt().atZoneSameInstant(zone).toLocalDateTime(),

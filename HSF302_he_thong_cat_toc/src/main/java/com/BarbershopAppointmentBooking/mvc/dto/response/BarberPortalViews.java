@@ -16,12 +16,15 @@ public final class BarberPortalViews {
     public record Task(Long id, Long appointmentId, String code, String serviceName, String stageName,
                        String customerName, String contactPhone, OffsetDateTime start, OffsetDateTime end,
                        String status, String bookingStatus, String paymentStatus, String taskDescription,
-                       String appointmentNote, String note, String timezone) {
+                       String appointmentNote, String note, String timezone, String cancellationReason,
+                       OffsetDateTime appointmentEnd, boolean overdue) {
         public static Task convertToDto(AppointmentDetailDto detail, AppointmentDto booking,
-                AppointmentServiceDto line, ServiceStageDto stage, String paymentStatus, String timezone) {
+                AppointmentServiceDto line, ServiceStageDto stage, String paymentStatus, String timezone,
+                OffsetDateTime appointmentEnd, boolean overdue) {
             return new Task(detail.getId(),booking.getId(),booking.getAppointmentCode(),line.getServiceNameSnapshot(),
                     stage.getName(),booking.getContactName(),booking.getContactPhone(),detail.getStartsAt(),detail.getEndsAt(),
-                    detail.getStatus(),booking.getStatus(),paymentStatus,detail.getTaskDescription(),booking.getNote(),detail.getNote(),timezone);
+                    detail.getStatus(),booking.getStatus(),paymentStatus,detail.getTaskDescription(),booking.getNote(),detail.getNote(),timezone,
+                    booking.getCancellationReason(),appointmentEnd,overdue);
         }
     }
     public record Dashboard(LocalDate date, String timezone, long total, long pending, long confirmed,

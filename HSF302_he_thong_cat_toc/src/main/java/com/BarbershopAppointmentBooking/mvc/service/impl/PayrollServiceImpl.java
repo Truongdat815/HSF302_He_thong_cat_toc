@@ -9,8 +9,10 @@ import com.BarbershopAppointmentBooking.mvc.exception.CatalogValidationException
 import com.BarbershopAppointmentBooking.mvc.repository.*;
 import com.BarbershopAppointmentBooking.mvc.service.PayrollService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -120,11 +122,14 @@ public class PayrollServiceImpl implements PayrollService {
 
     @Override
     public List<Option> branchesFor(Long barberId) {
-        var current = barberRepository.findBranchId(barberId).orElseThrow();
+        var current = barberRepository.findBranchId(barberId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy thợ."));
         var ids = new LinkedHashSet<Long>();
         ids.add(current);
         ids.addAll(commissionRepository.findCreditBranches(barberId));
-        return ids.stream().map(id -> new Option(id,branchRepository.findById(id).orElseThrow().getName())).toList();
+        return ids.stream().map(id -> new Option(id, branchRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy chi nhánh."))
+                .getName())).toList();
     }
 
     @Override
@@ -140,7 +145,11 @@ public class PayrollServiceImpl implements PayrollService {
     @Override
     @Transactional
     public Page statement(Long branchId, YearMonth month, Long barberId, Period period) {
-        var b = branchRepository.findById(branchId).orElseThrow();
+        if (branchId == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy chi nhánh.");
+        }
+        var b = branchRepository.findById(branchId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy chi nhánh."));
         return ledger.report(b,periods.resolve(b,month),barberId,period,false).page();
     }
 
@@ -164,6 +173,9 @@ public class PayrollServiceImpl implements PayrollService {
     @Transactional
     public BigDecimal pay(Long branchId, Long barberId, Long adminId, String reference, BigDecimal amount,
                           String method, YearMonth month) {
+        if (amount != null && amount.stripTrailingZeros().scale() > 0) {
+            throw new CatalogValidationException("Số tiền chi phải là số nguyên VNĐ, không có số lẻ.");
+        }
         if (reference == null || reference.isBlank() || reference.length()>100)
             throw new CatalogValidationException("Nhập mã đối soát chi tiền, tối đa 100 ký tự.");
         if (!"CASH".equals(method) && !"TRANSFER".equals(method))

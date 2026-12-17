@@ -51,6 +51,8 @@ public class MonthlyReviewBonusServiceImpl implements MonthlyReviewBonusService 
     private static final BigDecimal ZERO_PERCENT = BigDecimal.ZERO.setScale(2, RoundingMode.UNNECESSARY);
     private static final BigDecimal DEFAULT_SHIFT_MAX = new BigDecimal("10.00");
     private static final BigDecimal ONE_HUNDRED = new BigDecimal("100.00");
+    private static final BigDecimal MIN_RATING_LOWER = new BigDecimal("1.00");
+    private static final BigDecimal MIN_RATING_UPPER = new BigDecimal("5.00");
 
     private final BranchRepository branchRepository;
     private final BarberRepository barberRepository;
@@ -86,10 +88,9 @@ public class MonthlyReviewBonusServiceImpl implements MonthlyReviewBonusService 
         if (tiers.isEmpty()) {
             return ZERO_PERCENT;
         }
-        long qualifiedCount = reviewRepository.summarizePeriodOrdersForBarber(branchId, barberId, from, to).stream()
-                .filter(MonthlyReviewBonusServiceImpl::isQualifiedOrder)
-                .count();
-        Tier matched = matchTier(tiers, qualifiedCount);
+        List<ReviewRepository.BarberOrderRatingSummary> summaries =
+                reviewRepository.summarizePeriodOrdersForBarber(branchId, barberId, from, to);
+        Tier matched = matchTier(tiers, summaries);
         return matched == null ? ZERO_PERCENT : matched.percent();
     }
 
@@ -133,28 +134,37 @@ public class MonthlyReviewBonusServiceImpl implements MonthlyReviewBonusService 
         List<Tier> tiers = parseReviewTiers(selectedBranch.getPayrollReviewTiers());
         CapBreakdown caps = computeCaps(selectedBranch);
 
-        Map<Long, long[]> statsByBarber = new HashMap<>();
+        Map<Long, List<ReviewRepository.BarberOrderRatingSummary>> summariesByBarber = new HashMap<>();
+        Map<Long, Long> reviewCountsByBarber = new HashMap<>();
         for (ReviewRepository.BarberOrderRatingSummary summary : reviewRepository.summarizePeriodOrdersForBranch(
                 selectedBranch.getId(), period.startsAt(), period.endsAt())) {
-            long[] counts = statsByBarber.computeIfAbsent(summary.getBarberId(), ignored -> new long[2]);
-            counts[0] += summary.getReviewCount();
-            if (isQualifiedOrder(summary)) {
-                counts[1] += 1L;
-            }
+            reviewCountsByBarber.merge(summary.getBarberId(), summary.getReviewCount(), Long::sum);
+            summariesByBarber.computeIfAbsent(summary.getBarberId(), ignored -> new ArrayList<>()).add(summary);
         }
+
+        BigDecimal fallbackMinRating = tiers.stream()
+                .map(Tier::minRating)
+                .min(BigDecimal::compareTo)
+                .orElse(DEFAULT_MIN_RATING);
 
         List<BarberPreview> barbers = new ArrayList<>();
         for (Barber barber : barberRepository.payrollRoster(selectedBranch.getId())) {
-            long[] counts = statsByBarber.getOrDefault(barber.getId(), new long[2]);
-            Tier matched = matchTier(tiers, counts[1]);
+            long reviewCount = reviewCountsByBarber.getOrDefault(barber.getId(), 0L);
+            List<ReviewRepository.BarberOrderRatingSummary> barberSummaries =
+                    summariesByBarber.getOrDefault(barber.getId(), List.of());
+            Tier matched = matchTier(tiers, barberSummaries);
+            BigDecimal evaluatedMinRating = matched != null ? matched.minRating() : fallbackMinRating;
+            long qualifiedCount = countQualifiedOrders(barberSummaries, evaluatedMinRating);
             barbers.add(new BarberPreview(
                     barber.getId(),
                     barber.getAccount().getFullName(),
                     barber.getBarberLevel() != null ? barber.getBarberLevel().getName() : null,
-                    counts[0],
-                    counts[1],
+                    reviewCount,
+                    qualifiedCount,
                     matched != null ? matched.minimum() : null,
-                    matched != null ? matched.percent() : ZERO_PERCENT
+                    matched != null ? matched.percent() : ZERO_PERCENT,
+                    matched != null ? matched.minRating() : null,
+                    evaluatedMinRating
             ));
         }
 
@@ -177,32 +187,47 @@ public class MonthlyReviewBonusServiceImpl implements MonthlyReviewBonusService 
 
     @Override
     @Transactional
-    public void changeTier(Long branchId, Integer original, Integer minimum, BigDecimal percent, boolean remove) {
+    public void changeTier(Long branchId,
+                           Integer original,
+                           BigDecimal originalMinRating,
+                           Integer minimum,
+                           BigDecimal minRating,
+                           BigDecimal percent,
+                           boolean remove) {
         if (branchId == null) {
             throw new Tv5ValidationException("Không tìm thấy chi nhánh.");
         }
         Branch branch = branchRepository.findByIdForUpdate(branchId)
                 .orElseThrow(() -> new Tv5ValidationException("Không tìm thấy chi nhánh."));
 
-        TreeMap<Integer, BigDecimal> tiers = new TreeMap<>();
-        parseReviewTiers(branch.getPayrollReviewTiers()).forEach(t -> tiers.put(t.minimum(), t.percent()));
+        TreeMap<TierKey, BigDecimal> tiers = new TreeMap<>();
+        parseReviewTiers(branch.getPayrollReviewTiers())
+                .forEach(t -> tiers.put(new TierKey(t.minimum(), t.minRating()), t.percent()));
 
-        if (original != null && (original < 1 || tiers.remove(original) == null)) {
-            throw new Tv5ValidationException("Bậc thưởng đã thay đổi. Hãy tải lại trang.");
+        if (original != null) {
+            TierKey originalKey = resolveOriginalKey(tiers, original, originalMinRating);
+            if (originalKey == null || tiers.remove(originalKey) == null) {
+                throw new Tv5ValidationException("Bậc thưởng đã thay đổi. Hãy tải lại trang.");
+            }
         }
         if (remove) {
             if (original == null) {
                 throw new Tv5ValidationException("Không tìm thấy bậc thưởng cần xóa.");
             }
         } else {
-            if (minimum == null || minimum < 1 || tiers.containsKey(minimum)) {
-                throw new Tv5ValidationException("Số đơn đạt chuẩn tối thiểu phải từ 1 trở lên và không trùng bậc khác.");
+            if (minimum == null || minimum < 1) {
+                throw new Tv5ValidationException("Số đơn đạt chuẩn tối thiểu phải từ 1 trở lên.");
             }
-            tiers.put(minimum, normalizePercent(percent));
+            BigDecimal normalizedRating = normalizeMinRating(minRating);
+            TierKey nextKey = new TierKey(minimum, normalizedRating);
+            if (tiers.containsKey(nextKey)) {
+                throw new Tv5ValidationException("Đã tồn tại bậc thưởng với cùng số đơn tối thiểu và ngưỡng sao này.");
+            }
+            tiers.put(nextKey, normalizePercent(percent));
         }
 
         List<Tier> updated = tiers.entrySet().stream()
-                .map(entry -> new Tier(entry.getKey(), entry.getValue()))
+                .map(entry -> new Tier(entry.getKey().minimum(), entry.getKey().minRating(), entry.getValue()))
                 .toList();
         BigDecimal newMaxReview = maxTierPercent(updated);
         CapBreakdown caps = computeCaps(branch);
@@ -393,12 +418,17 @@ public class MonthlyReviewBonusServiceImpl implements MonthlyReviewBonusService 
         List<Tier> parsed = new ArrayList<>();
         for (JsonNode node : root) {
             JsonNode minNode = node.get("minimum");
+            BigDecimal minRating = extractDecimal(node.get("minRating"));
             BigDecimal pct = extractDecimal(node.get("percent"));
             if (minNode != null && minNode.isNumber() && pct != null) {
-                parsed.add(new Tier(minNode.asInt(), pct));
+                parsed.add(new Tier(
+                        minNode.asInt(),
+                        minRating != null ? minRating : DEFAULT_MIN_RATING,
+                        pct
+                ));
             }
         }
-        parsed.sort(Comparator.comparingInt(Tier::minimum));
+        parsed.sort(Comparator.comparingInt(Tier::minimum).thenComparing(Tier::minRating));
         return List.copyOf(parsed);
     }
 
@@ -464,20 +494,78 @@ public class MonthlyReviewBonusServiceImpl implements MonthlyReviewBonusService 
                 .orElse(ZERO_PERCENT);
     }
 
-    private static Tier matchTier(List<Tier> tiers, long qualifiedCount) {
-        return tiers.stream()
-                .filter(tier -> tier.minimum() <= qualifiedCount)
-                .max(Comparator.comparingInt(Tier::minimum))
-                .orElse(null);
+    private static TierKey resolveOriginalKey(TreeMap<TierKey, BigDecimal> tiers,
+                                                int originalMinimum,
+                                                BigDecimal originalMinRating) {
+        if (originalMinimum < 1) {
+            return null;
+        }
+        if (originalMinRating != null) {
+            BigDecimal scaled = originalMinRating.setScale(2, RoundingMode.HALF_UP);
+            TierKey exact = new TierKey(originalMinimum, scaled);
+            return tiers.containsKey(exact) ? exact : null;
+        }
+        List<TierKey> matches = tiers.keySet().stream()
+                .filter(k -> k.minimum() == originalMinimum)
+                .toList();
+        return matches.size() == 1 ? matches.getFirst() : null;
     }
 
-    private static boolean isQualifiedOrder(ReviewRepository.BarberOrderRatingSummary summary) {
+    private static Tier matchTier(List<Tier> tiers, List<ReviewRepository.BarberOrderRatingSummary> summaries) {
+        if (tiers.isEmpty() || summaries.isEmpty()) {
+            return null;
+        }
+        Map<BigDecimal, Long> qualifiedByRating = new HashMap<>();
+        Tier best = null;
+        Comparator<Tier> preference = Comparator.comparing(Tier::percent)
+                .thenComparing(Tier::minRating)
+                .thenComparingInt(Tier::minimum);
+        for (Tier tier : tiers) {
+            long count = qualifiedByRating.computeIfAbsent(
+                    tier.minRating(),
+                    threshold -> countQualifiedOrders(summaries, threshold));
+            if (count >= tier.minimum() && (best == null || preference.compare(tier, best) > 0)) {
+                best = tier;
+            }
+        }
+        return best;
+    }
+
+    private static long countQualifiedOrders(List<ReviewRepository.BarberOrderRatingSummary> summaries,
+                                             BigDecimal minRating) {
+        return summaries.stream()
+                .filter(summary -> isQualifiedOrder(summary, minRating))
+                .count();
+    }
+
+    private static boolean isQualifiedOrder(ReviewRepository.BarberOrderRatingSummary summary, BigDecimal minRating) {
         if (summary.getReviewCount() <= 0 || summary.getRatingSum() == null) {
             return false;
         }
-        BigDecimal left = summary.getRatingSum().multiply(BigDecimal.TWO);
-        BigDecimal right = BigDecimal.valueOf(summary.getReviewCount()).multiply(BigDecimal.valueOf(9));
-        return left.compareTo(right) >= 0;
+        BigDecimal requiredSum = minRating.multiply(BigDecimal.valueOf(summary.getReviewCount()));
+        return summary.getRatingSum().compareTo(requiredSum) >= 0;
+    }
+
+    private static BigDecimal normalizeMinRating(BigDecimal raw) {
+        if (raw == null || raw.compareTo(MIN_RATING_LOWER) < 0 || raw.compareTo(MIN_RATING_UPPER) > 0) {
+            throw new Tv5ValidationException("Ngưỡng số sao đánh giá phải từ 1.00 đến 5.00.");
+        }
+        try {
+            if (raw.stripTrailingZeros().scale() > 2) {
+                throw new Tv5ValidationException("Ngưỡng số sao đánh giá chỉ hỗ trợ tối đa 2 chữ số thập phân.");
+            }
+            return raw.setScale(2, RoundingMode.UNNECESSARY);
+        } catch (ArithmeticException ex) {
+            throw new Tv5ValidationException("Ngưỡng số sao đánh giá chỉ hỗ trợ tối đa 2 chữ số thập phân.", ex);
+        }
+    }
+
+    private record TierKey(int minimum, BigDecimal minRating) implements Comparable<TierKey> {
+        @Override
+        public int compareTo(TierKey other) {
+            int cmp = Integer.compare(this.minimum, other.minimum);
+            return cmp != 0 ? cmp : this.minRating.compareTo(other.minRating);
+        }
     }
 
     private static BigDecimal normalizePercent(BigDecimal raw) {

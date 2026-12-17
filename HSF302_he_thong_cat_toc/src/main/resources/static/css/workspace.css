@@ -169,7 +169,7 @@ body.workspace-ui {
 .ui-badge[data-status=COMPLETED] { background: #eaf3eb; color: #265a37; }
 .ui-badge[data-status=PENDING],
 .ui-badge[data-status=IN_PROGRESS] { background: var(--workspace-gold-soft); color: #614b13; }
-.ui-badge[data-status=CANCELLED],
+.ui-badge[data-status=OVERDUE], .ui-badge[data-status=CANCELLED],
 .ui-badge[data-status=NO_SHOW],
 .ui-badge[data-status=REJECTED] { background: #faeceb; color: #7a3030; }
 .ui-table-scroll {

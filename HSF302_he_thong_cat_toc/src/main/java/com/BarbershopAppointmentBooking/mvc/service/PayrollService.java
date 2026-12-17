@@ -38,7 +38,8 @@ public interface PayrollService {
                       BigDecimal earned, BigDecimal cleared, BigDecimal paid, OffsetDateTime earnedAt,
                       BigDecimal base, BigDecimal shift, BigDecimal badge, BigDecimal level, Boolean combo,
                       BigDecimal review, Long appointmentId, Long detailId, BigDecimal price,
-                      BigDecimal allocated, BigDecimal received, BigDecimal refunded, String status) {}
+                      BigDecimal allocated, BigDecimal received, BigDecimal refunded, String status,
+                      BigDecimal denominator, BigDecimal eligibleReceipts) {}
     record PayoutView(Long id, String reference, BigDecimal amount, OffsetDateTime paidAt,
                       String method, String admin, boolean corrected) {}
     record Movement(String code, String label, BigDecimal amount, OffsetDateTime at) {}

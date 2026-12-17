@@ -6,6 +6,7 @@ import com.BarbershopAppointmentBooking.mvc.entity.CustomerTier;
 import com.BarbershopAppointmentBooking.mvc.repository.AccountRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.CustomerRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.CustomerTierRepository;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,6 +43,7 @@ class AdminCustomerIntegrationTest {
     @Autowired CustomerRepository customers;
     @Autowired CustomerTierRepository tiers;
     @Autowired PasswordEncoder encoder;
+    @Autowired EntityManager em;
 
     Customer an;
     Customer binh;
@@ -234,6 +236,70 @@ class AdminCustomerIntegrationTest {
                 .andExpect(redirectedUrl("/admin/customers"))
                 .andExpect(flash().attribute("errorMessage", containsString("đã có tài khoản")));
         assertEquals("0931000099", accounts.findById(an.getId()).orElseThrow().getPhone());
+    }
+
+    @Test
+    void lockingCustomerEndsTheirOpenSessionImmediately() throws Exception {
+        var login = mvc.perform(formLogin("/login").user("phoneNumber", "0931000002").password("password", "secret1"))
+                .andExpect(authenticated()).andReturn();
+        var session = (org.springframework.mock.web.MockHttpSession) login.getRequest().getSession(false);
+        mvc.perform(get("/customer/profile").session(session)).andExpect(status().isOk());
+
+        mvc.perform(post("/admin/customers/{id}/status", binh.getId()).with(csrf()).with(admin).param("active", "false"))
+                .andExpect(flash().attribute("successMessage", containsString("đăng xuất khỏi mọi thiết bị")));
+
+        // Session cũ của khách không dùng tiếp được: bị đăng xuất và đưa về trang đăng nhập với thông báo bị khóa.
+        mvc.perform(get("/customer/profile").session(session)).andExpect(redirectedUrl("/login?locked"));
+        mvc.perform(get("/login").param("locked", "")).andExpect(content().string(containsString("Tài khoản của bạn đã bị khóa")));
+    }
+
+    @Test
+    void lockingCustomerWithOpenAppointmentsNeedsConfirmationAndThenCancelsThem() throws Exception {
+        var branch = new com.BarbershopAppointmentBooking.mvc.entity.Branch();
+        branch.setName("Chi nhánh khóa thử");
+        branch.setAddress("1 Đường Thử");
+        branch.setPhone("0281234567");
+        branch.setTimezone("Asia/Ho_Chi_Minh");
+        branch.setCancellationNoticeMinutes(120);
+        branch.setStatus("ACTIVE");
+        branch.setCreatedAt(OffsetDateTime.now());
+        branch.setUpdatedAt(OffsetDateTime.now());
+        em.persist(branch);
+        var appointment = new com.BarbershopAppointmentBooking.mvc.entity.Appointment();
+        appointment.setAppointmentCode("BK-LOCK-01");
+        appointment.setCustomer(an);
+        appointment.setBranch(branch);
+        appointment.setStatus("CONFIRMED");
+        appointment.setContactName("Trần Văn An");
+        appointment.setContactPhone("0931000001");
+        appointment.setCancelNoticeMinutes(120);
+        appointment.setPolicyAcceptedAt(OffsetDateTime.now());
+        appointment.setCreatedAt(OffsetDateTime.now());
+        appointment.setUpdatedAt(OffsetDateTime.now());
+        em.persist(appointment);
+        em.flush();
+
+        mvc.perform(post("/admin/customers/{id}/status", an.getId()).with(csrf()).with(admin).param("active", "false"))
+                .andExpect(redirectedUrl("/admin/customers"))
+                .andExpect(flash().attribute("errorMessage", containsString("BK-LOCK-01")))
+                .andExpect(flash().attributeExists("lockConflict"));
+        assertEquals("ACTIVE", accounts.findById(an.getId()).orElseThrow().getStatus());
+        assertEquals("CONFIRMED", appointment.getStatus());
+
+        mvc.perform(post("/admin/customers/{id}/status", an.getId()).with(csrf()).with(admin)
+                        .param("active", "false").param("cancelOpenAppointments", "true"))
+                .andExpect(flash().attribute("successMessage", containsString("hủy 1 lịch hẹn")));
+        assertEquals("INACTIVE", accounts.findById(an.getId()).orElseThrow().getStatus());
+        assertEquals("CANCELLED", appointment.getStatus());
+        assertEquals("Tài khoản khách bị khóa", appointment.getCancellationReason());
+
+        appointment.setStatus("IN_PROGRESS");
+        accounts.findById(an.getId()).orElseThrow().setStatus("ACTIVE");
+        em.flush();
+        mvc.perform(post("/admin/customers/{id}/status", an.getId()).with(csrf()).with(admin)
+                        .param("active", "false").param("cancelOpenAppointments", "true"))
+                .andExpect(flash().attribute("errorMessage", containsString("đang được phục vụ")));
+        assertEquals("ACTIVE", accounts.findById(an.getId()).orElseThrow().getStatus());
     }
 
     private Customer customer(String phone, String name) {

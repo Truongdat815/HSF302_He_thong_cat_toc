@@ -44,6 +44,7 @@ import com.BarbershopAppointmentBooking.mvc.service.NotificationService;
 import com.BarbershopAppointmentBooking.mvc.service.PayrollService;
 import com.BarbershopAppointmentBooking.mvc.service.PricingService;
 import com.BarbershopAppointmentBooking.mvc.service.ScheduleService;
+import com.BarbershopAppointmentBooking.mvc.utils.AppointmentTiming;
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.security.SecureRandom;
@@ -223,6 +224,8 @@ public class BookingServiceImpl implements BookingService {
         OffsetDateTime startsAt = request.getAppointmentDate().atTime(request.getStartTime()).atZone(zone).toOffsetDateTime();
         OffsetDateTime endsAt = startsAt.plusMinutes(totalDuration);
         validateScheduleTimeRange(startsAt, now);
+        scheduleService.expireBookingHolds(branch.getId());
+        validateNoCustomerOverlap(customer.getId(), null, startsAt, endsAt);
 
         Barber assignedBarber = lockAndAssignBarber(branch, request.getServiceIds(), request.getBarberId(), startsAt, endsAt, request.getAppointmentDate(), totalDuration, zone);
 
@@ -383,6 +386,30 @@ public class BookingServiceImpl implements BookingService {
             }
         }
 
+        // Validate toàn bộ công đoạn/dịch vụ trong cùng 1 lịch hẹn phải cùng 1 ngày và không trùng khung giờ
+        List<StagePlan> allPlansChrono = new ArrayList<>();
+        LocalDate appointmentDay = null;
+        for (List<StagePlan> plans : plansByService.values()) {
+            for (StagePlan p : plans) {
+                if (appointmentDay == null) {
+                    appointmentDay = p.date;
+                } else if (!appointmentDay.equals(p.date)) {
+                    throw new BookingException("SAME_DAY_REQUIRED",
+                            "Tất cả các công đoạn và dịch vụ trong cùng một lịch hẹn phải nằm trong cùng một ngày.");
+                }
+                allPlansChrono.add(p);
+            }
+        }
+        allPlansChrono.sort(Comparator.comparing((StagePlan p) -> p.startsAt).thenComparing(p -> p.endsAt));
+        for (int i = 1; i < allPlansChrono.size(); i++) {
+            StagePlan prev = allPlansChrono.get(i - 1);
+            StagePlan curr = allPlansChrono.get(i);
+            if (curr.startsAt.isBefore(prev.endsAt)) {
+                throw new BookingException("STAGE_TIME_OVERLAP",
+                        "Các công đoạn giữa các dịch vụ/combo không được trùng khung giờ với nhau.");
+            }
+        }
+
         List<Barber> lockedBarbers = barberRepository.findAllByIdInOrderByIdAscForUpdate(lockBarberIds);
         Map<Long, Barber> lockedMap = new HashMap<>();
         for (Barber b : lockedBarbers) {
@@ -391,6 +418,9 @@ public class BookingServiceImpl implements BookingService {
 
         Map<Long, List<TimeInterval>> reservedInRequest = new HashMap<>();
         scheduleService.expireBookingHolds(branch.getId());
+        for (StagePlan plan : allPlansChrono) {
+            validateNoCustomerOverlap(customer.getId(), null, plan.startsAt, plan.endsAt);
+        }
         for (Map.Entry<Long, List<StagePlan>> entry : plansByService.entrySet()) {
             Long serviceId = entry.getKey();
             Service service = serviceCache.get(serviceId);
@@ -554,12 +584,14 @@ public class BookingServiceImpl implements BookingService {
     @Transactional(readOnly = true)
     public List<AppointmentViewDto> getAdminAppointments(Long branchId, Long barberId, String status, LocalDate date, String keyword) {
         List<Appointment> appointments;
-        if (branchId != null && status != null && !status.isBlank() && !"ALL".equalsIgnoreCase(status)) {
-            appointments = appointmentRepository.findByBranchIdAndStatusOrderByCreatedAtDesc(branchId, status.trim().toUpperCase(Locale.ROOT));
+        String filter = status == null || status.isBlank() ? "ALL" : status.trim().toUpperCase(Locale.ROOT);
+        boolean storedStatus = !"ALL".equals(filter) && !"OVERDUE".equals(filter);
+        if (branchId != null && storedStatus) {
+            appointments = appointmentRepository.findByBranchIdAndStatusOrderByCreatedAtDesc(branchId, filter);
         } else if (branchId != null) {
             appointments = appointmentRepository.findByBranchIdOrderByCreatedAtDesc(branchId);
-        } else if (status != null && !status.isBlank() && !"ALL".equalsIgnoreCase(status)) {
-            appointments = appointmentRepository.findByStatusOrderByCreatedAtDesc(status.trim().toUpperCase(Locale.ROOT));
+        } else if (storedStatus) {
+            appointments = appointmentRepository.findByStatusOrderByCreatedAtDesc(filter);
         } else {
             appointments = appointmentRepository.findAllByOrderByCreatedAtDesc();
         }
@@ -568,6 +600,9 @@ public class BookingServiceImpl implements BookingService {
         List<AppointmentViewDto> result = new ArrayList<>();
         for (Appointment appointment : appointments) {
             AppointmentViewDto view = mapToAppointmentView(appointment);
+            if (!"ALL".equals(filter) && !filter.equals(view.getDisplayStatus())) {
+                continue;
+            }
             if (barberId != null && !containsBarber(view, barberId)) {
                 continue;
             }
@@ -1148,11 +1183,7 @@ public class BookingServiceImpl implements BookingService {
         Appointment appointment = appointmentRepository.findById(request.getAppointmentId())
                 .orElseThrow(() -> new BookingException("APPOINTMENT_NOT_FOUND", "Appointment not found: " + request.getAppointmentId()));
 
-        branchRepository.findByIdForUpdate(appointment.getBranch().getId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu."));
-        refreshDto(appointmentRepository.findById(appointment.getId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu.")), AppointmentDto::convertToDto);
-        if (appointmentDetailRepository.findForAppointment(appointment.getId()).stream().map(AppointmentDetailDto::convertToDto).toList().stream()
-                .anyMatch(d -> "IN_PROGRESS".equals(d.getStatus())))
-            throw new BookingException("WORK_IN_PROGRESS", "Cannot cancel work currently in progress; contact the administrator");
+        lockAppointment(appointment);
         if (!isAdmin && (actorCustomerId == null || !Objects.equals(appointment.getCustomer().getId(), actorCustomerId))) {
             throw new BookingException("FORBIDDEN", "You do not have permission to cancel this appointment");
         }
@@ -1167,6 +1198,15 @@ public class BookingServiceImpl implements BookingService {
         OffsetDateTime now = nowForZone(zone);
         List<AppointmentService> appServices = appointmentServiceRepository.findByAppointmentIdOrderByLineNoAsc(appointment.getId());
         List<AppointmentSchedule> allSchedules = appointmentScheduleRepository.findByAppointmentServiceAppointmentIdOrderByStartsAtAsc(appointment.getId());
+
+        boolean overdue = AppointmentTiming.overdue(appointment.getStatus(), lastEnd(allSchedules), now);
+        if (!(isAdmin && overdue) && appointmentDetailRepository.findForAppointment(appointment.getId()).stream()
+                .anyMatch(d -> "IN_PROGRESS".equals(d.getStatus()))) {
+            throw new BookingException("WORK_IN_PROGRESS", "Cannot cancel work currently in progress; contact the administrator");
+        }
+        if (!isAdmin && overdue) {
+            throw new BookingException("NOTICE_WINDOW_VIOLATION", "Lịch hẹn đã quá giờ kết thúc.");
+        }
 
         OffsetDateTime earliestPendingStart = null;
         for (AppointmentSchedule s : allSchedules) {
@@ -1185,6 +1225,18 @@ public class BookingServiceImpl implements BookingService {
             throw new BookingException("REASON_REQUIRED", "Cancellation reason is required for admin override");
         }
 
+        String reason = request.getReason() != null && !request.getReason().isBlank()
+                ? request.getReason().trim() : "Cancelled by customer";
+        cancelRemainingWork(appointment, appServices, allSchedules, reason, now);
+        return mapToAppointmentView(appointment);
+    }
+
+    private static OffsetDateTime lastEnd(List<AppointmentSchedule> schedules) {
+        return schedules.stream().map(AppointmentSchedule::getEndsAt).max(OffsetDateTime::compareTo).orElse(null);
+    }
+
+    private void cancelRemainingWork(Appointment appointment, List<AppointmentService> appServices,
+                                     List<AppointmentSchedule> allSchedules, String reason, OffsetDateTime now) {
         AppointmentSchedule notificationTarget = null;
         List<Long> partiallyCompletedLines = new ArrayList<>();
         for (AppointmentService appService : appServices) {
@@ -1233,9 +1285,7 @@ public class BookingServiceImpl implements BookingService {
 
         appointment.setStatus("CANCELLED");
         appointment.setCancelledAt(now);
-        appointment.setCancellationReason(request.getReason() != null && !request.getReason().isBlank()
-                ? request.getReason().trim()
-                : "Cancelled by customer");
+        appointment.setCancellationReason(reason);
         appointment.setUpdatedAt(now);
         appointmentRepository.saveAndFlush(appointment);
         partiallyCompletedLines.forEach(lineId -> payroll.creditCompletedParts(lineId, now));
@@ -1243,8 +1293,6 @@ public class BookingServiceImpl implements BookingService {
         if (notificationTarget != null) {
             enqueueNotification(notificationTarget, appointment, "CANCELLED", now);
         }
-
-        return mapToAppointmentView(appointment);
     }
 
     @Override
@@ -1266,8 +1314,66 @@ public class BookingServiceImpl implements BookingService {
         if (!canBarberCancelPendingChange(detailId, barberId)) {
             throw new BookingException("BARBER_CANCEL_UNAVAILABLE", "Chỉ thợ phụ trách mới có thể hủy lịch đang chờ khách xác nhận đổi.");
         }
+        if (AppointmentTiming.overdue(appointment.getStatus(), appointmentRepository.findLastEnd(appointment.getId()),
+                OffsetDateTime.now(clock))) {
+            throw new BookingException("CONFIRM_REQUIRED", "Lịch đã quá giờ. Vui lòng xác nhận hủy lịch hẹn.");
+        }
         cancelAppointment(CancelRequestDto.builder().appointmentId(appointment.getId())
                 .reason("Thợ phụ trách hủy: " + reason.trim()).build(), null, true);
+    }
+
+    @Override
+    @Transactional
+    public void cancelOverdueAsBarber(Long detailId, Long barberId, String reason) {
+        if (reason == null || reason.isBlank() || reason.length() > 400) {
+            throw new BookingException("BARBER_CANCEL_REASON", "Nhập lý do hủy, tối đa 400 ký tự.");
+        }
+        var detail = appointmentDetailRepository.findById(detailId)
+                .orElseThrow(() -> new BookingException("DETAIL_NOT_FOUND", "Không tìm thấy phân công."));
+        var appointment = lockAppointment(detail.getAppointmentSchedule().getAppointmentService().getAppointment());
+        entityManager.refresh(detail);
+        if (barberId == null || detail.getBarber() == null || !barberId.equals(detail.getBarber().getId())
+                || !appointment.getBranch().getId().equals(detail.getBarber().getBranch().getId())) {
+            throw new BookingException("FORBIDDEN", "Chỉ thợ phụ trách mới có thể hủy lịch.");
+        }
+        if (!AppointmentTiming.OPEN.contains(detail.getStatus())
+                || !cancelOverdue(appointment, Duration.ZERO, "Thợ phụ trách hủy: " + reason.strip())) {
+            throw new BookingException("OVERDUE_UNAVAILABLE", "Lịch chưa quá giờ kết thúc hoặc đã được xử lý.");
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Long> findExpiredAppointmentIds() {
+        return appointmentRepository.findExpiredIds(AppointmentTiming.OPEN,
+                OffsetDateTime.now(clock).minus(AppointmentTiming.AUTO_CANCEL_DELAY));
+    }
+
+    @Override
+    @Transactional
+    public boolean cancelIfExpired(Long appointmentId) {
+        var appointment = appointmentRepository.findById(appointmentId).orElse(null);
+        return appointment != null && cancelOverdue(lockAppointment(appointment), AppointmentTiming.AUTO_CANCEL_DELAY,
+                "Hệ thống tự hủy vì lịch chưa hoàn thành sau giờ kết thúc 2 tiếng.");
+    }
+
+    // Use the same branch lock as serving, rescheduling and payment. Recheck the deadline under the lock.
+    private Appointment lockAppointment(Appointment appointment) {
+        branchRepository.findByIdForUpdate(appointment.getBranch().getId())
+                .orElseThrow(() -> new ScheduleException("Không tìm thấy chi nhánh."));
+        entityManager.refresh(appointment);
+        return appointment;
+    }
+
+    private boolean cancelOverdue(Appointment appointment, Duration delay, String reason) {
+        var now = nowForZone(resolveZone(appointment.getBranch()));
+        var schedules = appointmentScheduleRepository.findByAppointmentServiceAppointmentIdOrderByStartsAtAsc(appointment.getId());
+        if (!AppointmentTiming.overdue(appointment.getStatus(), lastEnd(schedules), now.minus(delay))) {
+            return false;
+        }
+        var lines = appointmentServiceRepository.findByAppointmentIdOrderByLineNoAsc(appointment.getId());
+        cancelRemainingWork(appointment, lines, schedules, reason, now);
+        return true;
     }
 
     @Override
@@ -1447,7 +1553,10 @@ public class BookingServiceImpl implements BookingService {
         }
         String st = view.getStatus() == null ? "" : view.getStatus().toUpperCase(Locale.ROOT);
         if ("UPCOMING".equals(tab)) {
-            return "PENDING".equals(st) || "CONFIRMED".equals(st) || "CHECKED_IN".equals(st) || "IN_PROGRESS".equals(st);
+            return view.isUpcoming();
+        }
+        if ("OVERDUE".equals(tab)) {
+            return view.isOverdue();
         }
         if ("COMPLETED".equals(tab)) {
             return "COMPLETED".equals(st);
@@ -1785,6 +1894,14 @@ public class BookingServiceImpl implements BookingService {
         return OffsetDateTime.now(clock.withZone(zone));
     }
 
+    private void validateNoCustomerOverlap(Long customerId, Long excludeAppointmentId, OffsetDateTime startsAt, OffsetDateTime endsAt) {
+        if (customerId != null && startsAt != null && endsAt != null
+                && appointmentScheduleRepository.existsActiveCustomerOverlap(customerId, excludeAppointmentId, startsAt, endsAt)) {
+            throw new BookingException("CUSTOMER_TIME_OVERLAP",
+                    "Bạn đã có một lịch hẹn khác trùng khung giờ này. Vui lòng chọn khung giờ khác.");
+        }
+    }
+
     protected void validateScheduleTimeRange(OffsetDateTime startsAt, OffsetDateTime now) {
         if (startsAt.isBefore(now)) {
             throw new BookingException("PAST_TIME", "Cannot book a time slot in the past");
@@ -1987,6 +2104,7 @@ public class BookingServiceImpl implements BookingService {
                 .cancellationReason(appointment.getCancellationReason())
                 .totalPrice(totalPrice)
                 .totalDurationMinutes(totalDuration)
+                .overdue(AppointmentTiming.overdue(appointment.getStatus(), lastEndsAt, now))
                 .canCancelOrReschedule(statusModifiable && withinNotice)
                 .serviceNames(serviceNames)
                 .primaryBarberName(primaryBarberName != null ? primaryBarberName : "")

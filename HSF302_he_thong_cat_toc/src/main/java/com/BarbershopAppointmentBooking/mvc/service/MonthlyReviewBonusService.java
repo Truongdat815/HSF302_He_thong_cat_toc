@@ -8,11 +8,17 @@ import java.util.List;
 
 /** Integration point for the review module. Percent points, branch-local [from, to). */
 public interface MonthlyReviewBonusService {
+    BigDecimal DEFAULT_MIN_RATING = new BigDecimal("4.50");
+
     BigDecimal maximum(Long branchId);
     BigDecimal percent(Long branchId, Long barberId, OffsetDateTime from, OffsetDateTime to);
 
     record BranchOption(Long id, String name) {}
-    record Tier(int minimum, BigDecimal percent) {}
+    record Tier(int minimum, BigDecimal minRating, BigDecimal percent) {
+        public Tier(int minimum, BigDecimal percent) {
+            this(minimum, DEFAULT_MIN_RATING, percent);
+        }
+    }
     record BarberPreview(
             Long barberId,
             String barberName,
@@ -20,7 +26,9 @@ public interface MonthlyReviewBonusService {
             long publishedReviewCount,
             long qualifiedOrderCount,
             Integer matchedMinimum,
-            BigDecimal bonusPercent
+            BigDecimal bonusPercent,
+            BigDecimal matchedMinRating,
+            BigDecimal evaluatedMinRating
     ) {}
     record AdminPreviewPage(
             List<BranchOption> branches,
@@ -39,5 +47,15 @@ public interface MonthlyReviewBonusService {
     ) {}
 
     AdminPreviewPage preview(Long branchId, YearMonth month);
-    void changeTier(Long branchId, Integer original, Integer minimum, BigDecimal percent, boolean remove);
+    void changeTier(Long branchId,
+                    Integer original,
+                    BigDecimal originalMinRating,
+                    Integer minimum,
+                    BigDecimal minRating,
+                    BigDecimal percent,
+                    boolean remove);
+
+    default void changeTier(Long branchId, Integer original, Integer minimum, BigDecimal percent, boolean remove) {
+        changeTier(branchId, original, null, minimum, DEFAULT_MIN_RATING, percent, remove);
+    }
 }

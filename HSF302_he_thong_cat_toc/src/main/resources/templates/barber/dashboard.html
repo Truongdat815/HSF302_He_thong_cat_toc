@@ -26,9 +26,9 @@
         <div class="task-time"><strong th:text="${#temporals.format(task.start.atZoneSameInstant(timeZone),'HH:mm')}"></strong><span th:text="${#temporals.format(task.end.atZoneSameInstant(timeZone),'HH:mm')}"></span></div>
         <div class="task-description"><h3 th:text="${task.customerName}"></h3>
           <p th:text="${task.serviceName == task.stageName ? task.serviceName : task.serviceName + ' · ' + task.stageName}"></p><small th:text="${task.code}"></small></div>
-        <div><span class="ui-badge" th:attr="data-status=${task.status}" th:text="${statuses[task.status] ?: task.status}"></span><small th:unless="${task.paymentStatus == 'NONE'}" class="payment-label" th:text="${paymentStatuses[task.paymentStatus]}"></small></div>
+        <div><span class="ui-badge" th:attr="data-status=${task.overdue ? 'OVERDUE' : task.status}" th:text="${task.overdue ? 'Quá giờ' : (statuses[task.status] ?: task.status)}"></span><small th:unless="${task.paymentStatus == 'NONE'}" class="payment-label" th:text="${paymentStatuses[task.paymentStatus]}"></small></div>
         <a class="ui-button" th:href="@{/barber/appointments/{id}(id=${task.id})}"
-           th:text="${task.status == 'CONFIRMED' or task.status == 'IN_PROGRESS' ? 'Mở lịch phục vụ' : 'Xem chi tiết'}">Xem chi tiết</a>
+           th:text="${task.overdue ? 'Xử lý lịch quá giờ' : (task.status == 'CONFIRMED' or task.status == 'IN_PROGRESS' ? 'Mở lịch phục vụ' : 'Xem chi tiết')}">Xem chi tiết</a>
       </article>
     </div>
   </section>
@@ -37,6 +37,7 @@
     <dl class="workspace-summary-list">
       <dt>Đã đặt lịch</dt><dd th:text="${dashboard.confirmed}">0</dd>
       <dt>Đang phục vụ</dt><dd th:text="${dashboard.inProgress}">0</dd>
+      <dt>Quá giờ</dt><dd th:text="${#lists.size(dashboard.tasks.?[overdue])}">0</dd>
       <dt>Hoàn thành</dt><dd th:text="${dashboard.completed}">0</dd>
       <dt>Chờ hoàn tất đặt lịch</dt><dd th:text="${dashboard.pending}">0</dd>
       <dt>Đã hủy / từ chối</dt><dd th:text="${dashboard.cancelled}">0</dd>

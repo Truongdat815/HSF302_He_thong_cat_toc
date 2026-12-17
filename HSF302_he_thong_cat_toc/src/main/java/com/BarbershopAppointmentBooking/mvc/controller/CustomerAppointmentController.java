@@ -106,8 +106,13 @@ public class CustomerAppointmentController {
                 .distinct()
                 .toList();
         Map<Long, ReviewDto> reviewsByDetailId = reviewService.findByAppointmentDetailIds(detailIds);
+        Map<Long, List<AppointmentScheduleViewDto>> reviewTargetsByApptId = new java.util.LinkedHashMap<>();
+        for (AppointmentViewDto appt : appointments) {
+            reviewTargetsByApptId.put(appt.getAppointmentId(), collapseComboReviewTargets(appt.getSchedules(), reviewsByDetailId));
+        }
 
-        long upcomingCount = all.stream().filter(a -> isUpcoming(a.getStatus())).count();
+        long upcomingCount = all.stream().filter(AppointmentViewDto::isUpcoming).count();
+        model.addAttribute("overdueCount", all.stream().filter(AppointmentViewDto::isOverdue).count());
         long completedCount = all.stream().filter(a -> "COMPLETED".equalsIgnoreCase(a.getStatus())).count();
         long cancelledCount = all.stream().filter(a -> "CANCELLED".equalsIgnoreCase(a.getStatus()) || "NO_SHOW".equalsIgnoreCase(a.getStatus())).count();
 
@@ -117,6 +122,7 @@ public class CustomerAppointmentController {
                 .filter(change -> "PENDING".equals(change.status())).map(change -> change.appointmentId())
                 .collect(Collectors.toSet()));
         model.addAttribute("reviewsByDetailId", reviewsByDetailId);
+        model.addAttribute("reviewTargetsByApptId", reviewTargetsByApptId);
         model.addAttribute("reviewDetailId", reviewDetailId);
         model.addAttribute("activeTab", tab.toUpperCase());
         model.addAttribute("keyword", keyword != null ? keyword : "");
@@ -190,14 +196,37 @@ public class CustomerAppointmentController {
         }
     }
 
-    private boolean isUpcoming(String status) {
-        if (status == null) {
-            return false;
+    private List<AppointmentScheduleViewDto> collapseComboReviewTargets(
+            List<AppointmentScheduleViewDto> schedules,
+            Map<Long, ReviewDto> reviewsByDetailId) {
+        if (schedules == null || schedules.isEmpty()) {
+            return List.of();
         }
-        return "PENDING".equalsIgnoreCase(status)
-                || "CONFIRMED".equalsIgnoreCase(status)
-                || "CHECKED_IN".equalsIgnoreCase(status)
-                || "IN_PROGRESS".equalsIgnoreCase(status);
+        List<AppointmentScheduleViewDto> result = new java.util.ArrayList<>();
+        Map<Long, Integer> comboIndexByAppointmentServiceId = new java.util.HashMap<>();
+        for (AppointmentScheduleViewDto sch : schedules) {
+            if (sch == null || sch.getAppointmentDetailId() == null) {
+                continue;
+            }
+            if (Boolean.TRUE.equals(sch.getCombo()) && sch.getAppointmentServiceId() != null) {
+                Long apsId = sch.getAppointmentServiceId();
+                Integer existingIdx = comboIndexByAppointmentServiceId.get(apsId);
+                if (existingIdx == null) {
+                    comboIndexByAppointmentServiceId.put(apsId, result.size());
+                    result.add(sch);
+                } else {
+                    AppointmentScheduleViewDto current = result.get(existingIdx);
+                    boolean currentReviewed = reviewsByDetailId != null && reviewsByDetailId.containsKey(current.getAppointmentDetailId());
+                    boolean candidateReviewed = reviewsByDetailId != null && reviewsByDetailId.containsKey(sch.getAppointmentDetailId());
+                    if (!currentReviewed && candidateReviewed) {
+                        result.set(existingIdx, sch);
+                    }
+                }
+            } else {
+                result.add(sch);
+            }
+        }
+        return result;
     }
 
     private Long resolveSessionCustomerId(HttpSession session) {
