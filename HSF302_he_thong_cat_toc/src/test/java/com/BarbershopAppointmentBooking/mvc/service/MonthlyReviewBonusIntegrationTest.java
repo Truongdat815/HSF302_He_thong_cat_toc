@@ -37,10 +37,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -56,12 +59,22 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:review-bonus-tests;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;INIT=CREATE SCHEMA IF NOT EXISTS barbershop",
         "payroll.review-enabled=true"
 })
 @ActiveProfiles("test")
+@AutoConfigureMockMvc
+@WithMockUser(roles = "ADMIN")
 @Transactional
 @Import(MonthlyReviewBonusIntegrationTest.TimeConfig.class)
 class MonthlyReviewBonusIntegrationTest {
@@ -105,6 +118,7 @@ class MonthlyReviewBonusIntegrationTest {
     }
 
     @Autowired EntityManager em;
+    @Autowired MockMvc mvc;
     @Autowired MutableClock clock;
     @Autowired MonthlyReviewBonusService monthlyReviewBonusService;
     @Autowired BookingService bookingService;
@@ -428,6 +442,74 @@ class MonthlyReviewBonusIntegrationTest {
         branch.setPayrollReviewTiers("\"[{\\\"minimum\\\":2,\\\"percent\\\":4.50}]\"");
         em.flush();
         assertThat(monthlyReviewBonusService.maximum(branch.getId())).isEqualByComparingTo("4.50");
+    }
+
+    @Test
+    void adminBadgesReviewBonusControllerHandlesEmptyDbInvalidBranchAndCrud() throws Exception {
+        mvc.perform(get("/admin/badges").param("tab", "review-bonus"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Chưa có chi nhánh đang hoạt động để cấu hình thưởng đánh giá tháng.")));
+
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        Branch branch = branch("4M1W MVC Branch", now);
+        BarberLevel level = level("Senior", 1, BigDecimal.ZERO, "ACTIVE", now);
+        Barber barber = barber("Thợ Hải", branch, level, now);
+        Customer customer = customer("Khách Lâm", now);
+        ServiceCategory cat = category("Cắt", now);
+        var svc = service(branch, cat, "Cắt cơ bản", new BigDecimal("100000"), false, now);
+        ServiceStage stage = stage(svc, "Cắt", 1, 30, 0, now);
+        AppointmentDetail detail = completedDetail(branch, customer, svc, stage, barber, "COMPLETED", now);
+        review(detail, new BigDecimal("5.0"), "PUBLISHED", now);
+        em.flush();
+
+        mvc.perform(get("/admin/badges").param("tab", "review-bonus").param("branchId", "999999"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Không tìm thấy chi nhánh.")))
+                .andExpect(content().string(containsString("Thợ Hải")));
+
+        mvc.perform(post("/admin/badges/review-tiers").with(csrf())
+                        .param("branchId", branch.getId().toString())
+                        .param("month", "2026-12")
+                        .param("minimum", "1")
+                        .param("percent", "5"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("/admin/badges?tab=review-bonus*"))
+                .andExpect(flash().attributeExists("notice"));
+
+        mvc.perform(get("/admin/badges")
+                        .param("tab", "review-bonus")
+                        .param("branchId", branch.getId().toString())
+                        .param("month", "2026-12"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("+5%")))
+                .andExpect(content().string(containsString("Thợ Hải")));
+
+        mvc.perform(post("/admin/badges/review-tiers").with(csrf())
+                        .param("branchId", branch.getId().toString())
+                        .param("month", "2026-12")
+                        .param("original", "1")
+                        .param("minimum", "1")
+                        .param("percent", "95"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attributeExists("failure"));
+
+        mvc.perform(post("/admin/badges/review-tiers").with(csrf())
+                        .param("branchId", branch.getId().toString())
+                        .param("month", "2026-12")
+                        .param("original", "1")
+                        .param("remove", "true"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attributeExists("notice"));
+
+        assertThat(monthlyReviewBonusService.maximum(branch.getId())).isEqualByComparingTo("0.00");
+
+        mvc.perform(get("/admin/reviews"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/admin/badges?tab=review-bonus\"")));
+
+        mvc.perform(get("/admin/payroll").param("branchId", branch.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/admin/badges?tab=review-bonus")));
     }
 
     private Branch branch(String name, OffsetDateTime now) {

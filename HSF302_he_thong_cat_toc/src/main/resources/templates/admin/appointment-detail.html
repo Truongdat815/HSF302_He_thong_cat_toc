@@ -110,7 +110,17 @@
                   <p class="text-xs font-semibold tabular-nums text-on-surface" th:if="${stage.startsAt != null and stage.endsAt != null}"
                      th:text="|${#temporals.format(stage.startsAt, 'HH:mm')} – ${#temporals.format(stage.endsAt, 'HH:mm')} (${#temporals.format(stage.startsAt, 'dd/MM')})|"></p>
                   <span class="inline-block px-2 py-0.5 rounded-full bg-surface-container text-[11px] font-semibold text-on-surface-variant"
-                        th:text="${stage.status}">CONFIRMED</span>
+                        th:switch="${stage.status}">
+                    <span th:case="'CONFIRMED'">Đã xác nhận</span>
+                    <span th:case="'PENDING'">Chờ xác nhận</span>
+                    <span th:case="'CHECKED_IN'">Đã đến tiệm</span>
+                    <span th:case="'IN_PROGRESS'">Đang phục vụ</span>
+                    <span th:case="'COMPLETED'">Hoàn thành</span>
+                    <span th:case="'CANCELLED'">Đã hủy</span>
+                    <span th:case="'NO_SHOW'">Vắng mặt</span>
+                    <span th:case="'REJECTED'">Đã từ chối</span>
+                    <span th:case="*" th:text="${stage.status}"></span>
+                  </span>
                 </div>
               </li>
             </ul>
