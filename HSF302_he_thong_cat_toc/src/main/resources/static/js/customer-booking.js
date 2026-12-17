@@ -411,29 +411,39 @@
         card.append(barber);
 
         const fields = document.createElement('div');
-        fields.className = 'grid gap-3 sm:grid-cols-2';
-        const day = document.createElement('input');
-        day.type = 'date';
-        day.name = prefix + 'appointmentDate';
-        day.min = BOOKING_MIN_DATE;
-        day.max = BOOKING_MAX_DATE;
-        day.required = true;
-        const firstDayValue = stages.length ? stages[0].day.value : (saved?.appointmentDate || date.value || BOOKING_MIN_DATE);
-        day.value = index === 0 ? firstDayValue : stages[0].day.value;
-        if (index > 0) {
-          day.readOnly = true;
-          day.title = 'Tất cả công đoạn và dịch vụ trong cùng một lịch hẹn diễn ra trong cùng một ngày';
+        fields.className = index === 0 ? 'grid gap-3 sm:grid-cols-2' : 'space-y-2';
+        let day;
+        let syncedDateHint = null;
+        if (index === 0) {
+          day = document.createElement('input');
+          day.type = 'date';
+          day.name = prefix + 'appointmentDate';
+          day.min = BOOKING_MIN_DATE;
+          day.max = BOOKING_MAX_DATE;
+          day.required = true;
+          day.value = saved?.appointmentDate || date.value || BOOKING_MIN_DATE;
+        } else {
+          day = document.createElement('input');
+          day.type = 'hidden';
+          day.name = prefix + 'appointmentDate';
+          day.value = stages[0].day.value;
+          card.append(day);
+          syncedDateHint = document.createElement('p');
+          syncedDateHint.className = 'text-xs text-on-surface-variant';
+          syncedDateHint.textContent = 'Thực hiện cùng ngày: ' + displayDate(day.value);
+          fields.append(syncedDateHint);
         }
         const hour = document.createElement('select');
         hour.name = prefix + 'startTime';
         hour.required = true;
         hour.add(new Option('Chọn giờ trống', ''));
-        for (const [label, input] of [[index === 0 ? 'Ngày thực hiện (chung cho cả lịch)' : 'Ngày thực hiện (cùng ngày)', day], ['Giờ bắt đầu', hour]]) {
+        const pairs = index === 0
+          ? [['Ngày thực hiện (chung cho cả lịch)', day], ['Giờ bắt đầu', hour]]
+          : [['Giờ bắt đầu', hour]];
+        for (const [label, input] of pairs) {
           const wrapper = document.createElement('label');
           wrapper.className = 'block text-sm font-semibold';
-          input.className = input === day && index > 0
-            ? 'mt-1 w-full rounded-xl border-outline-variant bg-surface-low/80 text-on-surface-variant text-sm cursor-not-allowed'
-            : 'mt-1 w-full rounded-xl border-outline-variant bg-white text-sm';
+          input.className = 'mt-1 w-full rounded-xl border-outline-variant bg-white text-sm';
           wrapper.append(label, input);
           fields.append(wrapper);
         }
@@ -455,21 +465,25 @@
           barberSelect: groupBarberSelect,
           barber,
           day,
+          syncedDateHint,
           hour,
           status,
           retry,
           savedHour: saved?.startTime?.slice(0, 5) || ''
         });
-        day.addEventListener('change', () => {
-          if (index === 0) {
+        if (index === 0) {
+          day.addEventListener('change', () => {
             for (let k = 1; k < stages.length; k++) {
               stages[k].day.value = day.value;
+              if (stages[k].syncedDateHint) {
+                stages[k].syncedDateHint.textContent = 'Thực hiện cùng ngày: ' + displayDate(day.value);
+              }
               stages[k].savedHour = '';
             }
-          }
-          stages[index].savedHour = '';
-          refreshCombo(index);
-        });
+            stages[0].savedHour = '';
+            refreshCombo(0);
+          });
+        }
         hour.addEventListener('change', () => {
           stages[index].savedHour = hour.value;
           refreshCombo(index + 1);
@@ -505,8 +519,13 @@
         item.status.textContent = 'Chọn giờ cho công đoạn trước.';
         continue;
       }
-      if (index > 0 && currentStages[0]) item.day.value = currentStages[0].day.value;
-      if (!item.day.value || !item.day.validity.valid) {
+      if (index > 0 && currentStages[0]) {
+        item.day.value = currentStages[0].day.value;
+        if (item.syncedDateHint) {
+          item.syncedDateHint.textContent = 'Thực hiện cùng ngày: ' + displayDate(item.day.value);
+        }
+      }
+      if (!item.day.value || (item.day.type === 'date' && !item.day.validity.valid)) {
         item.status.textContent = 'Chọn ngày trong khoảng đặt lịch.';
         continue;
       }
@@ -541,7 +560,7 @@
   function validSchedule() {
     return mode === 'single'
       ? Boolean(chosenServices().length && time.value && date.value)
-      : stages.length > 0 && stages.every(({hour, day}) => hour.value && !hour.disabled && day.validity.valid);
+      : stages.length > 0 && stages.every(({hour, day}) => hour.value && !hour.disabled && Boolean(day.value) && (day.type !== 'date' || day.validity.valid));
   }
 
   function announceError(message) {
