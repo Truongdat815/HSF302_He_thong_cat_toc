@@ -7,8 +7,10 @@ import com.BarbershopAppointmentBooking.mvc.dto.request.CertificationForm;
 import com.BarbershopAppointmentBooking.mvc.dto.response.AdminBarberViews.FormOptions;
 import com.BarbershopAppointmentBooking.mvc.dto.response.AdminBarberViews.Row;
 import com.BarbershopAppointmentBooking.mvc.dto.response.AdminBarberViews.Skill;
+import com.BarbershopAppointmentBooking.mvc.dto.response.BarberAppointmentConflictDto;
 import com.BarbershopAppointmentBooking.mvc.dto.response.CatalogViews.Option;
 import com.BarbershopAppointmentBooking.mvc.entity.*;
+import com.BarbershopAppointmentBooking.mvc.exception.BarberAppointmentConflictException;
 import com.BarbershopAppointmentBooking.mvc.exception.CatalogValidationException;
 import com.BarbershopAppointmentBooking.mvc.repository.*;
 import com.BarbershopAppointmentBooking.mvc.service.AdminBarberService;
@@ -35,6 +37,7 @@ import java.util.stream.Collectors;
 public class AdminBarberServiceImpl implements AdminBarberService {
     private static final String ACTIVE = "ACTIVE";
     private static final String INACTIVE = "INACTIVE";
+    private static final List<String> OPEN_APPOINTMENTS = List.of("PENDING", "CONFIRMED", "IN_PROGRESS");
     private static final List<String> OPEN_ASSIGNMENTS = List.of("PENDING", "CONFIRMED", "CHECKED_IN", "IN_PROGRESS");
 
     private final BarberRepository barbers;
@@ -215,6 +218,21 @@ public class AdminBarberServiceImpl implements AdminBarberService {
         barber.setUpdatedAt(OffsetDateTime.now(clock));
     }
 
+
+    @Override
+    public List<BarberAppointmentConflictDto> openAppointments(Long id) {
+        return assignments.findOpenAppointmentsForBarber(id, OPEN_APPOINTMENTS).stream()
+                .collect(Collectors.groupingBy(AppointmentDetailRepository.OpenBarberAppointment::getAppointmentId,
+                        LinkedHashMap::new, Collectors.toList()))
+                .values().stream().map(rows -> {
+                    var first = rows.getFirst();
+                    var serviceIds = rows.stream().map(AppointmentDetailRepository.OpenBarberAppointment::getServiceId)
+                            .distinct().toList();
+                    return new BarberAppointmentConflictDto(first.getAppointmentId(), first.getAppointmentCode(),
+                            first.getStatus(), serviceIds);
+                }).toList();
+    }
+
     @Override
     public List<CertificationDto> certifications(Long id) {
         requireBarber(id);
@@ -268,6 +286,10 @@ public class AdminBarberServiceImpl implements AdminBarberService {
                 && form.getExpiresOn().isBefore(form.getIssuedOn())) {
             throw new CatalogValidationException("Ngày hết hạn phải từ ngày cấp trở đi.");
         }
+        if ("VERIFIED".equals(certificate.getVerificationStatus()) && changesProtectedFields(certificate, form)) {
+            requireNoAppointments("Chỉ có thể gia hạn hoặc sửa đường dẫn của chứng nhận đã duyệt.",
+                    openAppointments(id));
+        }
         certificate.setName(form.getName());
         certificate.setIssuer(form.getIssuer());
         certificate.setIssuedOn(form.getIssuedOn());
@@ -283,6 +305,9 @@ public class AdminBarberServiceImpl implements AdminBarberService {
         lockBarber(id);
         var certificate = certificates.findByIdAndBarberId(certificationId, id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy chứng nhận."));
+        if ("VERIFIED".equals(certificate.getVerificationStatus())) {
+            requireNoAppointments("Chứng nhận đã duyệt đang được bảo vệ.", openAppointments(id));
+        }
         certificates.delete(certificate);
     }
 
@@ -301,6 +326,41 @@ public class AdminBarberServiceImpl implements AdminBarberService {
         }
         certificate.setVerificationStatus(approve ? "VERIFIED" : "REJECTED");
         certificate.setUpdatedAt(OffsetDateTime.now(clock));
+    }
+
+    private boolean changesProtectedFields(Certification certificate, CertificationForm form) {
+        var oldExpiry = certificate.getExpiresOn();
+        var newExpiry = form.getExpiresOn();
+        boolean expiryReduced = !Objects.equals(oldExpiry, newExpiry)
+                && (oldExpiry == null || newExpiry == null || newExpiry.isBefore(oldExpiry));
+        return !Objects.equals(certificate.getName(), form.getName())
+                || !Objects.toString(certificate.getIssuer(), "").strip()
+                .equals(Objects.toString(form.getIssuer(), "").strip())
+                || !Objects.equals(certificate.getIssuedOn(), form.getIssuedOn())
+                || expiryReduced;
+    }
+
+    private void requireNoAppointments(String summary, List<BarberAppointmentConflictDto> conflicts) {
+        if (!conflicts.isEmpty()) {
+            throw new BarberAppointmentConflictException(summary, conflicts);
+        }
+    }
+
+    private void validateRemovedAssignments(Long barberId, Set<Long> assignedSpecialtyIds,
+                                            Set<Long> assignedServiceIds, BarberForm form) {
+        boolean removingSpecialty = !form.getSpecialtyIds().containsAll(assignedSpecialtyIds);
+        Set<Long> removedServiceIds = new HashSet<>(assignedServiceIds);
+        removedServiceIds.removeAll(form.getServiceIds());
+        if (removingSpecialty || !removedServiceIds.isEmpty()) {
+            var open = openAppointments(barberId);
+            if (removingSpecialty) {
+                requireNoAppointments("Chưa thể gỡ chuyên môn của thợ.", open);
+            } else {
+                requireNoAppointments("Chưa thể gỡ dịch vụ đang được phân công.",
+                        open.stream().filter(appointment -> appointment.getServiceIds().stream()
+                                .anyMatch(removedServiceIds::contains)).toList());
+            }
+        }
     }
 
     private void saveProfile(Barber barber, BarberForm form) {
@@ -328,6 +388,7 @@ public class AdminBarberServiceImpl implements AdminBarberService {
             throw new CatalogValidationException("Chỉ gán dịch vụ đang hoạt động tại chi nhánh của thợ.");
         }
 
+        validateRemovedAssignments(barber.getId(), retainedSpecialtyIds, retainedSkillIds, form);
         barber.setBranch(branch);
         barber.setBarberLevel(level);
         barber.setBio(form.getBio());

@@ -5,6 +5,7 @@ import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
+import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
@@ -23,6 +24,7 @@ public class BarberForm {
     private Long branchId;
     private Long barberLevelId;
     @PastOrPresent(message = "Ngày bắt đầu làm nghề không được ở tương lai.")
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate careerStartedOn;
     private String bio;
     private Set<Long> specialtyIds = new LinkedHashSet<>();
