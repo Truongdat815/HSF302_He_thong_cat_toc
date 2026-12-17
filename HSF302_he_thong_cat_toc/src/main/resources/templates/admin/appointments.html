@@ -145,6 +145,8 @@
               </div>
               <footer class="flex flex-wrap items-center gap-2 pt-1">
                 <span class="ui-amount mr-auto text-sm" th:text="|${#numbers.formatDecimal(appt.totalPrice, 1, 'POINT', 0, 'COMMA')} VNĐ|"></span>
+                <a th:href="@{/admin/appointments/{id}(id=${appt.appointmentId})}"
+                   class="ui-button">Chi tiết đơn</a>
                 <a th:href="@{/admin/payments(appointmentId=${appt.appointmentId})}"
                    class="ui-button">Xem hóa đơn</a>
                 <button type="button" th:if="${appt.status != 'CANCELLED' and appt.status != 'COMPLETED'}"
