@@ -182,7 +182,7 @@ public class CustomerAppointmentController {
             }
             bookingService.rescheduleAppointment(id, newDate, items, reason, customerId, false);
             redirectAttributes.addFlashAttribute("successMessage", "Đã đổi lịch hẹn thành công.");
-        } catch (BookingConflictException ex) {
+        } catch (BookingConflictException | com.BarbershopAppointmentBooking.mvc.exception.ScheduleException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         } catch (BookingException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", BookingMessages.localize(ex));

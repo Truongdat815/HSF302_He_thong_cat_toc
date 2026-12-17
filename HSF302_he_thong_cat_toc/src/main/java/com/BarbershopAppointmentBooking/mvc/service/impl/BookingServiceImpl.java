@@ -1338,7 +1338,11 @@ public class BookingServiceImpl implements BookingService {
         barberRepository.findAllByIdInOrderByIdAscForUpdate(lockBarberIds);
 
         // Tạm nhả toàn bộ slot cũ của chính lịch hẹn này trong transaction (nếu lỗi sẽ rollback tự động!)
+        Map<Long, String> originalDetailStatuses = new HashMap<>();
         for (StageMove m : moves) {
+            originalDetailStatuses.put(m.detail().getId(), m.detail().getStatus());
+            m.detail().setStatus("CANCELLED");
+            appointmentDetailRepository.saveAndFlush(m.detail());
             scheduleService.releaseBooking(m.detail().getId());
         }
         entityManager.flush();
@@ -1356,13 +1360,14 @@ public class BookingServiceImpl implements BookingService {
                     .add(new TimeInterval(m.newStart(), m.newEnd()));
         }
 
-        // Lưu toàn bộ lịch mới và khóa slot mới
+        // Khôi phục trạng thái, lưu toàn bộ lịch mới và khóa slot mới
         for (StageMove m : moves) {
             m.schedule().setStartsAt(m.newStart());
             m.schedule().setEndsAt(m.newEnd());
             m.schedule().setUpdatedAt(now);
-            appointmentScheduleRepository.save(m.schedule());
+            appointmentScheduleRepository.saveAndFlush(m.schedule());
 
+            m.detail().setStatus(originalDetailStatuses.get(m.detail().getId()));
             m.detail().setBarber(m.targetBarber());
             m.detail().setStartsAt(m.newStart());
             m.detail().setEndsAt(m.newEnd());
