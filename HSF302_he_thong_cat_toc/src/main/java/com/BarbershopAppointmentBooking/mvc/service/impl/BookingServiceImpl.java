@@ -223,6 +223,8 @@ public class BookingServiceImpl implements BookingService {
         OffsetDateTime startsAt = request.getAppointmentDate().atTime(request.getStartTime()).atZone(zone).toOffsetDateTime();
         OffsetDateTime endsAt = startsAt.plusMinutes(totalDuration);
         validateScheduleTimeRange(startsAt, now);
+        scheduleService.expireBookingHolds(branch.getId());
+        validateNoCustomerOverlap(customer.getId(), null, startsAt, endsAt);
 
         Barber assignedBarber = lockAndAssignBarber(branch, request.getServiceIds(), request.getBarberId(), startsAt, endsAt, request.getAppointmentDate(), totalDuration, zone);
 
@@ -415,6 +417,9 @@ public class BookingServiceImpl implements BookingService {
 
         Map<Long, List<TimeInterval>> reservedInRequest = new HashMap<>();
         scheduleService.expireBookingHolds(branch.getId());
+        for (StagePlan plan : allPlansChrono) {
+            validateNoCustomerOverlap(customer.getId(), null, plan.startsAt, plan.endsAt);
+        }
         for (Map.Entry<Long, List<StagePlan>> entry : plansByService.entrySet()) {
             Long serviceId = entry.getKey();
             Service service = serviceCache.get(serviceId);
@@ -1967,6 +1972,14 @@ public class BookingServiceImpl implements BookingService {
 
     protected OffsetDateTime nowForZone(ZoneId zone) {
         return OffsetDateTime.now(clock.withZone(zone));
+    }
+
+    private void validateNoCustomerOverlap(Long customerId, Long excludeAppointmentId, OffsetDateTime startsAt, OffsetDateTime endsAt) {
+        if (customerId != null && startsAt != null && endsAt != null
+                && appointmentScheduleRepository.existsActiveCustomerOverlap(customerId, excludeAppointmentId, startsAt, endsAt)) {
+            throw new BookingException("CUSTOMER_TIME_OVERLAP",
+                    "Bạn đã có một lịch hẹn khác trùng khung giờ này. Vui lòng chọn khung giờ khác.");
+        }
     }
 
     protected void validateScheduleTimeRange(OffsetDateTime startsAt, OffsetDateTime now) {
