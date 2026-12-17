@@ -86,6 +86,14 @@ public class ReviewServiceImpl implements ReviewService {
             throw new Tv5ValidationException("Bạn đã đánh giá công đoạn này rồi.");
         }
 
+        var appointmentService = detail.getAppointmentSchedule().getAppointmentService();
+        if (appointmentService != null
+                && appointmentService.getService() != null
+                && Boolean.TRUE.equals(appointmentService.getService().getIsCombo())
+                && reviewRepository.existsByAppointmentDetailAppointmentScheduleAppointmentServiceId(appointmentService.getId())) {
+            throw new Tv5ValidationException("Bạn đã đánh giá gói Combo này rồi.");
+        }
+
         OffsetDateTime now = OffsetDateTime.now(clock);
         Review review = new Review();
         review.setAppointmentDetail(detail);
