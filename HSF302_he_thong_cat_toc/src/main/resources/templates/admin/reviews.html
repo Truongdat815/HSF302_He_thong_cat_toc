@@ -17,6 +17,13 @@
             <h1 class="font-display text-display-lg-mobile md:text-headline-lg text-on-surface">Kiểm duyệt Đánh giá &amp; Portfolio</h1>
             <p class="font-body text-body-md text-on-surface-variant">Quản lý hiển thị đánh giá khách hàng và duyệt hiển thị tác phẩm của thợ cắt tóc.</p>
           </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <a th:href="@{/admin/badges(tab='review-bonus')}"
+               class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-outline-variant bg-surface-container-lowest font-label text-label-lg text-on-surface hover:border-matte-black transition">
+              <span class="material-symbols-outlined notranslate text-[18px]" translate="no" aria-hidden="true">grade</span>
+              <span>Thưởng đánh giá tháng</span>
+            </a>
+          </div>
         </header>
 
         <div th:if="${notice}" role="status" class="rounded-xl border border-success/30 bg-[#E6F4EA] px-gutter-lg py-gutter-md font-label text-label-lg text-success" th:text="${notice}"></div>
