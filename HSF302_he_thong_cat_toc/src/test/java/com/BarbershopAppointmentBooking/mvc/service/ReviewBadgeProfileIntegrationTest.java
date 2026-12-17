@@ -417,7 +417,7 @@ class ReviewBadgeProfileIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Nguyễn Minh Tuấn")))
                 .andExpect(content().string(containsString("Kéo Vàng")))
-                .andExpect(content().string(containsString("150.000đ")))
+                .andExpect(content().string(containsString("150.000 VNĐ")))
                 .andExpect(content().string(containsString(validCert.getName())))
                 .andExpect(content().string(containsString(perpetualCert.getName())))
                 .andExpect(content().string(not(containsString("Chứng chỉ Hết Hạn"))))

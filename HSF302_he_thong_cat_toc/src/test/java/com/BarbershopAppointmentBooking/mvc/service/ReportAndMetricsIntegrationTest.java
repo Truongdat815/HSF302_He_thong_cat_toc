@@ -391,7 +391,7 @@ class ReportAndMetricsIntegrationTest {
                 .andExpect(view().name("admin/dashboard"))
                 .andExpect(model().attributeExists("dashboard", "adminDisplayName"))
                 .andExpect(content().string(containsString("Quản lý Hùng")))
-                .andExpect(content().string(containsString("100.000đ")))
+                .andExpect(content().string(containsString("100.000 VNĐ")))
                 .andExpect(content().string(containsString("/admin/payments?appointmentId=" + appt.getId())))
                 .andExpect(content().string(not(containsString("demo-mock.js"))))
                 .andExpect(content().string(not(containsString("../../static/"))));
@@ -406,7 +406,7 @@ class ReportAndMetricsIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("admin/reports"))
                 .andExpect(model().attributeExists("report", "adminDisplayName"))
-                .andExpect(content().string(containsString("100.000đ")))
+                .andExpect(content().string(containsString("100.000 VNĐ")))
                 .andExpect(content().string(not(containsString("demo-mock.js"))))
                 .andExpect(content().string(not(containsString("../../static/"))));
 
