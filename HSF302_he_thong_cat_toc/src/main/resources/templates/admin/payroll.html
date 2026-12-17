@@ -291,9 +291,9 @@
               </form>
 
               <!-- Right: Current & Upcoming Service Base Rates -->
-              <div class="xl:col-span-8 flex flex-col gap-3">
+              <div class="xl:col-span-8 min-w-0 flex flex-col gap-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <h3 class="font-title text-title-md text-on-surface">Tỷ lệ đang áp dụng và sắp tới</h3>
+                  <h3 id="current-rates-title" class="font-title text-title-md text-on-surface">Tỷ lệ đang áp dụng và sắp tới</h3>
                   <span class="font-label text-xs text-on-surface-variant tabular-nums"
                         th:text="|${settings.rates.size()} cấu hình|">0 cấu hình</span>
                 </div>
@@ -306,7 +306,8 @@
                   </p>
                 </div>
 
-                <div th:unless="${#lists.isEmpty(settings.rates)}" class="flex flex-col gap-3">
+                <div th:unless="${#lists.isEmpty(settings.rates)}" class="payroll-scroll payroll-rate-list"
+                     role="region" aria-labelledby="current-rates-title" tabindex="0">
                   <article th:each="rate : ${settings.rates}"
                            class="rounded-xl border border-outline-variant bg-surface-container-lowest p-4 flex flex-col gap-3"
                            data-rate

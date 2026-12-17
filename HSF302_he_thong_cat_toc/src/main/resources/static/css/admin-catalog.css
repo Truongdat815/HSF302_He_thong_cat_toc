@@ -743,6 +743,7 @@ body.admin-catalog:has(.stage-dialog[open]) { overflow: hidden; }
   padding:.25rem;
 }
 .payroll-scroll:focus-visible { outline:2px solid var(--workspace-ink); outline-offset:2px; }
+.payroll-rate-list { --list-height:500px; display:grid; gap:.75rem; grid-template-columns:minmax(0,1fr); }
 .payroll-payouts { --list-height:350px; }
 .payroll-movements { --list-height:300px; }
 .payroll-movements > div, .payroll-stages > article { padding:.75rem 0; border-bottom:1px solid var(--workspace-line); }
