@@ -42,7 +42,11 @@ public final class PaymentViews {
             BigDecimal netPaid,
             BigDecimal remaining,
             HoldInfo bookingHold,
-            List<ServiceLineSummary> lines
+            List<ServiceLineSummary> lines,
+            boolean canCollect,
+            boolean depositOnlyCollection,
+            BigDecimal collectibleAmount,
+            String collectionBlockedReason
     ) {
         public BigDecimal refundDue() {
             if (!"CANCELLED".equals(status)) return BigDecimal.ZERO;

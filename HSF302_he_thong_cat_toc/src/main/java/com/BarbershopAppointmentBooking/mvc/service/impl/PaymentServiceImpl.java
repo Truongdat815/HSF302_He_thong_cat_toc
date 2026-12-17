@@ -29,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.text.NumberFormat;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -55,6 +56,15 @@ public class PaymentServiceImpl implements PaymentService {
     private static final String WAITING = "WAITING";
     private static final String PAID = "PAID";
     private static final String EXPIRED = "EXPIRED";
+    private static final String COMPLETED = "COMPLETED";
+    private static final String PENDING = "PENDING";
+    private static final String CONFIRMED = "CONFIRMED";
+    private static final String CHECKED_IN = "CHECKED_IN";
+    private static final String IN_PROGRESS = "IN_PROGRESS";
+    private static final String NO_SHOW = "NO_SHOW";
+    private static final String REJECTED = "REJECTED";
+    private static final Set<String> INCOMPLETE_COLLECTIBLE_STATUSES =
+            Set.of(PENDING, CONFIRMED, CHECKED_IN, IN_PROGRESS);
     private static final String IDEMPOTENCY_CONFLICT_MSG = "Khóa idempotency đã được dùng cho giao dịch khác.";
     private static final Set<String> ALLOWED_METHODS = Set.of("CASH", "BANK_TRANSFER", "CARD", "EWALLET");
     private static final BigDecimal MAX_MONEY = new BigDecimal("999999999999.99");
@@ -231,15 +241,18 @@ public class PaymentServiceImpl implements PaymentService {
 
         BigDecimal apptRemaining = lineSummaries.stream().map(PaymentViews.ServiceLineSummary::remaining)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        PaymentViews.HoldInfo holdInfo = bookingHoldRepository.findByAppointmentId(appointmentId)
-                .map(h -> new PaymentViews.HoldInfo(
-                        h.getId(),
-                        h.getStatus(),
-                        h.getRequiredAmount(),
-                        h.getExpiresAt(),
-                        h.getResolvedAt()
-                ))
-                .orElse(null);
+        BookingHold hold = bookingHoldRepository.findByAppointmentId(appointmentId).orElse(null);
+        PaymentViews.HoldInfo holdInfo = hold == null
+                ? null
+                : new PaymentViews.HoldInfo(
+                        hold.getId(),
+                        hold.getStatus(),
+                        hold.getRequiredAmount(),
+                        hold.getExpiresAt(),
+                        hold.getResolvedAt()
+                );
+        CollectionEligibility eligibility = evaluateCollectionEligibility(
+                appointment, lines, lineNetPaid, hold, OffsetDateTime.now(clock));
 
         return new PaymentViews.AppointmentSummary(
                 appointment.getId(),
@@ -254,7 +267,11 @@ public class PaymentServiceImpl implements PaymentService {
                 apptNetPaid,
                 apptRemaining,
                 holdInfo,
-                lineSummaries
+                lineSummaries,
+                eligibility.canCollect(),
+                eligibility.depositOnly(),
+                eligibility.collectibleAmount(),
+                eligibility.blockedReason()
         );
     }
 
@@ -287,31 +304,29 @@ public class PaymentServiceImpl implements PaymentService {
             return handleCollectionReplay(existingOpt.get(), appointment, method, amount, lines, activeInputs);
         }
 
-        if (CANCELLED.equalsIgnoreCase(appointment.getStatus())
-                && lines.stream().noneMatch(line -> "COMPLETED".equals(line.getStatus()) && line.getAgreedPrice().signum() > 0)) {
-            throw new Tv5ValidationException("Không thể ghi nhận thanh toán cho lịch hẹn đã hủy.");
-        }
-        if (lines.isEmpty()) {
-            throw new Tv5ValidationException("Lịch hẹn chưa có dịch vụ nào để phân bổ thanh toán.");
-        }
-
         OffsetDateTime now = OffsetDateTime.now(clock);
-        Optional<BookingHold> holdBeforeOpt = bookingHoldRepository.findByAppointmentId(appointment.getId());
-        String holdStatusBefore = holdBeforeOpt.map(BookingHold::getStatus).orElse(null);
-        if (holdBeforeOpt.isPresent()) {
-            BookingHold hold = holdBeforeOpt.get();
-            if (EXPIRED.equalsIgnoreCase(hold.getStatus())) {
-                throw new Tv5ValidationException("Giữ chỗ đặt lịch đã hết hạn, không thể ghi nhận thanh toán.");
+        BookingHold holdBefore = bookingHoldRepository.findByAppointmentId(appointment.getId()).orElse(null);
+        String holdStatusBefore = holdBefore != null ? holdBefore.getStatus() : null;
+        Map<Long, BigDecimal> lineNetPaid = loadLineNetPaid(appointment.getId());
+        CollectionEligibility eligibility = evaluateCollectionEligibility(appointment, lines, lineNetPaid, holdBefore, now);
+        if (!eligibility.canCollect()) {
+            throw new Tv5ValidationException(eligibility.blockedReason() != null
+                    ? eligibility.blockedReason()
+                    : "Số tiền thanh toán vượt quá số dư còn phải thu của lịch hẹn.");
+        }
+        if (amount.compareTo(eligibility.collectibleAmount()) > 0) {
+            if (eligibility.depositOnly()) {
+                throw new Tv5ValidationException(
+                        "Lịch hẹn chưa hoàn thành, hiện chỉ được thu tối đa tiền cọc giữ chỗ còn lại ("
+                                + formatVnd(eligibility.collectibleAmount()) + ").");
             }
-            if (WAITING.equalsIgnoreCase(hold.getStatus()) && !now.isBefore(hold.getExpiresAt())) {
-                throw new Tv5ValidationException("Giữ chỗ đặt lịch đã quá hạn thanh toán.");
-            }
+            throw new Tv5ValidationException("Số tiền thanh toán vượt quá số dư còn phải thu của lịch hẹn.");
         }
 
-        Map<Long, BigDecimal> lineNetPaid = loadLineNetPaid(appointment.getId());
         Map<Long, BigDecimal> allocationsMap = activeInputs.isEmpty()
-                ? greedyAllocateCollection(lines, lineNetPaid, amount)
-                : validateExplicitCollectionAllocations(activeInputs, lineMap, lineNetPaid, amount);
+                ? greedyAllocateCollection(lines, lineNetPaid, amount, eligibility.completedLinesOnly())
+                : validateExplicitCollectionAllocations(
+                        activeInputs, lineMap, lineNetPaid, amount, eligibility.completedLinesOnly());
 
         Payment payment = new Payment();
         payment.setAppointment(appointment);
@@ -471,7 +486,8 @@ public class PaymentServiceImpl implements PaymentService {
         Map<Long, BigDecimal> requestedAllocMap;
         if (activeInputs.isEmpty()) {
             Map<Long, BigDecimal> preExistingNetPaid = computeLineNetPaidBefore(appointment.getId(), existing.getId());
-            requestedAllocMap = greedyAllocateCollection(lines, preExistingNetPaid, amount);
+            requestedAllocMap = greedyAllocateCollection(
+                    lines, preExistingNetPaid, amount, CANCELLED.equalsIgnoreCase(appointment.getStatus()));
         } else {
             requestedAllocMap = parseAllocationInputs(activeInputs);
         }
@@ -539,13 +555,133 @@ public class PaymentServiceImpl implements PaymentService {
         );
     }
 
+    private record CollectionEligibility(
+            boolean canCollect,
+            boolean depositOnly,
+            boolean completedLinesOnly,
+            BigDecimal collectibleAmount,
+            String blockedReason
+    ) {}
+
+    private CollectionEligibility evaluateCollectionEligibility(Appointment appointment,
+                                                                  List<AppointmentService> lines,
+                                                                  Map<Long, BigDecimal> lineNetPaid,
+                                                                  BookingHold hold,
+                                                                  OffsetDateTime now) {
+        if (lines.isEmpty()) {
+            return new CollectionEligibility(false, false, false, BigDecimal.ZERO,
+                    "Lịch hẹn chưa có dịch vụ nào để phân bổ thanh toán.");
+        }
+        String status = appointment.getStatus() == null ? "" : appointment.getStatus().trim().toUpperCase(Locale.ROOT);
+        BigDecimal invoiceRemaining = BigDecimal.ZERO;
+        BigDecimal completedLinesRemaining = BigDecimal.ZERO;
+        boolean hasQualifiedCompletedLine = false;
+        for (AppointmentService line : lines) {
+            if (CANCELLED.equalsIgnoreCase(line.getStatus())) {
+                continue;
+            }
+            BigDecimal paid = lineNetPaid.getOrDefault(line.getId(), BigDecimal.ZERO);
+            BigDecimal remaining = line.getAgreedPrice().subtract(paid).max(BigDecimal.ZERO);
+            invoiceRemaining = invoiceRemaining.add(remaining);
+            if (COMPLETED.equalsIgnoreCase(line.getStatus()) && line.getAgreedPrice().signum() > 0) {
+                hasQualifiedCompletedLine = true;
+                completedLinesRemaining = completedLinesRemaining.add(remaining);
+            }
+        }
+
+        if (CANCELLED.equals(status)) {
+            if (!hasQualifiedCompletedLine) {
+                return new CollectionEligibility(false, false, true, BigDecimal.ZERO,
+                        "Không thể ghi nhận thanh toán cho lịch hẹn đã hủy.");
+            }
+            if (hold != null) {
+                if (EXPIRED.equalsIgnoreCase(hold.getStatus())) {
+                    return new CollectionEligibility(false, false, true, BigDecimal.ZERO,
+                            "Giữ chỗ đặt lịch đã hết hạn, không thể ghi nhận thanh toán.");
+                }
+                if (WAITING.equalsIgnoreCase(hold.getStatus()) && !now.isBefore(hold.getExpiresAt())) {
+                    return new CollectionEligibility(false, false, true, BigDecimal.ZERO,
+                            "Giữ chỗ đặt lịch đã quá hạn thanh toán.");
+                }
+            }
+            if (completedLinesRemaining.signum() <= 0) {
+                return new CollectionEligibility(false, false, true, BigDecimal.ZERO, null);
+            }
+            return new CollectionEligibility(true, false, true, completedLinesRemaining, null);
+        }
+
+        if (NO_SHOW.equals(status)) {
+            return new CollectionEligibility(false, false, false, BigDecimal.ZERO,
+                    "Không thể thu tiền cho lịch hẹn khách vắng mặt (NO_SHOW).");
+        }
+        if (REJECTED.equals(status)) {
+            return new CollectionEligibility(false, false, false, BigDecimal.ZERO,
+                    "Không thể thu tiền cho lịch hẹn đã bị từ chối.");
+        }
+
+        if (hold != null) {
+            if (EXPIRED.equalsIgnoreCase(hold.getStatus())) {
+                return new CollectionEligibility(false, false, false, BigDecimal.ZERO,
+                        "Giữ chỗ đặt lịch đã hết hạn, không thể ghi nhận thanh toán.");
+            }
+            if (WAITING.equalsIgnoreCase(hold.getStatus()) && !now.isBefore(hold.getExpiresAt())) {
+                return new CollectionEligibility(false, false, false, BigDecimal.ZERO,
+                        "Giữ chỗ đặt lịch đã quá hạn thanh toán.");
+            }
+        }
+
+        if (COMPLETED.equals(status)) {
+            if (invoiceRemaining.signum() <= 0) {
+                return new CollectionEligibility(false, false, false, BigDecimal.ZERO, null);
+            }
+            return new CollectionEligibility(true, false, false, invoiceRemaining, null);
+        }
+
+        if (!INCOMPLETE_COLLECTIBLE_STATUSES.contains(status)) {
+            return new CollectionEligibility(false, false, false, BigDecimal.ZERO,
+                    "Trạng thái lịch hẹn (" + status + ") hiện không cho phép thu tiền.");
+        }
+
+        if (invoiceRemaining.signum() <= 0) {
+            return new CollectionEligibility(false, false, false, BigDecimal.ZERO, null);
+        }
+
+        if (hold == null || !WAITING.equalsIgnoreCase(hold.getStatus())) {
+            String msg = hold != null && PAID.equalsIgnoreCase(hold.getStatus())
+                    ? "Đã thu đủ tiền cọc giữ chỗ. Phần còn lại chỉ được thu sau khi lịch hẹn hoàn thành (COMPLETED)."
+                    : "Chưa thể thu tiền khi lịch hẹn chưa hoàn thành (COMPLETED).";
+            return new CollectionEligibility(false, false, false, BigDecimal.ZERO, msg);
+        }
+
+        var onTimeCollections = paymentRepository.findOnTimeCollections(
+                appointment.getId(), hold.getCreatedAt(), hold.getExpiresAt(), now);
+        BigDecimal onTimeNet = paymentRepository.netCollected(onTimeCollections, now);
+        BigDecimal holdRemaining = hold.getRequiredAmount().subtract(onTimeNet).max(BigDecimal.ZERO);
+        BigDecimal depositCap = holdRemaining.min(invoiceRemaining);
+        if (depositCap.signum() <= 0) {
+            return new CollectionEligibility(false, false, false, BigDecimal.ZERO,
+                    "Đã thu đủ tiền cọc giữ chỗ. Phần còn lại chỉ được thu sau khi lịch hẹn hoàn thành (COMPLETED).");
+        }
+        return new CollectionEligibility(true, true, false, depositCap, null);
+    }
+
+    private String formatVnd(BigDecimal amount) {
+        NumberFormat format = NumberFormat.getNumberInstance(Locale.forLanguageTag("vi-VN"));
+        format.setMaximumFractionDigits(2);
+        return format.format(amount) + " VNĐ";
+    }
+
     private Map<Long, BigDecimal> greedyAllocateCollection(List<AppointmentService> lines,
                                                          Map<Long, BigDecimal> lineNetPaid,
-                                                         BigDecimal targetAmount) {
+                                                         BigDecimal targetAmount,
+                                                         boolean completedLinesOnly) {
         Map<Long, BigDecimal> result = new LinkedHashMap<>();
         BigDecimal remaining = targetAmount;
         for (AppointmentService line : lines) {
             if (CANCELLED.equalsIgnoreCase(line.getStatus())) {
+                continue;
+            }
+            if (completedLinesOnly && !COMPLETED.equalsIgnoreCase(line.getStatus())) {
                 continue;
             }
             BigDecimal paid = lineNetPaid.getOrDefault(line.getId(), BigDecimal.ZERO);
@@ -570,7 +706,8 @@ public class PaymentServiceImpl implements PaymentService {
     private Map<Long, BigDecimal> validateExplicitCollectionAllocations(List<PaymentAllocationLineForm> inputs,
                                                                         Map<Long, AppointmentService> lineMap,
                                                                         Map<Long, BigDecimal> lineNetPaid,
-                                                                        BigDecimal expectedAmount) {
+                                                                        BigDecimal expectedAmount,
+                                                                        boolean completedLinesOnly) {
         Map<Long, BigDecimal> result = new LinkedHashMap<>();
         BigDecimal sum = BigDecimal.ZERO;
         for (PaymentAllocationLineForm input : inputs) {
@@ -584,6 +721,9 @@ public class PaymentServiceImpl implements PaymentService {
             }
             if (CANCELLED.equalsIgnoreCase(line.getStatus())) {
                 throw new Tv5ValidationException("Không thể phân bổ thanh toán cho dịch vụ đã hủy.");
+            }
+            if (completedLinesOnly && !COMPLETED.equalsIgnoreCase(line.getStatus())) {
+                throw new Tv5ValidationException("Lịch hẹn đã hủy chỉ được thu tiền cho dịch vụ đã hoàn thành.");
             }
             BigDecimal alloc = validatePositiveMoney(input.getAmount(), "Số tiền phân bổ");
             if (result.containsKey(lineId)) {

@@ -50,7 +50,7 @@
                   <option th:each="opt : ${pageData.appointmentOptions}"
                           th:value="${opt.appointmentId}"
                           th:selected="${selectedAppointmentId != null and selectedAppointmentId == opt.appointmentId}"
-                          th:text="|${opt.appointmentCode} · ${opt.contactName} (${opt.contactPhone}) — Còn lại: ${@catalogFormatter.vnd(opt.remaining)} [${opt.status == 'COMPLETED' ? 'Hoàn thành' : (opt.status == 'CONFIRMED' ? 'Đã xác nhận' : (opt.status == 'IN_PROGRESS' ? 'Đang phục vụ' : (opt.status == 'CANCELLED' ? 'Đã hủy' : 'Chờ xác nhận')))}${opt.holdStatus == 'WAITING' ? ' · Chờ cọc' : ''}]|">
+                          th:text="|${opt.appointmentCode} · ${opt.contactName} (${opt.contactPhone}) — Còn lại: ${@catalogFormatter.vnd(opt.remaining)} [${opt.status == 'COMPLETED' ? 'Hoàn thành' : (opt.status == 'CONFIRMED' ? 'Đã xác nhận' : (opt.status == 'CHECKED_IN' ? 'Đã đến tiệm' : (opt.status == 'IN_PROGRESS' ? 'Đang phục vụ' : (opt.status == 'CANCELLED' ? 'Đã hủy' : (opt.status == 'NO_SHOW' ? 'Vắng mặt' : (opt.status == 'REJECTED' ? 'Đã từ chối' : 'Chờ xác nhận'))))))}${opt.holdStatus == 'WAITING' ? ' · Chờ cọc' : ''}]|">
                   </option>
                 </select>
                 <span aria-hidden="true"
@@ -77,7 +77,7 @@
                 <h2 id="collection-heading" class="font-headline text-headline-md text-on-surface"
                     th:text="|Hóa đơn ${selected.appointmentCode}|"></h2>
                 <span class="px-3 py-1 rounded-full font-label text-label-sm whitespace-nowrap bg-matte-black text-white"
-                      th:text="${selected.status == 'COMPLETED' ? 'Hoàn thành' : (selected.status == 'CONFIRMED' ? 'Đã xác nhận' : (selected.status == 'IN_PROGRESS' ? 'Đang phục vụ' : (selected.status == 'CANCELLED' ? 'Đã hủy' : (selected.status == 'NO_SHOW' ? 'Vắng mặt' : 'Chờ xác nhận'))))}"></span>
+                      th:text="${selected.status == 'COMPLETED' ? 'Hoàn thành' : (selected.status == 'CONFIRMED' ? 'Đã xác nhận' : (selected.status == 'CHECKED_IN' ? 'Đã đến tiệm' : (selected.status == 'IN_PROGRESS' ? 'Đang phục vụ' : (selected.status == 'CANCELLED' ? 'Đã hủy' : (selected.status == 'NO_SHOW' ? 'Vắng mặt' : (selected.status == 'REJECTED' ? 'Đã từ chối' : 'Chờ xác nhận'))))))}"></span>
                 <a th:href="@{/admin/appointments/{id}(id=${selected.appointmentId})}"
                    class="ui-button !min-h-[36px] !py-1.5 !px-3 !text-xs">Xem chi tiết đơn</a>
               </div>
@@ -156,7 +156,19 @@
             Lịch hẹn đã đóng và hiện không thể ghi nhận thu thêm.
           </div>
 
-          <p th:if="${!holdExpired and selected.status != 'CANCELLED' and selected.remaining.signum() == 0}"
+          <div th:if="${!(holdExpired or (selected.status == 'CANCELLED' and selected.remaining.signum() == 0)) and !selected.canCollect and selected.collectionBlockedReason != null}"
+               class="rounded-xl border border-warning bg-surface-container-low px-gutter-lg py-gutter-md text-body-md font-medium text-on-surface"
+               th:text="${selected.collectionBlockedReason}">
+          </div>
+
+          <div th:if="${selected.canCollect and selected.depositOnlyCollection}"
+               class="rounded-xl border border-warning bg-surface-container-low px-gutter-lg py-gutter-md text-body-md text-on-surface">
+            Lịch hẹn chưa hoàn thành (COMPLETED): hiện chỉ được thu phần tiền cọc giữ chỗ còn lại tối đa
+            <strong class="tabular-nums" th:text="${@catalogFormatter.vnd(selected.collectibleAmount)}"></strong>.
+            Phần còn lại chỉ được thu sau khi hoàn thành lịch hẹn.
+          </div>
+
+          <p th:if="${!holdExpired and selected.status != 'CANCELLED' and !selected.canCollect and selected.collectionBlockedReason == null and selected.remaining.signum() == 0}"
              class="rounded-xl border border-success/40 bg-surface-container-low px-4 py-3 font-semibold text-success">
             <span th:text="${selected.agreedTotal.signum() == 0 ? 'Không có khoản phải thu' : 'Đã thu đủ'}"></span>
           </p>
@@ -165,16 +177,17 @@
             Giá đã chốt giữ nguyên sau khi hoàn tiền. Số còn phải thu tính trên khoản thực thu sau hoàn.
           </p>
 
-          <form th:if="${!holdExpired and selected.remaining.signum() > 0}"
+          <form th:if="${selected.canCollect}"
                 id="collectionForm" method="post" th:action="@{/admin/payments}" class="flex flex-col gap-gutter-lg">
             <input type="hidden" name="appointmentId" th:value="${selected.appointmentId}">
             <input type="hidden" name="idempotencyKey" th:value="${defaultIdempotencyKey}">
 
             <div class="invoice-fields grid gap-4">
               <div class="flex flex-col gap-1.5">
-                <label for="collectionAmount" class="font-label text-label-sm text-on-surface-variant">Số tiền thu (VNĐ) *</label>
+                <label for="collectionAmount" class="font-label text-label-sm text-on-surface-variant"
+                       th:text="${selected.depositOnlyCollection ? 'Số tiền thu cọc (VNĐ) *' : 'Số tiền thu (VNĐ) *'}">Số tiền thu (VNĐ) *</label>
                 <input id="collectionAmount" name="amount" type="number" step="1" min="1" required
-                       th:value="${selected.remaining.stripTrailingZeros().toPlainString()}" th:max="${selected.remaining}"
+                       th:value="${selected.collectibleAmount.stripTrailingZeros().toPlainString()}" th:max="${selected.collectibleAmount}"
                        class="ui-input font-semibold tabular-nums">
               </div>
 
@@ -229,7 +242,7 @@
                       <td class="py-gutter-sm px-gutter-md font-title text-title-md" th:text="|#${line.lineNo} · ${line.serviceName}|"></td>
                       <td class="py-gutter-sm px-gutter-md">
                         <span class="px-2 py-0.5 rounded-full bg-surface-container-high font-label text-label-sm whitespace-nowrap"
-                              th:text="${line.status == 'COMPLETED' ? 'Hoàn thành' : (line.status == 'CONFIRMED' ? 'Đã xác nhận' : (line.status == 'IN_PROGRESS' ? 'Đang phục vụ' : (line.status == 'CANCELLED' ? 'Đã hủy' : 'Chờ xác nhận')))}"></span>
+                              th:text="${line.status == 'COMPLETED' ? 'Hoàn thành' : (line.status == 'CONFIRMED' ? 'Đã xác nhận' : (line.status == 'IN_PROGRESS' ? 'Đang phục vụ' : (line.status == 'CANCELLED' ? 'Đã hủy' : (line.status == 'SCHEDULED' ? 'Đã lên lịch' : 'Chờ xác nhận'))))}"></span>
                       </td>
                       <td class="py-gutter-sm px-gutter-md text-right tabular-nums"
                           th:text="${@catalogFormatter.vnd(line.agreedPrice)}"></td>
@@ -238,11 +251,15 @@
                       <td class="py-gutter-sm px-gutter-md text-right tabular-nums font-label text-label-lg"
                           th:text="${@catalogFormatter.vnd(line.remaining)}"></td>
                       <td class="py-gutter-sm px-gutter-md text-right">
-                        <input type="hidden" th:name="|allocations[${stat.index}].appointmentServiceId|" th:value="${line.appointmentServiceId}">
-                        <input type="number" step="1" min="1" placeholder="0"
-                               th:name="|allocations[${stat.index}].amount|"
-                               th:attr="data-line-remaining=${line.remaining}"
-                               class="collection-alloc-input w-36 rounded-xl border-outline-variant bg-surface text-right text-body-md tabular-nums focus:border-secondary focus:ring-secondary">
+                        <th:block th:if="${selected.status != 'CANCELLED' or line.status == 'COMPLETED'}">
+                          <input type="hidden" th:name="|allocations[${stat.index}].appointmentServiceId|" th:value="${line.appointmentServiceId}">
+                          <input type="number" step="1" min="1" placeholder="0"
+                                 th:name="|allocations[${stat.index}].amount|"
+                                 th:attr="data-line-remaining=${line.remaining}"
+                                 class="collection-alloc-input w-36 rounded-xl border-outline-variant bg-surface text-right text-body-md tabular-nums focus:border-secondary focus:ring-secondary">
+                        </th:block>
+                        <span th:if="${selected.status == 'CANCELLED' and line.status != 'COMPLETED'}"
+                              class="font-label text-label-sm text-on-surface-variant">Chưa hoàn thành</span>
                       </td>
                     </tr>
                     <tr th:each="line : ${selected.lines.?[status == 'CANCELLED']}" class="bg-surface-container-low/60 text-on-surface-variant">
