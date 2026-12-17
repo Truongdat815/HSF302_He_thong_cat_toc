@@ -220,54 +220,91 @@
   </dialog>
 
   <dialog id="admin-create-modal" class="workspace-dialog workspace-dialog-wide" aria-labelledby="admin-create-title">
-    <form th:action="@{/admin/appointments/create}" method="post" class="workspace-stack">
-      <h3 id="admin-create-title" class="ui-section-title">Tạo lịch hẹn hộ khách</h3>
+    <form id="admin-create-form" th:action="@{/admin/appointments/create}" method="post" class="workspace-stack"
+          th:attr="data-slots-endpoint=@{/api/booking/slots}">
+      <div>
+        <h3 id="admin-create-title" class="ui-section-title">Tạo lịch hẹn hộ khách</h3>
+        <p class="workspace-lead">Chọn dịch vụ, thợ và ngày hẹn — hệ thống tự lọc các khung giờ thực sự trống của thợ.</p>
+      </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label class="block space-y-1">
-          <span class="text-xs font-bold">Chi nhánh</span>
-          <select name="branchId" class="w-full rounded-xl border-outline-variant bg-surface-low text-sm">
-            <option th:each="b : ${branches}" th:value="${b.id}" th:text="${b.name}"></option>
+          <span class="text-xs font-bold">Chi nhánh *</span>
+          <select id="admin-create-branch" name="branchId" class="w-full rounded-xl border-outline-variant bg-surface-low text-sm">
+            <option th:each="b : ${branches}" th:value="${b.id}" th:text="${b.name}"
+                    th:selected="${selectedBranchId != null and selectedBranchId == b.id}"></option>
           </select>
         </label>
         <label class="block space-y-1">
           <span class="text-xs font-bold">Thợ cắt tóc</span>
-          <select name="barberId" class="w-full rounded-xl border-outline-variant bg-surface-low text-sm">
-            <option value="">Tự động chọn thợ trống</option>
+          <select id="admin-create-barber" name="barberId" class="w-full rounded-xl border-outline-variant bg-surface-low text-sm">
+            <option value="">Tự động chọn thợ trống (ít giờ nhất tháng)</option>
             <option th:each="br : ${barbers}" th:value="${br.id}"
                     th:text="${br.account != null ? br.account.fullName : 'Thợ #' + br.id}"></option>
           </select>
         </label>
       </div>
-      <label class="block space-y-1">
-        <span class="text-xs font-bold">Dịch vụ *</span>
-        <select name="serviceIds" required multiple class="w-full rounded-xl border-outline-variant bg-surface-low text-sm h-24">
-          <option th:each="svc : ${services}" th:value="${svc.id}" th:text="${svc.name}"></option>
-        </select>
-        <span class="block text-[11px] text-on-surface-variant">Giữ Ctrl để chọn nhiều dịch vụ. Với gói Combo, 1 thợ duy nhất sẽ đảm nhiệm trọn gói.</span>
-      </label>
-      <div class="grid grid-cols-2 gap-3">
+
+      <div class="space-y-1.5">
+        <span class="block text-xs font-bold">Chọn dịch vụ / Combo *</span>
+        <div id="admin-create-services" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-44 overflow-y-auto pr-1">
+          <label th:each="svc : ${services}"
+                 class="cursor-pointer flex items-start gap-2.5 rounded-xl border border-outline-variant bg-surface-low/60 px-3 py-2 hover:border-matte-black transition">
+            <input type="checkbox" name="serviceIds" th:value="${svc.id}"
+                   class="admin-create-svc-cb mt-0.5 rounded border-outline-variant text-matte-black focus:ring-muted-gold">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs font-bold text-on-surface" th:text="${svc.name}"></span>
+                <span th:if="${svc.isCombo}" class="px-1.5 py-0.5 rounded bg-deep-red text-white text-[10px] font-bold">COMBO</span>
+              </div>
+              <span class="text-[11px] font-semibold text-deep-red tabular-nums" th:text="${@catalogFormatter.vnd(svc.basePrice)}"></span>
+            </div>
+          </label>
+        </div>
+        <p class="text-[11px] text-on-surface-variant">Bấm trực tiếp để chọn 1 hoặc nhiều dịch vụ (không cần giữ Ctrl). Với Combo, 1 thợ duy nhất đảm nhiệm trọn gói.</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label class="block space-y-1">
           <span class="text-xs font-bold">Ngày hẹn *</span>
-          <input type="date" name="appointmentDate" required class="w-full rounded-xl border-outline-variant bg-surface-low text-sm">
+          <input id="admin-create-date" type="date" name="appointmentDate" required
+                 th:value="${today}" th:min="${today}" th:max="${maxDate}"
+                 class="w-full rounded-xl border-outline-variant bg-surface-low text-sm">
         </label>
-        <label class="block space-y-1">
-          <span class="text-xs font-bold">Giờ bắt đầu *</span>
-          <input type="time" name="startTime" required step="1800" class="w-full rounded-xl border-outline-variant bg-surface-low text-sm">
-        </label>
+        <div class="block space-y-1">
+          <span class="text-xs font-bold">Giờ bắt đầu đã chọn *</span>
+          <input type="hidden" id="admin-create-start-time" name="startTime" required>
+          <p id="admin-create-selected-time-label"
+             class="rounded-xl border border-outline-variant bg-surface-low px-3 py-2 text-sm font-semibold tabular-nums text-on-surface-variant">
+            Chưa chọn khung giờ
+          </p>
+        </div>
       </div>
-      <div class="grid grid-cols-2 gap-3">
+
+      <div class="space-y-1.5">
+        <p id="admin-create-slot-status" class="text-xs text-on-surface-variant" role="status">
+          Chọn ít nhất 1 dịch vụ để hệ thống tải khung giờ trống của thợ.
+        </p>
+        <div id="admin-create-slots" class="grid grid-cols-4 sm:grid-cols-6 gap-2 max-h-36 overflow-y-auto"></div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label class="block space-y-1">
           <span class="text-xs font-bold">Tên khách hàng *</span>
-          <input type="text" name="contactName" required class="w-full rounded-xl border-outline-variant bg-surface-low text-sm">
+          <input type="text" name="contactName" required maxlength="120" placeholder="Nguyễn Văn A"
+                 class="w-full rounded-xl border-outline-variant bg-surface-low text-sm">
         </label>
         <label class="block space-y-1">
           <span class="text-xs font-bold">Số điện thoại *</span>
-          <input type="tel" name="contactPhone" required class="w-full rounded-xl border-outline-variant bg-surface-low text-sm">
+          <input type="tel" name="contactPhone" required pattern="0[0-9]{9}" maxlength="15" placeholder="0901234567"
+                 class="w-full rounded-xl border-outline-variant bg-surface-low text-sm tabular-nums">
         </label>
       </div>
+      <p class="rounded-xl bg-muted-gold-soft/60 border border-muted-gold/50 px-3 py-2 text-[11px] text-matte-black">
+        Nếu SĐT chưa có tài khoản, hệ thống sẽ <strong>tự động tạo tài khoản khách hàng</strong> (mật khẩu mặc định: <code>Test@123</code>) để khách đăng nhập hoặc tra cứu lịch ngay trên trang chủ.
+      </p>
       <div class="flex justify-end gap-2">
         <button type="button" id="admin-create-close" class="ui-button">Đóng</button>
-        <button type="submit" class="ui-button ui-primary">Tạo lịch</button>
+        <button type="submit" id="admin-create-submit" class="ui-button ui-primary" disabled>Tạo lịch</button>
       </div>
     </form>
   </dialog>
@@ -397,8 +434,94 @@
         rescheduleModal.close();
       });
 
+      const createForm = document.getElementById('admin-create-form');
+      const createBranch = document.getElementById('admin-create-branch');
+      const createBarber = document.getElementById('admin-create-barber');
+      const createDate = document.getElementById('admin-create-date');
+      const createSlotsGrid = document.getElementById('admin-create-slots');
+      const createSlotStatus = document.getElementById('admin-create-slot-status');
+      const createStartInput = document.getElementById('admin-create-start-time');
+      const createSelectedLabel = document.getElementById('admin-create-selected-time-label');
+      const createSubmit = document.getElementById('admin-create-submit');
+      let createSlotSeq = 0;
+
+      function selectedCreateServiceIds() {
+        return [...createForm.querySelectorAll('.admin-create-svc-cb:checked')].map(cb => cb.value);
+      }
+
+      function setCreateTime(hhmm) {
+        createStartInput.value = hhmm || '';
+        createSelectedLabel.textContent = hhmm ? hhmm : 'Chưa chọn khung giờ';
+        createSelectedLabel.classList.toggle('text-on-surface', Boolean(hhmm));
+        createSelectedLabel.classList.toggle('text-on-surface-variant', !hhmm);
+        createSubmit.disabled = !(hhmm && selectedCreateServiceIds().length > 0);
+        createSlotsGrid.querySelectorAll('button[data-time]').forEach(btn => {
+          const active = btn.dataset.time === hhmm;
+          btn.classList.toggle('bg-muted-gold', active);
+          btn.classList.toggle('text-matte-black', active);
+          btn.classList.toggle('border-muted-gold', active);
+          btn.classList.toggle('bg-white', !active);
+        });
+      }
+
+      async function refreshCreateSlots() {
+        const seq = ++createSlotSeq;
+        setCreateTime('');
+        createSlotsGrid.replaceChildren();
+        const svcIds = selectedCreateServiceIds();
+        if (!svcIds.length) {
+          createSlotStatus.textContent = 'Chọn ít nhất 1 dịch vụ để hệ thống tải khung giờ trống của thợ.';
+          return;
+        }
+        if (!createDate.value) {
+          createSlotStatus.textContent = 'Vui lòng chọn ngày hẹn.';
+          return;
+        }
+        createSlotStatus.textContent = 'Đang tải khung giờ trống thực tế…';
+        try {
+          const params = new URLSearchParams({branchId: createBranch.value, date: createDate.value});
+          svcIds.forEach(id => params.append('serviceIds', id));
+          if (createBarber.value) params.set('barberId', createBarber.value);
+          const data = await loadJson(createForm.dataset.slotsEndpoint + '?' + params.toString());
+          if (seq !== createSlotSeq) return;
+          const available = (data || []).filter(s => s.available);
+          if (!available.length) {
+            createSlotStatus.textContent = createBarber.value
+              ? 'Thợ đã chọn không có ca trực hoặc đã kín lịch trong ngày này. Hãy chọn ngày hoặc thợ khác.'
+              : 'Không còn khung giờ trống nào trong ngày này. Vui lòng chọn ngày khác.';
+            return;
+          }
+          createSlotStatus.textContent = 'Có ' + available.length + ' khung giờ trống — bấm chọn 1 khung giờ:';
+          for (const slot of available) {
+            const hhmm = String(slot.startTime).slice(0, 5);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.dataset.time = hhmm;
+            btn.textContent = hhmm;
+            btn.className = 'rounded-xl border border-outline-variant bg-white px-2 py-1.5 text-xs font-bold tabular-nums hover:border-matte-black transition';
+            btn.addEventListener('click', () => setCreateTime(hhmm));
+            createSlotsGrid.append(btn);
+          }
+        } catch {
+          if (seq !== createSlotSeq) return;
+          createSlotStatus.textContent = 'Không tải được khung giờ trống. Vui lòng thử lại.';
+        }
+      }
+
+      createBranch.addEventListener('change', refreshCreateSlots);
+      createBarber.addEventListener('change', refreshCreateSlots);
+      createDate.addEventListener('change', refreshCreateSlots);
+      createForm.querySelectorAll('.admin-create-svc-cb').forEach(cb => cb.addEventListener('change', refreshCreateSlots));
+      createForm.addEventListener('submit', e => {
+        if (!selectedCreateServiceIds().length || !createStartInput.value) {
+          e.preventDefault();
+          createSlotStatus.textContent = 'Vui lòng chọn dịch vụ và bấm chọn 1 khung giờ trống trước khi tạo lịch.';
+        }
+      });
+
       document.getElementById('open-create-btn').addEventListener('click', () => {
         createModal.showModal();
+        refreshCreateSlots();
       });
 
       document.getElementById('admin-create-close').addEventListener('click', () => {

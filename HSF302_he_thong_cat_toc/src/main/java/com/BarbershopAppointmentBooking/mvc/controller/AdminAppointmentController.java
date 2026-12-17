@@ -4,11 +4,15 @@ import com.BarbershopAppointmentBooking.mvc.dto.booking.AppointmentViewDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.BookingRequestDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.CancelRequestDto;
 import com.BarbershopAppointmentBooking.mvc.dto.booking.RescheduleRequestDto;
+import com.BarbershopAppointmentBooking.mvc.dto.request.AdminCustomerCreateRequest;
 import com.BarbershopAppointmentBooking.mvc.exception.BookingException;
+import com.BarbershopAppointmentBooking.mvc.exception.CustomerManagementException;
+import com.BarbershopAppointmentBooking.mvc.service.AdminCustomerService;
 import com.BarbershopAppointmentBooking.mvc.service.BookingService;
 import com.BarbershopAppointmentBooking.mvc.service.CustomerService;
 import com.BarbershopAppointmentBooking.mvc.service.PaymentService;
 import com.BarbershopAppointmentBooking.mvc.utils.BookingMessages;
+import com.BarbershopAppointmentBooking.mvc.utils.PhoneNumbers;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -36,8 +40,11 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class AdminAppointmentController {
 
+    private static final String DEFAULT_WALKIN_PASSWORD = "Test@123";
+
     private final BookingService bookingService;
     private final CustomerService customerService;
+    private final AdminCustomerService adminCustomerService;
     private final PaymentService paymentService;
     private final Clock clock;
 
@@ -100,6 +107,7 @@ public class AdminAppointmentController {
         model.addAttribute("keyword", keyword != null ? keyword : "");
         model.addAttribute("view", section);
         model.addAttribute("today", today);
+        model.addAttribute("maxDate", today.plusDays(14));
         return "admin/appointments";
     }
 
@@ -152,17 +160,46 @@ public class AdminAppointmentController {
     public String adminCreateBooking(@ModelAttribute BookingRequestDto request,
                                      RedirectAttributes redirectAttributes) {
         request.setPolicyAccepted(true);
-        // TV1: chỉ đặt hộ khách đã có tài khoản, tìm theo SĐT; không nhận customerId từ form.
-        Long customerId = customerService.findCustomerIdByPhone(request.getContactPhone()).orElse(null);
-        if (customerId == null) {
+        String phone = PhoneNumbers.normalize(request.getContactPhone());
+        if (!PhoneNumbers.isValid(phone)) {
             redirectAttributes.addFlashAttribute("errorMessage",
-                    "Không tìm thấy khách hàng có số điện thoại này. Khách cần đăng ký tài khoản trước.");
+                    "Số điện thoại khách hàng không hợp lệ (cần gồm 10 chữ số, bắt đầu bằng 0).");
             return "redirect:/admin/appointments";
+        }
+        String contactName = request.getContactName() == null ? "" : request.getContactName().trim();
+        if (contactName.isEmpty()) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Vui lòng nhập tên khách hàng.");
+            return "redirect:/admin/appointments";
+        }
+        request.setContactPhone(phone);
+        request.setContactName(contactName);
+
+        boolean autoCreatedAccount = false;
+        Long customerId = customerService.findCustomerIdByPhone(phone).orElse(null);
+        if (customerId == null) {
+            try {
+                AdminCustomerCreateRequest newCustomer = new AdminCustomerCreateRequest();
+                newCustomer.setFullName(contactName);
+                newCustomer.setPhoneNumber(phone);
+                newCustomer.setPassword(DEFAULT_WALKIN_PASSWORD);
+                customerId = adminCustomerService.createCustomer(newCustomer);
+                autoCreatedAccount = true;
+            } catch (CustomerManagementException ex) {
+                redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+                return "redirect:/admin/appointments";
+            }
         }
         request.setCustomerId(customerId);
         try {
             AppointmentViewDto created = bookingService.createBooking(request);
-            redirectAttributes.addFlashAttribute("successMessage", "Đã tạo lịch hẹn " + created.getAppointmentCode());
+            if (autoCreatedAccount) {
+                redirectAttributes.addFlashAttribute("successMessage",
+                        "Đã tạo lịch hẹn " + created.getAppointmentCode()
+                                + " và tự động tạo tài khoản khách cho SĐT " + phone
+                                + " (mật khẩu mặc định: " + DEFAULT_WALKIN_PASSWORD + ").");
+            } else {
+                redirectAttributes.addFlashAttribute("successMessage", "Đã tạo lịch hẹn " + created.getAppointmentCode() + " hộ khách hàng.");
+            }
         } catch (BookingException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", BookingMessages.localize(ex));
         }
