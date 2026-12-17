@@ -1,0 +1,30 @@
+/* Giá tiền thống nhất cho cổng khách: cùng màu, cùng font số, không xuống dòng.
+   .price       : giá một dịch vụ / một khoản trong danh sách.
+   .price-total : tổng tiền (tạm tính, tổng cộng, còn phải trả).
+   Màu lấy theo theme (--price: đỏ trầm ban ngày, vàng nhạt ban đêm); trên nền tối dùng vàng. */
+.price,
+.price-total {
+  color: var(--price, #8f3324);
+  font-family: var(--luxe-display, "Playfair Display", Georgia, serif);
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+  white-space: nowrap;
+  letter-spacing: 0;
+}
+.price { font-size: 1.05em; }
+.price-total { font-size: clamp(20px, 1.9vw, 26px); line-height: 1.25; }
+
+.bg-matte-black .price,
+.bg-matte-black .price-total,
+.bg-primary .price,
+.bg-primary .price-total { color: #f0cd85; }
+
+/* Bảng "Đặt nhanh" (nền tối) ở trang tổng quan. */
+.ledger .price.board-price { color: #f0cd85; }
+
+/* Khung thanh toán nền tối (.day-ink) ở chi tiết lịch hẹn: theme ép chữ màu kem cho dt/dd. */
+body.workspace-ui main .day-ink dd.price,
+body.workspace-ui main .day-ink dd.price-total,
+body.workspace-ui.night-edition main .day-ink dd.price,
+body.workspace-ui.night-edition main .day-ink dd.price-total { color: #f0cd85; }
+body.workspace-ui main .day-ink dd.price-total { font-size: 22px; }
