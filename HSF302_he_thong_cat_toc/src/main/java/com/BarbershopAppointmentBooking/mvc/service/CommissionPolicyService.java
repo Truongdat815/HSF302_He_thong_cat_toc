@@ -15,7 +15,7 @@ public interface CommissionPolicyService {
                        int barberCount, BigDecimal percent, LocalDate from, LocalDate to, boolean upcoming) {}
     record Settings(List<Choice> services, BranchTiers branch,
                     List<ServiceRate> rates, LocalDate today, BigDecimal maxBase, BigDecimal maxShift,
-                    CommissionPolicyBonuses.Bonuses extra) {}
+                    CommissionPolicyBonuses.Bonuses extra, BigDecimal reviewMax) {}
 
     Settings settings(Long branchId);
     void saveBatch(Long branchId, BarberPayRateBatchForm form);
@@ -31,8 +31,8 @@ public interface CommissionPolicyService {
         return input.setScale(2);
     }
 
-    static BigDecimal total(BigDecimal base, BigDecimal shift, BigDecimal badge, BigDecimal level) {
-        var sum = percent(base).add(percent(shift)).add(percent(badge)).add(percent(level));
+    static BigDecimal total(BigDecimal base, BigDecimal shift, BigDecimal badge, BigDecimal level, BigDecimal review) {
+        var sum = percent(base).add(percent(shift)).add(percent(badge)).add(percent(level)).add(percent(review));
         if (sum.compareTo(BigDecimal.valueOf(100)) > 0) {
             throw new CatalogValidationException("Tổng tỷ lệ " + sum.toPlainString() + "% vượt giới hạn 100%. Hãy giảm tỷ lệ hoặc mức thưởng.");
         }

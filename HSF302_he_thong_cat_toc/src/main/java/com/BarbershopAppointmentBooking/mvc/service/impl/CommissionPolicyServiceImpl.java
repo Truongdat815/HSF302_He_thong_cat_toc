@@ -29,6 +29,7 @@ public class CommissionPolicyServiceImpl implements CommissionPolicyService {
     private final BranchRepository branches;
     private final ObjectMapper mapper;
     private final Optional<CommissionPolicyBonuses> bonuses;
+    private final PayrollReviews reviews;
     private final Clock clock;
 
     private LocalDate today() {
@@ -75,8 +76,8 @@ public class CommissionPolicyServiceImpl implements CommissionPolicyService {
         var shift = maxShift(branch(branchId));
         if (bonuses.isPresent()) {
             var extra = bonuses.get().maximum();
-            CommissionPolicyService.total(base, shift, extra.badge(), extra.level());
-        } else if (base.add(shift).compareTo(BigDecimal.valueOf(100)) > 0) {
+            CommissionPolicyService.total(base, shift, extra.badge(), extra.level(), reviews.maximum(branchId));
+        } else if (base.add(shift).add(reviews.maximum(branchId)).compareTo(BigDecimal.valueOf(100)) > 0) {
             throw new CatalogValidationException("Tỷ lệ cơ bản " + base + "% và thưởng ca " + shift
                     + "% có tổng " + base.add(shift) + "%, vượt giới hạn 100%. Chưa lưu thay đổi.");
         }
@@ -140,7 +141,7 @@ public class CommissionPolicyServiceImpl implements CommissionPolicyService {
                         .thenComparing(ServiceRate::from, Comparator.reverseOrder()))
                 .toList();
         return new Settings(services, branch, rows, today, maxBase(current), maxShift(branch),
-                bonuses.map(CommissionPolicyBonuses::maximum).orElse(null));
+                bonuses.map(CommissionPolicyBonuses::maximum).orElse(null), reviews.maximum(branchId));
     }
 
     @Override
