@@ -29,6 +29,8 @@
   let comboRequest = 0;
   let stages = [];
   let comboEligibleBarberIds = [];
+  let selectedComboServiceIds = [];
+  let comboServiceGroups = [];
 
   function showStep(number, nextMode = mode, focus = true) {
     mode = nextMode;
@@ -129,10 +131,20 @@
     const request = ++quoteRequest;
     const selected = chosenServices();
     const comboService = service.selectedOptions[0];
-    const fixed = mode === 'combo' ? comboBarber?.value : chosenBarber()?.value;
+    const isMultiServiceCombo = mode === 'combo' && comboServiceGroups.length > 1;
+    const fixed = mode === 'combo'
+      ? (isMultiServiceCombo ? null : comboBarber?.value)
+      : chosenBarber()?.value;
     const barberPrices = fixed ? (barberServicePrices[fixed] || {}) : {};
     const fallback = mode === 'combo'
-      ? Number((fixed && barberPrices[service.value] != null) ? barberPrices[service.value] : (comboService?.dataset.price || 0))
+      ? (comboServiceGroups.length
+          ? comboServiceGroups.reduce((total, group) => {
+              const gBarber = group.barberSelect?.value || '';
+              const gPrices = gBarber ? (barberServicePrices[gBarber] || {}) : {};
+              const eff = gBarber && gPrices[group.serviceId] != null ? Number(gPrices[group.serviceId]) : Number(group.basePrice || 0);
+              return total + eff;
+            }, 0)
+          : Number((fixed && barberPrices[service.value] != null) ? barberPrices[service.value] : (comboService?.dataset.price || 0)))
       : selected.reduce((total, input) => {
           const effective = (fixed && barberPrices[input.value] != null) ? Number(barberPrices[input.value]) : Number(input.dataset.price);
           return total + effective;
@@ -140,17 +152,21 @@
     const fixedLevel = mode === 'combo'
       ? (BARBER_OPTIONS || []).find(b => String(b.id) === String(fixed))?.level
       : chosenBarber()?.dataset.level;
-    const hasPrice = mode === 'combo' ? Boolean(service.value) : selected.length > 0;
+    const hasPrice = mode === 'combo' ? (comboServiceGroups.length > 0 || Boolean(service.value)) : selected.length > 0;
+    const allComboBarbersChosen = mode === 'combo' && comboServiceGroups.length > 0
+      && comboServiceGroups.every(g => Boolean(g.barberSelect?.value));
     const showPrice = (value, useBase) => {
       const text = money(value);
       const levelSuffix = fixed && fixedLevel ? ' (hạng ' + fixedLevel + ')' : '';
-      const count = mode === 'single' && selected.length > 1 ? selected.length + ' dịch vụ, tạm tính ' : 'Tạm tính ';
+      const count = mode === 'single' && selected.length > 1
+        ? selected.length + ' dịch vụ, tạm tính '
+        : (isMultiServiceCombo ? comboServiceGroups.length + ' dịch vụ/combo, tạm tính ' : 'Tạm tính ');
       id('booking-step-total').textContent = hasPrice ? count + text + levelSuffix : 'Chọn dịch vụ để bắt đầu';
       id('summary-price').textContent = text;
       id('multi-review-total').textContent = text;
       id('booking-price-note').classList.toggle('hidden', !hasPrice || !useBase);
     };
-    showPrice(fallback, hasPrice && !fixed);
+    showPrice(fallback, hasPrice && (mode === 'combo' ? !allComboBarbersChosen : !fixed));
 
     id('summary-services').textContent = selected.map(input => input.dataset.name).join(', ');
     id('summary-barber').textContent = chosenBarber()?.dataset.name || 'Tiệm sẽ xếp thợ theo giờ hẹn';
@@ -158,15 +174,20 @@
     id('summary-time').textContent = time.value || 'Chưa chọn';
     id('summary-duration').textContent = selected.reduce((total, input) => total + (stageCatalog[input.value] || [])
       .reduce((minutes, stage) => minutes + stage.estimatedDurationMinutes + stage.minimumGapMinutes, 0), 0) + ' phút';
-    id('multistage-summary-title').textContent = comboService?.textContent || 'Combo';
-    const comboBarberLabel = comboBarber?.value
-      ? 'Thợ phụ trách trọn gói: ' + comboBarber.selectedOptions[0].textContent
-      : 'Thợ phụ trách trọn gói: Tiệm sẽ xếp thợ';
+    id('multistage-summary-title').textContent = comboServiceGroups.length
+      ? comboServiceGroups.map(g => g.serviceName).join(' + ')
+      : (comboService?.textContent || 'Combo');
+    const comboBarberLabel = isMultiServiceCombo
+      ? comboServiceGroups.map(g => g.serviceName + ': ' + (g.barberSelect?.value ? g.barberSelect.selectedOptions[0].textContent : 'Tiệm sẽ xếp thợ')).join(' · ')
+      : (comboBarber?.value
+          ? 'Thợ phụ trách trọn gói: ' + comboBarber.selectedOptions[0].textContent
+          : 'Thợ phụ trách trọn gói: Tiệm sẽ xếp thợ');
     const multiReviewBarber = id('multi-review-barber');
     if (multiReviewBarber) multiReviewBarber.textContent = comboBarberLabel;
-    id('multi-review-list').replaceChildren(...stages.map(({stage, day, hour}) => {
+    id('multi-review-list').replaceChildren(...stages.map(({stage, serviceName, day, hour}) => {
       const item = document.createElement('li');
-      item.textContent = stage.name + ', ' + displayDate(day.value) + ' ' + hour.value;
+      const prefix = isMultiServiceCombo && serviceName ? '[' + serviceName + '] ' : '';
+      item.textContent = prefix + stage.name + ', ' + displayDate(day.value) + ' ' + hour.value;
       return item;
     }));
     if (!fixed || !hasPrice) return;
@@ -227,120 +248,230 @@
     if (mode === 'single' && request === singleRequest) updateSummary();
   }
 
-  function syncComboBarberInputs() {
-    const selectedBarberId = comboBarber ? comboBarber.value : '';
+  function syncComboBarberInputs(targetServiceId = null) {
     for (const item of stages) {
-      item.barber.value = selectedBarberId;
+      if (targetServiceId != null && String(item.serviceId) !== String(targetServiceId)) continue;
+      const group = comboServiceGroups.find(g => String(g.serviceId) === String(item.serviceId));
+      item.barber.value = group?.barberSelect ? group.barberSelect.value : (comboBarber ? comboBarber.value : '');
     }
   }
 
-  function buildStages(draft = []) {
+  function serviceMeta(serviceId) {
+    const cb = single.querySelector('.svc-checkbox[value="' + serviceId + '"]');
+    if (cb) {
+      return {
+        serviceId: String(serviceId),
+        serviceName: cb.dataset.name || ('Dịch vụ #' + serviceId),
+        basePrice: Number(cb.dataset.price || 0),
+        isCombo: cb.dataset.combo === 'true'
+      };
+    }
+    const opt = [...service.options].find(o => o.value === String(serviceId));
+    return {
+      serviceId: String(serviceId),
+      serviceName: opt?.textContent || ('Dịch vụ #' + serviceId),
+      basePrice: Number(opt?.dataset.price || 0),
+      isCombo: (stageCatalog[serviceId] || []).length > 1
+    };
+  }
+
+  function buildStages(draft = [], serviceIds = null) {
     ++comboRequest;
     stages = [];
+    comboServiceGroups = [];
     stageRows.replaceChildren();
-    const serviceStages = stageCatalog[service.value] || [];
 
-    // Tính giao tập thợ đủ chuyên môn cho TẤT CẢ công đoạn của gói Combo (1 Combo = 1 Thợ duy nhất)
-    if (serviceStages.length) {
-      comboEligibleBarberIds = (serviceStages[0].barberIds || []).filter(barberId =>
-        serviceStages.every(st => (st.barberIds || []).includes(barberId))
-      );
-    } else {
-      comboEligibleBarberIds = [];
-    }
+    const targetIds = (Array.isArray(serviceIds) && serviceIds.length
+      ? serviceIds
+      : (selectedComboServiceIds.length ? selectedComboServiceIds : (service.value ? [service.value] : [])))
+      .map(String);
+    selectedComboServiceIds = targetIds;
 
-    if (comboBarber) {
-      const savedBarber = draft.find(item => item.barberId != null)?.barberId;
-      comboBarber.replaceChildren(new Option(
-        comboEligibleBarberIds.length
-          ? 'Để tiệm chọn thợ'
-          : 'Chưa có thợ đủ chuyên môn cho trọn gói Combo này',
-        ''
-      ));
-      for (const option of (BARBER_OPTIONS || []).filter(b => comboEligibleBarberIds.includes(b.id))) {
-        comboBarber.add(new Option(option.name + (option.level ? ' (' + option.level + ')' : ''), option.id));
-      }
-      comboBarber.disabled = comboEligibleBarberIds.length === 0;
-      comboBarber.value = savedBarber != null && comboEligibleBarberIds.includes(Number(savedBarber))
-        ? String(savedBarber)
-        : '';
-      if (comboBarberNote) {
-        comboBarberNote.textContent = comboEligibleBarberIds.length
-          ? 'Có ' + comboEligibleBarberIds.length + ' thợ đủ chuyên môn đảm nhiệm trọn gói Combo này.'
-          : 'Hiện chưa có thợ nào đủ chuyên môn cho toàn bộ công đoạn của gói Combo này.';
-      }
-    }
+    const topBarberBox = comboBarber?.closest('div');
+    const isMulti = targetIds.length > 1;
+    if (topBarberBox) topBarberBox.classList.toggle('hidden', isMulti);
 
-    for (const [index, stage] of serviceStages.entries()) {
-      const saved = draft.find(item => Number(item.serviceStageId) === stage.id);
-      const card = document.createElement('fieldset');
-      card.className = 'rounded-xl border border-outline-variant bg-surface-low/50 p-4 space-y-3';
-      const title = document.createElement('legend');
-      title.className = 'px-1 font-bold text-sm';
-      const gapNote = stage.minimumGapMinutes > 0 ? ', cách công đoạn trước ít nhất ' + stage.minimumGapMinutes + ' phút' : '';
-      title.textContent = 'Công đoạn ' + (index + 1) + ': ' + stage.name + ', ' + stage.estimatedDurationMinutes + ' phút' + gapNote;
-      card.append(title);
-      const prefix = 'stageBookings[' + index + '].';
-      for (const [field, value] of [['serviceId', stage.serviceId], ['serviceStageId', stage.id]]) {
-        const hidden = document.createElement('input');
-        hidden.type = 'hidden';
-        hidden.name = prefix + field;
-        hidden.value = value;
-        card.append(hidden);
-      }
-      const barber = document.createElement('input');
-      barber.type = 'hidden';
-      barber.name = prefix + 'barberId';
-      barber.value = comboBarber ? comboBarber.value : '';
-      card.append(barber);
+    let globalStageIndex = 0;
 
-      const fields = document.createElement('div');
-      fields.className = 'grid gap-3 sm:grid-cols-2';
-      const day = document.createElement('input');
-      day.type = 'date';
-      day.name = prefix + 'appointmentDate';
-      day.min = BOOKING_MIN_DATE;
-      day.max = BOOKING_MAX_DATE;
-      day.required = true;
-      day.value = saved?.appointmentDate || date.value || BOOKING_MIN_DATE;
-      const hour = document.createElement('select');
-      hour.name = prefix + 'startTime';
-      hour.required = true;
-      hour.add(new Option('Chọn giờ trống', ''));
-      for (const [label, input] of [['Ngày thực hiện', day], ['Giờ bắt đầu', hour]]) {
-        const wrapper = document.createElement('label');
-        wrapper.className = 'block text-sm font-semibold';
-        input.className = 'mt-1 w-full rounded-xl border-outline-variant bg-white text-sm';
-        wrapper.append(label, input);
-        fields.append(wrapper);
+    for (const [groupIdx, svcId] of targetIds.entries()) {
+      const meta = serviceMeta(svcId);
+      const serviceStages = stageCatalog[svcId] || [];
+      const eligibleIds = serviceStages.length
+        ? (serviceStages[0].barberIds || []).filter(barberId =>
+            serviceStages.every(st => (st.barberIds || []).includes(barberId))
+          )
+        : [];
+
+      const savedBarber = draft.find(item => String(item.serviceId) === svcId && item.barberId != null)?.barberId;
+      let groupBarberSelect = comboBarber;
+      let groupContainer = stageRows;
+
+      if (isMulti) {
+        const groupBox = document.createElement('div');
+        groupBox.className = 'rounded-2xl border border-outline-variant bg-white p-4 space-y-3';
+        const header = document.createElement('div');
+        header.className = 'flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-outline-variant/50';
+        const titleEl = document.createElement('h3');
+        titleEl.className = 'font-bold text-sm text-on-surface';
+        titleEl.textContent = (meta.isCombo ? 'Gói ' : 'Dịch vụ ') + (groupIdx + 1) + ': ' + meta.serviceName;
+        header.append(titleEl);
+        groupBox.append(header);
+
+        const barberBox = document.createElement('div');
+        barberBox.className = 'rounded-xl border border-muted-gold/60 bg-muted-gold-soft/40 p-3 space-y-1.5';
+        const barberLabel = document.createElement('label');
+        barberLabel.className = 'block text-xs font-semibold text-on-surface';
+        barberLabel.textContent = meta.isCombo ? 'Thợ phụ trách trọn gói Combo' : 'Thợ thực hiện dịch vụ';
+        groupBarberSelect = document.createElement('select');
+        groupBarberSelect.className = 'mt-1 w-full rounded-xl border-outline-variant bg-white text-sm font-semibold focus:border-matte-black focus:ring-muted-gold';
+        groupBarberSelect.add(new Option(
+          eligibleIds.length ? 'Để tiệm chọn thợ' : 'Chưa có thợ đủ chuyên môn cho dịch vụ/combo này',
+          ''
+        ));
+        for (const option of (BARBER_OPTIONS || []).filter(b => eligibleIds.includes(b.id))) {
+          groupBarberSelect.add(new Option(option.name + (option.level ? ' (' + option.level + ')' : ''), option.id));
+        }
+        groupBarberSelect.disabled = eligibleIds.length === 0;
+        groupBarberSelect.value = savedBarber != null && eligibleIds.includes(Number(savedBarber)) ? String(savedBarber) : '';
+        barberLabel.append(groupBarberSelect);
+        const barberNoteEl = document.createElement('p');
+        barberNoteEl.className = 'text-xs text-on-surface-variant';
+        barberNoteEl.textContent = eligibleIds.length
+          ? 'Có ' + eligibleIds.length + ' thợ đủ chuyên môn đảm nhiệm ' + (meta.isCombo ? 'trọn gói Combo này.' : 'dịch vụ này.')
+          : 'Hiện chưa có thợ nào đủ chuyên môn cho dịch vụ/combo này.';
+        barberBox.append(barberLabel, barberNoteEl);
+        groupBox.append(barberBox);
+
+        const firstStageIdxForGroup = globalStageIndex;
+        groupBarberSelect.addEventListener('change', () => {
+          syncComboBarberInputs(svcId);
+          for (const item of stages) {
+            if (String(item.serviceId) === svcId) item.savedHour = '';
+          }
+          refreshCombo(firstStageIdxForGroup);
+        });
+
+        stageRows.append(groupBox);
+        groupContainer = groupBox;
+      } else {
+        comboEligibleBarberIds = eligibleIds;
+        if (comboBarber) {
+          comboBarber.replaceChildren(new Option(
+            eligibleIds.length
+              ? 'Để tiệm chọn thợ'
+              : 'Chưa có thợ đủ chuyên môn cho trọn gói Combo này',
+            ''
+          ));
+          for (const option of (BARBER_OPTIONS || []).filter(b => eligibleIds.includes(b.id))) {
+            comboBarber.add(new Option(option.name + (option.level ? ' (' + option.level + ')' : ''), option.id));
+          }
+          comboBarber.disabled = eligibleIds.length === 0;
+          comboBarber.value = savedBarber != null && eligibleIds.includes(Number(savedBarber))
+            ? String(savedBarber)
+            : '';
+          if (comboBarberNote) {
+            comboBarberNote.textContent = eligibleIds.length
+              ? 'Có ' + eligibleIds.length + ' thợ đủ chuyên môn đảm nhiệm trọn gói Combo này.'
+              : 'Hiện chưa có thợ nào đủ chuyên môn cho toàn bộ công đoạn của gói Combo này.';
+          }
+        }
       }
-      const status = document.createElement('p');
-      status.className = 'text-sm text-on-surface-variant';
-      status.setAttribute('role', 'status');
-      const retry = document.createElement('button');
-      retry.type = 'button';
-      retry.className = 'hidden text-sm underline';
-      retry.textContent = 'Tải lại giờ trống';
-      retry.addEventListener('click', () => refreshCombo(index));
-      card.append(fields, status, retry);
-      stageRows.append(card);
-      stages.push({stage, barber, day, hour, status, retry, savedHour: saved?.startTime?.slice(0, 5) || ''});
-      day.addEventListener('change', () => {
-        stages[index].savedHour = '';
-        refreshCombo(index);
+
+      comboServiceGroups.push({
+        serviceId: svcId,
+        serviceName: meta.serviceName,
+        basePrice: meta.basePrice,
+        isCombo: meta.isCombo,
+        eligibleBarberIds: eligibleIds,
+        barberSelect: groupBarberSelect
       });
-      hour.addEventListener('change', () => {
-        stages[index].savedHour = hour.value;
-        refreshCombo(index + 1);
-      });
+
+      for (const [stageIdx, stage] of serviceStages.entries()) {
+        const index = globalStageIndex++;
+        const saved = draft.find(item => Number(item.serviceStageId) === stage.id);
+        const card = document.createElement('fieldset');
+        card.className = 'rounded-xl border border-outline-variant bg-surface-low/50 p-4 space-y-3';
+        const title = document.createElement('legend');
+        title.className = 'px-1 font-bold text-sm';
+        const gapNote = stage.minimumGapMinutes > 0 ? ', cách công đoạn trước ít nhất ' + stage.minimumGapMinutes + ' phút' : '';
+        title.textContent = 'Công đoạn ' + (stageIdx + 1) + ': ' + stage.name + ', ' + stage.estimatedDurationMinutes + ' phút' + gapNote;
+        card.append(title);
+        const prefix = 'stageBookings[' + index + '].';
+        for (const [field, value] of [['serviceId', stage.serviceId], ['serviceStageId', stage.id]]) {
+          const hidden = document.createElement('input');
+          hidden.type = 'hidden';
+          hidden.name = prefix + field;
+          hidden.value = value;
+          card.append(hidden);
+        }
+        const barber = document.createElement('input');
+        barber.type = 'hidden';
+        barber.name = prefix + 'barberId';
+        barber.value = groupBarberSelect ? groupBarberSelect.value : '';
+        card.append(barber);
+
+        const fields = document.createElement('div');
+        fields.className = 'grid gap-3 sm:grid-cols-2';
+        const day = document.createElement('input');
+        day.type = 'date';
+        day.name = prefix + 'appointmentDate';
+        day.min = BOOKING_MIN_DATE;
+        day.max = BOOKING_MAX_DATE;
+        day.required = true;
+        day.value = saved?.appointmentDate || date.value || BOOKING_MIN_DATE;
+        const hour = document.createElement('select');
+        hour.name = prefix + 'startTime';
+        hour.required = true;
+        hour.add(new Option('Chọn giờ trống', ''));
+        for (const [label, input] of [['Ngày thực hiện', day], ['Giờ bắt đầu', hour]]) {
+          const wrapper = document.createElement('label');
+          wrapper.className = 'block text-sm font-semibold';
+          input.className = 'mt-1 w-full rounded-xl border-outline-variant bg-white text-sm';
+          wrapper.append(label, input);
+          fields.append(wrapper);
+        }
+        const status = document.createElement('p');
+        status.className = 'text-sm text-on-surface-variant';
+        status.setAttribute('role', 'status');
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'hidden text-sm underline';
+        retry.textContent = 'Tải lại giờ trống';
+        retry.addEventListener('click', () => refreshCombo(index));
+        card.append(fields, status, retry);
+        groupContainer.append(card);
+        stages.push({
+          stage,
+          serviceId: svcId,
+          serviceName: meta.serviceName,
+          eligibleBarberIds: eligibleIds,
+          barberSelect: groupBarberSelect,
+          barber,
+          day,
+          hour,
+          status,
+          retry,
+          savedHour: saved?.startTime?.slice(0, 5) || ''
+        });
+        day.addEventListener('change', () => {
+          stages[index].savedHour = '';
+          refreshCombo(index);
+        });
+        hour.addEventListener('change', () => {
+          stages[index].savedHour = hour.value;
+          refreshCombo(index + 1);
+        });
+      }
     }
     if (!stages.length) stageRows.textContent = 'Dịch vụ chưa có công đoạn khả dụng.';
   }
 
   function separatedByGap(current, previous, candidate) {
     if (!previous) return true;
+    const sameService = String(current.serviceId) === String(previous.serviceId);
+    const gapMinutes = sameService ? current.stage.minimumGapMinutes : 0;
     const previousEnd = Date.parse(previous.day.value + 'T' + previous.hour.value + ':00Z')
-      + (previous.stage.estimatedDurationMinutes + current.stage.minimumGapMinutes) * 60000;
+      + (previous.stage.estimatedDurationMinutes + gapMinutes) * 60000;
     return Date.parse(current.day.value + 'T' + candidate + ':00Z') >= previousEnd;
   }
 
@@ -366,9 +497,11 @@
         item.status.textContent = 'Chọn ngày trong khoảng đặt lịch.';
         continue;
       }
-      const candidates = comboBarber && comboBarber.value ? [comboBarber.value] : comboEligibleBarberIds;
+      const itemBarberSelect = item.barberSelect || comboBarber;
+      const itemEligible = item.eligibleBarberIds || comboEligibleBarberIds;
+      const candidates = itemBarberSelect && itemBarberSelect.value ? [itemBarberSelect.value] : itemEligible;
       if (!candidates.length) {
-        item.status.textContent = 'Chưa có thợ đủ chuyên môn cho trọn gói Combo này.';
+        item.status.textContent = 'Chưa có thợ đủ chuyên môn cho dịch vụ/combo này.';
         continue;
       }
       item.status.textContent = 'Đang tải giờ trống…';
@@ -404,10 +537,11 @@
     output.scrollIntoView({block: 'nearest'});
   }
 
-  function openCombo(serviceId, draft = []) {
+  function openCombo(serviceIds, draft = []) {
+    const ids = Array.isArray(serviceIds) ? serviceIds.map(String) : [String(serviceIds)];
     comboBranch.value = branch.value;
-    service.value = serviceId;
-    buildStages(draft);
+    if (ids.length) service.value = ids[0];
+    buildStages(draft, ids);
     showStep(2, 'combo');
     return refreshCombo(0);
   }
@@ -443,7 +577,7 @@
     }
   });
   date.addEventListener('change', () => refreshSingle());
-  service.addEventListener('change', () => { buildStages(); refreshCombo(0); updateSummary(); });
+  service.addEventListener('change', () => { buildStages([], [service.value]); refreshCombo(0); updateSummary(); });
   if (comboBarber) {
     comboBarber.addEventListener('change', () => {
       syncComboBarberInputs();
@@ -465,10 +599,15 @@
       const selected = chosenServices();
       if (mode === 'combo' && service.value) { openCombo(service.value); return; }
       if (!selected.length) { announceError('Chọn ít nhất một dịch vụ để tiếp tục.'); return; }
-      const first = selected[0];
-      if (selected.length === 1 && first.dataset.combo === 'true' && (stageCatalog[first.value] || []).length > 1) {
-        if (service.value === first.value && stages.length) showStep(2, 'combo');
-        else openCombo(first.value);
+      const hasMultiStageCombo = selected.some(
+        input => input.dataset.combo === 'true' && (stageCatalog[input.value] || []).length > 1
+      );
+      if (hasMultiStageCombo) {
+        const selectedIds = selected.map(input => String(input.value));
+        const sameSelection = selectedIds.length === selectedComboServiceIds.length
+          && selectedIds.every((val, idx) => val === selectedComboServiceIds[idx]);
+        if (sameSelection && stages.length) showStep(2, 'combo');
+        else openCombo(selectedIds);
       } else {
         showStep(2, 'single');
         refreshSingle(time.value);
@@ -499,9 +638,12 @@
   updateSingleBarbers();
   const requestedStep = Number(BOOKING_START_STEP);
   if (savedStages.length && (stageCatalog[savedStages[0].serviceId] || []).length) {
-    const selected = single.querySelector('.svc-checkbox[value="' + savedStages[0].serviceId + '"]');
-    if (selected) selected.checked = true;
-    openCombo(String(savedStages[0].serviceId), savedStages).then(() => {
+    const savedIds = [...new Set(savedStages.map(item => String(item.serviceId)))];
+    for (const savedId of savedIds) {
+      const selected = single.querySelector('.svc-checkbox[value="' + savedId + '"]');
+      if (selected) selected.checked = true;
+    }
+    openCombo(savedIds, savedStages).then(() => {
       if (requestedStep === 3 && step === 2 && validSchedule()) showStep(3, 'combo', false);
     });
   } else if (BOOKING_MODE === 'multi' || new URLSearchParams(location.search).get('mode') === 'multi') {
