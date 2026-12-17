@@ -1,0 +1,226 @@
+body.account-print {
+  --paper:#f6efd9;
+  --petrol:#172927;
+  --brick:#e9c490;
+  --luxe-gold:#edcd9d;
+  --luxe-ink:var(--paper);
+  background:linear-gradient(115deg,#303a34,#203331 46%,var(--petrol) 80%,#192523);
+}
+.account-cover {
+  display:flex;
+  flex-direction:column;
+  background:transparent;
+  color:var(--paper);
+  padding:clamp(24px,3.3vw,60px);
+  gap:16px;
+}
+.issue-line,.issue-credit {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  font:700 12px/1.5 Consolas,monospace;
+  text-transform:uppercase;
+  letter-spacing:.07em;
+}
+.issue-line a,.account-cover em { color:var(--brick); }
+.issue-line a:hover { text-decoration:underline; }
+.issue-name {
+  border-block:3px double #e9d9b66b;
+  padding:14px 0;
+  text-align:center;
+
+}
+ .issue-photo {
+  position:relative;
+  flex:1;
+  min-height:260px;
+  overflow:hidden;
+  background:#525851;
+}
+.issue-photo img {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:50% 42%;
+  filter:none;
+  mix-blend-mode:normal;
+}
+.issue-photo::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:radial-gradient(#19292438 .7px,transparent 1px) 0 0/3px 3px;
+}
+.issue-credit { margin-top:-8px; font-size:11px; border-bottom:1px solid #e9d9b66b; padding-bottom:10px; }
+.account-cover h2 { font:700 4.55vw/1.12 var(--night-display); letter-spacing:-.05em; text-align:center; }
+.account-print main { background:transparent; }
+.account-print main h1 { font-size:clamp(32px,3.2vw,48px); }
+.account-print main [role=tablist] { border-color:#ffffff36; }
+.account-print main button[role=tab] { color:#c1d1cc; }
+.account-print main button[role=tab][aria-selected=true] { color:#edcd9d; }
+.account-print main input:not([type=checkbox],[type=radio]) {
+  background:#ffffff0b;
+  border-radius:2px;
+  color:var(--paper);
+}
+.account-print main input.border-outline-variant { border-color:#768783; }
+.account-print main input::placeholder { color:#aec3bf; }
+.account-print main input:-webkit-autofill { -webkit-box-shadow:0 0 0 100px #2a3c38 inset; }
+.account-print main input:focus { outline-color:#edcd9d; }
+.account-print main button[type=submit] {
+  background:#e9c490;
+  color:#152324;
+  border-radius:2px;
+  box-shadow:3px 3px 0 #061e1f;
+}
+.account-print main button[type=submit]:hover { background:#f6d7a9; }
+.account-print main a.guest-book { color:#dae3d9; }
+@media(max-width:1023px){
+  .account-print > .grid { grid-template-rows:auto 1fr; }
+  .account-cover { padding:16px 5vw; gap:10px; }
+  .issue-line { font-size:11px; }
+  .issue-name { padding:10px 0; }
+  .issue-photo,.issue-credit,.account-cover h2 { display:none; }
+  .account-print main { padding-block:30px; }
+}
+
+.issue-name img { display:block; width:clamp(138px,14vw,210px); margin:auto; height:auto; }
+
+/* Vintage Newspaper — follow the selected tab in the shared account form. */
+body.account-print:has([data-auth-tab][aria-selected="true"]) {
+  --news-bg:#D8CBB4;
+  --news-card:#EAE0CE;
+  --news-ink:#29251F;
+  --news-accent:#963E2D;
+  --paper:var(--news-ink);
+  --brick:var(--news-accent);
+  --luxe-ink:var(--news-ink);
+  --luxe-gold:var(--news-accent);
+  color-scheme:light;
+  background:var(--news-bg);
+  color:var(--news-ink);
+
+  --rule:1px solid #29251f66;
+  background:radial-gradient(#4831140c .7px,transparent .9px) 0 0/4px 4px,var(--news-card);
+  & > .grid {
+    width:min(92%,1220px);
+    min-height:100svh;
+    margin:auto;
+    grid-template-columns: 52fr 48fr;
+    grid-template-rows:auto 1fr;
+    padding:0 0 clamp(20px,4vw,50px);
+    column-gap:clamp(24px,4vw,68px);
+    row-gap:clamp(20px,3vw,40px);
+  }
+  & .account-cover { display:contents; }
+  & .issue-line {
+    grid-area:1/1/2/-1;
+    padding-block:20px;
+    border-bottom:4px double var(--news-ink);
+    min-height:104px;
+  }
+  & .issue-name {
+    grid-area:1/1/2/-1;
+    place-self:center;
+    z-index:1;
+    border:0;
+    padding:0;
+  }
+  & .issue-name img { width:142px; filter:drop-shadow(0 1px 1px #29251fb0); }
+  & .issue-name { padding:6px 12px; background:#29251f; border-radius:3px; }
+  & .issue-photo { grid-area:2/1; background:var(--news-bg); min-height:520px; }
+  & .issue-photo img { mix-blend-mode:normal; filter:none; object-position:54% 42%; }
+  & .issue-photo::after {
+    background:linear-gradient(transparent 45%,#130f09d9),radial-gradient(#20150938 .8px,transparent 1px) 0 0/3px 3px;
+  }
+  & .issue-credit { display:none; }
+  & .account-cover h2 {
+    grid-area:2/1;
+    align-self:end;
+    margin:clamp(24px,3vw,50px);
+    position:relative;
+    color:var(--news-card);
+    text-align:left;
+    font-size:clamp(54px,5.7vw,82px);
+    line-height:1.02;
+  }
+  & .account-cover h2 em { display:block; color:var(--news-card); font-weight:500; }
+  & main {
+    grid-area:2/2;
+    min-width:0;
+    min-height:0;
+    padding:22px 0;
+  }
+  & main > .max-w-md { max-width:410px; gap:26px; }
+  & main [role=tablist] { border-color:#29251f44; margin-bottom:16px; }
+  & main button[role=tab], & main .guest-book { color:var(--news-ink); }
+  & main button[aria-selected=true], & main :is(.text-error,.text-deep-red), & main .guest-book:hover { color:var(--news-accent); }
+  & main h1 { font-size:clamp(32px,3.25vw,46px); font-weight:700; letter-spacing:-.04em; }
+
+  & main .auth-panel { gap:22px; }
+  & main input:not([type=checkbox],[type=radio]) {
+    background:#d8cbb44d;
+    border:var(--rule);
+    border-radius:5px;
+    padding-inline:14px;
+    min-height:49px;
+    color:var(--news-ink);
+  }
+  & main input::placeholder { color:#706553; }
+  & main input:focus { outline-color:var(--news-accent); }
+  & main input.border-error { border-color:var(--news-accent); }
+  & main input:-webkit-autofill { -webkit-box-shadow:0 0 0 100px var(--news-card) inset; -webkit-text-fill-color:var(--news-ink); }
+  & main button[type=submit] {
+    background:var(--news-accent); color:#fff9ee;
+    min-height:50px; border-radius:5px; box-shadow:none;
+    display:flex; align-items:center; justify-content:center; gap:12px;
+  }
+  & main button[type=submit]:hover { background:var(--news-ink); }
+  & main :is(div[role=alert],div[role=status]) { color:var(--news-ink); background:var(--news-bg); border-color:var(--news-accent); }
+  @media(max-width:1023px) {
+    & .issue-photo,& .account-cover h2 { display:block; }
+  }
+  @media(max-width:820px) {
+    & > .grid { grid-template-columns:1fr; grid-template-rows:auto auto 1fr; row-gap:16px; max-width:540px; }
+    & .issue-line { min-height:76px; font-size:10px; letter-spacing:0; }
+    & .issue-line span { font-size:0; }
+    & .issue-line time { font-size:10px; }
+    & .issue-name img { width:106px; }
+    & .issue-photo { min-height:0; height:clamp(120px,37vw,190px); }
+    & .issue-photo img { object-position:50% 39%; }
+    & .account-cover h2 { font-size:clamp(28px,7.8vw,42px); margin:14px; }
+    & main { grid-area:3/1; align-items:flex-start; padding:0 4px; }
+    & main > .max-w-md { gap:18px; }
+    & main h1 { font-size:clamp(26px,7.6vw,34px); }
+    & main [role=tablist] { margin-bottom:5px; }
+    & main .auth-panel { gap:16px; }
+  }
+}
+/* Shared silver palette for login and registration */
+body.account-print:has([data-auth-tab][aria-selected="true"]) {
+  --news-bg:#C4C6C8;
+  --news-card:#E2E3E4;
+  --news-ink:#222428;
+  --news-accent:#40444A;
+  --rule:1px solid #383b4175;
+  background:radial-gradient(#17191c0b .7px,transparent .9px) 0 0/4px 4px,var(--news-card);
+  & .issue-name img { filter:none; }
+  & .issue-photo img { mix-blend-mode:normal; filter:none; }
+  & main #auth-subheading { color:#484c50; }
+  & main input:not([type=checkbox],[type=radio]) { background:#ffffff38; }
+  & main input::placeholder { color:#606367; }
+  & main button[type=submit] { background:#292b2f; color:#fff; }
+  & main button[type=submit]:hover { background:#101114; }
+  & main .text-error { color:#912d27; }
+  & main input.border-error { border-color:#912d27; }
+}
+body.account-print:has([data-auth-tab="register"][aria-selected="true"]) {
+  & main > .max-w-md { gap:16px; }
+  & main .auth-panel { gap:14px; }
+  & main [role=tablist] { margin-bottom:6px; }
+}
+/* Đăng nhập / Đăng ký và lời chào canh giữa cột biểu mẫu */
+body.account-print main [role=tablist] { align-self:stretch; display:flex; justify-content:center; gap:36px; }
+body.account-print main :is(#auth-heading,#auth-subheading) { text-align:center; text-wrap:balance; }
