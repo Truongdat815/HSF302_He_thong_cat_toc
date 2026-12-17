@@ -15,7 +15,7 @@
   const stageRows = id('multistage-rows');
   const comboBarber = id('combo-barber-select');
   const comboBarberNote = id('combo-barber-note');
-  const money = value => Number(value).toLocaleString('vi-VN') + ' đ';
+  const money = value => Number(value).toLocaleString('vi-VN') + ' VNĐ';
   const displayDate = value => value ? value.split('-').reverse().join('/') : '';
   const chosenServices = () => [...single.querySelectorAll('.svc-checkbox:checked')];
   const chosenBarber = () => single.querySelector('.barber-radio:checked');
@@ -144,14 +144,15 @@
     const showPrice = (value, useBase) => {
       const text = money(value);
       const levelSuffix = fixed && fixedLevel ? ' (hạng ' + fixedLevel + ')' : '';
-      id('booking-step-total').textContent = hasPrice ? 'Tạm tính ' + text + levelSuffix : '';
+      const count = mode === 'single' && selected.length > 1 ? selected.length + ' dịch vụ, tạm tính ' : 'Tạm tính ';
+      id('booking-step-total').textContent = hasPrice ? count + text + levelSuffix : 'Chọn dịch vụ để bắt đầu';
       id('summary-price').textContent = text;
       id('multi-review-total').textContent = text;
       id('booking-price-note').classList.toggle('hidden', !hasPrice || !useBase);
     };
     showPrice(fallback, hasPrice && !fixed);
 
-    id('summary-services').textContent = selected.map(input => input.dataset.name).join(' · ');
+    id('summary-services').textContent = selected.map(input => input.dataset.name).join(', ');
     id('summary-barber').textContent = chosenBarber()?.dataset.name || 'Tiệm sẽ xếp thợ theo giờ hẹn';
     id('summary-date').textContent = displayDate(date.value);
     id('summary-time').textContent = time.value || 'Chưa chọn';
@@ -165,7 +166,7 @@
     if (multiReviewBarber) multiReviewBarber.textContent = comboBarberLabel;
     id('multi-review-list').replaceChildren(...stages.map(({stage, day, hour}) => {
       const item = document.createElement('li');
-      item.textContent = stage.name + ' · ' + displayDate(day.value) + ' ' + hour.value;
+      item.textContent = stage.name + ', ' + displayDate(day.value) + ' ' + hour.value;
       return item;
     }));
     if (!fixed || !hasPrice) return;
@@ -276,8 +277,8 @@
       card.className = 'rounded-xl border border-outline-variant bg-surface-low/50 p-4 space-y-3';
       const title = document.createElement('legend');
       title.className = 'px-1 font-bold text-sm';
-      const gapNote = stage.minimumGapMinutes > 0 ? ' · cách công đoạn trước ít nhất ' + stage.minimumGapMinutes + ' phút' : '';
-      title.textContent = 'Công đoạn ' + (index + 1) + ': ' + stage.name + ' · ' + stage.estimatedDurationMinutes + ' phút' + gapNote;
+      const gapNote = stage.minimumGapMinutes > 0 ? ', cách công đoạn trước ít nhất ' + stage.minimumGapMinutes + ' phút' : '';
+      title.textContent = 'Công đoạn ' + (index + 1) + ': ' + stage.name + ', ' + stage.estimatedDurationMinutes + ' phút' + gapNote;
       card.append(title);
       const prefix = 'stageBookings[' + index + '].';
       for (const [field, value] of [['serviceId', stage.serviceId], ['serviceStageId', stage.id]]) {
@@ -488,6 +489,11 @@
     });
   }
 
+  single.querySelectorAll('[data-service-duration]').forEach(output => {
+    const minutes = (stageCatalog[output.dataset.serviceDuration] || [])
+      .reduce((total, stage) => total + stage.estimatedDurationMinutes + stage.minimumGapMinutes, 0);
+    if (minutes) output.textContent = minutes + ' phút';
+  });
   progress.classList.replace('hidden', 'grid');
   controls.classList.replace('hidden', 'flex');
   updateSingleBarbers();

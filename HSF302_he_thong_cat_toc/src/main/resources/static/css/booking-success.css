@@ -1,0 +1,52 @@
+/* Trang đặt lịch thành công: sáng, vui, khác hẳn trang đặt lịch nền tối. Chỉ tải ở trang này. */
+html { overflow-x: clip; }
+.fireworks { position: fixed; z-index: 60; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.workspace-ui.night-edition main.done-page { display: block; --pen: #27407a; --gold: #b88a35; }
+.done { display: grid; gap: 36px; align-items: center; max-width: 1180px !important; margin: 0 auto; }
+.done-say { display: grid; justify-items: center; text-align: center; }
+.done-bear { position: relative; display: grid; place-items: center; width: 210px; margin-bottom: 6px; }
+.done-bear::before { content: ""; position: absolute; inset: -34px; border-radius: 50%; background: repeating-conic-gradient(from 0deg, #f3d48f 0 7.5deg, transparent 7.5deg 15deg); opacity: .6; -webkit-mask: radial-gradient(closest-side, #000 52%, transparent 100%); mask: radial-gradient(closest-side, #000 52%, transparent 100%); }
+.done-bear img { position: relative; width: 100%; height: auto; }
+.workspace-ui.night-edition .workspace-page .done-say h1 { margin: 10px 0 8px; color: #a23b2a; font: 600 clamp(36px, 3.6vw, 52px)/1.22 var(--luxe-display); text-wrap: balance; }
+.done-say > p { max-width: 44ch; margin: 0; color: #4a4437; font-size: 17px; line-height: 1.65; text-wrap: pretty; }
+.done-say > p strong { color: #2a261f; white-space: nowrap; }
+.done-go { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 24px 0 16px; }
+.workspace-ui.night-edition main .done-go a:not(.x):not(.y):not(.z) { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 10px 24px; border: 1px solid #a23b2a; border-radius: 3px; color: #a23b2a; font-size: 16px; font-weight: 600; text-decoration: none !important; }
+.workspace-ui.night-edition main .done-go a:first-child:not(.x):not(.y):not(.z) { background: #a23b2a; color: #fffaf0; }
+.workspace-ui.night-edition main .done-go a:hover:not(.x):not(.y):not(.z) { border-color: #84291b; background: #84291b; color: #fffaf0; }
+.done-say > .done-note { color: #6a6252; font-size: 14.5px; }
+
+.done-ticket { position: relative; padding: 28px 32px 24px; border: 1px solid var(--gold); border-radius: 2px; background: #fffdf7; box-shadow: inset 0 0 0 6px #fffdf7, inset 0 0 0 7px #dcc590, 0 20px 44px rgb(90 62 14 / 16%); }
+.done-ticket-head { display: grid; justify-items: center; gap: 3px; padding-bottom: 14px; border-bottom: 3px double var(--gold); text-align: center; }
+.done-ticket-head p { margin: 0; color: #2a261f; font: 600 29px/1.25 var(--luxe-display); }
+.done-ticket-head span { color: #6a6252; font-size: 14.5px; }
+.done-ticket-head b { color: #2a261f; letter-spacing: .03em; font-variant-numeric: tabular-nums; }
+.done-ticket dl { margin: 0; padding: 4px 0 8px; }
+.done-ticket dl > div { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 12px; align-items: end; padding: 9px 0 5px; border-bottom: 1px dotted #c7ab6d; }
+.done-ticket dt { padding-bottom: 4px; color: #6a6252; font-size: 14px; }
+.done-ticket dd { margin: 0; color: var(--pen); font: 400 22px/1.35 "Patrick Hand", "Be Vietnam Pro", cursive; overflow-wrap: anywhere; }
+.done-total { display: flex; align-items: baseline; justify-content: space-between; margin: 12px 0 0; color: #4a4437; font-size: 15px; }
+.done-total strong { color: #8f3324; font: 600 30px/1.3 var(--luxe-display); font-variant-numeric: lining-nums tabular-nums; }
+.done-stamp { position: absolute; top: 36px; right: 22px; padding: 4px 12px 6px; border: 3px solid #b5442f; border-radius: 4px; outline: 1px solid #b5442f; outline-offset: 3px; color: #b5442f; font: 700 20px/1.2 var(--luxe-display); opacity: .85; rotate: 9deg; pointer-events: none; }
+
+/* Gấu ở thanh bên cũng đeo kính ăn mừng */
+.rail-bear .rail-bear-glasses { opacity: 1; transform: none; }
+
+@media (min-width: 1000px) {
+  .done { grid-template-columns: minmax(0, 1fr) minmax(0, 430px); gap: clamp(40px, 5vw, 84px); min-height: calc(100dvh - 130px); }
+}
+@media (max-width: 999px) {
+  .done-bear { width: 160px; }
+  .done-ticket { padding-inline: 24px; }
+  .done-stamp { top: 22px; right: 16px; font-size: 16px; padding: 3px 9px 4px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .done-bear::before { animation: done-rays 40s linear infinite; }
+  .done-bear img { animation: done-hop .7s cubic-bezier(.3, 0, .4, 1) .3s 3; }
+  .done-ticket { animation: done-rise .6s cubic-bezier(.2, .8, .3, 1) both; }
+  .done-stamp { animation: done-stamp .32s cubic-bezier(.5, 0, .9, .5) 1.1s both; }
+}
+@keyframes done-rays { to { rotate: 360deg; } }
+@keyframes done-hop { 40% { transform: translateY(-16px) rotate(-3deg); } 70% { transform: translateY(0) rotate(2deg); } }
+@keyframes done-rise { from { opacity: 0; transform: translateY(40px); } }
+@keyframes done-stamp { from { opacity: 0; transform: scale(2.4); } }
