@@ -10,6 +10,10 @@ import java.time.OffsetDateTime;
 @Setter
 public class BranchDto {
     private Long id;
+    private String payrollShiftTiers;
+    private java.time.LocalDate payrollChangeMonth;
+    private Short payrollNextClosingDay;
+    private Short payrollClosingDay = 25;
     private String name;
     private String address;
     private String phone;
@@ -36,6 +40,10 @@ public class BranchDto {
         dto.status = entity.getStatus();
         dto.createdAt = entity.getCreatedAt();
         dto.updatedAt = entity.getUpdatedAt();
+        dto.payrollClosingDay = entity.getPayrollClosingDay();
+        dto.payrollNextClosingDay = entity.getPayrollNextClosingDay();
+        dto.payrollChangeMonth = entity.getPayrollChangeMonth();
+        dto.payrollShiftTiers = entity.getPayrollShiftTiers();
         return dto;
     }
 
@@ -51,6 +59,10 @@ public class BranchDto {
         entity.setStatus(status);
         entity.setCreatedAt(createdAt);
         entity.setUpdatedAt(updatedAt);
+        entity.setPayrollClosingDay(payrollClosingDay);
+        entity.setPayrollNextClosingDay(payrollNextClosingDay);
+        entity.setPayrollChangeMonth(payrollChangeMonth);
+        entity.setPayrollShiftTiers(payrollShiftTiers);
         return entity;
     }
 }

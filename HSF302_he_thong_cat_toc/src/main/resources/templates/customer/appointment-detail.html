@@ -37,6 +37,14 @@
         <div class="detail-actions">
           <a th:if="${appointment.canCancelOrReschedule and !#lists.isEmpty(appointment.schedules)}" class="ui-button ui-primary"
              th:href="@{/my-appointments(tab='UPCOMING')} + '#doi-lich-' + ${appointment.schedules[0].scheduleId}">Đổi thợ hoặc giờ</a>
+          <form th:if="${canAllowBarberChange}" method="post" class="inline"
+                th:action="@{/my-appointments/{id}/allow-barber-change(id=${appointment.appointmentId})}">
+            <button type="submit" class="ui-button">Cho phép tiệm đổi thợ khác</button>
+          </form>
+          <span th:if="${appointment.canCancelOrReschedule and !canAllowBarberChange}"
+                class="inline-flex items-center px-3 py-1.5 rounded-xl bg-[#E6F4EA] text-[#1E6B38] text-xs font-semibold">
+            Đã mở quyền cho tiệm đề xuất thợ khác
+          </span>
           <a class="ui-button" th:href="@{/my-appointments/{id}/rebook(id=${appointment.appointmentId})}">Đặt lại lịch này</a>
         </div>
       </header>

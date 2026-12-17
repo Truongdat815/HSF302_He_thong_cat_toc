@@ -54,19 +54,16 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/customer/barbers/**", "/customer/barber-profile",
                         "/customer/barber-profile.html", "/customer/articles", "/customer/articles.html",
                         "/customer/articles/**", "/api/barbers/*/available-slots").permitAll()
-                // Công khai theo yêu cầu của TV3
-                .requestMatchers("/api/schedule/catalog", "/api/schedule/availability",
-                        "/customer/booking-step3-time", "/customer/booking-step3-time.html").permitAll()
-                // Đặt lịch: xem và chọn tự do, đăng nhập khi xác nhận
-                .requestMatchers(HttpMethod.GET, "/", "/booking", "/booking/step2", "/booking/step3",
-                        "/api/booking/slots", "/api/booking/quote").permitAll()
-                .requestMatchers(HttpMethod.POST, "/booking/step1", "/booking/step2", "/booking/step3", "/booking/save-draft").permitAll()
-                .requestMatchers("/booking/step4", "/booking/confirm", "/booking/confirm-multi-stage",
+                // Khách xem danh mục và hồ sơ công khai. Đặt lịch yêu cầu tài khoản khách hàng.
+                .requestMatchers(HttpMethod.GET, "/").permitAll()
+                .requestMatchers("/booking/success/**", "/api/booking/reassignment-slots").hasAnyRole(Roles.CUSTOMER, Roles.ADMIN)
+                .requestMatchers("/booking", "/booking/**", "/api/booking/**",
+                        "/customer/booking-step3-time", "/customer/booking-step3-time.html",
                         "/my-appointments", "/my-appointments/**",
                         "/customer/dashboard", "/customer/dashboard.html",
                         "/customer/profile", "/customer/profile.html",
                         "/reviews", "/reviews/**").hasRole(Roles.CUSTOMER)
-                .requestMatchers("/booking/success/**", "/booking/ics/**").hasAnyRole(Roles.CUSTOMER, Roles.ADMIN)
+                .requestMatchers("/api/schedule/catalog", "/api/schedule/availability").authenticated()
                 // Quản trị
                 .requestMatchers("/admin/**", "/api/admin/**", "/api/schedule/admin/**",
                         "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").hasRole(Roles.ADMIN)

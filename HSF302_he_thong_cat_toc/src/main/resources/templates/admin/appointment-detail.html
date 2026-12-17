@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/fragments :: adminHead('Chi tiết đơn cắt tóc — 4M1W Barbershop Admin')}">
+  <title>Chi tiết đơn cắt tóc</title>
+</head>
+<body class="workspace-ui bg-surface text-on-surface font-body antialiased">
+<div class="min-h-screen flex flex-col lg:flex-row">
+  <aside th:replace="~{admin/fragments :: adminSidebar('appointments')}"></aside>
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header th:replace="~{admin/fragments :: adminMobileHeader('Chi tiết đơn cắt tóc', 'appointments')}"></header>
+
+    <main class="workspace-page flex-1 min-w-0 !py-5 !px-5">
+      <div class="max-w-5xl mx-auto flex flex-col gap-4">
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <a th:href="@{/admin/appointments}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-on-surface-variant hover:text-on-surface transition">
+            <span class="material-symbols-outlined notranslate text-[18px]" translate="no" aria-hidden="true">arrow_back</span>
+            <span>Quay lại Quản lý lịch hẹn</span>
+          </a>
+          <div class="flex flex-wrap items-center gap-2">
+            <a th:href="@{/admin/payments(appointmentId=${appointment.appointmentId})}"
+               class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-matte-black text-muted-gold font-label text-xs font-bold hover:opacity-90 transition">
+              <span class="material-symbols-outlined notranslate text-[16px]" translate="no" aria-hidden="true">payments</span>
+              <span>Mở hóa đơn &amp; thanh toán</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- HEADER CARD -->
+        <header class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex flex-col gap-3">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p class="font-label text-xs text-on-surface-variant uppercase tracking-wider">Đơn cắt tóc</p>
+              <h1 class="font-display text-2xl font-bold text-on-surface tabular-nums" th:text="${appointment.appointmentCode}">BK-001</h1>
+            </div>
+            <span class="ui-badge" th:attr="data-status=${appointment.status}" th:switch="${appointment.status}">
+              <span th:case="'CONFIRMED'">Đã xác nhận</span>
+              <span th:case="'PENDING'">Chờ xác nhận</span>
+              <span th:case="'CHECKED_IN'">Đã đến tiệm</span>
+              <span th:case="'IN_PROGRESS'">Đang phục vụ</span>
+              <span th:case="'COMPLETED'">Hoàn thành</span>
+              <span th:case="'CANCELLED'">Đã hủy</span>
+              <span th:case="'NO_SHOW'">Vắng mặt</span>
+              <span th:case="'REJECTED'">Đã từ chối</span>
+              <span th:case="*" th:text="${appointment.status}"></span>
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-outline-variant/60 text-sm">
+            <div>
+              <p class="text-xs text-on-surface-variant">Khách hàng</p>
+              <p class="font-semibold text-on-surface" th:text="${appointment.contactName ?: '—'}">—</p>
+              <p class="text-xs text-on-surface-variant tabular-nums" th:text="${appointment.contactPhone ?: ''}">—</p>
+            </div>
+            <div>
+              <p class="text-xs text-on-surface-variant">Chi nhánh</p>
+              <p class="font-semibold text-on-surface" th:text="${appointment.branchName ?: '—'}">—</p>
+              <p class="text-xs text-on-surface-variant" th:if="${appointment.branchAddress}" th:text="${appointment.branchAddress}"></p>
+            </div>
+            <div>
+              <p class="text-xs text-on-surface-variant">Giờ bắt đầu</p>
+              <p class="font-semibold text-on-surface tabular-nums"
+                 th:text="${appointment.firstStartsAt != null ? #temporals.format(appointment.firstStartsAt, 'HH:mm · dd/MM/yyyy') : '—'}">—</p>
+            </div>
+            <div>
+              <p class="text-xs text-on-surface-variant">Thợ chính</p>
+              <p class="font-semibold text-on-surface" th:text="${appointment.primaryBarberName ?: 'Chưa phân thợ'}">—</p>
+            </div>
+          </div>
+
+          <p th:if="${appointment.note != null and !appointment.note.isBlank()}"
+             class="text-xs text-on-surface-variant bg-surface-container-low rounded-lg px-3 py-2">
+            <strong>Ghi chú:</strong> <span th:text="${appointment.note}"></span>
+          </p>
+          <p th:if="${appointment.cancellationReason != null and !appointment.cancellationReason.isBlank()}"
+             class="text-xs text-deep-red bg-deep-red-soft rounded-lg px-3 py-2">
+            <strong>Lý do hủy:</strong> <span th:text="${appointment.cancellationReason}"></span>
+          </p>
+        </header>
+
+        <!-- MAIN 2-COLUMN DETAILS -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <!-- LEFT 7: SERVICES & STAGES -->
+          <section class="lg:col-span-7 bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+            <div class="px-4 py-3 border-b border-outline-variant bg-surface-container-low flex items-center justify-between">
+              <h2 class="font-title text-sm font-bold text-on-surface">Dịch vụ &amp; công đoạn thực hiện</h2>
+              <span class="text-xs text-on-surface-variant tabular-nums" th:text="|${appointment.schedules.size()} công đoạn|">0 công đoạn</span>
+            </div>
+
+            <div th:if="${#lists.isEmpty(appointment.schedules)}" class="p-6 text-center text-sm text-on-surface-variant">
+              Chưa có công đoạn nào.
+            </div>
+
+            <ul th:unless="${#lists.isEmpty(appointment.schedules)}" class="divide-y divide-surface-container">
+              <li th:each="stage : ${appointment.schedules}" class="p-4 flex flex-wrap items-start justify-between gap-3">
+                <div class="space-y-1 min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="font-semibold text-sm text-on-surface" th:text="${stage.serviceName}">Dịch vụ</span>
+                    <span class="text-xs text-on-surface-variant" th:text="|· ${stage.stageName}|"></span>
+                    <span th:if="${stage.combo == true}"
+                          class="px-2 py-0.5 rounded-full bg-deep-red/10 text-deep-red text-[10px] font-bold">COMBO</span>
+                  </div>
+                  <p class="text-xs text-on-surface-variant">
+                    Thợ: <strong class="text-on-surface" th:text="${stage.barberName ?: 'Chưa phân thợ'}"></strong>
+                    <span th:if="${stage.barberRequested == true}" class="ml-1 px-1.5 py-0.5 rounded bg-secondary-container text-on-secondary-container text-[10px] font-semibold">Khách chỉ định</span>
+                    <span th:if="${stage.barberRequested == false}" class="ml-1 px-1.5 py-0.5 rounded bg-[#E6F4EA] text-[#1E6B38] text-[10px] font-semibold">Cho phép đổi thợ</span>
+                  </p>
+                </div>
+                <div class="text-right space-y-1 shrink-0">
+                  <p class="text-xs font-semibold tabular-nums text-on-surface" th:if="${stage.startsAt != null and stage.endsAt != null}"
+                     th:text="|${#temporals.format(stage.startsAt, 'HH:mm')} – ${#temporals.format(stage.endsAt, 'HH:mm')} (${#temporals.format(stage.startsAt, 'dd/MM')})|"></p>
+                  <span class="inline-block px-2 py-0.5 rounded-full bg-surface-container text-[11px] font-semibold text-on-surface-variant"
+                        th:text="${stage.status}">CONFIRMED</span>
+                </div>
+              </li>
+            </ul>
+          </section>
+
+          <!-- RIGHT 5: PAYMENT SUMMARY -->
+          <section class="lg:col-span-5 bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+            <div class="px-4 py-3 border-b border-outline-variant bg-surface-container-low">
+              <h2 class="font-title text-sm font-bold text-on-surface">Thanh toán &amp; đối soát</h2>
+            </div>
+            <div class="p-4 space-y-3 text-sm">
+              <p th:if="${payment.bookingHold != null and payment.bookingHold.status == 'WAITING'}"
+                 class="rounded-lg bg-muted-gold-soft px-3 py-2 text-xs font-semibold text-on-muted-gold-soft"
+                 th:text="|Chờ thanh toán cọc ${@catalogFormatter.vnd(payment.bookingHold.requiredAmount)}|"></p>
+
+              <dl class="grid grid-cols-2 gap-y-2.5 text-sm">
+                <dt class="text-on-surface-variant">Tổng hóa đơn</dt>
+                <dd class="text-right font-semibold tabular-nums"
+                    th:text="|${@catalogFormatter.vnd(payment.agreedTotal)}|">0 VNĐ</dd>
+
+                <dt class="text-on-surface-variant">Đã thu</dt>
+                <dd class="text-right font-semibold text-[#1E6B38] tabular-nums"
+                    th:text="|${@catalogFormatter.vnd(payment.collectedTotal)}|">0 VNĐ</dd>
+
+                <dt class="text-on-surface-variant">Đã hoàn</dt>
+                <dd class="text-right font-semibold text-deep-red tabular-nums"
+                    th:text="|${@catalogFormatter.vnd(payment.refundedTotal)}|">0 VNĐ</dd>
+
+                <dt class="pt-2 border-t border-outline-variant/60 font-bold text-on-surface">Còn phải thu</dt>
+                <dd class="pt-2 border-t border-outline-variant/60 text-right font-bold text-on-surface tabular-nums"
+                    th:text="|${@catalogFormatter.vnd(payment.remaining)}|">0 VNĐ</dd>
+              </dl>
+            </div>
+          </section>
+        </div>
+
+        <!-- CHANGE PROPOSAL HISTORY -->
+        <section th:unless="${#lists.isEmpty(changes)}"
+                 class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+          <div class="px-4 py-3 border-b border-outline-variant bg-surface-container-low">
+            <h2 class="font-title text-sm font-bold text-on-surface">Lịch sử đề xuất đổi thợ / đổi giờ</h2>
+          </div>
+          <ul class="divide-y divide-surface-container text-sm">
+            <li th:each="change : ${changes}" class="p-4 flex flex-wrap items-center justify-between gap-2">
+              <div class="space-y-0.5">
+                <p class="font-semibold text-on-surface" th:text="${change.stageName}"></p>
+                <p class="text-xs text-on-surface-variant">
+                  <span th:text="|${change.originalBarber} (${#temporals.format(change.originalStart, 'HH:mm dd/MM')})|"></span>
+                  →
+                  <strong class="text-on-surface" th:text="|${change.proposedBarber} (${#temporals.format(change.proposedStart, 'HH:mm dd/MM')})|"></strong>
+                </p>
+                <p class="text-xs text-on-surface-variant" th:if="${change.note}" th:text="${change.note}"></p>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold" th:switch="${change.status}">
+                <span th:case="'PENDING'" class="text-warning">Chờ khách xác nhận</span>
+                <span th:case="'ACCEPTED'" class="text-[#1E6B38]">Khách đã đồng ý</span>
+                <span th:case="'DECLINED'" class="text-deep-red">Khách từ chối</span>
+                <span th:case="*" class="text-on-surface-variant">Đã hủy / hết hạn</span>
+              </span>
+            </li>
+          </ul>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

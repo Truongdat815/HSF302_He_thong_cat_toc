@@ -118,14 +118,15 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 </head>
 <body>
   <div th:fragment="rescheduleTime" class="flow-slot-picker">
-    <div>
-      <p class="flow-label">Giờ gợi ý</p>
-      <p data-slot-status class="flow-hint" role="status">Chọn ngày để xem giờ gợi ý.</p>
+    <div class="space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <p class="flow-label">Khung giờ trống khả dụng *</p>
+        <span data-slot-selected class="text-xs font-bold text-secondary tabular-nums"></span>
+      </div>
+      <p data-slot-status class="flow-hint" role="status">Chọn thợ và ngày để tải khung giờ trống.</p>
       <div data-slot-options class="flow-slot-options"></div>
+      <input type="hidden" name="newStartTime" required>
     </div>
-    <label class="flow-time-input">Giờ đề xuất
-      <input type="time" name="newStartTime" required step="1800" class="ui-input">
-    </label>
   </div>
 
   <a th:fragment="navLink(url, current, icon, label)" th:href="${url}" class="workspace-nav-link"

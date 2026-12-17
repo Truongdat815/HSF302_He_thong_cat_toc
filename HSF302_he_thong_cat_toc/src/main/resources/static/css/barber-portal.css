@@ -117,3 +117,72 @@
  .barber-portal .task-row{gap:16px}.barber-portal .task-row > .button{width:100%}
 }
 @media(prefers-reduced-motion:reduce) {.barber-portal *, .barber-portal *::before,.barber-portal *::after{scroll-behavior:auto!important;transition:none!important}}
+
+/* Trang hồ sơ thợ: dải giới thiệu nền tối và bộ ảnh tác phẩm. */
+.barber-portal .profile-studio {display:grid;gap:clamp(18px,2vw,28px)}
+.barber-portal .profile-studio #portal-feedback {margin:0}
+.barber-portal .profile-studio .studio-hero {display:grid;grid-template-columns:clamp(240px,27cqw,360px) minmax(0,1fr);min-height:420px;overflow:hidden;border-radius:4px;background:var(--workspace-rail);color:#fff}
+.barber-portal .profile-studio .studio-portrait {display:block;width:100%;height:0;min-height:100%;object-fit:cover;object-position:50% 20%;background:#323830}
+.barber-portal .profile-studio .studio-portrait[src$="favicon.svg"] {object-fit:contain;object-position:center;padding:18%}
+.barber-portal .profile-studio .studio-about {display:flex;flex-direction:column;align-items:flex-start;gap:20px;min-width:0;padding:clamp(24px,3.6cqw,52px)}
+.barber-portal .profile-studio .studio-name {margin:0;color:#fff;font-size:clamp(32px,4.2cqw,54px);font-weight:600;line-height:1.14;letter-spacing:-.03em;overflow-wrap:anywhere}
+.barber-portal .profile-studio .studio-role {margin:10px 0 0;color:#dcbd7c;font-size:16px;font-weight:500}
+.barber-portal .profile-studio .studio-bio {max-width:56ch;margin:0;color:#e8e5dc;font-size:16px;line-height:1.75;white-space:pre-line;overflow-wrap:anywhere}
+.barber-portal .profile-studio .studio-instagram {display:inline-flex;align-items:center;gap:8px;max-width:100%;min-height:32px;color:#fff;font-size:14px;font-weight:500;text-decoration:underline;text-decoration-color:#dcbd7c;text-underline-offset:5px;overflow-wrap:anywhere}
+.barber-portal .profile-studio .studio-instagram .material-symbols-outlined {color:#dcbd7c;font-size:18px}
+.barber-portal .profile-studio .studio-note {margin:0;color:#bab7ac;font-size:13px}
+.barber-portal .profile-studio .studio-hero-foot {display:flex;flex-wrap:wrap;align-items:center;gap:12px;width:100%;margin-top:auto;padding-top:8px}
+.barber-portal .profile-studio .studio-hero-foot .studio-note {margin-left:auto}
+.barber-portal .profile-studio .studio-button {min-height:44px;padding:10px 20px;border:1px solid #6d7269;border-radius:4px;background:transparent;color:#fff;font-size:14px;font-weight:600}
+.barber-portal .profile-studio .studio-button:hover {border-color:#dcbd7c;background:#323830}
+.barber-portal .profile-studio .studio-button.is-light {border-color:#dcbd7c;background:#dcbd7c;color:#222820}
+.barber-portal .profile-studio .studio-button.is-light:hover {border-color:#ead3a0;background:#ead3a0}
+.barber-portal .profile-studio .studio-button.is-dark {border-color:var(--workspace-rail);background:var(--workspace-rail)}
+.barber-portal .profile-studio .studio-button.is-dark:hover {background:#3a4137}
+.barber-portal .profile-studio .studio-button .material-symbols-outlined {font-size:20px}
+
+.barber-portal .profile-studio .studio-work {display:grid;gap:20px;padding-top:clamp(8px,1.4cqw,20px)}
+.barber-portal .profile-studio .studio-work-heading {display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 24px}
+.barber-portal .profile-studio .studio-work-title {margin:0;font-size:clamp(22px,2.2cqw,28px);font-weight:600;letter-spacing:-.02em}
+.barber-portal .profile-studio .studio-work-heading p {margin:4px 0 0;color:var(--workspace-muted);font-size:14px}
+.barber-portal .profile-studio .studio-empty {margin:0;padding:56px 24px;border:1px dashed #bdb8ab;border-radius:4px;color:var(--workspace-muted);text-align:center}
+.barber-portal .profile-studio .studio-gallery {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px clamp(16px,1.8cqw,26px)}
+.barber-portal .profile-studio .studio-photo {display:flex;flex-direction:column;border:0;border-radius:0;background:transparent;overflow:visible}
+.barber-portal .profile-studio .studio-photo-frame {position:relative;aspect-ratio:8/5;overflow:hidden;border-radius:4px;background:#e5e1d8}
+.barber-portal .profile-studio .studio-photo-frame img {position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+.barber-portal .profile-studio .studio-status {position:absolute;left:12px;bottom:12px;padding:5px 10px;border-radius:3px;background:rgb(34 40 32 / 86%);color:#fff;font-size:12px;font-weight:500;line-height:1.4}
+.barber-portal .profile-studio .studio-status.is-waiting {background:#f0d9a6;color:#3d2e00;font-weight:600}
+.barber-portal .profile-studio .studio-photo-title {margin:14px 0 0;font-size:16px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.barber-portal .profile-studio .studio-photo-caption {display:-webkit-box;margin:4px 0 0;overflow:hidden;color:var(--workspace-muted);font-size:14px;line-height:1.6;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.barber-portal .profile-studio .studio-photo-actions {display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:14px}
+.barber-portal .profile-studio .studio-order {display:inline-flex;margin-right:auto}
+.barber-portal .profile-studio .studio-photo-actions button {height:40px;min-height:40px;border:1px solid #d3cec1;border-radius:4px;background:var(--workspace-panel);font-size:13px;font-weight:600}
+.barber-portal .profile-studio .studio-photo-actions .material-symbols-outlined {font-size:18px}
+.barber-portal .profile-studio .studio-move {width:42px;padding:0}
+.barber-portal .profile-studio .studio-move:first-child {border-radius:4px 0 0 4px}
+.barber-portal .profile-studio .studio-move:last-child {margin-left:-1px;border-radius:0 4px 4px 0}
+.barber-portal .profile-studio .studio-photo-actions .studio-move:disabled {opacity:1;background:transparent;color:#b5b0a3}
+.barber-portal .profile-studio .studio-text-button {gap:6px;padding:0 14px 0 11px}
+.barber-portal .profile-studio .studio-photo-actions button:hover:not(:disabled) {position:relative;border-color:var(--workspace-rail);background:var(--workspace-rail);color:#fff}
+.barber-portal .profile-studio .studio-photo-actions .is-remove {color:var(--staff-danger)}
+.barber-portal .profile-studio .studio-photo-actions .is-remove:hover:not(:disabled) {border-color:var(--staff-danger);background:var(--staff-danger);color:#fff}
+
+/* Từ 3 ảnh trở lên, ảnh đứng đầu chiếm khung lớn. */
+@container (min-width:860px) {
+ .barber-portal .profile-studio .studio-photo:first-child:nth-last-child(n+3) {grid-area:span 2 / span 2}
+ .barber-portal .profile-studio .studio-photo:first-child:nth-last-child(n+3) .studio-photo-frame {flex:1;aspect-ratio:auto;min-height:360px}
+ .barber-portal .profile-studio .studio-photo:first-child:nth-last-child(n+3) .studio-photo-title {font-size:20px}
+}
+@container (max-width:859.98px) {
+ .barber-portal .profile-studio .studio-gallery {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .barber-portal .profile-studio .studio-photo:first-child:nth-last-child(n+3) {grid-column:1 / -1}
+ .barber-portal .profile-studio .studio-hero-foot .studio-note {width:100%;margin-left:0}
+}
+@container (max-width:579.98px) {
+ .barber-portal .profile-studio .studio-hero {grid-template-columns:minmax(0,1fr)}
+ .barber-portal .profile-studio .studio-portrait {height:auto;min-height:0;aspect-ratio:1/1}
+ .barber-portal .profile-studio .studio-gallery {grid-template-columns:minmax(0,1fr)}
+ .barber-portal .profile-studio .studio-move .material-symbols-outlined {transform:rotate(90deg)}
+ .barber-portal .profile-studio .studio-hero-foot .studio-button,
+ .barber-portal .profile-studio .studio-work-heading .studio-button {flex:1 1 auto}
+}

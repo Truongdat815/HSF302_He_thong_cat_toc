@@ -1,72 +1,150 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{admin/fragments :: adminHead('Chứng nhận nghề nghiệp - 4M1W Barbershop Admin')}"></head>
-<body class="workspace-ui admin-catalog bg-surface text-on-surface font-body antialiased">
-<div class="min-h-screen flex flex-col lg:flex-row">
-  <aside th:replace="~{admin/fragments :: adminSidebar('barbers')}"></aside>
-  <header th:replace="~{admin/fragments :: adminMobileHeader('Chứng nhận nghề nghiệp', 'barbers')}"></header>
-  <main class="workspace-page min-w-0 flex-1">
-    <div class="w-full min-w-0 grid gap-gutter-xl">
-      <header class="grid gap-gutter-sm">
-        <a th:href="@{/admin/barbers}" class="text-secondary text-body-md underline">Quay lại quản lý thợ</a>
-        <h1 class="font-display text-display-lg-mobile md:text-headline-lg">Chứng nhận nghề nghiệp</h1>
-      </header>
-      <p th:if="${notice}" th:text="${notice}" role="status" class="text-success"></p>
-      <p th:if="${failure}" th:text="${failure}" role="alert" class="text-error"></p>
-      <section class="grid gap-gutter-lg rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg sm:p-gutter-xl">
-        <h2 class="font-headline text-headline-md" th:text="${row.name}"></h2>
-        <ul class="divide-y divide-surface-container">
-          <li th:each="item : ${certifications}" class="flex flex-wrap items-center justify-between gap-gutter-md py-gutter-md">
+<body class="workspace-ui admin-catalog barber-admin-page bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col lg:flex-row">
+    <aside th:replace="~{admin/fragments :: adminSidebar('barbers')}"></aside>
+    <header th:replace="~{admin/fragments :: adminMobileHeader('Chứng nhận', 'barbers')}"></header>
+
+    <main class="workspace-page">
+      <div class="workspace-stack">
+        <header class="barber-page-heading">
+          <div>
+            <nav class="barber-breadcrumb" aria-label="Điều hướng trang">
+              <a th:href="@{/admin/barbers(branchId=${selectedBranch?.id})}">Quản lý thợ</a>
+              <span aria-hidden="true">/</span>
+              <span aria-current="page">Chứng nhận</span>
+            </nav>
+            <h1>Chứng nhận nghề nghiệp</h1>
+          </div>
+          <a th:if="${editingCertificateId == null}" href="#certification-form" class="ui-button ui-primary">
+            <span class="material-symbols-outlined" aria-hidden="true">add</span>
+            Thêm chứng nhận
+          </a>
+        </header>
+
+        <div class="ui-panel barber-certificate-profile">
+          <div class="barber-person">
+            <th:block th:replace="~{fragments/barber-avatar :: avatar(${row.barber.avatarUrl}, ${row.name}, 'barber-person-avatar', false, null)}"></th:block>
             <div>
-              <strong th:text="${item.name}" class="font-title text-title-md"></strong>
-              <p th:if="${item.issuer}" th:text="${item.issuer}" class="text-body-md"></p>
-              <p th:if="${item.expiresOn}" th:text="|Hết hạn ${#temporals.format(item.expiresOn, 'dd/MM/yyyy')}|" class="text-body-md"></p>
-              <a th:if="${item.certificateUrl != null and #strings.startsWith(item.certificateUrl, 'https://')}"
-                 th:href="${item.certificateUrl}" rel="noopener noreferrer" target="_blank" class="underline text-secondary text-body-md">Xem chứng nhận</a>
+              <strong th:text="${row.name}"></strong>
+              <small th:text="${row.level != null ? row.level + ' · ' + row.branch : row.branch}"></small>
             </div>
-            <div class="flex flex-wrap items-center gap-gutter-sm">
-              <span class="text-body-md" th:text="${item.verificationStatus == 'VERIFIED' ? 'Đã duyệt' : (item.verificationStatus == 'REJECTED' ? 'Đã từ chối' : 'Chờ duyệt')}"></span>
-              <form method="post" th:if="${item.verificationStatus == 'PENDING'}"
-                    th:action="@{/admin/barbers/{id}/certifications/{certificateId}/decision(id=${row.barber.id},certificateId=${item.id})}"
-                    class="inline-flex items-center gap-1.5">
-                <button name="approve" value="true" type="submit" class="inline-flex items-center whitespace-nowrap rounded-lg bg-[#E6F4EA] text-[#1E6B38] border border-[#1E6B38]/25 px-3 py-1.5 font-label text-xs font-bold leading-none hover:brightness-95 transition">Duyệt</button>
-                <button name="approve" value="false" type="submit" class="inline-flex items-center whitespace-nowrap rounded-lg bg-deep-red-soft text-deep-red border border-deep-red/25 px-3 py-1.5 font-label text-xs font-bold leading-none hover:bg-deep-red hover:text-white transition">Từ chối</button>
-              </form>
-              <a th:href="@{/admin/barbers/{id}/certifications/{certificateId}/edit(id=${row.barber.id},certificateId=${item.id})}"
-                 class="inline-flex items-center whitespace-nowrap rounded-lg border border-outline-variant bg-surface-container-low px-3 py-1.5 font-label text-xs font-bold leading-none hover:border-secondary transition">Sửa</a>
-              <form method="post"
-                    th:action="@{/admin/barbers/{id}/certifications/{certificateId}/delete(id=${row.barber.id},certificateId=${item.id})}"
-                    onsubmit="return confirm('Xóa chứng nhận này?');">
-                <button type="submit" class="inline-flex items-center whitespace-nowrap rounded-lg border border-deep-red/25 px-3 py-1.5 font-label text-xs font-bold leading-none text-deep-red hover:bg-deep-red-soft transition">Xóa</button>
-              </form>
+          </div>
+        </div>
+
+        <p th:if="${notice}" th:text="${notice}" role="status" class="barber-feedback barber-feedback-success"></p>
+        <p th:if="${failure}" th:text="${failure}" role="alert" class="barber-feedback barber-feedback-error"></p>
+        <div th:if="${appointmentConflict != null}" tabindex="-1"
+             th:attr="data-certificate-conflict-title=${editingCertificateId != null ? 'Chưa thể cập nhật chứng nhận' : 'Chưa thể xóa chứng nhận'}">
+          <section th:replace="~{admin/barber-appointment-warnings :: notice(${appointmentConflict.summary}, ${appointmentConflict.appointments})}"></section>
+        </div>
+
+        <div class="barber-certificate-grid" th:classappend="${editingCertificateId != null ? 'is-editing' : ''}">
+          <section class="ui-panel barber-certificate-list" aria-labelledby="certificate-list-title">
+            <div class="barber-panel-heading">
+              <h2 id="certificate-list-title">Chứng nhận đã lưu</h2>
+              <p th:text="|${certifications.size()} chứng nhận|"></p>
             </div>
-          </li>
-        </ul>
-        <p th:if="${certifications.isEmpty()}" class="text-body-md text-on-surface-variant">Chưa có chứng nhận.</p>
-      </section>
-      <section class="grid gap-gutter-lg rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg sm:p-gutter-xl">
-        <h2 class="font-headline text-headline-md" th:text="${editingCertificateId == null ? 'Thêm chứng nhận' : 'Chỉnh sửa chứng nhận'}"></h2>
-        <form method="post" th:object="${certificationForm}"
-              th:action="${editingCertificateId == null} ? @{/admin/barbers/{id}/certifications(id=${row.barber.id})} : @{/admin/barbers/{id}/certifications/{certificateId}/edit(id=${row.barber.id},certificateId=${editingCertificateId})}"
-              class="grid sm:grid-cols-2 gap-gutter-md">
-          <div th:if="${#fields.hasAnyErrors()}" role="alert" class="text-error sm:col-span-2">
-            <p th:each="message : ${#fields.allErrors()}" th:text="${message}"></p>
-          </div>
-          <label class="grid gap-gutter-xs font-label text-label-sm">Tên chứng nhận<input th:field="*{name}" type="text" class="w-full rounded-xl border-outline-variant bg-surface text-body-md" maxlength="150" required></label>
-          <label class="grid gap-gutter-xs font-label text-label-sm">Đơn vị cấp<input th:field="*{issuer}" type="text" class="w-full rounded-xl border-outline-variant bg-surface text-body-md" maxlength="150"></label>
-          <label class="grid gap-gutter-xs font-label text-label-sm">Ngày cấp<input th:field="*{issuedOn}" type="date" class="w-full rounded-xl border-outline-variant bg-surface text-body-md" ></label>
-          <label class="grid gap-gutter-xs font-label text-label-sm">Ngày hết hạn<input th:field="*{expiresOn}" type="date" class="w-full rounded-xl border-outline-variant bg-surface text-body-md" ></label>
-          <label class="grid gap-gutter-xs font-label text-label-sm">Đường dẫn chứng nhận<input th:field="*{certificateUrl}" type="url" class="w-full rounded-xl border-outline-variant bg-surface text-body-md" maxlength="2048"></label>
-          <div class="flex flex-wrap items-center gap-gutter-sm self-end">
-            <button type="submit" class="rounded-xl bg-accent px-5 py-2.5 font-label text-label-lg text-on-accent"
-                    th:text="${editingCertificateId == null ? 'Lưu chứng nhận' : 'Cập nhật chứng nhận'}"></button>
-            <a th:if="${editingCertificateId != null}" th:href="@{/admin/barbers/{id}/certifications(id=${row.barber.id})}"
-               class="px-3 py-2.5 text-secondary underline text-body-md">Hủy sửa</a>
-          </div>
-        </form>
-      </section>
-    </div>
-  </main>
-</div>
+            <ul th:unless="${certifications.isEmpty()}" class="barber-certificates">
+              <li th:each="item : ${certifications}" class="barber-certificate">
+                <header class="barber-certificate-title">
+                  <div>
+                    <h3 th:text="${item.name}"></h3>
+                    <p th:if="${!#strings.isEmpty(item.issuer)}" class="barber-muted" th:text="${item.issuer}"></p>
+                  </div>
+                  <span class="barber-certificate-status"
+                        th:classappend="${item.verificationStatus == 'VERIFIED' ? 'is-verified' : (item.verificationStatus == 'REJECTED' ? 'is-rejected' : 'is-pending')}"
+                        th:text="${item.verificationStatus == 'VERIFIED' ? 'Đã duyệt' : (item.verificationStatus == 'REJECTED' ? 'Đã từ chối' : 'Chờ duyệt')}"></span>
+                </header>
+
+                <dl class="barber-certificate-dates">
+                  <div th:if="${item.issuedOn}">
+                    <dt>Ngày cấp</dt>
+                    <dd th:text="${#temporals.format(item.issuedOn, 'dd/MM/yyyy')}"></dd>
+                  </div>
+                  <div>
+                    <dt>Ngày hết hạn</dt>
+                    <dd th:text="${item.expiresOn == null ? 'Không thời hạn' : #temporals.format(item.expiresOn, 'dd/MM/yyyy')}"></dd>
+                  </div>
+                </dl>
+
+                <footer class="barber-certificate-actions">
+                  <a th:if="${item.certificateUrl != null and #strings.startsWith(item.certificateUrl, 'https://')}"
+                     th:href="${item.certificateUrl}" rel="noopener noreferrer" target="_blank" class="barber-certificate-link">
+                    Xem chứng nhận <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>
+                  </a>
+                  <div class="barber-certificate-buttons">
+                    <form method="post" th:if="${item.verificationStatus == 'PENDING'}"
+                          th:action="@{/admin/barbers/{id}/certifications/{certificateId}/decision(id=${row.barber.id},certificateId=${item.id})}">
+                      <button name="approve" value="true" type="submit" class="ui-button barber-button-positive">Duyệt</button>
+                      <button name="approve" value="false" type="submit" class="ui-button">Từ chối</button>
+                    </form>
+                    <a th:href="@{/admin/barbers/{id}/certifications/{certificateId}/edit(id=${row.barber.id},certificateId=${item.id})}"
+                       class="ui-button">Sửa</a>
+                    <form method="post" data-certification-delete
+                          th:action="@{/admin/barbers/{id}/certifications/{certificateId}/delete(id=${row.barber.id},certificateId=${item.id})}"
+                          th:attr="data-certificate-name=${item.name},data-verified=${item.verificationStatus == 'VERIFIED'}">
+                      <button type="submit" class="ui-button barber-button-remove">Xóa</button>
+                    </form>
+                  </div>
+                </footer>
+              </li>
+            </ul>
+            <div th:if="${certifications.isEmpty()}" class="barber-empty">
+              <span class="material-symbols-outlined" aria-hidden="true">workspace_premium</span>
+              <p>Chưa có chứng nhận.</p>
+            </div>
+          </section>
+
+          <section class="ui-panel barber-certificate-editor" id="certification-form" aria-labelledby="certificate-form-title" tabindex="-1">
+            <h2 id="certificate-form-title" th:text="${editingCertificateId == null ? 'Thêm chứng nhận' : 'Chỉnh sửa chứng nhận'}"></h2>
+            <th:block th:if="${editingCertificateId != null and appointmentConflict == null and !openAppointments.isEmpty()}">
+              <th:block th:each="item : ${certifications}">
+                <th:block th:if="${item.id == editingCertificateId and item.verificationStatus == 'VERIFIED'}">
+                  <section th:replace="~{admin/barber-appointment-warnings :: notice('Bạn vẫn có thể gia hạn hoặc cập nhật đường dẫn.', ${openAppointments})}"></section>
+                </th:block>
+              </th:block>
+            </th:block>
+
+            <form method="post" th:object="${certificationForm}"
+                  th:action="${editingCertificateId == null} ? @{/admin/barbers/{id}/certifications(id=${row.barber.id})} : @{/admin/barbers/{id}/certifications/{certificateId}/edit(id=${row.barber.id},certificateId=${editingCertificateId})}"
+                  class="barber-certificate-form">
+              <div th:if="${#fields.hasAnyErrors()}" role="alert" class="barber-feedback barber-feedback-error">
+                <p th:each="message : ${#fields.allErrors()}" th:text="${message}"></p>
+              </div>
+
+              <label class="barber-field">Tên chứng nhận
+                <input th:field="*{name}" type="text" class="ui-input" maxlength="150" required>
+              </label>
+              <label class="barber-field">Đơn vị cấp
+                <input th:field="*{issuer}" type="text" class="ui-input" maxlength="150">
+              </label>
+              <div class="barber-certificate-form-dates">
+                <label class="barber-field">Ngày cấp
+                  <input th:field="*{issuedOn}" type="date" class="ui-input">
+                </label>
+                <label class="barber-field">Ngày hết hạn
+                  <input th:field="*{expiresOn}" type="date" class="ui-input">
+                </label>
+              </div>
+              <label class="barber-field">Đường dẫn chứng nhận
+                <input th:field="*{certificateUrl}" type="url" class="ui-input" placeholder="https://" maxlength="2048">
+              </label>
+              <div class="barber-certificate-form-actions">
+                <a th:if="${editingCertificateId != null}" th:href="@{/admin/barbers/{id}/certifications(id=${row.barber.id})}"
+                   class="ui-button">Hủy sửa</a>
+                <button type="submit" class="ui-button ui-primary"
+                        th:text="${editingCertificateId == null ? 'Lưu chứng nhận' : 'Cập nhật chứng nhận'}"></button>
+              </div>
+            </form>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <dialog th:replace="~{admin/barber-appointment-warnings :: confirmation(${openAppointments})}"></dialog>
+  <script th:src="@{/js/admin-barber-appointments.js}" defer></script>
 </body>
 </html>
