@@ -1279,51 +1279,6 @@ public class BookingServiceImpl implements BookingService {
                 .build();
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public String generateScheduleIcs(Long scheduleId, Long actorCustomerId, boolean isAdmin) {
-        AppointmentSchedule schedule = appointmentScheduleRepository.findById(scheduleId)
-                .orElseThrow(() -> new BookingException("SCHEDULE_NOT_FOUND", "Appointment schedule not found: " + scheduleId));
-        AppointmentService appointmentService = schedule.getAppointmentService();
-        Appointment appointment = appointmentService.getAppointment();
-
-        if (!isAdmin && (actorCustomerId == null || !Objects.equals(appointment.getCustomer().getId(), actorCustomerId))) {
-            throw new BookingException("FORBIDDEN", "You do not have permission to export this schedule");
-        }
-
-        List<AppointmentDetail> details = appointmentDetailRepository.findByAppointmentScheduleIdOrderByStartsAtAsc(schedule.getId());
-        String barberName = !details.isEmpty() && details.get(0).getBarber().getAccount() != null
-                ? details.get(0).getBarber().getAccount().getFullName()
-                : "";
-        Branch branch = appointment.getBranch();
-        String dtStamp = OffsetDateTime.now(clock).withOffsetSameInstant(ZoneOffset.UTC).format(ICS_UTC_FMT);
-        String dtStart = schedule.getStartsAt().withOffsetSameInstant(ZoneOffset.UTC).format(ICS_UTC_FMT);
-        String dtEnd = schedule.getEndsAt().withOffsetSameInstant(ZoneOffset.UTC).format(ICS_UTC_FMT);
-        String summary = escapeIcs(appointmentService.getServiceNameSnapshot() + " - " + schedule.getServiceStage().getName());
-        String location = escapeIcs(branch.getName() + ", " + branch.getAddress());
-        String description = escapeIcs("Code: " + appointment.getAppointmentCode()
-                + " | Barber: " + barberName
-                + " | Contact: " + appointment.getContactName() + " (" + appointment.getContactPhone() + ")");
-        String icsStatus = "CANCELLED".equalsIgnoreCase(schedule.getStatus()) ? "CANCELLED" : "CONFIRMED";
-
-        return "BEGIN:VCALENDAR\r\n"
-                + "VERSION:2.0\r\n"
-                + "PRODID:-//BarberHub//AppointmentBooking//EN\r\n"
-                + "CALSCALE:GREGORIAN\r\n"
-                + "METHOD:PUBLISH\r\n"
-                + "BEGIN:VEVENT\r\n"
-                + "UID:schedule-" + schedule.getId() + "@barbershop\r\n"
-                + "DTSTAMP:" + dtStamp + "\r\n"
-                + "DTSTART:" + dtStart + "\r\n"
-                + "DTEND:" + dtEnd + "\r\n"
-                + "SUMMARY:" + summary + "\r\n"
-                + "LOCATION:" + location + "\r\n"
-                + "DESCRIPTION:" + description + "\r\n"
-                + "STATUS:" + icsStatus + "\r\n"
-                + "END:VEVENT\r\n"
-                + "END:VCALENDAR\r\n";
-    }
-
     private boolean isBarberAvailableForShiftedStage(Long branchId,
                                                      Long barberId,
                                                      OffsetDateTime sStart,
@@ -1523,17 +1478,6 @@ public class BookingServiceImpl implements BookingService {
             }
         }
         return false;
-    }
-
-    private String escapeIcs(String value) {
-        if (value == null) {
-            return "";
-        }
-        return value.replace("\\", "\\\\")
-                .replace(";", "\\;")
-                .replace(",", "\\,")
-                .replace("\r\n", "\\n")
-                .replace("\n", "\\n");
     }
 
     protected List<TimeSlotDto> computeSlotsForDuration(Branch branch,

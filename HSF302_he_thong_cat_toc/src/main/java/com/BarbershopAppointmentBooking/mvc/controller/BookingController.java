@@ -427,32 +427,6 @@ public class BookingController {
         return "customer/booking-success";
     }
 
-    @GetMapping("/booking/ics/{scheduleId}")
-    public ResponseEntity<byte[]> exportScheduleIcs(@PathVariable Long scheduleId, HttpSession session) {
-        Long customerId = resolveSessionCustomerId(session);
-        boolean isAdmin = isSessionAdmin(session);
-        String icsContent;
-        try {
-            icsContent = bookingService.generateScheduleIcs(scheduleId, customerId, isAdmin);
-        } catch (BookingException ex) {
-            if ("FORBIDDEN".equalsIgnoreCase(ex.getCode())) {
-                throw new ResponseStatusException(HttpStatus.FORBIDDEN, ex.getMessage());
-            }
-            if ("NOT_FOUND".equalsIgnoreCase(ex.getCode())) {
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND, ex.getMessage());
-            }
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
-        }
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.parseMediaType("text/calendar; charset=utf-8"));
-        headers.setContentDisposition(ContentDisposition.attachment()
-                .filename("appointment-schedule-" + scheduleId + ".ics")
-                .build());
-        return ResponseEntity.ok()
-                .headers(headers)
-                .body(icsContent.getBytes(StandardCharsets.UTF_8));
-    }
-
     @GetMapping("/api/booking/slots")
     @ResponseBody
     public List<TimeSlotDto> fetchAvailableSlots(@RequestParam(required = false) Long branchId,

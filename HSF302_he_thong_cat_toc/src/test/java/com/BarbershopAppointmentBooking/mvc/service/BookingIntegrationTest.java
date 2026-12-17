@@ -710,12 +710,11 @@ class BookingIntegrationTest {
         Long scheduleId = created.getSchedules().getFirst().getScheduleId();
         Long detailId = created.getSchedules().getFirst().getAppointmentDetailId();
 
-        // Non-owner cannot view success page, export ICS, rebook, reschedule, or cancel
+        // Non-owner cannot view success page, rebook, reschedule, or cancel
         mvc.perform(get("/booking/success/{code}", created.getAppointmentCode())
                         .with(user(fx.customer2.getAccount().getPhone()).roles(Roles.CUSTOMER))
                         .sessionAttr(AuthSessionKeys.LOGGED_IN_CUSTOMER_ID, fx.customer2.getId()))
                 .andExpect(status().isNotFound());
-        assertThrows(BookingException.class, () -> bookingService.generateScheduleIcs(scheduleId, fx.customer2.getId(), false));
         assertThrows(BookingException.class, () -> bookingService.prepareRebookDraft(created.getAppointmentId(), fx.customer2.getId()));
         assertThrows(BookingException.class, () -> bookingService.cancelAppointment(CancelRequestDto.builder().appointmentId(created.getAppointmentId()).build(), fx.customer2.getId(), false));
 
@@ -735,11 +734,7 @@ class BookingIntegrationTest {
         assertTrue(notificationRepository.findByAppointmentScheduleIdAndStatus(scheduleId, "PENDING").stream()
                 .anyMatch(n -> "CHANGED".equals(n.getType())));
 
-        // ICS & rebook
-        String ics = bookingService.generateScheduleIcs(scheduleId, fx.customer1.getId(), false);
-        assertTrue(ics.contains("BEGIN:VCALENDAR"));
-        assertTrue(ics.contains(created.getAppointmentCode()));
-
+        // Rebook
         BookingDraftDto draft = bookingService.prepareRebookDraft(created.getAppointmentId(), fx.customer1.getId());
         assertEquals(List.of(fx.singleService.getId()), draft.getServiceIds());
 

@@ -56,6 +56,4 @@ public interface BookingService {
     void cancelPendingChangeAsBarber(Long detailId, Long barberId, String reason);
 
     BookingDraftDto prepareRebookDraft(Long appointmentId, Long customerId);
-
-    String generateScheduleIcs(Long scheduleId, Long actorCustomerId, boolean isAdmin);
 }
