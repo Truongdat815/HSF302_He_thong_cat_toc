@@ -1,214 +1,160 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth">
-<head th:replace="~{customer/portal-fragments :: portalHead('Tổng quan khách hàng — 4M1W Barbershop')}">
-  <title>Tổng quan khách hàng — 4M1W Barbershop</title>
+<head th:replace="~{customer/portal-fragments :: portalHead('Tổng quan khách hàng - 4M1W Barbershop')}">
+  <title>Tổng quan khách hàng - 4M1W Barbershop</title>
 </head>
-<body class="workspace-ui bg-surface text-on-surface font-body antialiased">
+<body class="night-edition workspace-ui bg-surface text-on-surface font-body antialiased">
   <div class="min-h-screen flex flex-col lg:flex-row">
 
     <aside th:replace="~{customer/portal-fragments :: portalSidebar('dashboard')}"></aside>
     <header th:replace="~{customer/portal-fragments :: portalMobileHeader('Tổng quan', 'dashboard')}"></header>
 
-    <main class="workspace-page flex-1 min-w-0">
-      <div class="w-full min-w-0 flex flex-col gap-5">
+    <main class="workspace-page ledger-page flex-1 min-w-0">
+      <div class="page-mast">
+        <a th:href="@{/customer/dashboard}">4M1W <i>Gazette</i></a>
+        <span class="page-mast-date" th:text="|Sài Gòn, ${#temporals.format(today, 'dd/MM/yyyy')}|">Sài Gòn, 11/12/2026</span>
+        <span th:if="${profile.tierName() != null}" class="page-mast-tier" th:text="${profile.tierName()}">Thành viên</span>
+        <div th:replace="~{customer/portal-fragments :: portalTools}"></div>
+      </div>
+      <div class="ledger">
 
-        <header class="workspace-heading flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div class="space-y-1">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="px-2.5 py-0.5 rounded-full bg-surface-container border border-outline-variant font-label text-label-sm text-on-surface-variant tabular-nums"
-                    th:text="${#temporals.format(today, 'dd/MM/yyyy')}">11/12/2026</span>
-              <span th:if="${profile.tierName() != null}"
-                    class="px-2.5 py-0.5 rounded-full bg-secondary-container font-label text-label-sm text-on-secondary-container"
-                    th:text="${profile.tierName()}">Thành viên</span>
+        <header>
+          <div class="front">
+            <div class="front-lead">
+              <h1>Xin chào, <em th:text="|${profile.fullName()}.|">Khách hàng.</em></h1>
+              <p th:if="${#lists.isEmpty(upcomingAppointments)}" class="front-intro">Bạn chưa có lịch hẹn nào sắp tới. Chọn thợ bạn tin, chọn giờ bạn muốn, ghé đúng hẹn là có ghế.</p>
+              <p th:unless="${#lists.isEmpty(upcomingAppointments)}" class="front-intro">Lịch của bạn đã ghi trong sổ bên dưới. Nếu bận đột xuất, bạn đổi giờ hoặc hủy sớm trong mục Lịch hẹn của tôi nhé.</p>
+              <a th:href="@{/booking}" class="front-book">
+                <img th:src="@{/img/bear.svg}" alt="" width="76" height="68">
+                <span>Đặt lịch cắt tóc ngay</span>
+              </a>
+              <dl class="front-figures">
+                <div><dt>Lịch sắp tới</dt><dd th:text="${upcomingTotalCount}">0</dd></div>
+                <div><dt>Lần ghé tiệm</dt><dd th:text="${profile.visitCount()}">0</dd></div>
+                <div><dt>Thợ quen</dt><dd class="is-name" th:text="${profile.favoriteBarberName() != null ? profile.favoriteBarberName() : 'Chưa chọn'}">Chưa chọn</dd></div>
+              </dl>
             </div>
-            <h1 class="font-display text-2xl sm:text-3xl font-bold text-on-surface">
-              Xin chào, <span th:text="${profile.fullName()}">Khách hàng</span>
-            </h1>
-            <p class="font-body text-body-md text-on-surface-variant">
-              Xem lịch cắt tóc sắp tới, đặt lại lịch cũ hoặc đặt nhanh với thợ quen.
-            </p>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-            <a th:if="${profile.favoriteBarberId() != null}"
-               th:href="@{/booking(barberId=${profile.favoriteBarberId()})}"
-               class="ui-button">
-              <span class="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">favorite</span>
-              <span>Đặt với thợ quen</span>
-            </a>
-            <a th:href="@{/booking}"
-               class="ui-button ui-primary">
-              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">calendar_add_on</span>
-              <span>Đặt lịch mới</span>
-            </a>
+            <figure th:if="${!#lists.isEmpty(featuredBarbers)}"
+                    th:with="star=${featuredBarbers[0]}" class="front-cover">
+              <a th:href="@{/customer/barbers/{id}(id=${star.id})}" class="halftone"><th:block th:replace="~{fragments/barber-avatar :: avatar(${star.avatarUrl}, ${star.name}, '', false, null)}"></th:block></a>
+              <figcaption>
+                <span>Được đặt nhiều: <strong th:text="${star.name}">Thợ</strong></span>
+                <a th:href="@{/booking(barberId=${star.id},branchId=${star.branchId})}">Đặt thợ này</a>
+              </figcaption>
+            </figure>
           </div>
         </header>
 
-        <section aria-label="Tóm tắt tài khoản" class="grid grid-cols-2 xl:grid-cols-4 gap-3.5">
-          <a th:href="@{/my-appointments(tab='UPCOMING')}"
-             class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex flex-col justify-between gap-2 hover:border-accent transition">
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-label text-label-sm text-on-surface-variant">Lịch sắp tới</span>
-              <span class="material-symbols-outlined text-[20px] text-success" aria-hidden="true">event_available</span>
-            </div>
-            <span class="font-display text-2xl sm:text-3xl font-bold text-on-surface tabular-nums"
-                  th:text="${upcomingTotalCount}">0</span>
-            <span class="font-label text-label-sm text-secondary">Xem danh sách →</span>
-          </a>
+        <section class="sheet" aria-labelledby="ledger-title">
+          <div class="sheet-title">
+            <h2 id="ledger-title">Sổ lịch hẹn</h2>
+            <a th:href="@{/my-appointments}">Xem tất cả lịch</a>
+          </div>
 
-          <a th:href="@{/my-appointments(tab='COMPLETED')}"
-             class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex flex-col justify-between gap-2 hover:border-accent transition">
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-label text-label-sm text-on-surface-variant">Lần ghé tiệm</span>
-              <span class="material-symbols-outlined text-[20px] text-secondary" aria-hidden="true">verified</span>
+          <div th:if="${#lists.isEmpty(upcomingAppointments)}" class="entry is-blank">
+            <p class="entry-when"><span class="entry-time" aria-hidden="true">--:--</span></p>
+            <div class="entry-what">
+              <p class="entry-name">Chưa có lịch hẹn sắp tới</p>
+              <p>Chọn một dịch vụ ở mục Đặt nhanh để ghi dòng đầu tiên.</p>
             </div>
-            <span class="font-display text-2xl sm:text-3xl font-bold text-on-surface tabular-nums"
-                  th:text="${profile.visitCount()}">0</span>
-            <span class="font-label text-label-sm text-on-surface-variant">Lượt đã hoàn thành</span>
-          </a>
+          </div>
 
-          <a th:href="@{/customer/profile}"
-             class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex flex-col justify-between gap-2 hover:border-accent transition">
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-label text-label-sm text-on-surface-variant">Thợ yêu thích</span>
-              <span class="material-symbols-outlined text-[20px] text-deep-red" aria-hidden="true">badge</span>
+          <article th:each="appt, row : ${upcomingAppointments}" class="entry" th:classappend="${row.first} ? 'is-next'">
+            <p class="entry-when">
+              <th:block th:if="${appt.firstStartsAt != null}">
+                <span class="entry-time" th:text="${#temporals.format(appt.firstStartsAt, 'HH:mm')}">09:00</span>
+                <span th:text="${#temporals.format(appt.firstStartsAt, 'dd/MM/yyyy')}">12/12/2026</span>
+              </th:block>
+            </p>
+            <div class="entry-what">
+              <a class="entry-name" th:href="@{/my-appointments/{id}(id=${appt.appointmentId})}"
+                 th:text="${#strings.listJoin(appt.serviceNames, ' + ')}">Combo Cắt &amp; Gội</a>
+              <p><th:block th:if="${!#strings.isEmpty(appt.primaryBarberName)}">Thợ <strong th:text="${appt.primaryBarberName}">Thợ</strong></th:block><th:block th:if="${#strings.isEmpty(appt.primaryBarberName)}">Chưa phân thợ</th:block>, <span th:text="${appt.branchName}">Chi nhánh</span></p>
             </div>
-            <span class="font-title text-title-md font-bold text-on-surface truncate"
-                  th:text="${profile.favoriteBarberName() != null ? profile.favoriteBarberName() : 'Chưa chọn'}">Chưa chọn</span>
-            <span class="font-label text-label-sm text-secondary">Chọn / đổi thợ →</span>
-          </a>
+            <p class="stub">
+              <span class="stub-code" th:text="${appt.appointmentCode}">BH-001</span>
+              <span class="stub-status" th:attr="data-status=${appt.status}"
+                    th:text="${appt.status == 'COMPLETED' ? 'Hoàn thành' : (appt.status == 'CONFIRMED' ? 'Đã xác nhận' : (appt.status == 'CHECKED_IN' ? 'Đã đến tiệm' : (appt.status == 'IN_PROGRESS' ? 'Đang phục vụ' : (appt.status == 'CANCELLED' ? 'Đã hủy' : (appt.status == 'NO_SHOW' ? 'Vắng mặt' : 'Chờ xác nhận')))))}">Đã xác nhận</span>
+            </p>
+          </article>
 
-          <a th:href="@{/customer/profile}"
-             class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex flex-col justify-between gap-2 hover:border-accent transition">
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-label text-label-sm text-on-surface-variant">Ghi chú kiểu tóc</span>
-              <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">edit_note</span>
+          <div th:if="${!#strings.isEmpty(profile.defaultHairNote())}" class="entry is-note">
+            <p class="entry-when">Dặn thợ</p>
+            <div class="entry-what">
+              <p class="handwritten" th:text="${profile.defaultHairNote()}">Fade thấp hai bên, giữ dài phần mái</p>
             </div>
-            <span class="font-body text-body-md font-semibold text-on-surface truncate"
-                  th:text="${!#strings.isEmpty(profile.defaultHairNote()) ? profile.defaultHairNote() : 'Chưa lưu kiểu tóc quen'}">Chưa lưu</span>
-            <span class="font-label text-label-sm text-secondary">Cập nhật hồ sơ →</span>
-          </a>
+            <a th:href="@{/customer/profile}">Sửa ghi chú</a>
+          </div>
+
+          <div th:if="${latestCompleted != null}" class="entry is-last">
+            <p class="entry-when">Lần trước</p>
+            <div class="entry-what">
+              <p><strong th:text="${#strings.listJoin(latestCompleted.serviceNames, ' + ')}">Dịch vụ</strong><span th:if="${!#strings.isEmpty(latestCompleted.primaryBarberName)}" th:text="|, thợ ${latestCompleted.primaryBarberName}|">, thợ Minh</span></p>
+            </div>
+            <a th:href="@{/my-appointments/{id}/rebook(id=${latestCompleted.appointmentId})}">Đặt lại như cũ</a>
+          </div>
         </section>
 
-        <div class="workspace-grid workspace-side-right">
-
-          <section class="ui-panel space-y-4">
-            <div class="flex items-center justify-between gap-3 border-b border-surface-container pb-3">
-              <div>
-                <h2 class="font-headline text-title-lg font-bold text-on-surface">Lịch hẹn sắp tới</h2>
-                <p class="text-xs text-on-surface-variant">Giờ hẹn, thợ phụ trách và các thao tác thường dùng.</p>
-              </div>
-              <a th:href="@{/my-appointments}" class="font-label text-label-sm text-secondary hover:underline shrink-0">Quản lý tất cả →</a>
-            </div>
-
-            <div th:if="${#lists.isEmpty(upcomingAppointments)}" class="rounded-xl border border-dashed border-outline-variant bg-surface-container-low p-6 text-center space-y-3">
-              <span class="material-symbols-outlined text-4xl text-on-surface-variant/60" aria-hidden="true">calendar_clock</span>
-              <div>
-                <p class="font-title text-title-md text-on-surface">Bạn chưa có lịch hẹn nào sắp tới</p>
-                <p class="text-xs text-on-surface-variant mt-1">Chọn nhanh một dịch vụ bên dưới hoặc bấm Đặt lịch mới để giữ khung giờ trống.</p>
-              </div>
-              <div th:if="${!#lists.isEmpty(featuredServices)}" class="flex flex-wrap justify-center gap-2 pt-1">
-                <a th:each="svc : ${featuredServices}"
-                   th:href="@{/booking(serviceId=${svc.id},branchId=${svc.branchId})}"
-                   class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant text-xs font-semibold text-on-surface hover:border-accent hover:bg-muted-gold-soft/40 transition">
-                  <span th:text="${svc.name}">Cắt tóc nam</span>
-                  <span class="text-deep-red font-bold tabular-nums"
-                        th:text="|${#numbers.formatDecimal(svc.price, 1, 'POINT', 0, 'COMMA')}đ|">100.000đ</span>
-                </a>
-              </div>
-              <div class="pt-1">
-                <a th:href="@{/booking}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-on-primary font-label text-label-sm hover:bg-primary-container transition">
-                  <span class="material-symbols-outlined text-[17px]" aria-hidden="true">calendar_add_on</span>
-                  <span>Đặt lịch ngay</span>
-                </a>
-              </div>
-            </div>
-
-            <div th:unless="${#lists.isEmpty(upcomingAppointments)}" class="space-y-3">
-              <article th:each="appt : ${upcomingAppointments}"
-                       class="rounded-xl border border-outline-variant bg-surface-container-low/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div class="space-y-1 min-w-0">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <span class="text-xs font-bold text-deep-red tabular-nums" th:text="${appt.appointmentCode}">BH-001</span>
-                    <span class="ui-badge" th:attr="data-status=${appt.status}"
-                          th:text="${appt.status == 'COMPLETED' ? 'Hoàn thành' : (appt.status == 'CONFIRMED' ? 'Đã xác nhận' : (appt.status == 'IN_PROGRESS' ? 'Đang phục vụ' : (appt.status == 'CANCELLED' ? 'Đã hủy' : (appt.status == 'NO_SHOW' ? 'Vắng mặt' : 'Chờ xác nhận'))))}">Đã xác nhận</span>
-                    <span th:if="${appt.firstStartsAt != null}" class="text-xs font-semibold text-on-surface tabular-nums"
-                          th:text="${#temporals.format(appt.firstStartsAt, 'dd/MM/yyyy HH:mm')}">12/12/2026 09:00</span>
-                  </div>
-                  <p class="font-bold text-sm text-on-surface truncate" th:text="${#strings.listJoin(appt.serviceNames, ' + ')}">Combo Cắt &amp; Gội</p>
-                  <p class="text-xs text-on-surface-variant">
-                    Thợ: <span class="font-semibold text-on-surface" th:text="${appt.primaryBarberName}">Thợ</span>
-                    · <span th:text="${appt.branchName}">Chi nhánh</span>
-                  </p>
-                </div>
-                <div class="flex items-center gap-2 shrink-0">
-                  <a th:href="@{/my-appointments/{id}(id=${appt.appointmentId})}" class="ui-button">Chi tiết</a>
-                </div>
-              </article>
-            </div>
-          </section>
-
-          <div class="workspace-stack">
-
-            <section class="ui-panel space-y-3">
-              <div class="flex items-center justify-between border-b border-surface-container pb-2.5">
-                <h2 class="font-headline text-title-lg font-bold text-on-surface">Đặt lại nhanh</h2>
-                <span class="material-symbols-outlined text-[20px] text-accent" aria-hidden="true">replay</span>
-              </div>
-              <div th:if="${latestCompleted != null}" class="space-y-3">
-                <div class="rounded-xl bg-surface-container-low p-3.5 space-y-1">
-                  <p class="text-xs font-bold text-deep-red tabular-nums" th:text="${latestCompleted.appointmentCode}">BH-OLD</p>
-                  <p class="font-bold text-sm text-on-surface" th:text="${#strings.listJoin(latestCompleted.serviceNames, ' + ')}">Dịch vụ</p>
-                  <p class="text-xs text-on-surface-variant">
-                    Thợ: <span class="font-semibold text-on-surface" th:text="${latestCompleted.primaryBarberName}">Thợ</span>
-                  </p>
-                </div>
-                <a th:href="@{/my-appointments/{id}/rebook(id=${latestCompleted.appointmentId})}"
-                   class="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-accent text-on-accent font-label text-label-sm hover:bg-secondary hover:text-on-secondary transition">
-                  <span class="material-symbols-outlined text-[17px]" aria-hidden="true">history</span>
-                  <span>Đặt lại như lần trước</span>
-                </a>
-              </div>
-              <div th:if="${latestCompleted == null}" class="text-xs text-on-surface-variant space-y-2.5">
-                <p>Sau khi hoàn thành lịch cắt đầu tiên, bạn có thể đặt lại đúng dịch vụ và thợ cũ ngay tại đây.</p>
-                <a th:href="@{/customer/services}" class="inline-flex items-center gap-1 font-label text-label-sm text-secondary hover:underline">Xem bảng giá dịch vụ →</a>
-              </div>
-            </section>
-
-            <section class="ui-panel space-y-3">
-              <div class="flex items-center justify-between border-b border-surface-container pb-2.5">
-                <h2 class="font-headline text-title-lg font-bold text-on-surface">Đội ngũ thợ</h2>
-                <a th:href="@{/customer/barbers}" class="font-label text-label-sm text-secondary hover:underline">Xem tất cả →</a>
-              </div>
-              <div th:if="${#lists.isEmpty(featuredBarbers)}" class="text-xs text-on-surface-variant">
-                Hiện chưa có thợ cắt tóc đang hoạt động.
-              </div>
-              <div th:unless="${#lists.isEmpty(featuredBarbers)}" class="space-y-2.5">
-                <div th:each="b : ${featuredBarbers}"
-                     class="flex items-center justify-between gap-3 p-2.5 rounded-xl border border-outline-variant/70 bg-surface-container-low/40">
-                  <div class="min-w-0">
-                    <p class="font-bold text-sm text-on-surface truncate" th:text="${b.name}">Barber</p>
-                    <p class="text-[11px] text-on-surface-variant truncate">
-                      <span th:text="${b.levelName}">Master</span>
-                      <span th:if="${b.branchName != null}" th:text="' · ' + ${b.branchName}"></span>
-                    </p>
-                  </div>
-                  <div class="flex items-center gap-1.5 shrink-0">
-                    <a th:href="@{/customer/barbers/{id}(id=${b.id})}"
-                       class="px-2.5 py-1.5 rounded-xl border border-outline-variant text-xs font-semibold text-on-surface hover:border-primary transition">Hồ sơ</a>
-                    <a th:href="@{/booking(barberId=${b.id},branchId=${b.branchId})}"
-                       class="px-2.5 py-1.5 rounded-xl bg-primary text-on-primary text-xs font-semibold hover:bg-primary-container transition">Đặt</a>
-                  </div>
-                </div>
-              </div>
-            </section>
-
+        <section th:if="${!#lists.isEmpty(featuredServices)}" class="board" aria-labelledby="board-title"
+                 th:with="top=${featuredServices[0].bookingCount}">
+          <div class="sheet-title">
+            <h2 id="board-title">Đặt nhanh</h2>
+            <a th:href="@{/customer/services}">Xem bảng giá đầy đủ</a>
           </div>
-        </div>
+          <ol>
+            <li th:each="svc : ${featuredServices}">
+              <a th:href="@{/booking(serviceId=${svc.id},branchId=${svc.branchId})}">
+                <span class="board-name" th:text="${svc.name}">Cắt tóc nam</span>
+                <span th:if="${top > 0}" class="board-count" th:style="|--share:${svc.bookingCount * 100 / top}|">
+                  <span th:text="|${svc.bookingCount} lượt trong 30 ngày qua|">12 lượt trong 30 ngày qua</span>
+                </span>
+                <span class="board-price" th:text="|${#numbers.formatDecimal(svc.price, 1, 'POINT', 0, 'COMMA')} VNĐ|">100.000 VNĐ</span>
+              </a>
+            </li>
+          </ol>
+        </section>
+
+        <section th:if="${profile.visitCount() > 0}" id="visit-chart" class="plain" aria-labelledby="visits-title" hidden
+                 th:attr="data-source=@{/my-appointments(tab='COMPLETED')},data-today=${today}">
+          <div class="sheet-title">
+            <h2 id="visits-title">Chi tiêu 6 tháng qua</h2>
+            <a th:href="@{/my-appointments(tab='COMPLETED')}">Xem lịch sử</a>
+          </div>
+          <p data-chart-summary></p>
+          <div class="visit-bars" data-chart-bars role="img" aria-labelledby="visits-title"></div>
+          <table class="sr-only"><caption>Chi tiêu theo tháng</caption><tbody data-chart-table></tbody></table>
+        </section>
+
+        <section th:if="${!#lists.isEmpty(featuredBarbers)}" class="plain" aria-labelledby="crew-title">
+          <div class="sheet-title">
+            <h2 id="crew-title">Đội ngũ thợ</h2>
+            <a th:href="@{/customer/barbers}">Xem tất cả thợ</a>
+          </div>
+          <ul class="crew">
+            <li th:each="b : ${featuredBarbers}" th:with="shortName=${#strings.trim(b.name)}">
+              <a class="crew-who" th:href="@{/customer/barbers/{id}(id=${b.id})}">
+                <span class="crew-badge" aria-hidden="true">
+                  <span th:text="${#strings.isEmpty(shortName) ? '?' : shortName.substring(0, 1) + shortName.substring(shortName.lastIndexOf(' ') + 1).substring(0, 1)}">TM</span>
+                  <th:block th:replace="~{fragments/barber-avatar :: avatar(${b.avatarUrl}, ${b.name}, '', false, null)}"></th:block>
+                </span>
+                <span class="crew-text">
+                  <strong th:text="${b.name}">Barber</strong>
+                  <span>
+                    <span th:text="${b.levelName}">Master</span><span th:if="${b.branchName != null}" th:text="|, ${b.branchName}|"></span><span
+                      th:if="${profile.favoriteBarberId() != null and profile.favoriteBarberId() == b.id}" class="crew-mine">Thợ quen</span>
+                  </span>
+                </span>
+              </a>
+              <a class="crew-book" th:href="@{/booking(barberId=${b.id},branchId=${b.branchId})}"
+                 th:attr="aria-label=|Đặt lịch với ${b.name}|">Đặt lịch</a>
+            </li>
+          </ul>
+        </section>
 
       </div>
     </main>
 
   </div>
+  <script th:src="@{/js/customer-dashboard.js(v=2)}" defer></script>
 </body>
 </html>

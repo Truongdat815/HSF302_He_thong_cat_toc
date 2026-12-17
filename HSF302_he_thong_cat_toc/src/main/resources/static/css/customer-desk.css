@@ -1,0 +1,93 @@
+/* Bố cục màn hình lớn cho khách ĐÃ ĐĂNG NHẬP.
+   File này chỉ tải từ 1200px trở lên và mọi luật đều cần .portal-rail (thanh bên),
+   nên trang khách vãng lai và bản điện thoại không bị ảnh hưởng. */
+
+/* ---------- Tổng quan: ba hàng thẳng lề, cột chính và cột phụ ---------- */
+.night-edition:has(.portal-rail) .ledger { grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; }
+.night-edition:has(.portal-rail) .ledger > header,
+.night-edition:has(.portal-rail) .ledger .front { display: contents; }
+.portal-rail ~ main .front-lead { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr auto; gap: 0 32px; }
+.portal-rail ~ main .front-lead > :is(h1, .front-intro) { grid-column: 1 / -1; }
+.workspace-ui.night-edition .portal-rail ~ .workspace-page .ledger h1 { margin: 0 0 8px; font-size: clamp(30px, 3.4cqi, 40px); }
+.portal-rail ~ main .ledger h1 em { display: inline; }
+.portal-rail ~ main .front-intro { max-width: none; text-wrap: pretty; }
+.portal-rail ~ main .front-figures { grid-column: 1; grid-row: 3; align-self: end; justify-content: start; grid-template-columns: auto auto minmax(0, auto); gap: 0; margin-top: 20px; padding: 0; border-top: 0; }
+.portal-rail ~ main .front-figures > div { padding-right: 28px; }
+.portal-rail ~ main .front-figures > div + div { padding-left: 28px; border-left: 1px solid var(--luxe-line); }
+.portal-rail ~ main .front-book { grid-column: 2; grid-row: 3; align-self: end; margin: 0; }
+.portal-rail ~ main .halftone { flex: 1; min-height: 190px; }
+.portal-rail ~ main .board li a { grid-template-columns: minmax(0, 1fr) auto; gap: 5px 14px; padding: 12px 0; }
+.portal-rail ~ main .board-count { grid-column: 1 / -1; grid-row: 2; }
+.portal-rail ~ main .board { padding-inline: 20px; }
+.portal-rail ~ main .board .sheet-title a { font-size: 13.5px; }
+.portal-rail ~ main .sheet { --when: 140px; }
+.portal-rail ~ main #visit-chart { grid-column: 2; order: 2; }
+.portal-rail ~ main .visit-bars { --plot: 104px; }
+.portal-rail ~ main .visit-label { font-size: 12.5px; }
+.portal-rail ~ main .ledger > .plain:not(#visit-chart) { grid-column: 1; order: 1; }
+.portal-rail ~ main .ledger:not(:has(#visit-chart:not([hidden]))) > .plain { grid-column: 1 / -1; }
+.portal-rail ~ main .ledger .crew { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 14px; }
+.night-edition .portal-rail ~ main .ledger .crew li { flex-direction: column; align-items: stretch; gap: 14px; padding: 16px; border: 1px solid var(--luxe-line) !important; background: var(--luxe-panel); }
+.portal-rail ~ main .crew-badge { width: 54px; height: 54px; }
+.portal-rail ~ main .crew-book { justify-content: center; min-height: 40px; }
+.portal-rail ~ main .crew-mine { display: block; margin-left: 0; }
+@media (min-width: 1280px) {
+  .night-edition:has(.portal-rail) .ledger { grid-template-columns: minmax(0, 1fr) 380px; gap: 28px 32px; }
+}
+
+/* ---------- Lịch hẹn của tôi: mỗi lịch một hàng, cột nào ra cột đó ---------- */
+.night-edition:has(.portal-rail) .visits { border: 1px solid var(--luxe-line); background: var(--sheet); }
+.workspace-ui.night-edition .portal-rail ~ main .visit:not(.x) { grid-template-columns: 112px minmax(0, 1fr) 180px 176px; gap: 4px 24px; padding: 20px 24px; }
+.workspace-ui.night-edition .portal-rail ~ main .visit:last-child:not(.x) { border-bottom: 0; }
+.portal-rail ~ main .visit-side .ui-button { padding-inline: 12px; }
+.portal-rail ~ main .visit-what { display: contents; }
+.portal-rail ~ main .visit-when { grid-column: 1; grid-row: 1 / span 4; }
+.portal-rail ~ main .visit-what > h3 { grid-column: 2; grid-row: 1; }
+.portal-rail ~ main .visit-what > p { grid-column: 2; color: var(--luxe-muted); font-size: 15px; }
+.portal-rail ~ main .visit-what > .visit-state { grid-column: 3; grid-row: 1 / span 3; flex-direction: column; align-items: flex-start; align-content: flex-start; gap: 7px; font-size: 14px; }
+.portal-rail ~ main .visit-what > .visit-links { grid-column: 2 / 4; margin-top: 8px; }
+.portal-rail ~ main .visit-side { grid-column: 4; grid-row: 1 / span 4; }
+.portal-rail ~ main .visit-side .ui-button { width: 100%; }
+
+/* ---------- Chi tiết lịch hẹn: thông tin bên trái, thanh toán đứng riêng bên phải ---------- */
+.portal-rail ~ main.workspace-reading > .max-w-4xl { display: grid; grid-template-columns: minmax(0, 1fr) 340px; column-gap: 32px; align-items: start; }
+.portal-rail ~ main.workspace-reading > .max-w-4xl > * { grid-column: 1; }
+.portal-rail ~ main.workspace-reading .workspace-side-right { display: contents; }
+.portal-rail ~ main.workspace-reading .workspace-side-right > section:first-child { grid-column: 1; }
+.portal-rail ~ main.workspace-reading .workspace-side-right > .day-ink { grid-column: 2; grid-row: 2 / span 6; position: sticky; top: 84px; margin: 20px 0 0; }
+.workspace-ui.night-edition .portal-rail ~ main.workspace-reading > .max-w-4xl > header:not(.x):not(.y):not(.z) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 28px; padding: 22px 24px; border: 1px solid var(--luxe-line); background: var(--sheet); }
+.portal-rail ~ main.workspace-reading > .max-w-4xl > header > * { margin: 0; grid-column: 2; }
+.portal-rail ~ main.workspace-reading > .max-w-4xl > header > div { grid-column: 1 / -1; margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid var(--luxe-line); }
+.portal-rail ~ main.workspace-reading > .max-w-4xl > header > p.text-xl { grid-column: 1; grid-row: 2 / span 2; font: 600 22px/1.4 var(--luxe-display); font-variant-numeric: lining-nums tabular-nums; }
+.portal-rail ~ main.workspace-reading > .max-w-4xl > header > p.text-xl ~ p { grid-column: 2; grid-row: 2 / span 2; }
+.portal-rail ~ main.workspace-reading > .max-w-4xl > header > p.font-semibold:not(.text-xl) { grid-column: 3; grid-row: 2; }
+.portal-rail ~ main.workspace-reading > .max-w-4xl > header > p.font-semibold:not(.text-xl) + p:not(.text-deep-red) { grid-column: 3; grid-row: 3; }
+.portal-rail ~ main.workspace-reading > .max-w-4xl > header > p.text-deep-red { grid-column: 1 / -1; grid-row: 4; margin-top: 14px; }
+
+/* ---------- Bảng giá, đội ngũ, cẩm nang ---------- */
+@media (min-width: 1200px) {
+  /* Thợ: ảnh bên trái, thông tin bên phải, hai thợ một hàng */
+  .night-edition:has(.portal-rail) #barbers-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 28px; }
+  .night-edition:has(.portal-rail) #barbers-grid > article { flex-direction: row; border: 1px solid var(--luxe-line); background: var(--sheet); }
+  .night-edition:has(.portal-rail) #barbers-grid > article > a { flex: none; width: 190px; min-height: 250px; aspect-ratio: auto; }
+  .night-edition:has(.portal-rail) #barbers-grid > article > a > :is(img, div) { position: absolute; inset: 0; }
+  .night-edition:has(.portal-rail) #barbers-grid > article > div { min-width: 0; padding: 18px 22px; }
+}
+/* Bài mới nhất nằm ngang làm bài chính */
+.night-edition:has(.portal-rail) main > .grid > article:first-child:has(a[href*="/articles/"]) { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); border: 1px solid var(--luxe-line); background: var(--sheet); }
+.night-edition:has(.portal-rail) main > .grid > article:first-child:has(a[href*="/articles/"]) > a { aspect-ratio: auto; min-height: 300px; max-height: 360px; }
+.night-edition:has(.portal-rail) main > .grid > article:first-child:has(a[href*="/articles/"]) > div { justify-content: center; padding: 28px 36px; }
+.workspace-ui.night-edition:has(.portal-rail) main > .grid > article:first-child:has(a[href*="/articles/"]) h2 { font-size: 28px; }
+.night-edition:has(.portal-rail) main > .grid > article:first-child:has(a[href*="/articles/"]) p { flex: none; }
+/* Laptop nhỏ: bỏ hình gấu để dãy số liệu không bị ép */
+.portal-rail ~ main .front-figures dt { white-space: nowrap; }
+@media (max-width: 1379px) {
+  .portal-rail ~ main .front-book img { display: none; }
+  .portal-rail ~ main .front-figures > div { padding-right: 18px; }
+  .portal-rail ~ main .front-figures > div + div { padding-left: 18px; }
+  .portal-rail ~ main.workspace-reading > .max-w-4xl { grid-template-columns: minmax(0, 1fr) 300px; }
+  .portal-rail ~ main .front-lead { column-gap: 16px; }
+  .portal-rail ~ main .front-figures > div:last-child { padding-right: 0; }
+  .portal-rail ~ main .front-book span { padding-inline: 16px; white-space: nowrap; }
+  .portal-rail ~ main .front-figures .is-name { font-size: 16px; }
+}
