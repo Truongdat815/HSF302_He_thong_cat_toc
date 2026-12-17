@@ -381,7 +381,11 @@ public class BookingController {
                                            RedirectAttributes redirectAttributes) {
         BookingDraftDto draft = getOrInitDraft(session);
         syncDraftFromRequest(draft, request);
-        draft.setStageBookings(List.copyOf(request.getStageBookings()));
+        var safeStages = request.getStageBookings() == null
+                ? List.<com.BarbershopAppointmentBooking.mvc.dto.booking.StageBookingRequestDto>of()
+                : request.getStageBookings().stream().filter(Objects::nonNull).toList();
+        draft.setStageBookings(safeStages);
+        request.setStageBookings(safeStages);
         session.setAttribute(SESSION_BOOKING_DRAFT, draft);
         // TV1: chủ lịch hẹn luôn lấy từ session do backend xác thực, bỏ qua customerId client gửi lên.
         Long sessionCustomerId = resolveSessionCustomerId(session);
@@ -410,7 +414,11 @@ public class BookingController {
     public String saveBookingDraft(@ModelAttribute BookingRequestDto request, HttpSession session) {
         var draft = getOrInitDraft(session);
         syncDraftFromRequest(draft, request);
-        draft.setStageBookings(List.copyOf(request.getStageBookings()));
+        var safeStages = request.getStageBookings() == null
+                ? List.<com.BarbershopAppointmentBooking.mvc.dto.booking.StageBookingRequestDto>of()
+                : request.getStageBookings().stream().filter(Objects::nonNull).toList();
+        draft.setStageBookings(safeStages);
+        request.setStageBookings(safeStages);
         draft.setReviewPending(true);
         return "redirect:/login?loginRequired";
     }
@@ -441,8 +449,18 @@ public class BookingController {
     public List<TimeSlotDto> fetchReassignmentSlots(@RequestParam Long appointmentScheduleId,
                                                     @RequestParam(required = false) Long barberId,
                                                     @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-                                                    @RequestParam(defaultValue = "false") boolean dutySubstitution) {
-        return bookingService.getReassignmentSlots(appointmentScheduleId, barberId, date, dutySubstitution);
+                                                    @RequestParam(defaultValue = "false") boolean dutySubstitution,
+                                                    HttpSession session) {
+        Long customerId = resolveSessionCustomerId(session);
+        boolean isAdmin = isSessionAdmin(session);
+        try {
+            return bookingService.getReassignmentSlots(appointmentScheduleId, barberId, date, dutySubstitution, customerId, isAdmin);
+        } catch (BookingException ex) {
+            if ("FORBIDDEN".equalsIgnoreCase(ex.getCode())) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, ex.getMessage());
+            }
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+        }
     }
 
     @GetMapping("/api/booking/quote")

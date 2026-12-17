@@ -208,6 +208,7 @@ public class BookingServiceImpl implements BookingService {
         if (request.getAppointmentDate() == null || request.getStartTime() == null) {
             throw new BookingException("TIME_REQUIRED", "Please select appointment date and time");
         }
+        validateSlotGridAlignment(request.getStartTime());
 
         Branch branch = resolveBranch(request.getBranchId());
         branchRepository.findByIdForUpdate(branch.getId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu."));
@@ -283,9 +284,10 @@ public class BookingServiceImpl implements BookingService {
         Map<Long, Service> serviceCache = new HashMap<>();
 
         for (StageBookingRequestDto item : request.getStageBookings()) {
-            if (item.getServiceId() == null || item.getServiceStageId() == null || item.getAppointmentDate() == null || item.getStartTime() == null) {
+            if (item == null || item.getServiceId() == null || item.getServiceStageId() == null || item.getAppointmentDate() == null || item.getStartTime() == null) {
                 throw new BookingException("INVALID_STAGE", "Each stage requires service, stage, date, and start time");
             }
+            validateSlotGridAlignment(item.getStartTime());
             Service service = serviceCache.computeIfAbsent(item.getServiceId(), id ->
                     serviceRepository.findById(id).orElseThrow(() -> new BookingException("SERVICE_NOT_FOUND", "Service not found: " + id)));
             if (!"ACTIVE".equals(service.getStatus())) throw new BookingException("SERVICE_INACTIVE", "Dịch vụ đã ngừng hoạt động.");
@@ -610,6 +612,7 @@ public class BookingServiceImpl implements BookingService {
         if (request == null || request.getAppointmentScheduleId() == null || request.getNewDate() == null || request.getNewStartTime() == null) {
             throw new BookingException("INVALID_RESCHEDULE", "Cần công đoạn, ngày và giờ mới.");
         }
+        validateSlotGridAlignment(request.getNewStartTime());
         var schedule = appointmentScheduleRepository.findById(request.getAppointmentScheduleId())
                 .orElseThrow(() -> new BookingException("SCHEDULE_NOT_FOUND", "Không tìm thấy công đoạn cần đổi lịch."));
         var line = schedule.getAppointmentService();
@@ -792,7 +795,8 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional(readOnly = true)
     public List<TimeSlotDto> getReassignmentSlots(Long appointmentScheduleId, Long targetBarberId,
-                                                  LocalDate date, boolean dutySubstitution) {
+                                                  LocalDate date, boolean dutySubstitution,
+                                                  Long actorCustomerId, boolean isAdmin) {
         if (appointmentScheduleId == null || date == null) {
             return List.of();
         }
@@ -802,7 +806,11 @@ public class BookingServiceImpl implements BookingService {
         }
         var schedule = scheduleOpt.get();
         var line = schedule.getAppointmentService();
-        var branch = line.getAppointment().getBranch();
+        var appointment = line.getAppointment();
+        if (!isAdmin && (actorCustomerId == null || !Objects.equals(appointment.getCustomer().getId(), actorCustomerId))) {
+            throw new BookingException("FORBIDDEN", "Bạn không có quyền xem khung giờ đổi lịch của đơn này.");
+        }
+        var branch = appointment.getBranch();
         var zone = resolveZone(branch);
         var now = nowForZone(zone);
         var today = LocalDate.now(clock.withZone(zone));
@@ -947,6 +955,10 @@ public class BookingServiceImpl implements BookingService {
         if (request == null || request.getAppointmentScheduleId() == null || request.getNewDate() == null || request.getNewStartTime() == null) {
             throw new BookingException("INVALID_RESCHEDULE", "Schedule, new date, and new start time are required");
         }
+        validateSlotGridAlignment(request.getNewStartTime());
+        if (request.getReason() != null && request.getReason().length() > 400) {
+            throw new BookingException("INVALID_REQUEST", "Lý do đổi lịch tối đa 400 ký tự.");
+        }
 
         AppointmentSchedule schedule = appointmentScheduleRepository.findById(request.getAppointmentScheduleId())
                 .orElseThrow(() -> new BookingException("SCHEDULE_NOT_FOUND", "Appointment schedule not found"));
@@ -980,7 +992,11 @@ public class BookingServiceImpl implements BookingService {
             if (schDetails.isEmpty()) {
                 throw new BookingException("DETAIL_NOT_FOUND", "Appointment detail not found for schedule");
             }
-            targetDetails.add(schDetails.get(0));
+            AppointmentDetail schDetail = schDetails.get(0);
+            if (!List.of("PENDING", "CONFIRMED").contains(schDetail.getStatus()) || !schDetail.getStartsAt().isAfter(now)) {
+                throw new BookingException("SCHEDULE_IMMUTABLE", "Chỉ có thể đổi lịch khi toàn bộ công đoạn chưa bắt đầu.");
+            }
+            targetDetails.add(schDetail);
         }
 
         List<AppointmentDetail> details = appointmentDetailRepository.findByAppointmentScheduleIdOrderByStartsAtAsc(schedule.getId());
@@ -1017,6 +1033,9 @@ public class BookingServiceImpl implements BookingService {
         }
 
         Long targetBarberId = request.getNewBarberId() != null ? request.getNewBarberId() : oldBarber.getId();
+        if (newStartsAt.isEqual(detail.getStartsAt()) && Objects.equals(targetBarberId, oldBarber.getId())) {
+            throw new BookingException("INVALID_RESCHEDULE", "Lịch mới trùng với thợ và khung giờ hiện tại.");
+        }
         Set<Long> lockIds = new TreeSet<>();
         for (AppointmentDetail targetDetail : targetDetails) {
             lockIds.add(targetDetail.getBarber().getId());
@@ -1121,6 +1140,9 @@ public class BookingServiceImpl implements BookingService {
     public AppointmentViewDto cancelAppointment(CancelRequestDto request, Long actorCustomerId, boolean isAdmin) {
         if (request == null || request.getAppointmentId() == null) {
             throw new BookingException("INVALID_CANCEL", "Appointment ID is required");
+        }
+        if (request.getReason() != null && request.getReason().length() > 400) {
+            throw new BookingException("INVALID_REQUEST", "Lý do hủy tối đa 400 ký tự.");
         }
 
         Appointment appointment = appointmentRepository.findById(request.getAppointmentId())
@@ -1640,11 +1662,28 @@ public class BookingServiceImpl implements BookingService {
         if (!normalizedPhone.matches("^\\+?[0-9]{9,15}$")) {
             throw new BookingException("INVALID_CONTACT_PHONE", "Số điện thoại liên hệ phải gồm 9 đến 15 chữ số.");
         }
-        if (request.getDepositAmount() != null && request.getDepositAmount().signum() < 0) {
-            throw new BookingException("INVALID_DEPOSIT_HOLD", "Số tiền đặt cọc không được âm.");
+        if (request.getDepositAmount() != null) {
+            if (request.getDepositAmount().signum() < 0) {
+                throw new BookingException("INVALID_DEPOSIT_HOLD", "Số tiền đặt cọc không được âm.");
+            }
+            if (request.getDepositAmount().signum() > 0) {
+                if (request.getDepositAmount().stripTrailingZeros().scale() > 0) {
+                    throw new BookingException("INVALID_DEPOSIT_HOLD", "Số tiền đặt cọc phải là số nguyên VNĐ.");
+                }
+                if (request.getDepositAmount().compareTo(new BigDecimal("1000")) < 0
+                        || request.getDepositAmount().compareTo(new BigDecimal("50000")) > 0) {
+                    throw new BookingException("INVALID_DEPOSIT_HOLD", "Tiền đặt cọc phải từ 1.000 đến 50.000 VNĐ.");
+                }
+            }
         }
         if (request.getNote() != null && request.getNote().length() > 1000) {
             throw new BookingException("INVALID_NOTE", "Ghi chú tối đa 1000 ký tự.");
+        }
+    }
+
+    protected void validateSlotGridAlignment(LocalTime time) {
+        if (time == null || time.getMinute() % SLOT_STEP_MINUTES != 0 || time.getSecond() != 0 || time.getNano() != 0) {
+            throw new BookingException("INVALID_TIME_SLOT", "Giờ hẹn phải nằm đúng mốc khung giờ 30 phút (VD: 09:00, 09:30).");
         }
     }
 

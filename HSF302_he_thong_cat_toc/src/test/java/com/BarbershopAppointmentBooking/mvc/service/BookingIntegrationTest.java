@@ -1384,6 +1384,94 @@ class BookingIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void f12TamperingRedTeamAttacksAreBlockedByBackend() throws Exception {
+        Fixture fx = seedFixture();
+
+        // 1. Non-30-min grid time tampered via F12 (e.g. 10:07)
+        BookingException badTime = assertThrows(BookingException.class, () -> bookingService.createBooking(
+                BookingRequestDto.builder()
+                        .customerId(fx.customer1.getId())
+                        .branchId(fx.branch.getId())
+                        .serviceIds(List.of(fx.singleService.getId()))
+                        .appointmentDate(bookingDate)
+                        .startTime(LocalTime.of(10, 7))
+                        .contactName("Khách A")
+                        .contactPhone("0901112222")
+                        .policyAccepted(true)
+                        .build()));
+        assertEquals("INVALID_TIME_SLOT", badTime.getCode());
+
+        // 2. Tampered deposit: 1 VND, 999999 VND, fractional 5000.5 VND
+        for (String badVal : List.of("1", "999999", "5000.5")) {
+            BookingException depEx = assertThrows(BookingException.class, () -> bookingService.createBooking(
+                    BookingRequestDto.builder()
+                            .customerId(fx.customer1.getId())
+                            .branchId(fx.branch.getId())
+                            .serviceIds(List.of(fx.singleService.getId()))
+                            .appointmentDate(bookingDate)
+                            .startTime(LocalTime.of(10, 0))
+                            .contactName("Khách A")
+                            .contactPhone("0901112222")
+                            .depositAmount(new BigDecimal(badVal))
+                            .policyAccepted(true)
+                            .build()));
+            assertEquals("INVALID_DEPOSIT_HOLD", depEx.getCode());
+        }
+
+        // Create a legitimate appointment for IDOR / no-op / oversized reason tests
+        AppointmentViewDto created = bookingService.createBooking(BookingRequestDto.builder()
+                .customerId(fx.customer1.getId())
+                .branchId(fx.branch.getId())
+                .serviceIds(List.of(fx.singleService.getId()))
+                .barberId(fx.masterBarber.getId())
+                .appointmentDate(bookingDate)
+                .startTime(LocalTime.of(10, 0))
+                .contactName("Khách A")
+                .contactPhone("0901112222")
+                .policyAccepted(true)
+                .build());
+        Long scheduleId = created.getSchedules().getFirst().getScheduleId();
+
+        // 3. IDOR: customer2 trying to query reassignment slots of customer1's schedule -> 403 Forbidden
+        mvc.perform(get("/api/booking/reassignment-slots")
+                        .param("appointmentScheduleId", scheduleId.toString())
+                        .param("date", bookingDate.toString())
+                        .with(user(fx.customer2.getAccount().getPhone()).roles(Roles.CUSTOMER))
+                        .sessionAttr(AuthSessionKeys.LOGGED_IN_CUSTOMER_ID, fx.customer2.getId()))
+                .andExpect(status().isForbidden());
+
+        // 4. No-op reschedule (exact same barber & time)
+        BookingException noOp = assertThrows(BookingException.class, () -> bookingService.rescheduleSchedule(
+                RescheduleRequestDto.builder()
+                        .appointmentScheduleId(scheduleId)
+                        .newBarberId(fx.masterBarber.getId())
+                        .newDate(bookingDate)
+                        .newStartTime(LocalTime.of(10, 0))
+                        .build(), fx.customer1.getId(), false));
+        assertEquals("INVALID_RESCHEDULE", noOp.getCode());
+
+        // 5. Oversized cancel reason (>400 chars)
+        BookingException longReason = assertThrows(BookingException.class, () -> bookingService.cancelAppointment(
+                CancelRequestDto.builder()
+                        .appointmentId(created.getAppointmentId())
+                        .reason("x".repeat(450))
+                        .build(), fx.customer1.getId(), false));
+        assertEquals("INVALID_REQUEST", longReason.getCode());
+
+        // 6. Missing stageBookings on confirm-multi-stage does not throw 500 NPE
+        mvc.perform(post("/booking/confirm-multi-stage")
+                        .with(csrf())
+                        .with(user(fx.customer1.getAccount().getPhone()).roles(Roles.CUSTOMER))
+                        .sessionAttr(AuthSessionKeys.LOGGED_IN_CUSTOMER_ID, fx.customer1.getId())
+                        .param("branchId", fx.branch.getId().toString())
+                        .param("contactName", "Khách A")
+                        .param("contactPhone", "0901112222")
+                        .param("policyAccepted", "true"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/booking"));
+    }
+
     private Branch payrollBranch(String name, OffsetDateTime now) {
         Branch branch = new Branch();
         branch.setName(name);
