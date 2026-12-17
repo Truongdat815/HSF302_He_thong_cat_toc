@@ -173,7 +173,7 @@
                     <button th:if="${row.payable.signum() > 0 and period == null and invalidPeriod != true}" type="button"
                             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-matte-black text-white font-label text-xs font-semibold hover:opacity-90 transition"
                             data-payout
-                            th:attr="data-barber-id=${row.barberId},data-barber-name=${row.name},data-amount=${row.payable.toPlainString()}">
+                            th:attr="data-barber-id=${row.barberId},data-barber-name=${row.name},data-amount=${row.payable.toBigIntegerExact()}">
                       <span class="material-symbols-outlined notranslate text-[16px]" translate="no" aria-hidden="true">payments</span>
                       <span>Ghi nhận đã chi</span>
                     </button>
@@ -450,7 +450,7 @@
 
 <!-- Payout Confirmation Dialog -->
 <dialog th:if="${selectedBranch != null}" id="payout-dialog" class="workspace-dialog payroll-dialog" aria-labelledby="payout-dialog-title">
-  <form method="post" th:action="@{/admin/payroll/payouts}" class="workspace-stack">
+  <form method="post" data-payout-form th:action="@{/admin/payroll/payouts}" class="workspace-stack">
     <div class="flex flex-col gap-1">
       <h2 id="payout-dialog-title" class="ui-section-title">Ghi nhận đã chi</h2>
       <p class="text-sm text-on-surface-variant" th:text="${selectedBranch.name}"></p>
@@ -463,22 +463,9 @@
     <input type="hidden" name="branchId" th:value="${selectedBranch.id}">
     <input type="hidden" name="month" th:value="${month}">
     <input type="hidden" name="barberId">
-    <label>Số tiền chi (VNĐ)
-      <input class="ui-input" type="number" name="amount" min="1" step="1" required>
-    </label>
-    <label>Phương thức
-      <select class="ui-input" name="method" required>
-        <option value="">Chọn phương thức</option>
-        <option value="CASH">Tiền mặt</option>
-        <option value="TRANSFER">Chuyển khoản</option>
-      </select>
-    </label>
+    <th:block th:replace="~{fragments/payroll :: payoutFields(${null})}"></th:block>
     <input th:if="${period != null}" type="hidden" name="from" th:value="${period.from}">
     <input th:if="${period != null}" type="hidden" name="to" th:value="${period.to}">
-    <label class="flex flex-col gap-1 text-sm font-semibold">
-      <span class="font-label text-label-sm text-on-surface-variant">Mã đối soát chi tiền</span>
-      <input name="reference" maxlength="100" required class="ui-input" placeholder="VD: CHI-2026-01">
-    </label>
     <div class="workspace-tools justify-end">
       <button type="button" id="payout-close" class="ui-button">Đóng</button>
       <button type="submit" class="ui-button ui-primary">Xác nhận đã chi</button>
@@ -596,22 +583,6 @@
       }
     });
 
-    const dialog = document.getElementById('payout-dialog');
-    const form = dialog.querySelector('form');
-    document.querySelectorAll('[data-payout]').forEach(button => {
-      button.addEventListener('click', () => {
-        form.reset();
-        const { barberId, barberName, amount } = button.dataset;
-        form.elements.barberId.value = barberId;
-        form.elements.amount.max = amount;
-        form.elements.amount.value = amount;
-        document.getElementById('payout-confirm-amount').textContent =
-          barberName + ' · ' + Number(amount).toLocaleString('vi-VN', {maximumFractionDigits: 0}) + ' VNĐ';
-        dialog.showModal();
-        form.elements.amount.focus();
-      });
-    });
-    document.getElementById('payout-close').addEventListener('click', () => dialog.close());
   })();
 </script>
 </body>

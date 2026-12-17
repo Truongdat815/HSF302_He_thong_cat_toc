@@ -25,10 +25,13 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 
 @Controller
 @RequiredArgsConstructor
@@ -39,6 +42,14 @@ public class PayrollController {
     private final PayrollPeriodService cycles;
     private final BookingService bookings;
     private final AdminCatalogBranch catalog;
+    private final Clock clock;
+
+    // Issue once per form so retries submit the same reference.
+    private String payoutReference() {
+        var date = LocalDate.now(clock.withZone(ZoneId.of("Asia/Ho_Chi_Minh")));
+        var suffix = UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
+        return "CHI-" + date.format(DateTimeFormatter.BASIC_ISO_DATE) + "-" + suffix;
+    }
 
     private void selectForWrite(Long branchId, HttpServletRequest request, Model model, RedirectAttributes redirect) {
         catalog.select(branchId, null, request, model);
@@ -55,6 +66,7 @@ public class PayrollController {
         catalog.select(branchId, null, request, model);
         Long selectedId = AdminCatalogBranch.id(model);
         if (selectedId == null) return "admin/payroll";
+        model.addAttribute("payoutReference", payoutReference());
         model.addAttribute("barberId", barberId);
         PayrollService.Period period = null;
         try {
@@ -237,6 +249,7 @@ public class PayrollController {
                 .filter(c -> status.isEmpty() || status.equals(c.status())).toList();
         model.addAttribute("entries", paginate(rows, filters.page(), 20));
         model.addAttribute("isAdmin",admin);
+        if (admin) model.addAttribute("payoutReference", payoutReference());
         model.addAttribute("month",data.cycle().month());
         model.addAttribute("page",data);
         model.addAttribute("row",data.totals().getFirst());
