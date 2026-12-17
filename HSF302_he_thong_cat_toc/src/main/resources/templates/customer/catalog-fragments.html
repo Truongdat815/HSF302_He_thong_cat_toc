@@ -138,7 +138,7 @@
     <h3 th:text="${item.name}"></h3>
     <p th:text="${item.description}"></p>
     <div class="service-rate">
-      <strong th:text="${@catalogFormatter.money(item.price)}"></strong>
+      <strong class="price" th:text="${@catalogFormatter.money(item.price)}"></strong>
       <a th:href="@{/booking(serviceId=${item.id},branchId=${item.branchId})}" th:aria-label="|Đặt lịch ${item.name}|">Đặt lịch</a>
     </div>
   </div>
@@ -193,7 +193,7 @@
     <span th:if="${selectable}" class="menu-branch" th:text="${item.branchName}"></span>
     <p th:if="${item.description != null and item.description != item.name}" th:text="${item.description}"></p>
     <div class="menu-buy">
-      <strong th:text="${selectable ? #numbers.formatDecimal(item.price, 1, 'POINT', 0, 'COMMA') + ' VNĐ' : @catalogFormatter.money(item.price)}"></strong>
+      <strong class="price" th:text="${@catalogFormatter.money(item.price)}"></strong>
       <div class="menu-actions">
         <button type="button" th:if="${selectable}" aria-pressed="false" hidden
                 th:attr="data-catalog-pick=${item.id},data-name=${item.name},data-branch=${item.branchId},data-branch-name=${item.branchName},data-price=${item.price},data-duration=${item.duration}"

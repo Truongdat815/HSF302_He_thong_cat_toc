@@ -80,8 +80,8 @@
                      th:text="|${svc.categoryName}, ${svc.branchName}|"></p>
                   <h3 class="font-bold text-sm text-on-surface leading-snug mt-0.5" th:text="${svc.name}"></h3>
                   <div class="flex items-center gap-3 mt-1.5 text-xs tabular-nums">
-                    <span class="whitespace-nowrap font-bold text-deep-red"
-                          th:text="|${#numbers.formatDecimal(svc.basePrice, 1, 'POINT', svc.basePrice.stripTrailingZeros().scale() > 0 ? 2 : 0, 'COMMA')} VNĐ|"></span>
+                    <span class="price"
+                          th:text="${@catalogFormatter.money(svc.basePrice)}"></span>
                     <span class="text-on-surface-variant" th:text="|${svc.durationMinutes} phút|"></span>
                   </div>
                 </div>

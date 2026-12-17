@@ -179,8 +179,8 @@
               </div>
 
               <div class="flex items-center gap-3 shrink-0">
-                <span class="font-bold text-lg text-deep-red tabular-nums"
-                      th:text="|${#numbers.formatDecimal(svc.price, 1, 'POINT', svc.price.stripTrailingZeros().scale() > 0 ? 2 : 0, 'COMMA')} VNĐ|"></span>
+                <span class="price"
+                      th:text="${@catalogFormatter.money(svc.price)}"></span>
                 <a th:href="@{/booking(serviceId=${svc.id},barberId=${profile.barber.id},branchId=${profile.barber.branchId})}"
                    class="book-service px-3.5 py-2 rounded-xl bg-matte-black text-muted-gold text-xs font-bold hover:brightness-110 transition">Đặt dịch vụ</a>
               </div>

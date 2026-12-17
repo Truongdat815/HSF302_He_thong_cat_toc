@@ -23,11 +23,12 @@ if (comboForm) {
         return BigInt(whole || '0') * 100n + BigInt(fraction.padEnd(2, '0'));
     }
 
+    // Tiền hiển thị không có phần lẻ: làm tròn đến đồng (từ 50 xu trở lên làm tròn lên).
     function formatMoney(cents) {
-        const whole = currency.format(cents / 100n);
-        const remainder = cents % 100n;
-        const fraction = remainder === 0n ? '' : ',' + remainder.toString().padStart(2, '0').replace(/0$/, '');
-        return whole + fraction + ' VNĐ';
+        const sign = cents < 0n ? -1n : 1n;
+        const abs = cents * sign;
+        const rounded = (abs / 100n + (abs % 100n >= 50n ? 1n : 0n)) * sign;
+        return currency.format(rounded) + ' VNĐ';
     }
 
     function validatePrice() {

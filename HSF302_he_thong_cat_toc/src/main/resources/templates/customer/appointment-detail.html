@@ -100,14 +100,14 @@
         <h2 id="payment-title" class="text-lg font-bold">Thanh toán</h2>
         <p th:if="${payment.bookingHold != null and payment.bookingHold.status == 'WAITING'}"
            class="rounded-lg bg-muted-gold-soft p-3 text-sm"
-           th:text="|Cần thanh toán cọc ${#numbers.formatDecimal(payment.bookingHold.requiredAmount, 1, 'POINT', 0, 'COMMA')} VNĐ trước ${#temporals.format(appointment.firstStartsAt == null ? payment.bookingHold.expiresAt : payment.bookingHold.expiresAt.withOffsetSameInstant(appointment.firstStartsAt.offset), 'HH:mm dd/MM/yyyy')}.|"></p>
+           th:text="|Cần thanh toán cọc ${@catalogFormatter.vnd(payment.bookingHold.requiredAmount)} trước ${#temporals.format(appointment.firstStartsAt == null ? payment.bookingHold.expiresAt : payment.bookingHold.expiresAt.withOffsetSameInstant(appointment.firstStartsAt.offset), 'HH:mm dd/MM/yyyy')}.|"></p>
         <p th:if="${appointment.status == 'CANCELLED' and payment.bookingHold != null and payment.bookingHold.status == 'EXPIRED'}"
            class="workspace-banner text-sm">Lịch đã hủy vì quá hạn đặt cọc.</p>
         <dl class="grid grid-cols-2 gap-3 text-sm">
-          <dt>Tổng tiền phải trả</dt><dd class="text-right" th:text="|${#numbers.formatDecimal(payment.agreedTotal, 1, 'POINT', 0, 'COMMA')} VNĐ|"></dd>
-          <dt>Đã thanh toán</dt><dd class="text-right" th:text="|${#numbers.formatDecimal(payment.collectedTotal, 1, 'POINT', 0, 'COMMA')} VNĐ|"></dd>
-          <dt>Đã hoàn</dt><dd class="text-right" th:text="|${#numbers.formatDecimal(payment.refundedTotal, 1, 'POINT', 0, 'COMMA')} VNĐ|"></dd>
-          <dt>Còn phải trả</dt><dd class="text-right font-semibold" th:text="|${#numbers.formatDecimal(payment.remaining, 1, 'POINT', 0, 'COMMA')} VNĐ|"></dd>
+          <dt>Tổng tiền phải trả</dt><dd class="text-right price" th:text="|${@catalogFormatter.vnd(payment.agreedTotal)}|"></dd>
+          <dt>Đã thanh toán</dt><dd class="text-right price" th:text="|${@catalogFormatter.vnd(payment.collectedTotal)}|"></dd>
+          <dt>Đã hoàn</dt><dd class="text-right price" th:text="|${@catalogFormatter.vnd(payment.refundedTotal)}|"></dd>
+          <dt>Còn phải trả</dt><dd class="text-right price-total" th:text="|${@catalogFormatter.vnd(payment.remaining)}|"></dd>
         </dl>
       </section>
       </div>

@@ -63,8 +63,8 @@
                 </div>
                 <div class="pt-3 border-t border-surface-container flex items-center justify-between text-xs">
                   <span class="text-on-surface-variant">Tổng phí theo cấp bậc thợ</span>
-                  <span class="font-bold text-deep-red tabular-nums"
-                        th:text="${#numbers.formatDecimal(barberTotals[barber.id], 1, 'POINT', 0, 'COMMA')} + ' VNĐ'"></span>
+                  <span class="price"
+                        th:text="${@catalogFormatter.vnd(barberTotals[barber.id])}"></span>
                 </div>
               </label>
             </div>
@@ -80,7 +80,7 @@
             <ul class="space-y-2 text-sm">
               <li th:each="svc : ${selectedServices}" class="flex items-center justify-between gap-2">
                 <span th:text="${svc.name}"></span>
-                <span class="tabular-nums text-white/80" th:text="${#numbers.formatDecimal(svc.basePrice, 1, 'POINT', 0, 'COMMA')} + ' VNĐ'"></span>
+                <span class="price" th:text="${@catalogFormatter.vnd(svc.basePrice)}"></span>
               </li>
             </ul>
             <div class="pt-3 border-t border-white/15 flex justify-between text-xs text-white/70">
@@ -89,8 +89,8 @@
             </div>
             <div class="flex justify-between items-baseline">
               <span class="text-sm">Tạm tính</span>
-              <span class="font-serif text-2xl font-bold text-muted-gold tabular-nums"
-                    th:text="${#numbers.formatDecimal(estimatedTotal, 1, 'POINT', 0, 'COMMA')} + ' VNĐ'"></span>
+              <span class="price-total"
+                    th:text="${@catalogFormatter.vnd(estimatedTotal)}"></span>
             </div>
           </aside>
         </form>

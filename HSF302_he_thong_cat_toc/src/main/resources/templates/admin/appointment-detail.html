@@ -124,24 +124,24 @@
             <div class="p-4 space-y-3 text-sm">
               <p th:if="${payment.bookingHold != null and payment.bookingHold.status == 'WAITING'}"
                  class="rounded-lg bg-muted-gold-soft px-3 py-2 text-xs font-semibold text-on-muted-gold-soft"
-                 th:text="|Chờ thanh toán cọc ${#numbers.formatDecimal(payment.bookingHold.requiredAmount, 1, 'POINT', 0, 'COMMA')} VNĐ|"></p>
+                 th:text="|Chờ thanh toán cọc ${@catalogFormatter.vnd(payment.bookingHold.requiredAmount)}|"></p>
 
               <dl class="grid grid-cols-2 gap-y-2.5 text-sm">
                 <dt class="text-on-surface-variant">Tổng hóa đơn</dt>
                 <dd class="text-right font-semibold tabular-nums"
-                    th:text="|${#numbers.formatDecimal(payment.agreedTotal, 1, 'POINT', 0, 'COMMA')} VNĐ|">0 VNĐ</dd>
+                    th:text="|${@catalogFormatter.vnd(payment.agreedTotal)}|">0 VNĐ</dd>
 
                 <dt class="text-on-surface-variant">Đã thu</dt>
                 <dd class="text-right font-semibold text-[#1E6B38] tabular-nums"
-                    th:text="|${#numbers.formatDecimal(payment.collectedTotal, 1, 'POINT', 0, 'COMMA')} VNĐ|">0 VNĐ</dd>
+                    th:text="|${@catalogFormatter.vnd(payment.collectedTotal)}|">0 VNĐ</dd>
 
                 <dt class="text-on-surface-variant">Đã hoàn</dt>
                 <dd class="text-right font-semibold text-deep-red tabular-nums"
-                    th:text="|${#numbers.formatDecimal(payment.refundedTotal, 1, 'POINT', 0, 'COMMA')} VNĐ|">0 VNĐ</dd>
+                    th:text="|${@catalogFormatter.vnd(payment.refundedTotal)}|">0 VNĐ</dd>
 
                 <dt class="pt-2 border-t border-outline-variant/60 font-bold text-on-surface">Còn phải thu</dt>
                 <dd class="pt-2 border-t border-outline-variant/60 text-right font-bold text-on-surface tabular-nums"
-                    th:text="|${#numbers.formatDecimal(payment.remaining, 1, 'POINT', 0, 'COMMA')} VNĐ|">0 VNĐ</dd>
+                    th:text="|${@catalogFormatter.vnd(payment.remaining)}|">0 VNĐ</dd>
               </dl>
             </div>
           </section>

@@ -15,7 +15,7 @@
   const stageRows = id('multistage-rows');
   const comboBarber = id('combo-barber-select');
   const comboBarberNote = id('combo-barber-note');
-  const money = value => Number(value).toLocaleString('vi-VN') + ' VNĐ';
+  const money = value => Number(value).toLocaleString('vi-VN', {maximumFractionDigits: 0}) + ' VNĐ';
   const displayDate = value => value ? value.split('-').reverse().join('/') : '';
   const chosenServices = () => [...single.querySelectorAll('.svc-checkbox:checked')];
   const chosenBarber = () => single.querySelector('.barber-radio:checked');

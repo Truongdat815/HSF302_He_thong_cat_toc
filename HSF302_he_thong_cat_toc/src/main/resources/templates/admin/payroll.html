@@ -107,7 +107,7 @@
           <article class="bg-surface-container-lowest border border-outline-variant rounded-xl px-5 py-4 flex flex-col gap-1">
             <span class="font-label text-label-sm text-on-surface-variant">Hoa hồng phát sinh</span>
             <span class="font-display text-2xl font-bold text-on-surface tabular-nums"
-                  th:text="|${#numbers.formatDecimal(totalEarned, 1, 'POINT', 0, 'COMMA')} VNĐ|">0 VNĐ</span>
+                  th:text="|${@catalogFormatter.vnd(totalEarned)}|">0 VNĐ</span>
             <span class="font-label text-xs text-on-surface-variant"
                   th:text="${period == null ? 'Trong kỳ đã chọn' : 'Trong khoảng thời gian đã chọn'}"></span>
           </article>
@@ -115,14 +115,14 @@
             <span class="font-label text-label-sm text-on-surface-variant"
                   th:text="${period == null ? 'Đã chi trong kỳ' : 'Đã chi trong khoảng'}">Đã chi</span>
             <span class="font-display text-2xl font-bold text-on-surface tabular-nums"
-                  th:text="|${#numbers.formatDecimal(totalPaid, 1, 'POINT', 0, 'COMMA')} VNĐ|">0 VNĐ</span>
+                  th:text="|${@catalogFormatter.vnd(totalPaid)}|">0 VNĐ</span>
             <span class="font-label text-xs text-on-surface-variant">Tổng số tiền đã ghi nhận chi</span>
           </article>
           <article class="bg-muted-gold-soft/45 border border-muted-gold/50 rounded-xl px-5 py-4 flex flex-col gap-1">
             <span class="font-label text-label-sm text-on-secondary-container"
                   th:text="${period == null ? 'Còn nợ cuối kỳ' : 'Còn nợ cuối khoảng'}">Có thể chi</span>
             <span class="font-display text-2xl font-bold text-on-surface tabular-nums"
-                  th:text="|${#numbers.formatDecimal(totalPayable, 1, 'POINT', 0, 'COMMA')} VNĐ|">0 VNĐ</span>
+                  th:text="|${@catalogFormatter.vnd(totalPayable)}|">0 VNĐ</span>
             <span class="font-label text-xs text-on-secondary-container/80">Sau hoàn tiền và bù trừ chi dư</span>
           </article>
         </section>
@@ -592,7 +592,7 @@
         form.elements.amount.max = amount;
         form.elements.amount.value = amount;
         document.getElementById('payout-confirm-amount').textContent =
-          barberName + ' · ' + Number(amount).toLocaleString('vi-VN') + ' VNĐ';
+          barberName + ' · ' + Number(amount).toLocaleString('vi-VN', {maximumFractionDigits: 0}) + ' VNĐ';
         dialog.showModal();
         form.elements.amount.focus();
       });

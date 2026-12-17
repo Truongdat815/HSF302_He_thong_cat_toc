@@ -239,13 +239,16 @@ class AdminServiceIntegrationTest {
     @Test
     void formatsTheSameServicePriceForStaffAndCustomers() throws Exception {
         var service = singleService("Cắt kiểm tra giá", 20);
+        // Tiền hiển thị không có phần lẻ: 150.000,50 làm tròn thành 150.001 VNĐ ở cả trang thợ/admin và trang khách.
         service.setBasePrice(new BigDecimal("150000.50"));
         em.flush();
 
         mvc.perform(get(URL).param("branchId", fixture.branch.getId().toString())).andExpect(status().isOk())
-                .andExpect(content().string(containsString("150.000,5 VNĐ")));
+                .andExpect(content().string(containsString("150.001 VNĐ")))
+                .andExpect(content().string(not(containsString("150.000,5"))));
         mvc.perform(get("/customer/services").param("q", "Cắt kiểm tra giá")).andExpect(status().isOk())
-                .andExpect(content().string(containsString("150.000,5 VNĐ")));
+                .andExpect(content().string(containsString("150.001 VNĐ")))
+                .andExpect(content().string(not(containsString("150.000,5"))));
 
         service.setBasePrice(BigDecimal.ZERO);
         em.flush();

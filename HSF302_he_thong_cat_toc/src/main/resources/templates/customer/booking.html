@@ -118,9 +118,9 @@
                 </span>
               </span>
               <span class="svc-price">
-                <span data-service-price-display
+                <span class="price" data-service-price-display
                       th:attr="data-service-id=${svc.id},data-base-price=${svc.basePrice}"
-                      th:text="${#numbers.formatDecimal(svc.basePrice, 1, 'POINT', 0, 'COMMA')} + ' VNĐ'"></span>
+                      th:text="${@catalogFormatter.vnd(svc.basePrice)}"></span>
                 <span data-service-base-strike
                       th:attr="data-service-id=${svc.id}"
                       class="hidden text-sm text-on-surface-variant line-through tabular-nums"></span>
@@ -287,8 +287,8 @@
             </div>
             <div class="booking-review-total flex items-baseline justify-between">
               <span class="text-sm font-semibold">Tạm tính</span>
-              <span id="summary-price" class="ui-amount text-xl"
-                    th:text="${#numbers.formatDecimal(estimatedTotal, 1, 'POINT', 0, 'COMMA')} + ' VNĐ'"></span>
+              <span id="summary-price" class="price-total"
+                    th:text="${@catalogFormatter.vnd(estimatedTotal)}"></span>
             </div>
 
             <button type="submit" data-booking-submit th:disabled="${#lists.isEmpty(branches)}"

@@ -11,7 +11,11 @@ public class PayrollFormat {
 
     public String money(BigDecimal value) {
         if (value == null) return "—";
-        var amount = NumberFormat.getNumberInstance(VI).format(value.abs()) + " VNĐ";
+        // Cùng quy ước với CatalogFormatter.vnd(): không có phần lẻ, làm tròn đến đồng.
+        var format = NumberFormat.getNumberInstance(VI);
+        format.setMaximumFractionDigits(0);
+        format.setRoundingMode(java.math.RoundingMode.HALF_UP);
+        var amount = format.format(value.abs()) + " VNĐ";
         return value.signum() < 0 ? "(" + amount + ")" : amount;
     }
 
