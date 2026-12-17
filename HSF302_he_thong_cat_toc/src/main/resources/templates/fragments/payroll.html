@@ -18,7 +18,7 @@
           <span th:text="${credit.level == null ? 'Trình độ —' : 'Trình độ +' + credit.level + '%'}"></span>
         </div>
         <p th:if="${credit.percent == null}">Chưa đủ dữ liệu để chốt hoa hồng. Khoản này chưa được tính vào số có thể chi.</p>
-        <p th:if="${credit.percent != null}" th:text="|${#numbers.formatDecimal(credit.percent, 1, 'POINT', 2, 'COMMA')}% · Hoa hồng ${#numbers.formatDecimal(credit.earned, 1, 'POINT', 0, 'COMMA')} VNĐ · Theo số thực thu ${#numbers.formatDecimal(credit.cleared, 1, 'POINT', 0, 'COMMA')} VNĐ · Đã chi ${#numbers.formatDecimal(credit.paid, 1, 'POINT', 0, 'COMMA')} VNĐ|"></p>
+        <p th:if="${credit.percent != null}" th:text="|${#numbers.formatDecimal(credit.percent, 1, 'POINT', 2, 'COMMA')}% · Hoa hồng ${@catalogFormatter.vnd(credit.earned)} · Theo số thực thu ${@catalogFormatter.vnd(credit.cleared)} · Đã chi ${@catalogFormatter.vnd(credit.paid)}|"></p>
       </li>
     </ul>
   </section>
@@ -29,7 +29,7 @@
       <li th:each="payment : ${data.payouts}" class="py-3">
         <div class="flex flex-wrap items-baseline justify-between gap-2">
           <strong th:text="${payment.barber}"></strong>
-          <span class="ui-amount" th:text="|${#numbers.formatDecimal(payment.amount, 1, 'POINT', 0, 'COMMA')} VNĐ|"></span>
+          <span class="ui-amount" th:text="|${@catalogFormatter.vnd(payment.amount)}|"></span>
         </div>
         <p class="text-xs text-on-surface-variant break-words"
            th:text="|${#temporals.format(payment.paidAt, 'dd/MM/yyyy HH:mm')} · ${payment.reference}|"></p>

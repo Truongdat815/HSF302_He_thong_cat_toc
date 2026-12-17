@@ -104,8 +104,8 @@
             </div>
             <div class="pt-3 border-t border-white/15 flex justify-between items-baseline">
               <span class="text-sm">Tạm tính</span>
-              <span class="font-serif text-2xl font-bold text-muted-gold tabular-nums"
-                    th:text="${#numbers.formatDecimal(estimatedTotal, 1, 'POINT', 0, 'COMMA')} + ' VNĐ'"></span>
+              <span class="price-total"
+                    th:text="${@catalogFormatter.vnd(estimatedTotal)}"></span>
             </div>
           </aside>
         </div>

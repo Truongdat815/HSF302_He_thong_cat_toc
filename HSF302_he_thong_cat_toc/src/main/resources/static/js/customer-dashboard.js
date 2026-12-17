@@ -3,7 +3,7 @@
   const section = document.getElementById('visit-chart');
   if (!section) return;
   const MONTHS = 6;
-  const money = value => Number(value).toLocaleString('vi-VN') + ' VNĐ';
+  const money = value => Number(value).toLocaleString('vi-VN', {maximumFractionDigits: 0}) + ' VNĐ';
   const short = value => value >= 1e6
     ? (value / 1e6).toLocaleString('vi-VN', {maximumFractionDigits: 1}) + ' tr'
     : Math.round(value / 1e3) + 'k';

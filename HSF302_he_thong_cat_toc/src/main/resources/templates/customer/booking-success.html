@@ -48,7 +48,7 @@
             <div><dt>Thời lượng</dt><dd th:text="|Khoảng ${appointment.totalDurationMinutes} phút|">Khoảng 45 phút</dd></div>
             <div><dt>Chi nhánh</dt><dd th:text="${appointment.branchName + (#strings.isEmpty(appointment.branchAddress) ? '' : ', ' + appointment.branchAddress)}">4M1W Quận 9</dd></div>
           </dl>
-          <p class="done-total"><span>Tổng cộng</span><strong th:text="${#numbers.formatDecimal(appointment.totalPrice, 1, 'POINT', 0, 'COMMA')} + ' VNĐ'">180.000 VNĐ</strong></p>
+          <p class="done-total"><span>Tổng cộng</span><strong th:text="${@catalogFormatter.vnd(appointment.totalPrice)}">180.000 VNĐ</strong></p>
           <span class="done-stamp" aria-hidden="true">Đã đặt</span>
         </section>
       </div>
@@ -98,8 +98,8 @@
             </div>
             <div class="flex justify-between gap-4 pt-1">
               <span class="text-on-surface-variant" th:text="'Tổng cộng (' + ${appointment.totalDurationMinutes} + ' phút)'"></span>
-              <span class="font-bold text-lg text-deep-red tabular-nums"
-                    th:text="${#numbers.formatDecimal(appointment.totalPrice, 1, 'POINT', 0, 'COMMA')} + ' VNĐ'"></span>
+              <span class="price-total"
+                    th:text="${@catalogFormatter.vnd(appointment.totalPrice)}"></span>
             </div>
           </div>
 

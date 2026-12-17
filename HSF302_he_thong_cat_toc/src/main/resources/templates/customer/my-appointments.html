@@ -111,7 +111,7 @@
           </div>
         </div>
         <div class="visit-side">
-          <p><b th:text="|${#numbers.formatDecimal(appt.totalPrice, 1, 'POINT', 0, 'COMMA')} VNĐ|">180.000 VNĐ</b> <span th:text="|${appt.totalDurationMinutes} phút|">75 phút</span></p>
+          <p><b class="price" th:text="|${@catalogFormatter.vnd(appt.totalPrice)}|">180.000 VNĐ</b> <span th:text="|${appt.totalDurationMinutes} phút|">75 phút</span></p>
           <a th:href="@{/my-appointments/{id}(id=${appt.appointmentId})}" class="ui-button"
              th:classappend="${pendingChanges.contains(appt.appointmentId)} ? 'ui-primary'"
              th:text="${pendingChanges.contains(appt.appointmentId) ? 'Phản hồi đề xuất' : 'Xem chi tiết'}">Xem chi tiết</a>

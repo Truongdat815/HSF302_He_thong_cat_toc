@@ -108,7 +108,7 @@
                 <span th:if="${top > 0}" class="board-count" th:style="|--share:${svc.bookingCount * 100 / top}|">
                   <span th:text="|${svc.bookingCount} lượt trong 30 ngày qua|">12 lượt trong 30 ngày qua</span>
                 </span>
-                <span class="board-price" th:text="|${#numbers.formatDecimal(svc.price, 1, 'POINT', 0, 'COMMA')} VNĐ|">100.000 VNĐ</span>
+                <span class="board-price price" th:text="${@catalogFormatter.money(svc.price)}">100.000 VNĐ</span>
               </a>
             </li>
           </ol>

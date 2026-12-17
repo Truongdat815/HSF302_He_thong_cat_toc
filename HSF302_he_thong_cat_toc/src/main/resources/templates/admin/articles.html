@@ -145,7 +145,7 @@
                         <span class="flex flex-col min-w-0">
                           <span class="font-label text-label-sm text-on-surface" th:text="${svc.name}"></span>
                           <span class="font-body text-label-sm text-on-surface-variant tabular-nums"
-                                th:text="|${svc.branchName} · ${svc.categoryName} · ${#numbers.formatDecimal(svc.basePrice, 1, 'POINT', svc.basePrice.stripTrailingZeros().scale() > 0 ? 2 : 0, 'COMMA')} VNĐ|"></span>
+                                th:text="|${svc.branchName} · ${svc.categoryName} · ${@catalogFormatter.money(svc.basePrice)}|"></span>
                         </span>
                       </label>
                     </div>

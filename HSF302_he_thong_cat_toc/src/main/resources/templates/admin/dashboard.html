@@ -66,7 +66,7 @@
               <span class="material-symbols-outlined text-title-lg text-secondary" aria-hidden="true">payments</span>
             </div>
             <span class="font-display text-display-lg-mobile text-on-surface tabular-nums"
-                  th:text="${#numbers.formatDecimal(dashboard.monthlyNetRevenue, 1, 'POINT', 0, 'COMMA')} + ' VNĐ'">0 VNĐ</span>
+                  th:text="${@catalogFormatter.vnd(dashboard.monthlyNetRevenue)}">0 VNĐ</span>
             <span class="font-label text-label-sm tabular-nums">
               <span th:if="${dashboard.momGrowthPercent != null}"
                     th:classappend="${dashboard.momGrowthPercent.signum() >= 0 ? 'text-success' : 'text-error'}"
@@ -295,9 +295,9 @@
                   </td>
                   <td class="py-gutter-md px-gutter-lg text-right tabular-nums">
                     <span class="block font-label text-label-lg text-on-surface"
-                          th:text="${#numbers.formatDecimal(row.netPaid, 1, 'POINT', 0, 'COMMA')} + ' VNĐ'">0 VNĐ</span>
+                          th:text="${@catalogFormatter.vnd(row.netPaid)}">0 VNĐ</span>
                     <span class="block font-label text-label-sm text-on-surface-variant"
-                          th:text="'/ ' + ${#numbers.formatDecimal(row.agreedTotal, 1, 'POINT', 0, 'COMMA')} + ' VNĐ'">/ 0 VNĐ</span>
+                          th:text="'/ ' + ${@catalogFormatter.vnd(row.agreedTotal)}">/ 0 VNĐ</span>
                   </td>
                   <td class="py-gutter-md px-gutter-lg">
                     <div class="flex flex-wrap gap-1.5">

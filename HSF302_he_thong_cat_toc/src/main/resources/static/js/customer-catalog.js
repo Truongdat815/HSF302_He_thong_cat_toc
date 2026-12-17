@@ -48,7 +48,7 @@
   let wanted = null;
   const picked = new Map();
   const storageKey = 'barberhub.catalog-selection';
-  const vnd = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
+  const vnd = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
 
   try {
     const stored = JSON.parse(sessionStorage.getItem(storageKey) || '[]');
