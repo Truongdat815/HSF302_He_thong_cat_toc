@@ -462,6 +462,15 @@ public class BookingController {
         return bookingService.getAvailableSlots(branchId, serviceIds, barberId, date);
     }
 
+    @GetMapping("/api/booking/reassignment-slots")
+    @ResponseBody
+    public List<TimeSlotDto> fetchReassignmentSlots(@RequestParam Long appointmentScheduleId,
+                                                    @RequestParam(required = false) Long barberId,
+                                                    @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                                                    @RequestParam(defaultValue = "false") boolean dutySubstitution) {
+        return bookingService.getReassignmentSlots(appointmentScheduleId, barberId, date, dutySubstitution);
+    }
+
     @GetMapping("/api/booking/quote")
     @ResponseBody
     public BigDecimal quoteBooking(@RequestParam Long branchId, @RequestParam List<Long> serviceIds,

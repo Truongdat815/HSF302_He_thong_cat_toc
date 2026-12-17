@@ -19,6 +19,8 @@ import java.util.List;
 public interface BookingService {
     void proposeReschedule(RescheduleRequestDto request);
     void respondToReschedule(Long appointmentId, Long proposalId, Long customerId, boolean accept);
+    void allowBarberReassignment(Long appointmentId, Long customerId);
+    List<TimeSlotDto> getReassignmentSlots(Long appointmentScheduleId, Long targetBarberId, LocalDate date, boolean dutySubstitution);
     List<AppointmentChangeView> getLatestAppointmentChanges(List<Long> appointmentIds);
     List<Branch> getActiveBranches();
 

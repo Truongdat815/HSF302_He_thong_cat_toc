@@ -11,64 +11,89 @@ function createRescheduleTimePicker(form) {
   const time = form.elements.newStartTime;
   const status = form.querySelector('[data-slot-status]');
   const options = form.querySelector('[data-slot-options]');
+  const selectedLabel = form.querySelector('[data-slot-selected]');
+  const submitBtn = form.querySelector('button[type="submit"]');
   let request;
+
+  function syncSubmitState() {
+    if (selectedLabel) {
+      selectedLabel.textContent = time.value ? 'Đã chọn: ' + time.value : '';
+    }
+    if (submitBtn && submitBtn.dataset.externalDisabled !== 'true') {
+      submitBtn.disabled = !time.value;
+    }
+  }
 
   function reset() {
     request?.abort();
     options.replaceChildren();
     time.value = '';
-    status.textContent = 'Chọn ngày để xem giờ gợi ý.';
+    status.textContent = 'Chọn thợ và ngày để xem các khung giờ trống hợp lệ.';
+    syncSubmitState();
   }
 
   function markSelection() {
     options.querySelectorAll('button').forEach(button => {
-      button.setAttribute('aria-pressed', String(button.dataset.time === time.value));
+      const active = button.dataset.time === time.value;
+      button.setAttribute('aria-pressed', String(active));
+      button.classList.toggle('ui-primary', active);
     });
+    syncSubmitState();
   }
 
   async function update(source, barbers, useBackup = false) {
     reset();
-    if (!date.value) return;
-    if (source.isCombo === 'true' || useBackup) {
-      status.textContent = 'Nhập giờ dự kiến. Hệ thống sẽ kiểm tra khi gửi.';
-      return;
-    }
-    if (!source.stageId || !barbers.length) {
-      status.textContent = 'Chưa có thợ phù hợp để tra giờ trống.';
-      return;
-    }
+    if (!date.value || !source?.scheduleId) return;
+    const endpoint = form.dataset.slotEndpoint || '/api/booking/reassignment-slots';
     const controller = new AbortController();
     request = controller;
-    status.textContent = 'Đang tải giờ trống…';
-    const results = await Promise.allSettled([...new Set(barbers)].map(async barberId => {
+    status.textContent = 'Đang kiểm tra khung giờ trống khả dụng…';
+    try {
       const query = new URLSearchParams({
-        branchId: source.branchId, barberId, stageId: source.stageId, date: date.value
+        appointmentScheduleId: source.scheduleId,
+        date: date.value,
+        dutySubstitution: String(Boolean(useBackup))
       });
-      const response = await fetch(form.dataset.slotEndpoint + '?' + query, {signal: controller.signal});
+      if (barbers && barbers.length === 1 && barbers[0]) {
+        query.set('barberId', String(barbers[0]));
+      }
+      const response = await fetch(endpoint + '?' + query, {signal: controller.signal});
       if (!response.ok) throw new Error();
-      return response.json();
-    }));
-    if (controller.signal.aborted) return;
-    const returned = results.filter(result => result.status === 'fulfilled');
-    const times = [...new Set(returned.flatMap(result => result.value.slots.map(slot => slot.start.slice(11, 16))))].sort();
-    status.textContent = times.length ? 'Chọn một giờ trống hoặc nhập giờ khác để hệ thống kiểm tra.'
-      : returned.length ? 'Chưa thấy giờ trống. Thử ngày hoặc thợ khác.'
-      : 'Chưa tải được giờ trống. Chọn lại ngày để thử lại hoặc nhập giờ dự kiến.';
-    for (const value of times) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'ui-button';
-      button.dataset.time = value;
-      button.textContent = value;
-      button.setAttribute('aria-pressed', 'false');
-      button.addEventListener('click', () => {
-        time.value = value;
-        markSelection();
-      });
-      options.append(button);
+      const slots = await response.json();
+      if (controller.signal.aborted) return;
+      const times = [...new Set((slots || [])
+        .filter(slot => slot.available !== false && slot.startTime)
+        .map(slot => String(slot.startTime).slice(0, 5)))].sort();
+      status.textContent = times.length
+        ? 'Chọn một khung giờ trống bên dưới (' + times.length + ' khung giờ hợp lệ):'
+        : 'Không còn khung giờ trống hợp lệ cho lựa chọn này. Hãy thử chọn ngày hoặc thợ khác.';
+      for (const value of times) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'ui-button';
+        button.dataset.time = value;
+        button.textContent = value;
+        button.setAttribute('aria-pressed', 'false');
+        button.addEventListener('click', () => {
+          time.value = value;
+          markSelection();
+        });
+        options.append(button);
+      }
+      syncSubmitState();
+    } catch (err) {
+      if (controller.signal.aborted) return;
+      status.textContent = 'Chưa tải được khung giờ trống. Vui lòng chọn lại ngày để thử lại.';
+      syncSubmitState();
     }
   }
 
-  time.addEventListener('input', markSelection);
-  return {reset, update};
+  form.addEventListener('submit', (event) => {
+    if (!time.value) {
+      event.preventDefault();
+      status.textContent = 'Vui lòng bấm chọn một khung giờ trống hợp lệ trước khi gửi.';
+    }
+  });
+
+  return {reset, update, syncSubmitState};
 }
