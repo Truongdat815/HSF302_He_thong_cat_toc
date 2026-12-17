@@ -249,7 +249,7 @@ public class BadgeRuleServiceImpl implements BadgeRuleService {
     }
 
     private BigDecimal remainingBonusLimit() {
-        BigDecimal otherTotal = maxBaseRate().add(maxShiftBonus()).add(maxLevelBonus());
+        BigDecimal otherTotal = maxBaseRate().add(maxShiftBonus()).add(maxLevelBonus()).add(maxReviewBonus());
         return BigDecimal.valueOf(100).subtract(otherTotal);
     }
 
@@ -287,7 +287,11 @@ public class BadgeRuleServiceImpl implements BadgeRuleService {
         }
         JsonNode root = mapper.readTree(rawTiers);
         if (root.isString()) {
-            root = mapper.readTree(root.asString());
+            String nested = root.asString();
+            if (nested == null || nested.isBlank()) {
+                return defaultMax;
+            }
+            root = mapper.readTree(nested);
         }
         BigDecimal max = BigDecimal.ZERO;
         for (JsonNode node : root) {
@@ -297,6 +301,17 @@ public class BadgeRuleServiceImpl implements BadgeRuleService {
             }
         }
         return max;
+    }
+
+    private BigDecimal maxReviewBonus() {
+        if (!hasColumn("branch", "payroll_review_tiers")) {
+            return BigDecimal.ZERO;
+        }
+        return jdbc.sql("select coalesce(cast(payroll_review_tiers as varchar), '') from barbershop.branch")
+                .query(String.class).list().stream()
+                .map(tiers -> extractMaxTierPercent(tiers, BigDecimal.ZERO))
+                .max(BigDecimal::compareTo)
+                .orElse(BigDecimal.ZERO);
     }
 
     private BigDecimal maxLevelBonus() {

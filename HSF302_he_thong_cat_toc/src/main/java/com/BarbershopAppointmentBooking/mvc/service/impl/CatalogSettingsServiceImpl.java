@@ -24,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
@@ -105,8 +106,7 @@ public class CatalogSettingsServiceImpl implements CatalogSettingsService {
     @Override
     @Transactional
     public void saveLevel(Long id, BarberLevelForm form) {
-        // Payroll uses the same ascending branch locks when updating rates or shift tiers.
-        jdbc.sql("select branch_id from barbershop.branch order by branch_id for update").query(Long.class).list();
+        lockBranchesForCommissionCheck();
         BarberLevel level = id == null ? new BarberLevel() : requireLevel(id);
         boolean duplicate = id == null
                 ? levels.existsByName(form.getName()) || levels.existsByRankOrder(form.getRankOrder())
@@ -127,17 +127,19 @@ public class CatalogSettingsServiceImpl implements CatalogSettingsService {
         levels.saveAndFlush(level);
         var highestLevelBonus = jdbc.sql("select coalesce(max(commission_bonus_percent), 0) from barbershop.barber_level")
                 .query(BigDecimal.class).single();
-        var remaining = levelBonusLimit();
-        if (highestLevelBonus.compareTo(remaining) > 0) {
-            throw new CatalogValidationException("Tổng hoa hồng tối đa vượt 100%. Thưởng cấp bậc tối đa còn "
-                    + remaining.max(BigDecimal.ZERO).stripTrailingZeros().toPlainString() + "%.");
-        }
+        enforceLevelCommissionCap(highestLevelBonus);
     }
 
     @Override
     @Transactional
     public void setLevelActive(Long id, boolean active) {
+        if (active) {
+            lockBranchesForCommissionCheck();
+        }
         var level = requireLevel(id);
+        if (active) {
+            enforceLevelCommissionCap(level.getCommissionBonusPercent());
+        }
         if (!active && barbers.existsByBarberLevelIdAndStatus(id, ACTIVE)) {
             throw new CatalogValidationException("Cấp bậc đang được gán cho thợ đang hoạt động.");
         }
@@ -277,7 +279,27 @@ public class CatalogSettingsServiceImpl implements CatalogSettingsService {
             badge = jdbc.sql("select coalesce(max(commission_bonus_percent), 0) from barbershop.badge_rule")
                     .query(BigDecimal.class).single();
         }
-        return BigDecimal.valueOf(100).subtract(base).subtract(maxShiftBonus()).subtract(badge);
+        return BigDecimal.valueOf(100)
+                .subtract(base)
+                .subtract(maxShiftBonus())
+                .subtract(badge)
+                .subtract(maxReviewBonus());
+    }
+
+    private void lockBranchesForCommissionCheck() {
+        // Payroll uses the same ascending branch locks when updating rates or shift/review tiers.
+        jdbc.sql("select branch_id from barbershop.branch order by branch_id for update").query(Long.class).list();
+    }
+
+    private void enforceLevelCommissionCap(BigDecimal bonus) {
+        if (bonus == null) {
+            return;
+        }
+        var remaining = levelBonusLimit();
+        if (bonus.compareTo(remaining) > 0) {
+            throw new CatalogValidationException("Tổng hoa hồng tối đa vượt 100%. Thưởng cấp bậc tối đa còn "
+                    + remaining.max(BigDecimal.ZERO).stripTrailingZeros().toPlainString() + "%.");
+        }
     }
 
     private BigDecimal maxShiftBonus() {
@@ -288,10 +310,40 @@ public class CatalogSettingsServiceImpl implements CatalogSettingsService {
         }
         return jdbc.sql("select coalesce(cast(payroll_shift_tiers as varchar), '') from barbershop.branch")
                 .query(String.class).list().stream()
-                .map(tiers -> tiers.isBlank() ? defaultMax : mapper.readTree(tiers).valueStream()
-                        .map(tier -> tier.get("percent").decimalValue())
-                        .max(BigDecimal::compareTo).orElse(BigDecimal.ZERO))
+                .map(tiers -> extractMaxTierPercent(tiers, defaultMax))
                 .max(BigDecimal::compareTo).orElse(BigDecimal.ZERO);
+    }
+
+    private BigDecimal maxReviewBonus() {
+        if (!hasColumn("branch", "payroll_review_tiers")) {
+            return BigDecimal.ZERO;
+        }
+        return jdbc.sql("select coalesce(cast(payroll_review_tiers as varchar), '') from barbershop.branch")
+                .query(String.class).list().stream()
+                .map(tiers -> extractMaxTierPercent(tiers, BigDecimal.ZERO))
+                .max(BigDecimal::compareTo).orElse(BigDecimal.ZERO);
+    }
+
+    private BigDecimal extractMaxTierPercent(String rawTiers, BigDecimal defaultMax) {
+        if (rawTiers == null || rawTiers.isBlank()) {
+            return defaultMax;
+        }
+        JsonNode root = mapper.readTree(rawTiers);
+        if (root.isString()) {
+            String nested = root.asString();
+            if (nested == null || nested.isBlank()) {
+                return defaultMax;
+            }
+            root = mapper.readTree(nested);
+        }
+        BigDecimal max = BigDecimal.ZERO;
+        for (JsonNode node : root) {
+            JsonNode pct = node.get("percent");
+            if (pct != null && pct.isNumber()) {
+                max = max.max(pct.decimalValue());
+            }
+        }
+        return max;
     }
 
     private boolean hasColumn(String table, String column) {
