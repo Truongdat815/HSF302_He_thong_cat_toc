@@ -46,7 +46,7 @@ public class PublicAppointmentLookupController {
                     "message", "Vui lòng nhập số điện thoại hợp lệ (10 chữ số, bắt đầu bằng 0)."
             ));
         }
-        bookingService.expirePastDayNoShows();
+        bookingService.findExpiredAppointmentIds().forEach(bookingService::cancelIfExpired);
         Long customerId = customerService.findCustomerIdByPhone(normalized).orElse(null);
         if (customerId == null) {
             return ResponseEntity.ok(Map.of("phone", normalized, "appointments", List.of()));
