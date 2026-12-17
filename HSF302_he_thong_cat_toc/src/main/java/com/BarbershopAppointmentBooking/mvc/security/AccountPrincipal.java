@@ -63,4 +63,15 @@ public class AccountPrincipal implements UserDetails {
     public boolean isEnabled() {
         return active;
     }
+
+    /** SessionRegistry gom session theo principal: cùng một tài khoản là cùng một principal. */
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof AccountPrincipal that && java.util.Objects.equals(accountId, that.accountId);
+    }
+
+    @Override
+    public int hashCode() {
+        return java.util.Objects.hashCode(accountId);
+    }
 }

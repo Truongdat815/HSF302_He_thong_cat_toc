@@ -173,6 +173,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <!-- Login Form -->
         <form id="form-login" th:action="@{/login}" method="post" novalidate class="auth-panel flex flex-col gap-gutter-lg">
           <div th:if="${param.error}" role="alert" class="rounded-xl border px-4 py-3 text-body-md font-medium bg-deep-red-soft border-error/40 text-deep-red">Số điện thoại hoặc mật khẩu không đúng, hoặc tài khoản đang bị khóa.</div>
+          <div th:if="${param.locked}" role="alert" class="rounded-xl border px-4 py-3 text-body-md font-medium bg-deep-red-soft border-error/40 text-deep-red">Tài khoản của bạn đã bị khóa nên phiên đăng nhập đã kết thúc. Vui lòng liên hệ tiệm để được hỗ trợ.</div>
           <div th:if="${param.logout}" role="status" class="rounded-xl border px-4 py-3 text-body-md font-medium bg-muted-gold-soft border-accent text-on-surface">Bạn đã đăng xuất.</div>
           <div th:if="${param.registered}" role="status" class="rounded-xl border px-4 py-3 text-body-md font-medium bg-muted-gold-soft border-accent text-on-surface">Tạo tài khoản thành công. Mời bạn đăng nhập.</div>
           <div th:if="${param.reset}" role="status" class="rounded-xl border px-4 py-3 text-body-md font-medium bg-muted-gold-soft border-accent text-on-surface">Đổi mật khẩu thành công. Mời bạn đăng nhập bằng mật khẩu mới.</div>

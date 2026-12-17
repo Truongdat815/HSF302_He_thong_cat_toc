@@ -27,8 +27,13 @@ public interface AdminCustomerService {
     /** tierId null nghĩa là bỏ hạng. Chỉ gán được hạng đang dùng. */
     void assignTier(Long customerId, Long tierId);
 
-    /** Khóa (INACTIVE) hoặc mở khóa (ACTIVE) tài khoản khách; khách bị khóa không đăng nhập được. */
-    void setCustomerActive(Long customerId, boolean active);
+    /**
+     * Khóa (INACTIVE) hoặc mở khóa (ACTIVE) tài khoản khách; khách bị khóa không đăng nhập được.
+     * Khi khóa mà khách còn lịch hẹn chưa xử lý (PENDING/CONFIRMED): nếu cancelOpenAppointments=false thì ném
+     * CustomerHasOpenAppointmentsException để Admin xác nhận; nếu true thì hủy các lịch đó với lý do "Tài khoản khách bị khóa".
+     * Lịch đang phục vụ (IN_PROGRESS) thì không cho khóa. Trả về số lịch đã hủy.
+     */
+    int setCustomerActive(Long customerId, boolean active, boolean cancelOpenAppointments);
 
     AdminCustomerViews.Tier createTier(CustomerTierRequest request);
 

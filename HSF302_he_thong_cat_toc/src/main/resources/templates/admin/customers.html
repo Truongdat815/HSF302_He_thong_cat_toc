@@ -358,6 +358,38 @@
     </form>
   </dialog>
 
+  <dialog id="lock-conflict-modal" class="workspace-dialog" aria-labelledby="lock-conflict-title" th:if="${lockConflict != null}">
+    <form method="post" th:action="@{/admin/customers/{id}/status(id=${lockConflict.customerId()})}" class="workspace-stack">
+      <input type="hidden" name="active" value="false">
+      <input type="hidden" name="cancelOpenAppointments" value="true">
+      <input type="hidden" name="returnUrl" th:value="${lockConflict.returnUrl()}">
+      <h3 id="lock-conflict-title" class="ui-section-title">Khách còn lịch hẹn chưa xử lý</h3>
+      <p class="text-sm text-on-surface-variant">
+        Khóa tài khoản sẽ <strong>hủy</strong> các lịch hẹn dưới đây với lý do "Tài khoản khách bị khóa",
+        giải phóng giờ của thợ, và đăng xuất khách khỏi mọi thiết bị.
+      </p>
+      <ul class="text-sm font-semibold tabular-nums">
+        <li th:each="code : ${lockConflict.appointmentCodes()}" th:text="${code}">BK-0001</li>
+      </ul>
+      <p class="text-xs text-on-surface-variant">Nếu khách đã trả cọc, nhớ xử lý hoàn tiền ở trang Thanh toán sau khi khóa.</p>
+      <div class="flex flex-wrap justify-end gap-2">
+        <button type="button" id="close-lock-conflict" class="ui-button">Để sau</button>
+        <button type="submit" class="ui-button ui-danger"
+                th:text="|Khóa và hủy ${#lists.size(lockConflict.appointmentCodes())} lịch|">Khóa và hủy lịch</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script th:inline="javascript">
+    (() => {
+      const lockModal = document.getElementById('lock-conflict-modal');
+      if (lockModal) {
+        document.getElementById('close-lock-conflict').addEventListener('click', () => lockModal.close());
+        lockModal.showModal();
+      }
+    })();
+  </script>
+
   <script th:inline="javascript">
     (() => {
       // Tab switching (customers vs tiers)
