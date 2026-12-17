@@ -107,8 +107,10 @@ public class CustomerAppointmentController {
                 .toList();
         Map<Long, ReviewDto> reviewsByDetailId = reviewService.findByAppointmentDetailIds(detailIds);
         Map<Long, List<AppointmentScheduleViewDto>> reviewTargetsByApptId = new java.util.LinkedHashMap<>();
+        Map<Long, List<AppointmentScheduleViewDto>> rescheduleTargetsByApptId = new java.util.LinkedHashMap<>();
         for (AppointmentViewDto appt : appointments) {
             reviewTargetsByApptId.put(appt.getAppointmentId(), collapseComboReviewTargets(appt.getSchedules(), reviewsByDetailId));
+            rescheduleTargetsByApptId.put(appt.getAppointmentId(), collapseRescheduleTargets(appt.getSchedules()));
         }
 
         long upcomingCount = all.stream().filter(AppointmentViewDto::isUpcoming).count();
@@ -123,6 +125,7 @@ public class CustomerAppointmentController {
                 .collect(Collectors.toSet()));
         model.addAttribute("reviewsByDetailId", reviewsByDetailId);
         model.addAttribute("reviewTargetsByApptId", reviewTargetsByApptId);
+        model.addAttribute("rescheduleTargetsByApptId", rescheduleTargetsByApptId);
         model.addAttribute("reviewDetailId", reviewDetailId);
         model.addAttribute("activeTab", tab.toUpperCase());
         model.addAttribute("keyword", keyword != null ? keyword : "");
@@ -194,6 +197,30 @@ public class CustomerAppointmentController {
             redirectAttributes.addFlashAttribute("errorMessage", BookingMessages.localize(ex));
             return "redirect:/my-appointments";
         }
+    }
+
+    private List<AppointmentScheduleViewDto> collapseRescheduleTargets(List<AppointmentScheduleViewDto> schedules) {
+        if (schedules == null || schedules.isEmpty()) {
+            return List.of();
+        }
+        List<AppointmentScheduleViewDto> result = new java.util.ArrayList<>();
+        java.util.Set<Long> seenAppointmentServiceIds = new java.util.LinkedHashSet<>();
+        for (AppointmentScheduleViewDto sch : schedules) {
+            if (sch == null || sch.getScheduleId() == null) {
+                continue;
+            }
+            if ("COMPLETED".equalsIgnoreCase(sch.getStatus()) || "CANCELLED".equalsIgnoreCase(sch.getStatus())) {
+                continue;
+            }
+            if (sch.getAppointmentServiceId() != null) {
+                if (seenAppointmentServiceIds.add(sch.getAppointmentServiceId())) {
+                    result.add(sch);
+                }
+            } else {
+                result.add(sch);
+            }
+        }
+        return result;
     }
 
     private List<AppointmentScheduleViewDto> collapseComboReviewTargets(

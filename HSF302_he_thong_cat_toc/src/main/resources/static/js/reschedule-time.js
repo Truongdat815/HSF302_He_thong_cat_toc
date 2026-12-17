@@ -58,7 +58,14 @@ function createRescheduleTimePicker(form) {
         query.set('barberId', String(barbers[0]));
       }
       const response = await fetch(endpoint + '?' + query, {signal: controller.signal});
-      if (!response.ok) throw new Error();
+      if (!response.ok) {
+        let serverMsg = '';
+        try {
+          const errBody = await response.json();
+          serverMsg = errBody?.message || '';
+        } catch {}
+        throw new Error(serverMsg || 'LOAD_FAILED');
+      }
       const slots = await response.json();
       if (controller.signal.aborted) return;
       const times = [...new Set((slots || [])
@@ -83,7 +90,9 @@ function createRescheduleTimePicker(form) {
       syncSubmitState();
     } catch (err) {
       if (controller.signal.aborted) return;
-      status.textContent = 'Chưa tải được khung giờ trống. Vui lòng chọn lại ngày để thử lại.';
+      status.textContent = (err && err.message && err.message !== 'LOAD_FAILED')
+        ? err.message
+        : 'Chưa tải được khung giờ trống. Vui lòng chọn lại ngày để thử lại.';
       syncSubmitState();
     }
   }

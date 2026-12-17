@@ -96,7 +96,7 @@
             <button type="button"
                     th:if="${appt.canCancelOrReschedule and !#lists.isEmpty(appt.schedules)}"
                     th:with="stage=${appt.schedules[0]}"
-                    th:attr="data-schedule-id=${stage.scheduleId},data-stage-id=${stage.serviceStageId},data-service-id=${stage.serviceId},data-branch-id=${appt.branchId},data-barber-id=${stage.barberId},data-is-combo=${stage.combo == true},data-code=${appt.appointmentCode},data-barber-name=${stage.barberName},data-date=${stage.startsAt != null ? #temporals.format(stage.startsAt, 'yyyy-MM-dd') : ''},data-time=${stage.startsAt != null ? #temporals.format(stage.startsAt, 'HH:mm') : ''}"
+                    th:attr="data-appt-id=${appt.appointmentId},data-schedule-id=${stage.scheduleId},data-stage-id=${stage.serviceStageId},data-service-id=${stage.serviceId},data-service-name=${stage.serviceName},data-branch-id=${appt.branchId},data-barber-id=${stage.barberId},data-is-combo=${stage.combo == true},data-code=${appt.appointmentCode},data-barber-name=${stage.barberName},data-date=${stage.startsAt != null ? #temporals.format(stage.startsAt, 'yyyy-MM-dd') : ''},data-time=${stage.startsAt != null ? #temporals.format(stage.startsAt, 'HH:mm') : ''}"
                     class="open-reschedule-btn">Đổi thợ hoặc giờ</button>
             <th:block th:with="reviewTargets=${reviewTargetsByApptId != null ? reviewTargetsByApptId.get(appt.appointmentId) : appt.schedules}">
             <th:block th:if="${!#lists.isEmpty(reviewTargets)}">
@@ -156,6 +156,15 @@
       <input type="hidden" id="reschedule-schedule-id" name="appointmentScheduleId">
       <h3 id="customer-reschedule-title" class="ui-section-title">Đổi lịch hẹn</h3>
       <div class="flow-context"><span>Lịch hiện tại</span><strong id="customer-reschedule-context"></strong></div>
+      <div id="reschedule-service-picker" class="space-y-1.5 hidden">
+        <span class="block text-xs font-bold">Chọn dịch vụ / gói cần đổi thợ hoặc giờ</span>
+        <div id="reschedule-service-list" class="space-y-1.5"></div>
+      </div>
+      <label class="block space-y-1.5">
+        <span class="text-xs font-bold">Ngày hẹn</span>
+        <input type="date" name="newDate" required class="ui-input">
+        <span id="reschedule-sameday-note" class="hidden block text-[11px] text-on-surface-variant"></span>
+      </label>
       <label class="block space-y-1.5">
         <span class="text-xs font-bold">Thợ cắt tóc</span>
         <select id="reschedule-barber-id" name="newBarberId" class="ui-input">
@@ -163,9 +172,6 @@
           <option th:each="barber : ${barbers}" th:value="${barber.id}" th:attr="data-branch-id=${barber.branch?.id}"
                   th:text="${barber.account != null ? barber.account.fullName : 'Thợ #' + barber.id}"></option>
         </select>
-      </label>
-      <label class="block space-y-1.5">Ngày hẹn mới
-        <input type="date" name="newDate" required class="ui-input">
       </label>
       <th:block th:replace="~{fragments/workspace :: rescheduleTime}"></th:block>
       <label class="block space-y-1.5">
@@ -231,18 +237,60 @@
       const rescheduleForm = rescheduleScheduleInput.form;
       const slotPicker = createRescheduleTimePicker(rescheduleForm);
       const barberOptions = [...rescheduleBarberSelect.options].slice(1);
+      const rescheduleServicePicker = document.getElementById('reschedule-service-picker');
+      const rescheduleServiceList = document.getElementById('reschedule-service-list');
+      const rescheduleSameDayNote = document.getElementById('reschedule-sameday-note');
+      const rescheduleTargetsMap = /*[[${rescheduleTargetsByApptId}]]*/ {};
       let activeSchedule;
       let barberCatalog;
+      let loadedCatalog = null;
+
       function showBarbers(source, eligible) {
-        rescheduleBarberSelect.replaceChildren(new Option('Giữ thợ hiện tại', ''),
-          ...barberOptions.filter(option => option.dataset.branchId === source.branchId
-            && option.value !== source.barberId && (!eligible || eligible.has(option.value))));
+        const keepLabel = source.barberName
+          ? 'Giữ thợ hiện tại (' + source.barberName + ')'
+          : 'Giữ thợ hiện tại';
+        rescheduleBarberSelect.replaceChildren(new Option(keepLabel, ''),
+          ...barberOptions.filter(option => option.dataset.branchId === String(source.branchId)
+            && option.value !== String(source.barberId) && (!eligible || eligible.has(option.value))));
       }
       const refreshSlots = () => {
         if (!activeSchedule) return;
         const barber = rescheduleBarberSelect.value || activeSchedule.barberId;
         slotPicker.update(activeSchedule, barber ? [barber] : []);
       };
+
+      function selectRescheduleTarget(target, sameDayLocked) {
+        activeSchedule = target;
+        rescheduleScheduleInput.value = target.scheduleId;
+        rescheduleForm.elements.newDate.value = target.date;
+        rescheduleForm.elements.newDate.readOnly = Boolean(sameDayLocked);
+        rescheduleForm.elements.newDate.classList.toggle('opacity-70', Boolean(sameDayLocked));
+        if (rescheduleSameDayNote) {
+          if (sameDayLocked) {
+            rescheduleSameDayNote.textContent = 'Đơn có nhiều dịch vụ/combo: đổi thợ hoặc giờ trong cùng ngày ' + target.date.split('-').reverse().join('/') + '.';
+            rescheduleSameDayNote.classList.remove('hidden');
+          } else {
+            rescheduleSameDayNote.textContent = '';
+            rescheduleSameDayNote.classList.add('hidden');
+          }
+        }
+        document.getElementById('customer-reschedule-context').textContent = [
+          target.code, target.serviceName, 'Thợ: ' + (target.barberName || 'Chưa phân'),
+          target.time, target.date.split('-').reverse().join('/')
+        ].filter(Boolean).join(' · ');
+        const eligible = loadedCatalog
+          ? new Set(eligibleRescheduleBarbers(loadedCatalog, target).map(b => String(b.id)))
+          : null;
+        showBarbers(target, eligible);
+        rescheduleServiceList?.querySelectorAll('button[data-target-schedule]').forEach(btn => {
+          const isSelected = btn.dataset.targetSchedule === String(target.scheduleId);
+          btn.classList.toggle('border-matte-black', isSelected);
+          btn.classList.toggle('bg-muted-gold-soft/70', isSelected);
+          btn.classList.toggle('border-outline-variant', !isSelected);
+          btn.classList.toggle('bg-surface-low/50', !isSelected);
+        });
+        refreshSlots();
+      }
       const reviewModal = document.getElementById('review-modal');
       const reviewDetailInput = document.getElementById('review-detail-id');
       const reviewContext = document.getElementById('review-modal-context');
@@ -266,27 +314,78 @@
       document.querySelectorAll('.open-reschedule-btn').forEach((btn) => {
         btn.addEventListener('click', async () => {
           const source = btn.dataset;
-          activeSchedule = source;
           rescheduleForm.reset();
-          showBarbers(source);
-          rescheduleScheduleInput.value = activeSchedule.scheduleId;
-          rescheduleForm.elements.newDate.value = activeSchedule.date;
-          document.getElementById('customer-reschedule-context').textContent = [
-            activeSchedule.code, activeSchedule.barberName, activeSchedule.time,
-            activeSchedule.date.split('-').reverse().join('/')
-          ].filter(Boolean).join(', ');
+          const rawTargets = (rescheduleTargetsMap && source.apptId && rescheduleTargetsMap[source.apptId])
+            ? rescheduleTargetsMap[source.apptId]
+            : [];
+          const targets = rawTargets.length
+            ? rawTargets.map(t => {
+                const startIso = String(t.startsAt || '');
+                const datePart = startIso.length >= 10 ? startIso.slice(0, 10) : source.date;
+                const timePart = startIso.length >= 16 ? startIso.slice(11, 16) : source.time;
+                return {
+                  scheduleId: String(t.scheduleId),
+                  stageId: String(t.serviceStageId || ''),
+                  serviceId: String(t.serviceId || ''),
+                  serviceName: t.serviceName || source.serviceName || '',
+                  branchId: String(source.branchId),
+                  barberId: String(t.barberId || ''),
+                  barberName: t.barberName || '',
+                  isCombo: String(Boolean(t.combo)),
+                  code: source.code,
+                  date: datePart,
+                  time: timePart
+                };
+              })
+            : [{
+                scheduleId: String(source.scheduleId),
+                stageId: String(source.stageId || ''),
+                serviceId: String(source.serviceId || ''),
+                serviceName: source.serviceName || '',
+                branchId: String(source.branchId),
+                barberId: String(source.barberId || ''),
+                barberName: source.barberName || '',
+                isCombo: String(source.isCombo),
+                code: source.code,
+                date: source.date,
+                time: source.time
+              }];
+
+          const isMulti = targets.length > 1;
+          rescheduleServiceList.replaceChildren();
+          if (isMulti) {
+            rescheduleServicePicker.classList.remove('hidden');
+            targets.forEach((t, idx) => {
+              const itemBtn = document.createElement('button');
+              itemBtn.type = 'button';
+              itemBtn.dataset.targetSchedule = t.scheduleId;
+              itemBtn.className = 'w-full text-left rounded-xl border border-outline-variant bg-surface-low/50 px-3 py-2 text-xs transition hover:border-matte-black';
+              const line1 = document.createElement('div');
+              line1.className = 'font-bold text-on-surface';
+              line1.textContent = (idx + 1) + '. ' + (t.serviceName || 'Dịch vụ') + (t.isCombo === 'true' ? ' (Combo trọn gói)' : '');
+              const line2 = document.createElement('div');
+              line2.className = 'text-[11px] text-on-surface-variant mt-0.5';
+              line2.textContent = 'Thợ hiện tại: ' + (t.barberName || 'Chưa phân') + ' · ' + t.time;
+              itemBtn.append(line1, line2);
+              itemBtn.addEventListener('click', () => selectRescheduleTarget(t, true));
+              rescheduleServiceList.append(itemBtn);
+            });
+          } else {
+            rescheduleServicePicker.classList.add('hidden');
+          }
+
           rescheduleModal.showModal();
-          refreshSlots();
+          selectRescheduleTarget(targets[0], isMulti);
           try {
             barberCatalog ??= fetch(rescheduleForm.dataset.catalogEndpoint).then(response => {
               if (!response.ok) throw new Error();
               return response.json();
             }).catch(error => { barberCatalog = null; throw error; });
-            const catalog = await barberCatalog;
-            if (activeSchedule !== source || !rescheduleModal.open) return;
+            loadedCatalog = await barberCatalog;
+            if (!rescheduleModal.open || !activeSchedule) return;
             const selected = rescheduleBarberSelect.value;
-            const eligible = new Set(eligibleRescheduleBarbers(catalog, source).map(barber => String(barber.id)));
-            showBarbers(source, eligible);
+            const eligible = new Set(eligibleRescheduleBarbers(loadedCatalog, activeSchedule).map(barber => String(barber.id)));
+            showBarbers(activeSchedule, eligible);
             if (eligible.has(selected)) rescheduleBarberSelect.value = selected;
             else if (selected) refreshSlots();
           } catch {
