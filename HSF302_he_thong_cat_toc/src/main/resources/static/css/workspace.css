@@ -19,8 +19,6 @@
 }
 
 body.workspace-ui {
-  --bh-font-body: "Segoe UI", system-ui, sans-serif;
-  --bh-font-display: "Segoe UI", system-ui, sans-serif;
   background: var(--workspace-background);
   color: var(--workspace-ink);
   font-family: var(--bh-font-body, system-ui, sans-serif);

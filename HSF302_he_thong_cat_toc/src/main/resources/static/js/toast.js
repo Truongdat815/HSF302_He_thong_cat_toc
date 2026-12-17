@@ -135,7 +135,10 @@
     });
 
     candidates.forEach(function (item) {
-      var text = (item.el.textContent || '').trim();
+      var copy = item.el.cloneNode(true);
+      copy.querySelectorAll('.material-symbols-outlined').forEach(function (icon) { icon.remove(); });
+      var parts = Array.from(copy.querySelectorAll('p'), function (p) { return p.textContent.trim(); }).filter(Boolean);
+      var text = (parts.length ? parts.join('. ') : copy.textContent).replace(/\s+/g, ' ').replace(/([.!?])\./g, '$1').trim();
       if (!text) return;
       item.el.style.display = 'none';
       showToast(text, item.type);

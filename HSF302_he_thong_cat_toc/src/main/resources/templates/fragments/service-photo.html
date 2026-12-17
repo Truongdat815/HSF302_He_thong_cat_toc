@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Ảnh dịch vụ ở trang đặt lịch, cùng bộ ảnh với trang Bảng giá. -->
+<th:block th:fragment="photo(name, imageUrl)"
+          th:with="chosen=${name == 'Cắt tóc nam cơ bản' and imageUrl == '/img/work-textured-crop.jpg' ? '/img/barber-minh.jpg'
+                    : (name == 'Combo Gội - Cắt - Tạo Kiểu VIP' and imageUrl == '/img/work-dye-silver.jpg' ? '/img/barber-khang.jpg'
+                    : (name == 'Cắt tóc quý ông Quận 1' and imageUrl == '/img/work-textured-crop.jpg' ? '/img/barber-hoang.jpg'
+                    : (name == 'Gội đầu thư giãn' and imageUrl == '/img/work-beard-shave.jpg' ? '/img/menu-wash.jpg' : imageUrl)))}">
+  <img class="svc-photo" th:src="${#strings.isEmpty(chosen)} ? @{/img/hero-barbershop.jpg} : @{${chosen}}" alt="" loading="lazy">
+</th:block>
+</body>
+</html>

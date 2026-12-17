@@ -1,11 +1,11 @@
-@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@400..800&family=Playfair+Display:ital,wght@0,400..800;1,400..800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,500&display=swap");
 
 :root {
-  --bh-font-body: "Montserrat", system-ui, sans-serif;
-  --bh-font-display: "Playfair Display", Georgia, serif;
+  --bh-font-body: "Be Vietnam Pro", system-ui, sans-serif;
+  --bh-font-display: var(--bh-font-body);
 }
 
-body {
+html, body, pre, code, kbd, samp {
   font-family: var(--bh-font-body);
 }
 
@@ -13,7 +13,7 @@ h1, h2 {
   font-family: var(--bh-font-display);
 }
 
-button, input, select, textarea {
+button, input, optgroup, select, textarea {
   font-family: inherit;
 }
 
@@ -39,3 +39,7 @@ button, input, select, textarea {
   flex-shrink: 0;
   vertical-align: middle;
 }
+
+/* Color alternatives for legacy demo image URLs held in catalog records. */
+img[src$="/img/work-beard-shave.jpg"] { content:url("../img/barber-hoang.jpg"); }
+img[src$="/img/work-textured-crop.jpg"] { content:url("../img/barber-minh.jpg"); }

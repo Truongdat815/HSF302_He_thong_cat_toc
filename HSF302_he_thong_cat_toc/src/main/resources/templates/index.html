@@ -7,7 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="../static/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../static/css/barberhub-typography.css" th:href="@{/css/barberhub-typography.css}">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@400;500;600&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -28,8 +28,8 @@
             'outline-variant': '#C7C6CA',
           },
           fontFamily: {
-            serif: ['"Playfair Display"', 'Georgia', 'serif'],
-            sans: ['Montserrat', 'sans-serif'],
+            serif: ['var(--bh-font-display)'],
+            sans: ['var(--bh-font-body)'],
           }
         }
       }
@@ -42,9 +42,8 @@
   <header class="bg-matte-black text-white border-b border-white/10 sticky top-0 z-30">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
       <div class="flex items-center gap-3">
-        <span class="w-9 h-9 rounded-lg border border-muted-gold/60 flex items-center justify-center font-serif font-bold text-muted-gold text-sm tracking-tight">4M1W</span>
+        <img src="../static/img/logo-4m1w.svg" alt="4M1W Barbershop" class="h-9 w-auto">
         <div>
-          <p class="font-serif text-lg font-bold leading-tight">4M1W Barbershop</p>
           <p class="text-[11px] text-white/65 tracking-wide">HSF302 • UI/UX Interactive Demo Hub (32 màn hình)</p>
         </div>
       </div>
