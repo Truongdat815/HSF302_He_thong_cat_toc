@@ -383,10 +383,19 @@ public class BookingServiceImpl implements BookingService {
             }
         }
 
-        // Validate không cho 2 công đoạn trong cùng lịch hẹn (kể cả giữa 2 combo/dịch vụ khác nhau) trùng khung giờ
+        // Validate toàn bộ công đoạn/dịch vụ trong cùng 1 lịch hẹn phải cùng 1 ngày và không trùng khung giờ
         List<StagePlan> allPlansChrono = new ArrayList<>();
+        LocalDate appointmentDay = null;
         for (List<StagePlan> plans : plansByService.values()) {
-            allPlansChrono.addAll(plans);
+            for (StagePlan p : plans) {
+                if (appointmentDay == null) {
+                    appointmentDay = p.date;
+                } else if (!appointmentDay.equals(p.date)) {
+                    throw new BookingException("SAME_DAY_REQUIRED",
+                            "Tất cả các công đoạn và dịch vụ trong cùng một lịch hẹn phải nằm trong cùng một ngày.");
+                }
+                allPlansChrono.add(p);
+            }
         }
         allPlansChrono.sort(Comparator.comparing((StagePlan p) -> p.startsAt).thenComparing(p -> p.endsAt));
         for (int i = 1; i < allPlansChrono.size(); i++) {
