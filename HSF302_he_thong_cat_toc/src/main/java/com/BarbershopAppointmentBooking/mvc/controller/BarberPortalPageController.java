@@ -55,18 +55,23 @@ public class BarberPortalPageController {
         model.addAttribute("task", task);
         model.addAttribute("startWaitMillis", Math.max(0, task.start().toInstant().toEpochMilli() - clock.millis()));
         model.addAttribute("canCancelPendingChange", bookings.canBarberCancelPendingChange(id, barberId));
-        model.addAttribute("canMarkNoShow", bookings.canBarberMarkNoShow(id, barberId));
+        if (task.appointmentEnd() != null) {
+            model.addAttribute("endWaitMillis", Math.max(0, task.appointmentEnd().toInstant().toEpochMilli() - clock.millis()));
+        }
         return "barber/appointment-detail";
     }
 
     @PostMapping("/barber/appointments/{id}/no-show")
-    public String markNoShow(@RequestAttribute("authenticatedAccountId") Long barberId,
-                             @PathVariable Long id,
-                             @RequestParam(required = false) String reason,
-                             RedirectAttributes redirect) {
+    public String cancelOverdue(@RequestAttribute("authenticatedAccountId") Long barberId,
+                                @PathVariable Long id, @RequestParam String reason,
+                                @RequestParam(defaultValue = "false") boolean confirmed,
+                                RedirectAttributes redirect) {
         try {
-            bookings.markNoShowAsBarber(id, barberId, reason);
-            redirect.addFlashAttribute("successMessage", "Đã ghi nhận khách không đến và hủy lịch hẹn.");
+            if (!confirmed) {
+                throw new BookingException("CONFIRM_REQUIRED", "Vui lòng xác nhận hủy lịch hẹn.");
+            }
+            bookings.cancelOverdueAsBarber(id, barberId, reason);
+            redirect.addFlashAttribute("successMessage", "Đã hủy lịch hẹn quá giờ.");
         } catch (BookingException ex) {
             redirect.addFlashAttribute("errorMessage", BookingMessages.localize(ex));
         }

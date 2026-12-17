@@ -33,7 +33,8 @@
               <p class="font-label text-xs text-on-surface-variant uppercase tracking-wider">Đơn cắt tóc</p>
               <h1 class="font-display text-2xl font-bold text-on-surface tabular-nums" th:text="${appointment.appointmentCode}">BK-001</h1>
             </div>
-            <span class="ui-badge" th:attr="data-status=${appointment.status}" th:switch="${appointment.status}">
+            <span class="ui-badge" th:attr="data-status=${appointment.displayStatus}" th:switch="${appointment.displayStatus}">
+              <span th:case="'OVERDUE'">Quá giờ</span>
               <span th:case="'CONFIRMED'">Đã xác nhận</span>
               <span th:case="'PENDING'">Chờ xác nhận</span>
               <span th:case="'CHECKED_IN'">Đã đến tiệm</span>
@@ -72,6 +73,8 @@
              class="text-xs text-on-surface-variant bg-surface-container-low rounded-lg px-3 py-2">
             <strong>Ghi chú:</strong> <span th:text="${appointment.note}"></span>
           </p>
+          <p th:if="${appointment.overdue}" class="text-sm text-deep-red"
+             th:text="|Lịch đã quá giờ kết thúc (${#temporals.format(appointment.lastEndsAt, 'HH:mm dd/MM/yyyy')}). Hệ thống sẽ tự hủy sau 2 giờ nếu tiệm chưa xử lý.|"></p>
           <p th:if="${appointment.cancellationReason != null and !appointment.cancellationReason.isBlank()}"
              class="text-xs text-deep-red bg-deep-red-soft rounded-lg px-3 py-2">
             <strong>Lý do hủy:</strong> <span th:text="${appointment.cancellationReason}"></span>
@@ -110,7 +113,8 @@
                   <p class="text-xs font-semibold tabular-nums text-on-surface" th:if="${stage.startsAt != null and stage.endsAt != null}"
                      th:text="|${#temporals.format(stage.startsAt, 'HH:mm')} – ${#temporals.format(stage.endsAt, 'HH:mm')} (${#temporals.format(stage.startsAt, 'dd/MM')})|"></p>
                   <span class="inline-block px-2 py-0.5 rounded-full bg-surface-container text-[11px] font-semibold text-on-surface-variant"
-                        th:switch="${stage.status}">
+                        th:switch="${appointment.overdue and stage.status != 'COMPLETED' and stage.status != 'CANCELLED' ? 'OVERDUE' : stage.status}">
+                    <span th:case="'OVERDUE'">Quá giờ</span>
                     <span th:case="'CONFIRMED'">Đã xác nhận</span>
                     <span th:case="'PENDING'">Chờ xác nhận</span>
                     <span th:case="'CHECKED_IN'">Đã đến tiệm</span>

@@ -15,15 +15,17 @@ public class AppointmentNoShowScheduler {
         this.bookingService = bookingService;
     }
 
-    @Scheduled(fixedDelayString = "${booking.auto-noshow.delay-ms:300000}", initialDelayString = "${booking.auto-noshow.initial-delay-ms:15000}")
-    public void expirePastDayNoShows() {
-        try {
-            int count = bookingService.expirePastDayNoShows();
-            if (count > 0) {
-                log.info("Auto-marked {} past-day appointment(s) as NO_SHOW", count);
+    @Scheduled(fixedDelayString = "${booking.auto-noshow.delay-ms:60000}", initialDelayString = "${booking.auto-noshow.initial-delay-ms:15000}")
+    public void cancelExpiredAppointments() {
+        // Each call uses its own transaction so one failed cancellation cannot roll back the batch.
+        for (Long id : bookingService.findExpiredAppointmentIds()) {
+            try {
+                if (bookingService.cancelIfExpired(id)) {
+                    log.info("Auto-cancelled overdue appointment {}", id);
+                }
+            } catch (RuntimeException ex) {
+                log.error("Could not auto-cancel overdue appointment {}", id, ex);
             }
-        } catch (RuntimeException ex) {
-            log.error("Auto-NO_SHOW sweep failed", ex);
         }
     }
 }

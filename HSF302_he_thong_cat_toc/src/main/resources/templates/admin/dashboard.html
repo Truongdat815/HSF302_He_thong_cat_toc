@@ -303,7 +303,7 @@
                     <div class="flex flex-wrap gap-1.5">
                       <span class="px-2.5 py-1 rounded-full font-label text-label-sm whitespace-nowrap"
                             th:classappend="${row.status == 'COMPLETED' ? 'bg-success text-on-success' : (row.status == 'CONFIRMED' ? 'bg-primary text-on-primary' : (row.status == 'CANCELLED' or row.status == 'NO_SHOW' ? 'bg-deep-red-soft text-on-deep-red-soft' : 'bg-muted-gold-soft text-on-muted-gold-soft'))}"
-                            th:text="${row.status == 'COMPLETED' ? 'Hoàn thành' : (row.status == 'CONFIRMED' ? 'Đã xác nhận' : (row.status == 'IN_PROGRESS' ? 'Đang phục vụ' : (row.status == 'CANCELLED' ? 'Đã hủy' : (row.status == 'NO_SHOW' ? 'Vắng mặt' : 'Chờ xác nhận'))))}"></span>
+                            th:text="${row.status == 'OVERDUE' ? 'Quá giờ' : row.status == 'COMPLETED' ? 'Hoàn thành' : (row.status == 'CONFIRMED' ? 'Đã xác nhận' : (row.status == 'IN_PROGRESS' ? 'Đang phục vụ' : (row.status == 'CANCELLED' ? 'Đã hủy' : (row.status == 'NO_SHOW' ? 'Vắng mặt' : 'Chờ xác nhận'))))}"></span>
                       <span th:if="${row.holdStatus != 'NONE'}"
                             class="px-2.5 py-1 rounded-full font-label text-label-sm whitespace-nowrap"
                             th:classappend="${row.holdStatus == 'PAID' ? 'bg-secondary-container text-on-secondary-container' : (row.holdStatus == 'EXPIRED' ? 'bg-deep-red-soft text-on-deep-red-soft' : 'bg-surface-container-high text-on-surface-variant')}"

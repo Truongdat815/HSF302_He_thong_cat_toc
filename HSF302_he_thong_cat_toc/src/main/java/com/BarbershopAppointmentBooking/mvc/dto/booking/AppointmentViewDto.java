@@ -1,5 +1,6 @@
 package com.BarbershopAppointmentBooking.mvc.dto.booking;
 
+import com.BarbershopAppointmentBooking.mvc.utils.AppointmentTiming;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -31,6 +32,7 @@ public class AppointmentViewDto {
     private String cancellationReason;
     private BigDecimal totalPrice;
     private int totalDurationMinutes;
+    private boolean overdue;
     private boolean canCancelOrReschedule;
     @Builder.Default
     private List<String> serviceNames = new ArrayList<>();
@@ -41,4 +43,12 @@ public class AppointmentViewDto {
     @Builder.Default
     private List<AppointmentScheduleViewDto> schedules = new ArrayList<>();
     private OffsetDateTime createdAt;
+
+    public boolean isUpcoming() {
+        return !overdue && status != null && AppointmentTiming.OPEN.contains(status);
+    }
+
+    public String getDisplayStatus() {
+        return overdue ? "OVERDUE" : status;
+    }
 }

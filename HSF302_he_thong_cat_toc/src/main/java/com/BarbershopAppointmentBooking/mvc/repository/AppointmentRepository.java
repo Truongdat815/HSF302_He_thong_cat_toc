@@ -14,6 +14,20 @@ import java.util.Optional;
 
 @Repository
 public interface AppointmentRepository extends JpaRepository<Appointment, Long> {
+    @Query("""
+            select a.id from AppointmentSchedule s
+            join s.appointmentService line join line.appointment a
+            where a.status in :statuses
+            group by a.id
+            having max(s.endsAt) <= :cutoff
+            order by a.id
+            """)
+    List<Long> findExpiredIds(@Param("statuses") Collection<String> statuses,
+                              @Param("cutoff") OffsetDateTime cutoff);
+
+    @Query("select max(s.endsAt) from AppointmentSchedule s where s.appointmentService.appointment.id = :id")
+    OffsetDateTime findLastEnd(@Param("id") Long id);
+
     interface CustomerVisitProjection {
         Long getCustomerId();
         long getVisitCount();

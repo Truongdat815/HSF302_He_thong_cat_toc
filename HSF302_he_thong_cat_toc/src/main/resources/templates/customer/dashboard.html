@@ -51,6 +51,8 @@
             <a th:href="@{/my-appointments}">Xem tất cả lịch</a>
           </div>
 
+          <a th:if="${overdueCount > 0}" class="entry" th:href="@{/my-appointments(tab='OVERDUE')}"
+             th:text="|Xem ${overdueCount} lịch quá giờ đang chờ xử lý|"></a>
           <div th:if="${#lists.isEmpty(upcomingAppointments)}" class="entry is-blank">
             <p class="entry-when"><span class="entry-time" aria-hidden="true">--:--</span></p>
             <div class="entry-what">

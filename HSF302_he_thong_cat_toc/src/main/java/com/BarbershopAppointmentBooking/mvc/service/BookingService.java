@@ -55,9 +55,9 @@ public interface BookingService {
     AppointmentViewDto cancelAppointment(CancelRequestDto request, Long actorCustomerId, boolean isAdmin);
     boolean canBarberCancelPendingChange(Long detailId, Long barberId);
     void cancelPendingChangeAsBarber(Long detailId, Long barberId, String reason);
-    boolean canBarberMarkNoShow(Long detailId, Long barberId);
-    void markNoShowAsBarber(Long detailId, Long barberId, String reason);
-    int expirePastDayNoShows();
+    void cancelOverdueAsBarber(Long detailId, Long barberId, String reason);
+    List<Long> findExpiredAppointmentIds();
+    boolean cancelIfExpired(Long appointmentId);
 
     BookingDraftDto prepareRebookDraft(Long appointmentId, Long customerId);
 }
