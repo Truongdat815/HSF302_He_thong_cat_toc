@@ -233,6 +233,7 @@ public class BarberPortalServiceImpl implements BarberPortalService {
             if (!previous.isEmpty()) throw new ScheduleException("Cần hoàn thành các giai đoạn trước của dịch vụ.");
         }
         detail.setStatus(complete?"COMPLETED":"IN_PROGRESS"); detail.setUpdatedAt(now);
+        if (complete) detail.setCompletedAt(now);
         if (complete && note!=null) detail.setNote(trim(note));
         AppointmentDetailDto.convertToDto(appointmentDetailRepository.save(detail.convertToEntity(entityManager)));
         entityManager.flush();
@@ -249,7 +250,7 @@ public class BarberPortalServiceImpl implements BarberPortalService {
         var previousStatus = line.getStatus();
         line.setStatus(aggregate(visits.stream().map(AppointmentScheduleDto::getStatus).toList(),previousStatus));
         line.setUpdatedAt(now); AppointmentServiceDto.convertToDto(appointmentServiceRepository.save(line.convertToEntity(entityManager))); entityManager.flush();
-        if (!"COMPLETED".equals(previousStatus) && "COMPLETED".equals(line.getStatus())) {
+        if ("COMPLETED".equals(visit.getStatus())) {
             payroll.creditCompletedParts(line.getId(), now);
         }
         var lines=appointmentServiceRepository.findForAppointment(booking.getId()).stream().map(AppointmentServiceDto::convertToDto).toList();

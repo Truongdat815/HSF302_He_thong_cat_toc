@@ -14,10 +14,8 @@ import java.util.Collection;
 public interface AppointmentDetailRepository extends JpaRepository<AppointmentDetail, Long> {
     @Query("""
             from AppointmentDetail d join fetch d.appointmentSchedule s join fetch s.appointmentService l
-            where l.id=:line and l.status='COMPLETED' and d.status='COMPLETED'
-                and not exists (select 1 from AppointmentSchedule part where part.appointmentService=l
-                                and part.status <> 'COMPLETED'
-                                and (l.appointment.status <> 'CANCELLED' or part.status <> 'CANCELLED'))
+            where l.id=:line and d.status='COMPLETED' and s.status='COMPLETED'
+                and (l.service.isCombo=false or l.status='COMPLETED')
               and d.id = (select min(x.id) from AppointmentDetail x where x.appointmentSchedule=s and x.status='COMPLETED')
               and not exists (select 1 from BarberCommission c where c.detail.appointmentSchedule=s)
             """)

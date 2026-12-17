@@ -71,5 +71,10 @@ public class Branch {
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
 
-
+    @Column(name = "payroll_closing_day")
+    private Short payrollClosingDay = 25;
+    @Column(name = "payroll_next_closing_day")
+    private Short payrollNextClosingDay;
+    @Column(name = "payroll_change_month")
+    private java.time.LocalDate payrollChangeMonth;
 }

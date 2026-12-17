@@ -71,7 +71,7 @@ class LocalE2eRenderSmokeTest {
                 .andExpect(content().string(containsString("BH-DONE-001")))
                 .andExpect(content().string(containsString("id=\"review-modal\"")))
                 .andExpect(content().string(containsString("value=\"4.5\"")))
-                .andExpect(content().string(containsString("Đánh giá thợ")))
+                .andExpect(content().string(containsString("Đánh giá Nguyễn Minh Tuấn")))
                 .andExpect(content().string(containsString("</html>")));
 
         mvc.perform(get("/customer/home"))

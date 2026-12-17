@@ -19,7 +19,11 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
-import java.time.Clock;
+import com.BarbershopAppointmentBooking.mvc.service.BookingService;
+import com.BarbershopAppointmentBooking.mvc.service.PayrollPeriodService;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import java.util.Locale;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -31,7 +35,8 @@ public class PayrollController {
     private final PayrollService payroll;
     private final CommissionPolicyService policy;
     private final BarberPortalService barberPortal;
-    private final Clock clock;
+    private final PayrollPeriodService cycles;
+    private final BookingService bookings;
     private final AdminCatalogBranch catalog;
 
     private void selectForWrite(Long branchId, HttpServletRequest request, Model model, RedirectAttributes redirect) {
@@ -44,8 +49,7 @@ public class PayrollController {
                         @RequestParam(required = false) YearMonth month, @RequestParam(required = false) Long barberId,
                         @RequestParam(required = false) LocalDateTime from,
                         @RequestParam(required = false) LocalDateTime to, Model model) {
-        var selected = selectedMonth(month);
-        model.addAttribute("month", selected);
+
         catalog.select(branchId, null, request, model);
         Long selectedId = AdminCatalogBranch.id(model);
         if (selectedId == null) return "admin/payroll";
@@ -57,7 +61,8 @@ public class PayrollController {
             model.addAttribute("failure", ex.getMessage());
             model.addAttribute("invalidPeriod", true);
         }
-        var page = payroll.statement(selectedId, selected, barberId, period);
+        var page = payroll.statement(selectedId, month, barberId, period);
+        model.addAttribute("month",page.cycle().month());
         if (barberId != null && page.barbers().stream().noneMatch(b -> b.id().equals(barberId))) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Thợ không thuộc chi nhánh đang chọn.");
         }
@@ -69,7 +74,7 @@ public class PayrollController {
         model.addAttribute("totalPaid", page.totals().stream()
                 .map(PayrollService.BarberPay::paidInMonth).reduce(BigDecimal.ZERO, BigDecimal::add));
         model.addAttribute("totalPayable", page.totals().stream()
-                .map(PayrollService.BarberPay::payable).reduce(BigDecimal.ZERO, BigDecimal::add));
+                .map(PayrollService.BarberPay::debt).reduce(BigDecimal.ZERO, BigDecimal::add));
         return "admin/payroll";
     }
 
@@ -134,39 +139,100 @@ public class PayrollController {
         return "redirect:/admin/payroll" + anchor;
     }
 
+    @PostMapping("/admin/payroll/closing-day")
+    public String closingDay(@RequestParam Long branchId, @RequestParam int day, @RequestParam YearMonth month,
+                             HttpServletRequest request, Model model, RedirectAttributes redirect) {
+        selectForWrite(branchId,request,model,redirect);
+        return configure(month,redirect,"#closing-day",() -> cycles.configure(branchId,day),
+                "Đã lưu ngày chốt áp dụng từ kỳ tiếp theo.");
+    }
+
     @PostMapping("/admin/payroll/payouts")
     public String recordPayout(@RequestParam Long branchId, HttpServletRequest request, Model model,
                                @RequestAttribute("authenticatedAccountId") Long adminId,
                                @RequestParam Long barberId, @RequestParam YearMonth month, @RequestParam String reference,
-                               @RequestParam BigDecimal expectedAmount,
-                               @RequestParam(required = false) LocalDateTime from,
-                               @RequestParam(required = false) LocalDateTime to, RedirectAttributes redirect) {
-        selectForWrite(branchId, request, model, redirect);
+                               @RequestParam BigDecimal amount, @RequestParam String method,
+                               @RequestParam(defaultValue="false") boolean detail, RedirectAttributes redirect) {
+        selectForWrite(branchId,request,model,redirect);
         try {
-            var period = from == null && to == null ? null : new PayrollService.Period(from, to);
-            payroll.recordPayout(branchId, barberId, adminId, reference, expectedAmount, period);
-            redirect.addFlashAttribute("notice", "Đã ghi nhận chi hoa hồng.");
-        } catch (CatalogValidationException | ScheduleException ex) {
-            redirect.addFlashAttribute("failure", ex.getMessage());
+            payroll.pay(branchId,barberId,adminId,reference,amount,method,month);
+            redirect.addFlashAttribute("notice","Đã ghi nhận chi hoa hồng.");
+        } catch (CatalogValidationException ex) {
+            redirect.addFlashAttribute("failure",ex.getMessage());
         }
-        redirect.addAttribute("month", month);
-        redirect.addAttribute("barberId", barberId);
-        if (from != null) redirect.addAttribute("from", from.toString());
-        if (to != null) redirect.addAttribute("to", to.toString());
+        redirect.addAttribute("month",month);
+        if (detail) return "redirect:/admin/payroll/barbers/" + barberId;
+        redirect.addAttribute("barberId",barberId);
         return "redirect:/admin/payroll";
+    }
+
+    @PostMapping("/admin/payroll/barbers/{id}/reverse/{payoutId}")
+    public String reverse(@PathVariable Long id, @PathVariable Long payoutId, @RequestParam Long branchId,
+                          @RequestAttribute("authenticatedAccountId") Long adminId, @RequestParam YearMonth month,
+                          @RequestParam String reason, HttpServletRequest request, Model model, RedirectAttributes redirect) {
+        selectForWrite(branchId,request,model,redirect);
+        try {
+            payroll.reverse(branchId,id,payoutId,adminId,reason);
+            redirect.addFlashAttribute("notice","Đã ghi bút toán bù vào kỳ hiện tại.");
+        } catch (CatalogValidationException ex) {
+            redirect.addFlashAttribute("failure",ex.getMessage());
+        }
+        redirect.addAttribute("month",month);
+        return "redirect:/admin/payroll/barbers/" + id;
+    }
+
+    @GetMapping("/admin/payroll/barbers/{id}")
+    public String employee(@PathVariable Long id, @RequestParam(required=false) Long branchId,
+                           @RequestParam(required=false) YearMonth month, @ModelAttribute Filters filters,
+                           HttpServletRequest request, Model model) {
+        catalog.select(branchId,null,request,model);
+        return detail(AdminCatalogBranch.id(model),id,month,filters,true,model);
+    }
+
+    @GetMapping("/admin/payroll/barbers/{id}/orders/{appointmentId}")
+    public String order(@PathVariable Long id, @PathVariable Long appointmentId, @RequestParam Long branchId,
+                        @RequestParam YearMonth month, HttpServletRequest request, Model model) {
+        catalog.select(branchId,null,request,model);
+        var order = bookings.getAppointmentViewById(appointmentId);
+        if (!branchId.equals(order.getBranchId()) || order.getSchedules().stream().noneMatch(s -> id.equals(s.getBarberId())))
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        model.addAttribute("order",order);
+        model.addAttribute("barberId",id);
+        model.addAttribute("month",month);
+        return "admin/payroll-order";
     }
 
     @GetMapping("/barber/commissions")
     public String barber(@RequestAttribute("authenticatedAccountId") Long barberId,
-                         @RequestParam(required = false) YearMonth month, Model model) {
-        var selected = selectedMonth(month);
-        model.addAttribute("month", selected);
-        model.addAttribute("page", payroll.month(selected, barberId));
-        model.addAttribute("profile", barberPortal.getProfile(barberId));
-        return "barber/commissions";
+                         @RequestParam(required=false) Long branchId, @RequestParam(required=false) YearMonth month,
+                         @ModelAttribute Filters filters, Model model) {
+        var options = payroll.branchesFor(barberId);
+        if (branchId!=null && options.stream().noneMatch(b -> b.id().equals(branchId)))
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        model.addAttribute("myBranches",options);
+        model.addAttribute("profile",barberPortal.getProfile(barberId));
+        return detail(branchId==null ? options.getFirst().id() : branchId,barberId,month,filters,false,model);
     }
 
-    private YearMonth selectedMonth(YearMonth month) {
-        return month == null ? YearMonth.now(clock.withZone(ZoneId.of("Asia/Ho_Chi_Minh"))) : month;
+    public record Filters(String q, String status, Integer page) {}
+
+    private String detail(Long branchId, Long id, YearMonth month, Filters filters, boolean admin, Model model) {
+        if (branchId==null) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        var data = payroll.statement(branchId,month,id,null);
+        if (data.totals().isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        var q = filters.q()==null ? "" : filters.q().strip();
+        var status = filters.status()==null ? "" : filters.status();
+        var rows = data.credits().stream()
+                .filter(c -> c.code().toLowerCase(Locale.ROOT).contains(q.toLowerCase(Locale.ROOT)))
+                .filter(c -> status.isEmpty() || status.equals(c.status())).toList();
+        int index = Math.max(0,Math.min(filters.page()==null ? 0 : filters.page(),(rows.size()-1)/20));
+        var slice = rows.subList(index*20,Math.min(rows.size(),index*20+20));
+        model.addAttribute("entries",new PageImpl<>(slice,PageRequest.of(index,20),rows.size()));
+        model.addAttribute("isAdmin",admin);
+        model.addAttribute("month",data.cycle().month());
+        model.addAttribute("page",data);
+        model.addAttribute("row",data.totals().getFirst());
+        model.addAttribute("detailPath",admin ? "/admin/payroll/barbers/"+id : "/barber/commissions");
+        return admin ? "admin/payroll-detail" : "barber/commissions";
     }
 }
