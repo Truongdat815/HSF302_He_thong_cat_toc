@@ -29,7 +29,8 @@ public class BarberPortalPageController {
         model.addAttribute("profile",profile);
         model.addAttribute("timeZone",ZoneId.of(profile.timezone()));
         model.addAttribute("statuses",Map.of("PENDING","Chờ hoàn tất đặt lịch","CONFIRMED","Đã đặt lịch",
-                "CHECKED_IN","Đã đến tiệm","IN_PROGRESS","Đang phục vụ","COMPLETED","Hoàn thành","CANCELLED","Đã hủy","REJECTED","Đã từ chối"));
+                "CHECKED_IN","Đã đến tiệm","IN_PROGRESS","Đang phục vụ","COMPLETED","Hoàn thành",
+                "CANCELLED","Đã hủy","NO_SHOW","Khách không đến","REJECTED","Đã từ chối"));
         model.addAttribute("paymentStatuses",Map.of("WAITING","Chờ thanh toán cọc","PAID","Đã thu đủ cọc",
                 "EXPIRED","Giữ chỗ đã hết hạn","WAIVED","Không còn yêu cầu cọc","NONE","Không có giữ chỗ thanh toán"));
     }
@@ -54,7 +55,22 @@ public class BarberPortalPageController {
         model.addAttribute("task", task);
         model.addAttribute("startWaitMillis", Math.max(0, task.start().toInstant().toEpochMilli() - clock.millis()));
         model.addAttribute("canCancelPendingChange", bookings.canBarberCancelPendingChange(id, barberId));
+        model.addAttribute("canMarkNoShow", bookings.canBarberMarkNoShow(id, barberId));
         return "barber/appointment-detail";
+    }
+
+    @PostMapping("/barber/appointments/{id}/no-show")
+    public String markNoShow(@RequestAttribute("authenticatedAccountId") Long barberId,
+                             @PathVariable Long id,
+                             @RequestParam(required = false) String reason,
+                             RedirectAttributes redirect) {
+        try {
+            bookings.markNoShowAsBarber(id, barberId, reason);
+            redirect.addFlashAttribute("successMessage", "Đã ghi nhận khách không đến và hủy lịch hẹn.");
+        } catch (BookingException ex) {
+            redirect.addFlashAttribute("errorMessage", BookingMessages.localize(ex));
+        }
+        return "redirect:/barber/appointments/" + id;
     }
 
     @PostMapping("/barber/appointments/{id}/cancel-pending-change")

@@ -29,4 +29,21 @@ public interface AppointmentScheduleRepository extends JpaRepository<Appointment
 
     @Query("from AppointmentSchedule s where s.appointmentService.id=:id")
     List<AppointmentSchedule> findForServiceLine(@Param("id") Long id);
+
+    @Query("""
+            select count(s) > 0 from AppointmentSchedule s
+            join s.appointmentService aps
+            join aps.appointment a
+            where a.customer.id = :customerId
+              and (:excludeAppointmentId is null or a.id <> :excludeAppointmentId)
+              and a.status in ('PENDING', 'CONFIRMED', 'CHECKED_IN', 'IN_PROGRESS')
+              and s.status not in ('COMPLETED', 'CANCELLED', 'REJECTED')
+              and s.startsAt < :endsAt
+              and s.endsAt > :startsAt
+            """)
+    boolean existsActiveCustomerOverlap(
+            @Param("customerId") Long customerId,
+            @Param("excludeAppointmentId") Long excludeAppointmentId,
+            @Param("startsAt") java.time.OffsetDateTime startsAt,
+            @Param("endsAt") java.time.OffsetDateTime endsAt);
 }
