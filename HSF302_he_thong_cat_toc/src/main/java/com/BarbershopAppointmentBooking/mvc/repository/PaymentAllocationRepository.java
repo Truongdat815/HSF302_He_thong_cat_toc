@@ -198,4 +198,11 @@ public interface PaymentAllocationRepository extends JpaRepository<PaymentAlloca
     List<BarberRevenueProjection> summarizeNetRevenueByPricingBarberAndBranch(@Param("from") OffsetDateTime from,
                                                                               @Param("to") OffsetDateTime to,
                                                                               @Param("branchId") Long branchId);
+
+    @Query("""
+            select pa from PaymentAllocation pa join fetch pa.payment p
+            where pa.appointmentService.id in :lines and p.status='SUCCEEDED'
+              and p.type in ('COLLECTION','REFUND') order by p.paidAt, p.id
+            """)
+    List<PaymentAllocation> payrollEvents(Collection<Long> lines);
 }

@@ -94,10 +94,18 @@ class BookingIntegrationTest {
         @Primary
         Clock bookingTestClock() {
             // 2026-12-09 08:00 Asia/Ho_Chi_Minh (01:00 UTC)
-            return Clock.fixed(Instant.parse("2026-12-09T01:00:00Z"), ZoneId.of("Asia/Ho_Chi_Minh"));
+            return new PayrollTestClock();
         }
     }
 
+    static class PayrollTestClock extends Clock {
+        private Instant time = Instant.parse("2026-12-09T01:00:00Z");
+        @Override public Instant instant() { return time; }
+        @Override public ZoneId getZone() { return ZoneId.of("Asia/Ho_Chi_Minh"); }
+        @Override public Clock withZone(ZoneId id) { return Clock.fixed(time,id); }
+    }
+
+    @Autowired PayrollPeriodService periods;
     @Autowired MockMvc mvc;
     @Autowired EntityManager em;
     @Autowired BookingService bookingService;
@@ -171,7 +179,7 @@ class BookingIntegrationTest {
                         .sessionAttr(AuthSessionKeys.LOGGED_IN_CUSTOMER_ID, fx.customer1.getId()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(created.getAppointmentCode())))
-                .andExpect(content().string(containsString("150.000 đ")));
+                .andExpect(content().string(containsString("150.000 VNĐ")));
         mvc.perform(get("/my-appointments/" + created.getAppointmentId())
                         .with(user(fx.customer2.getAccount().getPhone()).roles(Roles.CUSTOMER))
                         .sessionAttr(AuthSessionKeys.LOGGED_IN_CUSTOMER_ID, fx.customer2.getId()))
@@ -424,6 +432,10 @@ class BookingIntegrationTest {
         refund.setIdempotencyKey("payroll-combo-refund");
         payments.recordRefund(payment.payment().getId(), refund);
         assertEquals(new BigDecimal("40000"), payroll.month(month, fx.masterBarber.getId()).totals().getFirst().excessPaid());
+        var afterRefund = payroll.month(month, fx.masterBarber.getId());
+        assertEquals(new BigDecimal("40000"), afterRefund.totals().getFirst().reduction());
+        assertTrue(afterRefund.movements().stream().anyMatch(m -> m.amount().equals(new BigDecimal("-40000"))
+                && m.code().equals(booked.getAppointmentCode())));
 
         var cut = bookingService.getServiceStages(fx.singleService.getId()).getFirst();
         payroll.saveRate(fx.branch.getId(), fx.masterBarber.getId(), cut.getId(), rateDate, new BarberPayRateForm(new BigDecimal("50")));
@@ -446,7 +458,28 @@ class BookingIntegrationTest {
         mvc.perform(get("/barber/commissions").param("month", month.toString())
                         .with(user(barberPrincipal)))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("CHI-02")));
+                .andExpect(content().string(containsString("CHI-02")))
+                .andExpect(content().string(containsString("/barber/appointments/")));
+        mvc.perform(get("/barber/commissions").param("month", month.toString())
+                        .param("status", "EXCESS").param("q", booked.getAppointmentCode())
+                        .param("page", "99").with(user(barberPrincipal)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Chi tiết hoa hồng (1)")))
+                .andExpect(content().string(containsString("(40.000 VNĐ)")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString(extra.getAppointmentCode()))));
+        mvc.perform(get("/barber/commissions").param("branchId", "-1").with(user(barberPrincipal)))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/admin/payroll/barbers/{id}",fx.masterBarber.getId()).with(user(barberPrincipal)))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/admin/payroll/barbers/{id}",fx.masterBarber.getId())
+                        .param("month",month.toString()).param("branchId",fx.branch.getId().toString())
+                        .with(user("admin").roles(Roles.ADMIN)))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("CHI-02")))
+                .andExpect(content().string(containsString("/orders/"+booked.getAppointmentId())));
+        mvc.perform(get("/admin/payroll/barbers/{id}/orders/{order}",fx.masterBarber.getId(),booked.getAppointmentId())
+                        .param("month",month.toString()).param("branchId",fx.branch.getId().toString())
+                        .with(user("admin").roles(Roles.ADMIN)))
+                .andExpect(status().isOk()).andExpect(content().string(containsString(booked.getAppointmentCode())));
         mvc.perform(get("/admin/payroll").param("month", month.toString()).with(user("admin").roles(Roles.ADMIN)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Bảng kê theo thợ")))
@@ -553,7 +586,7 @@ class BookingIntegrationTest {
         mvc.perform(get("/admin/payroll").with(admin)
                         .param("branchId", branchId).param("barberId", barberId).param("month", month))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Số còn có thể chi tính trên tất cả các kỳ.")))
+                .andExpect(content().string(containsString("Số có thể chi hiện tại đã trừ các khoản trả sau ngày chốt.")))
                 .andExpect(content().string(containsString("Xem bảng kê")));
 
         var invalid = mvc.perform(get("/admin/payroll").with(admin)
@@ -591,6 +624,84 @@ class BookingIntegrationTest {
         var error = assertThrows(CatalogValidationException.class, () -> payroll.recordPayout(
                 other.getId(), fx.masterBarber.getId(), 1L, "CHI-TEST", BigDecimal.ONE));
         assertTrue(error.getMessage().contains("chi nhánh"));
+    }
+
+    @Test
+    void payrollRollsForwardRefundsAndSeparatesTheBranchAfterTransfer() {
+        var fx = seedFixture();
+        var branch = fx.branch.getId();
+        var barber = fx.masterBarber.getId();
+        var december = YearMonth.of(2026,12);
+        var fake = (PayrollTestClock) clock;
+        var initial = fake.time;
+        try {
+            var stage = bookingService.getServiceStages(fx.singleService.getId()).getFirst();
+            payroll.saveRate(branch,barber,stage.getId(),december.atDay(1),new BarberPayRateForm(new BigDecimal("50")));
+            var booked = bookingService.createBooking(BookingRequestDto.builder().branchId(branch).customerId(fx.customer1.getId())
+                    .contactName("Test").contactPhone("0911112222").policyAccepted(true)
+                    .serviceIds(List.of(fx.singleService.getId())).barberId(barber).appointmentDate(bookingDate)
+                    .startTime(LocalTime.of(16,0)).build());
+            finishPayrollPart(booked.getSchedules().getFirst().getAppointmentDetailId(),barber);
+            var collect = new PaymentCollectionForm();
+            collect.setAppointmentId(booked.getAppointmentId());
+            collect.setAmount(booked.getTotalPrice());
+            collect.setMethod("CASH");
+            collect.setIdempotencyKey("rollover-payment");
+            var receipt = payments.recordCollection(collect);
+            var admin = new Admin();
+            admin.setAccount(account("Payroll", "0999900789", "rollover@example.test",OffsetDateTime.now(clock)));
+            admin.setCreatedAt(OffsetDateTime.now(clock));
+            admin.setUpdatedAt(OffsetDateTime.now(clock));
+            em.persist(admin);
+            var due = booked.getTotalPrice().divide(new BigDecimal("2")).setScale(0);
+            var partial = new BigDecimal("10000");
+            payroll.pay(branch,barber,admin.getId(),"FIRST",partial,"TRANSFER",december);
+            payroll.pay(branch,barber,admin.getId(),"FIRST",partial,"TRANSFER",december);
+            periods.configure(branch,31);
+            var window = periods.cycle(branch,null).window();
+            assertEquals(LocalDate.of(2026,11,26),window.from().toLocalDate());
+            assertEquals(LocalDate.of(2026,12,26),window.to().toLocalDate());
+            fake.time = Instant.parse("2026-12-25T17:00:00Z");
+            periods.catchUp(branch);
+            var january = periods.cycle(branch,null);
+            assertEquals(december.plusMonths(1),january.month());
+            assertEquals(window.to(),january.window().from());
+            assertEquals(LocalDate.of(2027,2,1),january.window().to().toLocalDate());
+            var debt = due.subtract(partial);
+            var old = payroll.statement(branch,december,barber,null);
+            assertEquals("CLOSED",old.cycle().status());
+            assertEquals(debt,old.totals().getFirst().closing());
+            assertEquals(1,old.payouts().size());
+            var other = payrollBranch("New branch",OffsetDateTime.now(clock));
+            fx.masterBarber.setBranch(other);
+            em.flush();
+            assertEquals(0,payroll.statement(other.getId(),null,barber,null).totals().getFirst().payable().signum());
+            payroll.pay(branch,barber,admin.getId(),"SECOND",debt,"CASH",december);
+            assertEquals(0,payroll.statement(branch,december,barber,null).totals().getFirst().payable().signum());
+            fake.time = Instant.parse("2027-01-04T00:00:00Z");
+            var refund = new PaymentRefundForm();
+            refund.setAmount(new BigDecimal("10000"));
+            refund.setMethod("CASH");
+            refund.setIdempotencyKey("rollover-refund");
+            payments.recordRefund(receipt.payment().getId(),refund);
+            var jan = payroll.statement(branch,january.month(),barber,null).totals().getFirst();
+            assertEquals(debt,jan.opening());
+            assertEquals(new BigDecimal("5000"),jan.reduction());
+            assertEquals(new BigDecimal("-5000"),jan.closing());
+            fake.time = Instant.parse("2027-03-03T01:00:00Z");
+            periods.catchUp(branch);
+            periods.catchUp(branch);
+            var march = payroll.statement(branch,null,barber,null).totals().getFirst();
+            assertEquals(new BigDecimal("-5000"),march.opening());
+            assertEquals(new BigDecimal("5000"),march.excessPaid());
+            assertEquals(debt,payroll.statement(branch,december,barber,null).totals().getFirst().closing());
+            payroll.reverse(branch,barber,old.payouts().getFirst().id(),admin.getId(),"Sai mã");
+            assertEquals(new BigDecimal("5000"),payroll.statement(branch,null,barber,null).totals().getFirst().payable());
+            assertThrows(CatalogValidationException.class,
+                    () -> payroll.pay(branch,barber,admin.getId(),"OVER",partial,"CASH",null));
+        } finally {
+            fake.time = initial;
+        }
     }
 
     private void finishPayrollPart(Long detailId, Long barberId) {
@@ -710,12 +821,11 @@ class BookingIntegrationTest {
         Long scheduleId = created.getSchedules().getFirst().getScheduleId();
         Long detailId = created.getSchedules().getFirst().getAppointmentDetailId();
 
-        // Non-owner cannot view success page, export ICS, rebook, reschedule, or cancel
+        // Non-owner cannot view success page, rebook, reschedule, or cancel
         mvc.perform(get("/booking/success/{code}", created.getAppointmentCode())
                         .with(user(fx.customer2.getAccount().getPhone()).roles(Roles.CUSTOMER))
                         .sessionAttr(AuthSessionKeys.LOGGED_IN_CUSTOMER_ID, fx.customer2.getId()))
                 .andExpect(status().isNotFound());
-        assertThrows(BookingException.class, () -> bookingService.generateScheduleIcs(scheduleId, fx.customer2.getId(), false));
         assertThrows(BookingException.class, () -> bookingService.prepareRebookDraft(created.getAppointmentId(), fx.customer2.getId()));
         assertThrows(BookingException.class, () -> bookingService.cancelAppointment(CancelRequestDto.builder().appointmentId(created.getAppointmentId()).build(), fx.customer2.getId(), false));
 
@@ -735,11 +845,7 @@ class BookingIntegrationTest {
         assertTrue(notificationRepository.findByAppointmentScheduleIdAndStatus(scheduleId, "PENDING").stream()
                 .anyMatch(n -> "CHANGED".equals(n.getType())));
 
-        // ICS & rebook
-        String ics = bookingService.generateScheduleIcs(scheduleId, fx.customer1.getId(), false);
-        assertTrue(ics.contains("BEGIN:VCALENDAR"));
-        assertTrue(ics.contains(created.getAppointmentCode()));
-
+        // Rebook
         BookingDraftDto draft = bookingService.prepareRebookDraft(created.getAppointmentId(), fx.customer1.getId());
         assertEquals(List.of(fx.singleService.getId()), draft.getServiceIds());
 
@@ -1236,6 +1342,234 @@ class BookingIntegrationTest {
                 .andExpect(header().string("Location", containsString("/login"))).andReturn();
         var session = saved.getRequest().getSession(false);
         assertTrue(session == null || session.getAttribute(BookingController.SESSION_BOOKING_DRAFT) == null);
+    }
+
+    @Test
+    void backendValidationRejectsInvalidPhoneNegativeDepositDuplicateServicesAndInactiveBranch() {
+        Fixture fx = seedFixture();
+
+        BookingException badPhone = assertThrows(BookingException.class, () -> bookingService.createBooking(
+                BookingRequestDto.builder()
+                        .customerId(fx.customer1.getId())
+                        .branchId(fx.branch.getId())
+                        .serviceIds(List.of(fx.singleService.getId()))
+                        .appointmentDate(bookingDate)
+                        .startTime(LocalTime.of(10, 0))
+                        .contactName("Khách A")
+                        .contactPhone("abc-not-phone")
+                        .policyAccepted(true)
+                        .build()));
+        assertEquals("INVALID_CONTACT_PHONE", badPhone.getCode());
+
+        BookingException negDeposit = assertThrows(BookingException.class, () -> bookingService.createBooking(
+                BookingRequestDto.builder()
+                        .customerId(fx.customer1.getId())
+                        .branchId(fx.branch.getId())
+                        .serviceIds(List.of(fx.singleService.getId()))
+                        .appointmentDate(bookingDate)
+                        .startTime(LocalTime.of(10, 0))
+                        .contactName("Khách A")
+                        .contactPhone("0901112222")
+                        .depositAmount(new BigDecimal("-50000"))
+                        .policyAccepted(true)
+                        .build()));
+        assertEquals("INVALID_DEPOSIT_HOLD", negDeposit.getCode());
+
+        BookingException dupSvc = assertThrows(BookingException.class, () -> bookingService.createBooking(
+                BookingRequestDto.builder()
+                        .customerId(fx.customer1.getId())
+                        .branchId(fx.branch.getId())
+                        .serviceIds(List.of(fx.singleService.getId(), fx.singleService.getId()))
+                        .appointmentDate(bookingDate)
+                        .startTime(LocalTime.of(10, 0))
+                        .contactName("Khách A")
+                        .contactPhone("0901112222")
+                        .policyAccepted(true)
+                        .build()));
+        assertEquals("DUPLICATE_SERVICE", dupSvc.getCode());
+
+        Branch closedBranch = new Branch();
+        closedBranch.setName("Chi nhánh tạm đóng");
+        closedBranch.setAddress("123 Nguyễn Huệ");
+        closedBranch.setPhone("02838220099");
+        closedBranch.setEmail("closed@4m1w.vn");
+        closedBranch.setTimezone("Asia/Ho_Chi_Minh");
+        closedBranch.setCancellationNoticeMinutes(120);
+        closedBranch.setStatus("INACTIVE");
+        closedBranch.setCreatedAt(OffsetDateTime.now(clock.withZone(zone)));
+        closedBranch.setUpdatedAt(OffsetDateTime.now(clock.withZone(zone)));
+        em.persist(closedBranch);
+        em.flush();
+        Long closedBranchId = closedBranch.getId();
+        BookingException inactiveBranchEx = assertThrows(BookingException.class, () -> bookingService.createBooking(
+                BookingRequestDto.builder()
+                        .customerId(fx.customer1.getId())
+                        .branchId(closedBranchId)
+                        .serviceIds(List.of(fx.singleService.getId()))
+                        .appointmentDate(bookingDate)
+                        .startTime(LocalTime.of(10, 0))
+                        .contactName("Khách A")
+                        .contactPhone("0901112222")
+                        .policyAccepted(true)
+                        .build()));
+        assertEquals("BRANCH_INACTIVE", inactiveBranchEx.getCode());
+    }
+
+    @Test
+    void customerAllowBarberChangeUnlocksAdminReassignmentAndDynamicSlotsAndAdminDetailWorks() throws Exception {
+        Fixture fx = seedFixture();
+        AppointmentViewDto created = bookingService.createBooking(BookingRequestDto.builder()
+                .customerId(fx.customer1.getId())
+                .branchId(fx.branch.getId())
+                .serviceIds(List.of(fx.singleService.getId()))
+                .barberId(fx.masterBarber.getId())
+                .appointmentDate(bookingDate)
+                .startTime(LocalTime.of(10, 0))
+                .contactName("Khách A")
+                .contactPhone("0901112222")
+                .policyAccepted(true)
+                .build());
+        Long scheduleId = created.getSchedules().getFirst().getScheduleId();
+
+        // Admin cannot switch barber while customer locked a specific barber
+        BookingException blocked = assertThrows(BookingException.class, () -> bookingService.proposeReschedule(
+                RescheduleRequestDto.builder()
+                        .appointmentScheduleId(scheduleId)
+                        .newBarberId(fx.seniorBarber.getId())
+                        .newDate(bookingDate)
+                        .newStartTime(LocalTime.of(10, 0))
+                        .build()));
+        assertEquals("BARBER_PREFERENCE", blocked.getCode());
+
+        // Customer grants permission for shop to propose another barber
+        mvc.perform(post("/my-appointments/{id}/allow-barber-change", created.getAppointmentId())
+                        .with(csrf())
+                        .with(user(fx.customer1.getAccount().getPhone()).roles(Roles.CUSTOMER))
+                        .sessionAttr(AuthSessionKeys.LOGGED_IN_CUSTOMER_ID, fx.customer1.getId()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/my-appointments/" + created.getAppointmentId()));
+
+        // Dynamic reassignment slots API returns valid available slots for seniorBarber
+        mvc.perform(get("/api/booking/reassignment-slots")
+                        .param("appointmentScheduleId", scheduleId.toString())
+                        .param("barberId", fx.seniorBarber.getId().toString())
+                        .param("date", bookingDate.toString())
+                        .with(user("admin").roles(Roles.ADMIN)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("10:00")));
+
+        // Admin can now propose seniorBarber at 10:00 and customer can accept
+        bookingService.proposeReschedule(RescheduleRequestDto.builder()
+                .appointmentScheduleId(scheduleId)
+                .newBarberId(fx.seniorBarber.getId())
+                .newDate(bookingDate)
+                .newStartTime(LocalTime.of(10, 0))
+                .reason("Thợ chính bận đột xuất")
+                .build());
+        var pending = bookingService.getLatestAppointmentChanges(List.of(created.getAppointmentId())).getFirst();
+        assertEquals("PENDING", pending.status());
+
+        bookingService.respondToReschedule(created.getAppointmentId(), pending.id(), fx.customer1.getId(), true);
+        AppointmentViewDto updated = bookingService.getAppointmentViewById(created.getAppointmentId());
+        assertEquals(fx.seniorBarber.getId(), updated.getPrimaryBarberId());
+
+        // Admin appointment detail page renders full order & proposal history
+        mvc.perform(get("/admin/appointments/{id}", created.getAppointmentId())
+                        .with(user("admin").roles(Roles.ADMIN)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(created.getAppointmentCode())))
+                .andExpect(content().string(containsString("Thợ chính bận đột xuất")));
+        mvc.perform(get("/admin/appointments/999999")
+                        .with(user("admin").roles(Roles.ADMIN)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void f12TamperingRedTeamAttacksAreBlockedByBackend() throws Exception {
+        Fixture fx = seedFixture();
+
+        // 1. Non-30-min grid time tampered via F12 (e.g. 10:07)
+        BookingException badTime = assertThrows(BookingException.class, () -> bookingService.createBooking(
+                BookingRequestDto.builder()
+                        .customerId(fx.customer1.getId())
+                        .branchId(fx.branch.getId())
+                        .serviceIds(List.of(fx.singleService.getId()))
+                        .appointmentDate(bookingDate)
+                        .startTime(LocalTime.of(10, 7))
+                        .contactName("Khách A")
+                        .contactPhone("0901112222")
+                        .policyAccepted(true)
+                        .build()));
+        assertEquals("INVALID_TIME_SLOT", badTime.getCode());
+
+        // 2. Tampered deposit: 1 VND, 999999 VND, fractional 5000.5 VND
+        for (String badVal : List.of("1", "999999", "5000.5")) {
+            BookingException depEx = assertThrows(BookingException.class, () -> bookingService.createBooking(
+                    BookingRequestDto.builder()
+                            .customerId(fx.customer1.getId())
+                            .branchId(fx.branch.getId())
+                            .serviceIds(List.of(fx.singleService.getId()))
+                            .appointmentDate(bookingDate)
+                            .startTime(LocalTime.of(10, 0))
+                            .contactName("Khách A")
+                            .contactPhone("0901112222")
+                            .depositAmount(new BigDecimal(badVal))
+                            .policyAccepted(true)
+                            .build()));
+            assertEquals("INVALID_DEPOSIT_HOLD", depEx.getCode());
+        }
+
+        // Create a legitimate appointment for IDOR / no-op / oversized reason tests
+        AppointmentViewDto created = bookingService.createBooking(BookingRequestDto.builder()
+                .customerId(fx.customer1.getId())
+                .branchId(fx.branch.getId())
+                .serviceIds(List.of(fx.singleService.getId()))
+                .barberId(fx.masterBarber.getId())
+                .appointmentDate(bookingDate)
+                .startTime(LocalTime.of(10, 0))
+                .contactName("Khách A")
+                .contactPhone("0901112222")
+                .policyAccepted(true)
+                .build());
+        Long scheduleId = created.getSchedules().getFirst().getScheduleId();
+
+        // 3. IDOR: customer2 trying to query reassignment slots of customer1's schedule -> 403 Forbidden
+        mvc.perform(get("/api/booking/reassignment-slots")
+                        .param("appointmentScheduleId", scheduleId.toString())
+                        .param("date", bookingDate.toString())
+                        .with(user(fx.customer2.getAccount().getPhone()).roles(Roles.CUSTOMER))
+                        .sessionAttr(AuthSessionKeys.LOGGED_IN_CUSTOMER_ID, fx.customer2.getId()))
+                .andExpect(status().isForbidden());
+
+        // 4. No-op reschedule (exact same barber & time)
+        BookingException noOp = assertThrows(BookingException.class, () -> bookingService.rescheduleSchedule(
+                RescheduleRequestDto.builder()
+                        .appointmentScheduleId(scheduleId)
+                        .newBarberId(fx.masterBarber.getId())
+                        .newDate(bookingDate)
+                        .newStartTime(LocalTime.of(10, 0))
+                        .build(), fx.customer1.getId(), false));
+        assertEquals("INVALID_RESCHEDULE", noOp.getCode());
+
+        // 5. Oversized cancel reason (>400 chars)
+        BookingException longReason = assertThrows(BookingException.class, () -> bookingService.cancelAppointment(
+                CancelRequestDto.builder()
+                        .appointmentId(created.getAppointmentId())
+                        .reason("x".repeat(450))
+                        .build(), fx.customer1.getId(), false));
+        assertEquals("INVALID_REQUEST", longReason.getCode());
+
+        // 6. Missing stageBookings on confirm-multi-stage does not throw 500 NPE
+        mvc.perform(post("/booking/confirm-multi-stage")
+                        .with(csrf())
+                        .with(user(fx.customer1.getAccount().getPhone()).roles(Roles.CUSTOMER))
+                        .sessionAttr(AuthSessionKeys.LOGGED_IN_CUSTOMER_ID, fx.customer1.getId())
+                        .param("branchId", fx.branch.getId().toString())
+                        .param("contactName", "Khách A")
+                        .param("contactPhone", "0901112222")
+                        .param("policyAccepted", "true"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/booking"));
     }
 
     private Branch payrollBranch(String name, OffsetDateTime now) {

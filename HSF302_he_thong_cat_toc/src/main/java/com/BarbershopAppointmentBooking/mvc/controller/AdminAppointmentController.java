@@ -7,9 +7,11 @@ import com.BarbershopAppointmentBooking.mvc.dto.booking.RescheduleRequestDto;
 import com.BarbershopAppointmentBooking.mvc.exception.BookingException;
 import com.BarbershopAppointmentBooking.mvc.service.BookingService;
 import com.BarbershopAppointmentBooking.mvc.service.CustomerService;
+import com.BarbershopAppointmentBooking.mvc.service.PaymentService;
 import com.BarbershopAppointmentBooking.mvc.utils.BookingMessages;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
@@ -35,7 +38,22 @@ public class AdminAppointmentController {
 
     private final BookingService bookingService;
     private final CustomerService customerService;
+    private final PaymentService paymentService;
     private final Clock clock;
+
+    @GetMapping("/{id}")
+    public String adminAppointmentDetail(@PathVariable Long id, Model model) {
+        AppointmentViewDto appointment;
+        try {
+            appointment = bookingService.getAppointmentViewById(id);
+        } catch (BookingException ex) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy lịch hẹn.");
+        }
+        model.addAttribute("appointment", appointment);
+        model.addAttribute("payment", paymentService.getAppointmentSummary(id));
+        model.addAttribute("changes", bookingService.getLatestAppointmentChanges(List.of(id)));
+        return "admin/appointment-detail";
+    }
 
     @GetMapping
     public String listAdminAppointments(@RequestParam(required = false) Long branchId,

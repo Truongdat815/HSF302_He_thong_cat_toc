@@ -57,7 +57,22 @@ public class CustomerAppointmentController {
         model.addAttribute("appointment", appointment);
         model.addAttribute("payment", paymentService.getAppointmentSummary(id));
         model.addAttribute("changes", bookingService.getLatestAppointmentChanges(List.of(id)));
+        boolean canAllowBarberChange = appointment.isCanCancelOrReschedule()
+                && appointment.getSchedules().stream().anyMatch(s -> Boolean.TRUE.equals(s.getBarberRequested()));
+        model.addAttribute("canAllowBarberChange", canAllowBarberChange);
         return "customer/appointment-detail";
+    }
+
+    @PostMapping("/{id}/allow-barber-change")
+    public String allowBarberChange(@PathVariable Long id, HttpSession session, RedirectAttributes redirect) {
+        try {
+            bookingService.allowBarberReassignment(id, resolveSessionCustomerId(session));
+            redirect.addFlashAttribute("successMessage",
+                    "Đã xác nhận cho phép tiệm đề xuất đổi sang thợ khác khi cần. Mọi thay đổi vẫn chờ bạn duyệt cuối cùng.");
+        } catch (BookingException ex) {
+            redirect.addFlashAttribute("errorMessage", BookingMessages.localize(ex));
+        }
+        return "redirect:/my-appointments/" + id;
     }
 
     @PostMapping("/{id}/changes/{proposalId}/response")

@@ -56,7 +56,7 @@ public class SecurityConfig {
                         "/customer/articles/**", "/api/barbers/*/available-slots").permitAll()
                 // Khách xem danh mục và hồ sơ công khai. Đặt lịch yêu cầu tài khoản khách hàng.
                 .requestMatchers(HttpMethod.GET, "/").permitAll()
-                .requestMatchers("/booking/success/**", "/booking/ics/**").hasAnyRole(Roles.CUSTOMER, Roles.ADMIN)
+                .requestMatchers("/booking/success/**", "/api/booking/reassignment-slots").hasAnyRole(Roles.CUSTOMER, Roles.ADMIN)
                 .requestMatchers("/booking", "/booking/**", "/api/booking/**",
                         "/customer/booking-step3-time", "/customer/booking-step3-time.html",
                         "/my-appointments", "/my-appointments/**",

@@ -83,7 +83,7 @@ public class RoleRedirectSuccessHandler implements AuthenticationSuccessHandler 
         if (path.startsWith("/barber")) {
             return Roles.BARBER.equals(role);
         }
-        if (path.startsWith("/booking/success/") || path.startsWith("/booking/ics/")) {
+        if (path.startsWith("/booking/success")) {
             return Roles.CUSTOMER.equals(role) || Roles.ADMIN.equals(role);
         }
         if (path.startsWith("/my-appointments") || path.startsWith("/customer/dashboard")

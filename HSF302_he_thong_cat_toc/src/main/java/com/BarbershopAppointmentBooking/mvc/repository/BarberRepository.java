@@ -41,4 +41,11 @@ public interface BarberRepository extends JpaRepository<Barber, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select b from Barber b where b.id = :id")
     Optional<Barber> findByIdForUpdate(@Param("id") Long id);
+
+    @Query("""
+            select b from Barber b join fetch b.account where b.branch.id=:branch or exists
+            (select 1 from BarberCommission c where c.barber=b and c.line.appointment.branch.id=:branch)
+            order by b.account.fullName,b.id
+            """)
+    List<Barber> payrollRoster(Long branch);
 }
