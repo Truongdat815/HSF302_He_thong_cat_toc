@@ -61,6 +61,10 @@ public class Branch {
     @Column(name = "payroll_shift_tiers")
     private String payrollShiftTiers;
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "payroll_review_tiers")
+    private String payrollReviewTiers;
+
     @NotNull
     @ColumnDefault("CURRENT_TIMESTAMP")
     @Column(name = "created_at", nullable = false)
