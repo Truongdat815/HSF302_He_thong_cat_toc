@@ -130,9 +130,9 @@ class CustomerProfileIntegrationTest {
                 .andExpect(content().string(containsString("Nguyễn Văn Khách")))
                 .andExpect(content().string(containsString("Đăng xuất")))
                 .andExpect(content().string(not(containsString("Quản trị lịch"))));
-        mvc.perform(get("/booking"))
+        mvc.perform(get("/booking").with(user(principal)))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("href=\"/login\"")))
+                .andExpect(content().string(containsString("Đăng xuất")))
                 .andExpect(content().string(not(containsString("Quản trị lịch"))));
     }
 

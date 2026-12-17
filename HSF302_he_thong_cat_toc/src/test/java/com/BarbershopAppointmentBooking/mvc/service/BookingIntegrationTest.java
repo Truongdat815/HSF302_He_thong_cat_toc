@@ -118,12 +118,12 @@ class BookingIntegrationTest {
 
     @Test
     void emptyBranchBookingPageRendersGracefullyWithout500() throws Exception {
-        mvc.perform(get("/booking"))
+        mvc.perform(get("/booking").with(user("customer").roles(Roles.CUSTOMER)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Hiện chưa có chi nhánh nào đang hoạt động")))
                 .andExpect(content().string(containsString("</html>")));
 
-        mvc.perform(get("/api/booking/slots").param("date", bookingDate.toString()))
+        mvc.perform(get("/api/booking/slots").with(user("customer").roles(Roles.CUSTOMER)).param("date", bookingDate.toString()))
                 .andExpect(status().isOk())
                 .andExpect(content().json("[]"));
     }
@@ -1207,11 +1207,8 @@ class BookingIntegrationTest {
         Fixture fx = seedFixture();
 
         mvc.perform(get("/booking").param("branchId", fx.branch.getId().toString()))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("/booking/save-draft")))
-                .andExpect(content().string(containsString("STAGE_CATALOG")))
-                .andExpect(content().string(containsString("Đăng nhập")))
-                .andExpect(content().string(containsString("</html>")));
+                .andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Location", containsString("/login")));
 
         var account = fx.customer1.getAccount();
         var principal = new AccountPrincipal(account.getId(), account.getPhone(), account.getPasswordHash(),
@@ -1225,7 +1222,7 @@ class BookingIntegrationTest {
     }
 
     @Test
-    void guestCanSaveComboChoicesBeforeSigningIn() throws Exception {
+    void guestCannotSaveComboChoicesBeforeSigningIn() throws Exception {
         Fixture fx = seedFixture();
         var saved = mvc.perform(post("/booking/save-draft").with(csrf())
                         .param("branchId", fx.branch.getId().toString())
@@ -1235,18 +1232,10 @@ class BookingIntegrationTest {
                         .param("stageBookings[0].appointmentDate", bookingDate.toString())
                         .param("stageBookings[0].startTime", "09:00")
                         .param("depositAmount", "50000"))
-                .andExpect(redirectedUrl("/login?loginRequired")).andReturn();
-        var session = (org.springframework.mock.web.MockHttpSession) saved.getRequest().getSession(false);
-        var draft = (BookingDraftDto) session.getAttribute(BookingController.SESSION_BOOKING_DRAFT);
-        assertTrue(draft.isReviewPending());
-        assertEquals(fx.masterBarber.getId(), draft.getStageBookings().getFirst().getBarberId());
-        assertEquals(LocalTime.of(9, 0), draft.getStageBookings().getFirst().getStartTime());
-        assertEquals(new BigDecimal("50000"), draft.getDepositAmount());
-
-        mvc.perform(get("/booking").session(session))
-                .andExpect(status().isOk())
-                .andExpect(model().attribute("bookingStartStep", 3))
-                .andExpect(content().string(containsString("BOOKING_STAGE_DRAFT")));
+                .andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Location", containsString("/login"))).andReturn();
+        var session = saved.getRequest().getSession(false);
+        assertTrue(session == null || session.getAttribute(BookingController.SESSION_BOOKING_DRAFT) == null);
     }
 
     private Branch payrollBranch(String name, OffsetDateTime now) {
