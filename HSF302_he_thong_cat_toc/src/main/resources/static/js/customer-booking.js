@@ -346,9 +346,12 @@
         groupBarberSelect.addEventListener('change', () => {
           syncComboBarberInputs(svcId);
           for (const item of stages) {
-            if (String(item.serviceId) === svcId) item.savedHour = '';
+            if (String(item.serviceId) === svcId) {
+              item.savedHour = '';
+              item.rawSlotsKey = null;
+            }
           }
-          refreshCombo(firstStageIdxForGroup);
+          refreshCombo(0);
         });
 
         stageRows.append(groupBox);
@@ -454,7 +457,10 @@
         retry.type = 'button';
         retry.className = 'hidden text-sm underline';
         retry.textContent = 'Tải lại giờ trống';
-        retry.addEventListener('click', () => refreshCombo(index));
+        retry.addEventListener('click', () => {
+          stages[index].rawSlotsKey = null;
+          refreshCombo(index);
+        });
         card.append(fields, status, retry);
         groupContainer.append(card);
         stages.push({
@@ -469,6 +475,8 @@
           hour,
           status,
           retry,
+          rawSlots: null,
+          rawSlotsKey: null,
           savedHour: saved?.startTime?.slice(0, 5) || ''
         });
         if (index === 0) {
@@ -479,80 +487,137 @@
                 stages[k].syncedDateHint.textContent = 'Thực hiện cùng ngày: ' + displayDate(day.value);
               }
               stages[k].savedHour = '';
+              stages[k].rawSlotsKey = null;
             }
             stages[0].savedHour = '';
+            stages[0].rawSlotsKey = null;
             refreshCombo(0);
           });
         }
         hour.addEventListener('change', () => {
           stages[index].savedHour = hour.value;
-          refreshCombo(index + 1);
+          refreshCombo(0, index);
         });
       }
     }
     if (!stages.length) stageRows.textContent = 'Dịch vụ chưa có công đoạn khả dụng.';
   }
 
-  function separatedByGap(current, previous, candidate) {
-    if (!previous) return true;
-    const sameService = String(current.serviceId) === String(previous.serviceId);
-    const gapMinutes = sameService ? current.stage.minimumGapMinutes : 0;
-    const previousEnd = Date.parse(previous.day.value + 'T' + previous.hour.value + ':00Z')
-      + (previous.stage.estimatedDurationMinutes + gapMinutes) * 60000;
-    return Date.parse(current.day.value + 'T' + candidate + ':00Z') >= previousEnd;
+  function previousInSameService(currentStages, index) {
+    if (index <= 0) return null;
+    const prev = currentStages[index - 1];
+    return String(prev.serviceId) === String(currentStages[index].serviceId) ? prev : null;
   }
 
-  async function refreshCombo(from) {
+  function candidateAllowed(currentStages, index, candidate) {
+    const current = currentStages[index];
+    const start = Date.parse(current.day.value + 'T' + candidate + ':00Z');
+    const end = start + (current.stage.estimatedDurationMinutes || 30) * 60000;
+
+    // 1. Trong cùng 1 gói/combo: bắt buộc công đoạn sau phải sau công đoạn trước + khoảng chờ minimumGapMinutes
+    const prevSame = previousInSameService(currentStages, index);
+    if (prevSame) {
+      if (!prevSame.hour.value) return false;
+      const gapMinutes = current.stage.minimumGapMinutes || 0;
+      const prevEnd = Date.parse(prevSame.day.value + 'T' + prevSame.hour.value + ':00Z')
+        + ((prevSame.stage.estimatedDurationMinutes || 30) + gapMinutes) * 60000;
+      if (start < prevEnd) return false;
+    }
+
+    // 2. Giữa các gói/dịch vụ khác nhau: cho phép xếp tự do trước hoặc sau, miễn không trùng (overlap) khung giờ
+    for (let k = 0; k < currentStages.length; k++) {
+      if (k === index) continue;
+      const other = currentStages[k];
+      if (String(other.serviceId) === String(current.serviceId)) continue;
+      if (!other.hour.value || !other.day.value) continue;
+      const otherStart = Date.parse(other.day.value + 'T' + other.hour.value + ':00Z');
+      const otherEnd = otherStart + (other.stage.estimatedDurationMinutes || 30) * 60000;
+      if (start < otherEnd && otherStart < end) return false;
+    }
+    return true;
+  }
+
+  async function refreshCombo(from, changedIndex = -1) {
     const request = ++comboRequest;
     const currentStages = stages;
     const remembered = currentStages.map(({savedHour}) => savedHour);
-    for (const item of currentStages.slice(from)) {
-      item.hour.replaceChildren(new Option('Chọn giờ trống', ''));
-      item.hour.disabled = true;
-      item.status.textContent = '';
-      item.retry.classList.add('hidden');
-    }
+
     for (let index = from; index < currentStages.length; index++) {
+      if (index === changedIndex) continue;
       const item = currentStages[index];
-      const previous = currentStages[index - 1];
-      if (previous && !previous.hour.value) {
-        item.status.textContent = 'Chọn giờ cho công đoạn trước.';
-        continue;
-      }
+      const prevSame = previousInSameService(currentStages, index);
+
       if (index > 0 && currentStages[0]) {
         item.day.value = currentStages[0].day.value;
         if (item.syncedDateHint) {
           item.syncedDateHint.textContent = 'Thực hiện cùng ngày: ' + displayDate(item.day.value);
         }
       }
-      if (!item.day.value || (item.day.type === 'date' && !item.day.validity.valid)) {
-        item.status.textContent = 'Chọn ngày trong khoảng đặt lịch.';
+
+      if (prevSame && !prevSame.hour.value) {
+        item.hour.replaceChildren(new Option('Chọn giờ trống', ''));
+        item.hour.disabled = true;
+        item.savedHour = '';
+        item.status.textContent = 'Chọn giờ cho công đoạn trước.';
+        item.retry.classList.add('hidden');
         continue;
       }
+
+      if (!item.day.value || (item.day.type === 'date' && !item.day.validity.valid)) {
+        item.hour.replaceChildren(new Option('Chọn giờ trống', ''));
+        item.hour.disabled = true;
+        item.status.textContent = 'Chọn ngày trong khoảng đặt lịch.';
+        item.retry.classList.add('hidden');
+        continue;
+      }
+
       const itemBarberSelect = item.barberSelect || comboBarber;
       const itemEligible = item.eligibleBarberIds || comboEligibleBarberIds;
-      const candidates = itemBarberSelect && itemBarberSelect.value ? [itemBarberSelect.value] : itemEligible;
+      const barberVal = itemBarberSelect ? itemBarberSelect.value : '';
+      const candidates = barberVal ? [barberVal] : itemEligible;
       if (!candidates.length) {
+        item.hour.replaceChildren(new Option('Chọn giờ trống', ''));
+        item.hour.disabled = true;
         item.status.textContent = 'Chưa có thợ đủ chuyên môn cho dịch vụ/combo này.';
+        item.retry.classList.add('hidden');
         continue;
       }
-      item.status.textContent = 'Đang tải giờ trống…';
-      try {
-        const results = await Promise.all(candidates.map(barberId => json('/api/schedule/availability', {
-          branchId: comboBranch.value, stageId: item.stage.id, barberId, date: item.day.value
-        })));
-        if (request !== comboRequest) return;
-        const times = [...new Set(results.flatMap(result => result.slots.map(slot => slot.start.slice(11, 16))))]
-          .filter(candidate => separatedByGap(item, previous, candidate)).sort();
-        for (const candidate of times) item.hour.add(new Option(candidate, candidate));
-        item.hour.disabled = times.length === 0;
-        if (times.includes(remembered[index])) item.hour.value = remembered[index];
-        item.status.textContent = times.length ? '' : 'Không còn giờ phù hợp. Thử chọn thợ hoặc ngày khác.';
-      } catch {
-        if (request !== comboRequest) return;
-        item.status.textContent = 'Chưa tải được giờ trống.';
-        item.retry.classList.remove('hidden');
+
+      const cacheKey = [comboBranch.value, item.stage.id, barberVal, item.day.value].join('|');
+      if (item.rawSlotsKey !== cacheKey || !Array.isArray(item.rawSlots)) {
+        item.hour.replaceChildren(new Option('Chọn giờ trống', ''));
+        item.hour.disabled = true;
+        item.status.textContent = 'Đang tải giờ trống…';
+        item.retry.classList.add('hidden');
+        try {
+          const results = await Promise.all(candidates.map(barberId => json('/api/schedule/availability', {
+            branchId: comboBranch.value, stageId: item.stage.id, barberId, date: item.day.value
+          })));
+          if (request !== comboRequest) return;
+          item.rawSlots = [...new Set(results.flatMap(result => result.slots.map(slot => slot.start.slice(11, 16))))].sort();
+          item.rawSlotsKey = cacheKey;
+        } catch {
+          if (request !== comboRequest) return;
+          item.rawSlots = null;
+          item.rawSlotsKey = null;
+          item.status.textContent = 'Chưa tải được giờ trống.';
+          item.retry.classList.remove('hidden');
+          continue;
+        }
       }
+
+      const times = item.rawSlots.filter(candidate => candidateAllowed(currentStages, index, candidate));
+      item.hour.replaceChildren(new Option('Chọn giờ trống', ''));
+      for (const candidate of times) item.hour.add(new Option(candidate, candidate));
+      item.hour.disabled = times.length === 0;
+      if (times.includes(remembered[index])) {
+        item.hour.value = remembered[index];
+        item.savedHour = remembered[index];
+      } else {
+        item.savedHour = '';
+      }
+      item.status.textContent = times.length ? '' : 'Không còn giờ phù hợp. Thử chọn thợ hoặc ngày khác.';
+      item.retry.classList.add('hidden');
     }
     if (mode === 'combo' && request === comboRequest) updateSummary();
   }
