@@ -65,7 +65,7 @@ class AdminCustomerIntegrationTest {
                 .andExpect(content().string(containsString("Trần Văn An")))
                 .andExpect(content().string(containsString("0931000002")))
                 .andExpect(content().string(containsString("VIP Gold")))
-                .andExpect(content().string(containsString("0đ")))
+                .andExpect(content().string(containsString("0 VNĐ")))
                 .andExpect(content().string(containsString("Đăng xuất")))
                 .andExpect(content().string(not(containsString("Nguyễn Hoàng Nam"))))
                 .andExpect(content().string(not(containsString("demo-mock.js"))));

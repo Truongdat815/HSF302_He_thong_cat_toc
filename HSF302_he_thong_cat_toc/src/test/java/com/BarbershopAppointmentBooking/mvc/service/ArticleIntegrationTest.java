@@ -311,7 +311,7 @@ class ArticleIntegrationTest {
         mvc.perform(get("/customer/articles/xu-huong-undercut-2026"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Cắt tóc Classic")))
-                .andExpect(content().string(containsString("120.000đ")))
+                .andExpect(content().string(containsString("120.000 VNĐ")))
                 .andExpect(content().string(containsString("45 phút")))
                 .andExpect(content().string(containsString(
                         "/booking?serviceId=" + activeService1.getId() + "&amp;branchId=" + activeBranch.getId())));
