@@ -20,8 +20,8 @@ public interface AppointmentServiceRepository extends JpaRepository<AppointmentS
     @Query("""
             select l from AppointmentService l join fetch l.appointment a
             join fetch l.pricingBarber b left join fetch b.barberLevel
-            where l.service.id = :serviceId and l.status not in ('CANCELLED', 'REJECTED')
-              and a.status not in ('CANCELLED', 'REJECTED')
+            where l.service.id = :serviceId and l.status in ('PENDING', 'CONFIRMED')
+              and a.status in ('PENDING', 'CONFIRMED')
               and not exists (select 1 from Payment p where p.appointment = a
                               and p.type = 'COLLECTION' and p.status = 'SUCCEEDED')
             """)

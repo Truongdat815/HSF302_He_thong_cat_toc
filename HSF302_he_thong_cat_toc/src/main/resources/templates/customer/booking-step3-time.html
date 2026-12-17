@@ -1,23 +1,24 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth">
-<head th:replace="~{customer/portal-fragments :: portalHead('Bước 3: Chọn ngày &amp; giờ — 4M1W Barbershop')}">
-  <title>Bước 3: Chọn ngày &amp; giờ — 4M1W Barbershop</title>
+<head th:replace="~{customer/portal-fragments :: portalHead('Bước 3: Chọn ngày &amp; giờ - 4M1W Barbershop')}">
+  <title>Bước 3: Chọn ngày &amp; giờ - 4M1W Barbershop</title>
 </head>
-<body class="workspace-ui bg-surface text-on-surface font-body antialiased"
+<body class="night-edition ink-page workspace-ui bg-surface text-on-surface font-body antialiased"
       th:with="isCustomer=${currentUser != null and currentUser.role() == 'CUSTOMER'}">
   <div th:class="${isCustomer} ? 'min-h-screen flex flex-col lg:flex-row' : 'min-h-screen flex flex-col'">
     <th:block th:if="${isCustomer}">
       <aside th:replace="~{customer/portal-fragments :: portalSidebar('booking')}"></aside>
-      <header th:replace="~{customer/portal-fragments :: portalMobileHeader('Đặt lịch — Bước 3', 'booking')}"></header>
+      <header th:replace="~{customer/portal-fragments :: portalMobileHeader('Đặt lịch, bước 3', 'booking')}"></header>
     </th:block>
     <th:block th:unless="${isCustomer}">
       <div th:replace="~{customer/catalog-fragments :: appNavigation('booking')}"></div>
     </th:block>
 
     <main class="workspace-page flex-1 min-w-0">
+      <th:block th:if="${isCustomer}"><div th:replace="~{customer/portal-fragments :: portalMast('Đặt lịch')}"></div></th:block>
       <div class="max-w-7xl mx-auto space-y-5">
         <div>
-          <h1 class="font-display text-2xl sm:text-3xl font-bold">Đặt lịch hẹn — Bước 3</h1>
+          <h1 class="font-display text-2xl sm:text-3xl font-bold">Chọn ngày và giờ</h1>
           <p class="text-sm text-on-surface-variant mt-1">Chọn ngày và khung giờ còn trống phù hợp với bạn.</p>
         </div>
 
@@ -32,7 +33,7 @@
 
         <p th:if="${errorMessage}" th:text="${errorMessage}" role="alert" class="rounded-xl p-4 bg-deep-red-soft text-deep-red border border-deep-red/30"></p>
         <div th:if="${conflictMessage}" role="alert" class="rounded-2xl p-4 bg-deep-red-soft border border-deep-red text-deep-red text-sm flex items-start gap-3">
-          <span class="material-symbols-outlined text-[20px] shrink-0">event_busy</span>
+          <span class="material-symbols-outlined notranslate text-[20px] shrink-0" translate="no" aria-hidden="true">event_busy</span>
           <div>
             <p class="font-bold">Khung giờ này vừa có người đặt</p>
             <p th:text="${conflictMessage}"></p>
@@ -103,8 +104,8 @@
             </div>
             <div class="pt-3 border-t border-white/15 flex justify-between items-baseline">
               <span class="text-sm">Tạm tính</span>
-              <span class="font-serif text-2xl font-bold text-muted-gold tabular-nums"
-                    th:text="${#numbers.formatDecimal(estimatedTotal, 0, 'COMMA', 0, 'POINT')} + 'đ'"></span>
+              <span class="price-total"
+                    th:text="${@catalogFormatter.vnd(estimatedTotal)}"></span>
             </div>
           </aside>
         </div>

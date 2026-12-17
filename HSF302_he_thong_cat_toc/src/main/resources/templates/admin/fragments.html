@@ -13,6 +13,7 @@
   </th:block>
   <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
     <th:block th:replace="~{fragments/workspace :: assets}"></th:block>
+  <link rel="stylesheet" th:href="@{/css/admin-catalog.css}">
   <style>
     .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
       display: inline-block;
@@ -29,99 +30,53 @@
 </head>
 <body>
 
+<form th:fragment="branchSwitcher(page)" method="get" class="catalog-branch"
+      th:action="@{/admin/{page}(page=${page})}">
+  <label for="catalog-branch" class="font-label text-label-sm">Chi nhánh</label>
+  <input th:if="${page == 'services'}" type="hidden" name="tab" value="single">
+  <input th:if="${page == 'barbers' and !#strings.isEmpty(query)}" type="hidden" name="q" th:value="${query}">
+  <th:block th:if="${page == 'payroll'}">
+    <input type="hidden" name="month" th:value="${month}">
+    <input th:if="${period != null}" type="hidden" name="from" th:value="${period.from}">
+    <input th:if="${period != null}" type="hidden" name="to" th:value="${period.to}">
+  </th:block>
+  <select id="catalog-branch" class="ui-input" name="branchId" onchange="this.form.requestSubmit()"
+          th:disabled="${branches.isEmpty()}">
+    <option th:if="${branches.isEmpty()}" value="">Chưa có chi nhánh</option>
+    <option th:each="branch : ${branches}" th:value="${branch.id}" th:text="${branch.name}"
+            th:selected="${branch.id == selectedBranch.id}"></option>
+  </select>
+  <noscript><button class="ui-button" type="submit">Chuyển chi nhánh</button></noscript>
+</form>
+
 <th:block th:fragment="adminNavItems(active)">
-  <p class="px-3 pt-2 pb-1 font-label text-[11px] uppercase tracking-wider text-on-primary-container/60">Vận hành</p>
-  <a th:href="@{/admin/dashboard}"
-     th:class="${active == 'dashboard' ? 'flex items-center gap-2.5 px-3 py-1.5 rounded-DEFAULT bg-primary-container text-accent font-label text-[13px] font-semibold' : 'flex items-center gap-2.5 px-3 py-1.5 rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-[13px] font-semibold transition-colors duration-state-change ease-state-change'}"
-     th:attr="aria-current=${active == 'dashboard' ? 'page' : null}">
-    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">dashboard</span>
-    <span>Tổng quan</span>
-  </a>
-  <a th:href="@{/admin/appointments}"
-     th:class="${active == 'appointments' ? 'flex items-center gap-2.5 px-3 py-1.5 rounded-DEFAULT bg-primary-container text-accent font-label text-[13px] font-semibold' : 'flex items-center gap-2.5 px-3 py-1.5 rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-[13px] font-semibold transition-colors duration-state-change ease-state-change'}"
-     th:attr="aria-current=${active == 'appointments' ? 'page' : null}">
-    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">calendar_month</span>
-    <span>Lịch hẹn</span>
-  </a>
-  <a th:href="@{/admin/payments}"
-     th:class="${active == 'payments' ? 'flex items-center gap-2.5 px-3 py-1.5 rounded-DEFAULT bg-primary-container text-accent font-label text-[13px] font-semibold' : 'flex items-center gap-2.5 px-3 py-1.5 rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-[13px] font-semibold transition-colors duration-state-change ease-state-change'}"
-     th:attr="aria-current=${active == 'payments' ? 'page' : null}">
-    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">payments</span>
-    <span>Thanh toán</span>
-  </a>
-  <a th:href="@{/admin/schedules}"
-     th:class="${active == 'schedules' ? 'flex items-center gap-2.5 px-3 py-1.5 rounded-DEFAULT bg-primary-container text-accent font-label text-[13px] font-semibold' : 'flex items-center gap-2.5 px-3 py-1.5 rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-[13px] font-semibold transition-colors duration-state-change ease-state-change'}"
-     th:attr="aria-current=${active == 'schedules' ? 'page' : null}">
-    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">schedule</span>
-    <span>Lịch làm việc</span>
-  </a>
+  <p class="workspace-nav-group">Vận hành</p>
+  <a th:replace="~{fragments/workspace :: navLink(@{/admin/dashboard}, ${active == 'dashboard'}, 'dashboard', 'Tổng quan')}"></a>
+  <a th:replace="~{fragments/workspace :: navLink(@{/admin/appointments}, ${active == 'appointments'}, 'calendar_month', 'Lịch hẹn')}"></a>
+  <a th:replace="~{fragments/workspace :: navLink(@{/admin/payments}, ${active == 'payments'}, 'payments', 'Thanh toán')}"></a>
+  <a th:replace="~{fragments/workspace :: navLink(@{/admin/schedules}, ${active == 'schedules'}, 'schedule', 'Lịch làm việc')}"></a>
 
-  <p class="px-3 pt-2.5 pb-1 font-label text-[11px] uppercase tracking-wider text-on-primary-container/60">Danh mục &amp; Nhân sự</p>
-  <a th:href="@{/admin/barbers}"
-     th:class="${active == 'barbers' ? 'flex items-center gap-2.5 px-3 py-1.5 rounded-DEFAULT bg-primary-container text-accent font-label text-[13px] font-semibold' : 'flex items-center gap-2.5 px-3 py-1.5 rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-[13px] font-semibold transition-colors duration-state-change ease-state-change'}"
-     th:attr="aria-current=${active == 'barbers' ? 'page' : null}">
-    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">badge</span>
-    <span>Thợ cắt tóc</span>
-  </a>
-  <a th:href="@{/admin/services}"
-     th:class="${active == 'services' ? 'flex items-center gap-2.5 px-3 py-1.5 rounded-DEFAULT bg-primary-container text-accent font-label text-[13px] font-semibold' : 'flex items-center gap-2.5 px-3 py-1.5 rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-[13px] font-semibold transition-colors duration-state-change ease-state-change'}"
-     th:attr="aria-current=${active == 'services' ? 'page' : null}">
-    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">content_cut</span>
-    <span>Dịch vụ &amp; Combo</span>
-  </a>
-  <a th:href="@{/admin/customers}"
-     th:class="${active == 'customers' ? 'flex items-center gap-2.5 px-3 py-1.5 rounded-DEFAULT bg-primary-container text-accent font-label text-[13px] font-semibold' : 'flex items-center gap-2.5 px-3 py-1.5 rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-[13px] font-semibold transition-colors duration-state-change ease-state-change'}"
-     th:attr="aria-current=${active == 'customers' ? 'page' : null}">
-    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">group</span>
-    <span>Khách hàng</span>
-  </a>
+  <p class="workspace-nav-group">Danh mục &amp; Nhân sự</p>
+  <a th:replace="~{fragments/workspace :: navLink(@{/admin/barbers}, ${active == 'barbers'}, 'badge', 'Thợ cắt tóc')}"></a>
+  <a th:replace="~{fragments/workspace :: navLink(@{/admin/services}, ${active == 'services'}, 'content_cut', 'Dịch vụ & Combo')}"></a>
+  <a th:replace="~{fragments/workspace :: navLink(@{/admin/customers}, ${active == 'customers'}, 'group', 'Khách hàng')}"></a>
 
-  <p class="px-3 pt-2.5 pb-1 font-label text-[11px] uppercase tracking-wider text-on-primary-container/60">Chất lượng &amp; Nội dung</p>
-  <a th:href="@{/admin/reviews}"
-     th:class="${active == 'reviews' ? 'flex items-center gap-2.5 px-3 py-1.5 rounded-DEFAULT bg-primary-container text-accent font-label text-[13px] font-semibold' : 'flex items-center gap-2.5 px-3 py-1.5 rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-[13px] font-semibold transition-colors duration-state-change ease-state-change'}"
-     th:attr="aria-current=${active == 'reviews' ? 'page' : null}">
-    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">reviews</span>
-    <span>Đánh giá &amp; ảnh</span>
-  </a>
-  <a th:href="@{/admin/badges}"
-     th:class="${active == 'badges' ? 'flex items-center gap-2.5 px-3 py-1.5 rounded-DEFAULT bg-primary-container text-accent font-label text-[13px] font-semibold' : 'flex items-center gap-2.5 px-3 py-1.5 rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-[13px] font-semibold transition-colors duration-state-change ease-state-change'}"
-     th:attr="aria-current=${active == 'badges' ? 'page' : null}">
-    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">workspace_premium</span>
-    <span>Danh hiệu</span>
-  </a>
-  <a th:href="@{/admin/articles}"
-     th:class="${active == 'articles' ? 'flex items-center gap-2.5 px-3 py-1.5 rounded-DEFAULT bg-primary-container text-accent font-label text-[13px] font-semibold' : 'flex items-center gap-2.5 px-3 py-1.5 rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-[13px] font-semibold transition-colors duration-state-change ease-state-change'}"
-     th:attr="aria-current=${active == 'articles' ? 'page' : null}">
-    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">article</span>
-    <span>Bài viết</span>
-  </a>
+  <p class="workspace-nav-group">Chất lượng &amp; Nội dung</p>
+  <a th:replace="~{fragments/workspace :: navLink(@{/admin/reviews}, ${active == 'reviews'}, 'reviews', 'Đánh giá & ảnh')}"></a>
+  <a th:replace="~{fragments/workspace :: navLink(@{/admin/badges}, ${active == 'badges'}, 'workspace_premium', 'Danh hiệu')}"></a>
+  <a th:replace="~{fragments/workspace :: navLink(@{/admin/articles}, ${active == 'articles'}, 'article', 'Bài viết')}"></a>
 
-  <p class="px-3 pt-2.5 pb-1 font-label text-[11px] uppercase tracking-wider text-on-primary-container/60">Báo cáo &amp; Hệ thống</p>
-  <a th:href="@{/admin/reports}"
-     th:class="${active == 'reports' ? 'flex items-center gap-2.5 px-3 py-1.5 rounded-DEFAULT bg-primary-container text-accent font-label text-[13px] font-semibold' : 'flex items-center gap-2.5 px-3 py-1.5 rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-[13px] font-semibold transition-colors duration-state-change ease-state-change'}"
-     th:attr="aria-current=${active == 'reports' ? 'page' : null}">
-    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">bar_chart</span>
-    <span>Báo cáo</span>
-  </a>
-  <a th:href="@{/admin/payroll}"
-     th:class="${active == 'payroll' ? 'flex items-center gap-2.5 px-3 py-1.5 rounded-DEFAULT bg-primary-container text-accent font-label text-[13px] font-semibold' : 'flex items-center gap-2.5 px-3 py-1.5 rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-[13px] font-semibold'}"
-     th:attr="aria-current=${active == 'payroll' ? 'page' : null}">
-    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">account_balance_wallet</span>
-    <span>Hoa hồng thợ</span>
-  </a>
-  <a th:href="@{/admin/notifications}"
-     th:class="${active == 'notifications' ? 'flex items-center gap-2.5 px-3 py-1.5 rounded-DEFAULT bg-primary-container text-accent font-label text-[13px] font-semibold' : 'flex items-center gap-2.5 px-3 py-1.5 rounded-DEFAULT text-on-primary-container hover:bg-primary-container hover:text-on-primary font-label text-[13px] font-semibold transition-colors duration-state-change ease-state-change'}"
-     th:attr="aria-current=${active == 'notifications' ? 'page' : null}">
-    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">notifications</span>
-    <span>Thông báo</span>
-  </a>
+  <p class="workspace-nav-group">Báo cáo &amp; Hệ thống</p>
+  <a th:replace="~{fragments/workspace :: navLink(@{/admin/reports}, ${active == 'reports'}, 'bar_chart', 'Báo cáo')}"></a>
+  <a th:replace="~{fragments/workspace :: navLink(@{/admin/payroll}, ${active == 'payroll'}, 'account_balance_wallet', 'Hoa hồng thợ')}"></a>
+  <a th:replace="~{fragments/workspace :: navLink(@{/admin/notifications}, ${active == 'notifications'}, 'notifications', 'Thông báo')}"></a>
 </th:block>
 
 <aside th:fragment="adminSidebar(active)"
        class="staff-sidebar hidden lg:flex lg:w-60 lg:shrink-0 bg-primary text-on-primary flex-col justify-between p-4 border-r border-primary-container">
   <div class="flex flex-col gap-3">
-    <a th:href="@{/admin/dashboard}" class="flex flex-col items-start gap-1 px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-DEFAULT">
-      <img th:src="@{/img/logo-4m1w.svg}" alt="4M1W Barbershop" class="h-9 w-auto rounded-sm object-contain">
+    <a th:href="@{/admin/dashboard}" class="flex flex-col items-start gap-1 px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-xl">
+      <img th:src="@{/img/logo-4m1w.svg}" alt="4M1W Barbershop" class="h-9 w-auto">
       <span class="font-label text-label-sm text-accent">Quản trị hệ thống</span>
     </a>
 
@@ -135,7 +90,6 @@
     <div class="flex flex-col min-w-0">
       <span class="font-label text-label-sm text-on-primary truncate"
             th:text="${adminDisplayName ?: (session.currentUserName ?: 'Quản trị viên')}">Quản trị viên</span>
-      <a th:href="@{/customer/home}" class="font-label text-label-sm text-on-primary-container hover:text-accent">Xem trang khách →</a>
       <form th:action="@{/logout}" method="post">
         <button type="submit" class="font-label text-label-sm text-on-primary-container hover:text-accent">Đăng xuất</button>
       </form>
@@ -144,18 +98,22 @@
 </aside>
 
 <header th:fragment="adminMobileHeader(pageHeading, active)"
-        class="lg:hidden sticky top-0 z-40 bg-primary text-on-primary px-page-margin h-14 flex items-center justify-between gap-gutter-md border-b border-primary-container">
-  <span class="font-headline text-title-lg text-on-primary truncate" th:text="${pageHeading ?: 'Quản trị hệ thống'}">Quản trị hệ thống</span>
-  <details class="relative">
-    <summary class="list-none cursor-pointer inline-flex items-center gap-gutter-xs px-3 py-2 rounded-DEFAULT border border-primary-container text-on-primary font-label text-label-sm hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+        class="workspace-mobile lg:hidden sticky top-0 z-40 bg-primary text-on-primary px-page-margin h-14 flex items-center justify-between gap-gutter-md border-b border-primary-container">
+  <div class="flex items-center gap-3 min-w-0">
+    <a th:href="@{/admin/dashboard}" class="shrink-0">
+      <img th:src="@{/img/logo-4m1w.svg}" alt="4M1W Barbershop" class="h-8 w-auto">
+    </a>
+    <span class="font-headline text-title-md text-on-primary truncate" th:text="${pageHeading ?: 'Quản trị hệ thống'}">Quản trị hệ thống</span>
+  </div>
+  <details class="relative shrink-0">
+    <summary class="list-none cursor-pointer inline-flex items-center gap-gutter-xs px-3 py-2 rounded-xl border border-primary-container text-on-primary font-label text-label-sm hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
       <span class="material-symbols-outlined text-title-md" aria-hidden="true">menu</span>
       <span>Menu</span>
     </summary>
     <nav aria-label="Điều hướng quản trị di động"
          class="fixed top-14 left-0 right-0 z-50 max-h-[80vh] overflow-y-auto bg-primary text-on-primary border-b border-primary-container p-gutter-lg flex flex-col gap-gutter-xs shadow-lg">
       <th:block th:replace="~{admin/fragments :: adminNavItems(${active})}"></th:block>
-      <a th:href="@{/customer/home}" class="mt-gutter-sm pt-gutter-sm border-t border-primary-container px-gutter-md py-gutter-sm font-label text-label-sm text-accent">← Về trang khách hàng</a>
-      <form th:action="@{/logout}" method="post">
+      <form th:action="@{/logout}" method="post" class="mt-gutter-sm pt-gutter-sm border-t border-primary-container">
         <button type="submit" class="w-full text-left px-gutter-md py-gutter-sm font-label text-label-lg text-on-primary-container hover:text-accent">Đăng xuất</button>
       </form>
     </nav>

@@ -36,6 +36,12 @@ public class BadgeRuleForm {
     @Min(value = 1, message = "Thứ hạng phải từ 1 trở lên.")
     private Integer rankOrder;
 
+    @NotNull(message = "Vui lòng nhập mức thưởng hoa hồng.")
+    @DecimalMin(value = "0.00", message = "Mức thưởng hoa hồng phải từ 0 đến 100%.")
+    @DecimalMax(value = "100.00", message = "Mức thưởng hoa hồng phải từ 0 đến 100%.")
+    @Digits(integer = 3, fraction = 2, message = "Mức thưởng hoa hồng tối đa 2 chữ số thập phân.")
+    private BigDecimal commissionBonusPercent = BigDecimal.ZERO;
+
     private String status = "INACTIVE";
 
     public void setName(String name) {

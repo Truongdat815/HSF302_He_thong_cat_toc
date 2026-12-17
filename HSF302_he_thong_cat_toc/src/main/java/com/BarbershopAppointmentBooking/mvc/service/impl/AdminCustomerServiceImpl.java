@@ -1,20 +1,27 @@
 package com.BarbershopAppointmentBooking.mvc.service.impl;
 
+import com.BarbershopAppointmentBooking.mvc.dto.request.AdminCustomerCreateRequest;
+import com.BarbershopAppointmentBooking.mvc.dto.request.AdminCustomerUpdateRequest;
 import com.BarbershopAppointmentBooking.mvc.dto.request.CustomerTierRequest;
 import com.BarbershopAppointmentBooking.mvc.dto.response.AdminCustomerViews;
 import com.BarbershopAppointmentBooking.mvc.dto.response.CustomerMetricsDto;
 import com.BarbershopAppointmentBooking.mvc.entity.Account;
+import com.BarbershopAppointmentBooking.mvc.entity.Barber;
 import com.BarbershopAppointmentBooking.mvc.entity.Customer;
 import com.BarbershopAppointmentBooking.mvc.entity.CustomerTier;
 import com.BarbershopAppointmentBooking.mvc.exception.CustomerManagementException;
+import com.BarbershopAppointmentBooking.mvc.repository.AccountRepository;
+import com.BarbershopAppointmentBooking.mvc.repository.BarberRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.CustomerRepository;
 import com.BarbershopAppointmentBooking.mvc.repository.CustomerTierRepository;
 import com.BarbershopAppointmentBooking.mvc.service.AdminCustomerService;
 import com.BarbershopAppointmentBooking.mvc.service.CustomerMetricsService;
 import com.BarbershopAppointmentBooking.mvc.utils.PhoneNumbers;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,10 +38,106 @@ public class AdminCustomerServiceImpl implements AdminCustomerService {
 
     private static final String ACTIVE = "ACTIVE";
     private static final String INACTIVE = "INACTIVE";
+    private static final String DUPLICATE_PHONE = "Số điện thoại này đã có tài khoản. Hãy tìm khách trong danh sách.";
 
     private final CustomerRepository customerRepository;
     private final CustomerTierRepository tierRepository;
     private final CustomerMetricsService customerMetricsService;
+    private final AccountRepository accountRepository;
+    private final BarberRepository barberRepository;
+    private final PasswordEncoder passwordEncoder;
+
+    @Override
+    @Transactional
+    public Long createCustomer(AdminCustomerCreateRequest request) {
+        String phone = PhoneNumbers.normalize(request.getPhoneNumber());
+        if (!PhoneNumbers.isValid(phone)) {
+            throw new CustomerManagementException("Số điện thoại phải gồm 10 chữ số, bắt đầu bằng 0.");
+        }
+        if (accountRepository.existsByPhone(phone)) {
+            throw new CustomerManagementException(DUPLICATE_PHONE);
+        }
+        CustomerTier tier = null;
+        if (request.getTierId() != null) {
+            tier = tierRepository.findById(request.getTierId())
+                    .orElseThrow(() -> new CustomerManagementException("Không tìm thấy hạng đã chọn."));
+            if (!ACTIVE.equalsIgnoreCase(tier.getStatus())) {
+                throw new CustomerManagementException("Hạng \"" + tier.getName() + "\" đã ngừng dùng, không gán được.");
+            }
+        }
+
+        OffsetDateTime now = OffsetDateTime.now();
+        Account account = new Account();
+        account.setPhone(phone);
+        account.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+        account.setFullName(request.getFullName().trim());
+        String email = request.getEmail() == null ? "" : request.getEmail().trim();
+        account.setEmail(email.isEmpty() ? null : email.toLowerCase(Locale.ROOT));
+        account.setStatus(ACTIVE);
+        account.setCreatedAt(now);
+        account.setUpdatedAt(now);
+        try {
+            account = accountRepository.saveAndFlush(account);
+        } catch (DataIntegrityViolationException ex) {
+            // Hai thao tác tạo cùng SĐT cùng lúc: ràng buộc unique ở DB chặn thao tác thứ hai.
+            throw new CustomerManagementException(DUPLICATE_PHONE);
+        }
+
+        Customer customer = new Customer();
+        customer.setAccount(account);
+        customer.setCustomerTier(tier);
+        customer.setCreatedAt(now);
+        customer.setUpdatedAt(now);
+        return customerRepository.save(customer).getId();
+    }
+
+    @Override
+    @Transactional
+    public void updateCustomer(Long customerId, AdminCustomerUpdateRequest request) {
+        Customer customer = loadCustomer(customerId);
+        Account account = customer.getAccount();
+        String phone = PhoneNumbers.normalize(request.getPhoneNumber());
+        if (!PhoneNumbers.isValid(phone)) {
+            throw new CustomerManagementException("Số điện thoại phải gồm 10 chữ số, bắt đầu bằng 0.");
+        }
+        if (accountRepository.existsByPhoneAndIdNot(phone, account.getId())) {
+            throw new CustomerManagementException(DUPLICATE_PHONE);
+        }
+        CustomerTier tier = null;
+        if (request.getTierId() != null) {
+            tier = tierRepository.findById(request.getTierId())
+                    .orElseThrow(() -> new CustomerManagementException("Không tìm thấy hạng đã chọn."));
+            boolean keepingExisting = customer.getCustomerTier() != null
+                    && customer.getCustomerTier().getId().equals(tier.getId());
+            if (!keepingExisting && !ACTIVE.equalsIgnoreCase(tier.getStatus())) {
+                throw new CustomerManagementException("Hạng \"" + tier.getName() + "\" đã ngừng dùng, không gán được.");
+            }
+        }
+        Barber favoriteBarber = null;
+        if (request.getFavoriteBarberId() != null) {
+            favoriteBarber = barberRepository.findById(request.getFavoriteBarberId())
+                    .orElseThrow(() -> new CustomerManagementException("Không tìm thấy thợ cắt tóc đã chọn."));
+            boolean keepingExisting = customer.getFavoriteBarber() != null
+                    && customer.getFavoriteBarber().getId().equals(favoriteBarber.getId());
+            if (!keepingExisting && !ACTIVE.equalsIgnoreCase(favoriteBarber.getStatus())) {
+                throw new CustomerManagementException("Thợ đã chọn không còn hoạt động.");
+            }
+        }
+        OffsetDateTime now = OffsetDateTime.now();
+        account.setFullName(request.getFullName().trim());
+        account.setPhone(phone);
+        String email = request.getEmail() == null ? "" : request.getEmail().trim();
+        account.setEmail(email.isEmpty() ? null : email.toLowerCase(Locale.ROOT));
+        account.setUpdatedAt(now);
+        try {
+            accountRepository.saveAndFlush(account);
+        } catch (DataIntegrityViolationException ex) {
+            throw new CustomerManagementException(DUPLICATE_PHONE);
+        }
+        customer.setCustomerTier(tier);
+        customer.setFavoriteBarber(favoriteBarber);
+        customer.setUpdatedAt(now);
+    }
 
     @Override
     @Transactional(readOnly = true)
@@ -155,6 +258,7 @@ public class AdminCustomerServiceImpl implements AdminCustomerService {
                 account.getFullName(),
                 account.getPhone(),
                 account.getEmail(),
+                customer.getFavoriteBarber() == null ? null : customer.getFavoriteBarber().getId(),
                 customer.getFavoriteBarber() == null ? null : customer.getFavoriteBarber().getAccount().getFullName(),
                 metrics == null ? 0 : metrics.visitCount(),
                 metrics == null ? BigDecimal.ZERO : metrics.netSpend(),

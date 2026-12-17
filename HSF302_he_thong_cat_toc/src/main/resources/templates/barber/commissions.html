@@ -1,32 +1,13 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{barber/fragments :: head('Hoa hồng của tôi')}"></head>
-<body class="workspace-ui barber-portal">
+<body class="workspace-ui barber-portal admin-catalog">
 <div class="staff-shell">
   <aside th:replace="~{barber/fragments :: sidebar('commissions')}"></aside>
   <div class="staff-content">
     <header th:replace="~{barber/fragments :: mobileHeader('commissions')}"></header>
     <main class="workspace-page portal-main workspace-stack">
-      <header class="workspace-heading">
-        <h1>Hoa hồng của tôi</h1>
-        <form method="get" th:action="@{/barber/commissions}" class="workspace-tools">
-          <label>Tháng <input type="month" name="month" th:value="${month}" required class="ui-input"></label>
-          <button class="ui-button ui-primary">Xem</button>
-        </form>
-      </header>
-      <section class="ui-panel workspace-grid workspace-side-left" th:each="row : ${page.totals}">
-        <div class="commission-total">
-          <h2>Có thể phát</h2>
-          <p class="ui-amount" th:text="|${#numbers.formatDecimal(row.payable, 1, 'POINT', 0, 'COMMA')} đ|"></p>
-          <span>Đã tính bù trừ qua các kỳ</span>
-        </div>
-        <dl class="workspace-summary-list">
-          <dt>Đã cộng tháng này</dt><dd th:text="|${#numbers.formatDecimal(row.earnedInMonth, 1, 'POINT', 0, 'COMMA')} đ|"></dd>
-          <dt>Đã phát cho công tháng này</dt><dd th:text="|${#numbers.formatDecimal(row.paidInMonth, 1, 'POINT', 0, 'COMMA')} đ|"></dd>
-          <dt>Phát dư do hoàn tiền</dt><dd th:text="|${#numbers.formatDecimal(row.excessPaid, 1, 'POINT', 0, 'COMMA')} đ|"></dd>
-        </dl>
-      </section>
-      <section th:replace="~{fragments/payroll :: entries(${page})}"></section>
+      <div th:replace="~{fragments/payroll :: detail}"></div>
     </main>
     <footer th:replace="~{barber/fragments :: footer}"></footer>
   </div>

@@ -4,6 +4,7 @@ import com.BarbershopAppointmentBooking.mvc.entity.BarberLevel;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 
 @Getter
@@ -13,6 +14,7 @@ public class BarberLevelDto {
     private String name;
     private String description;
     private Integer rankOrder;
+    private BigDecimal commissionBonusPercent = BigDecimal.ZERO;
     private String status;
     private OffsetDateTime createdAt;
     private OffsetDateTime updatedAt;
@@ -27,6 +29,7 @@ public class BarberLevelDto {
         dto.name = entity.getName();
         dto.description = entity.getDescription();
         dto.rankOrder = entity.getRankOrder();
+        dto.commissionBonusPercent = entity.getCommissionBonusPercent();
         dto.status = entity.getStatus();
         dto.createdAt = entity.getCreatedAt();
         dto.updatedAt = entity.getUpdatedAt();
@@ -39,6 +42,7 @@ public class BarberLevelDto {
         entity.setName(name);
         entity.setDescription(description);
         entity.setRankOrder(rankOrder);
+        entity.setCommissionBonusPercent(commissionBonusPercent);
         entity.setStatus(status);
         entity.setCreatedAt(createdAt);
         entity.setUpdatedAt(updatedAt);

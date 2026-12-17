@@ -1,5 +1,7 @@
 package com.BarbershopAppointmentBooking.mvc.service;
 
+import com.BarbershopAppointmentBooking.mvc.dto.request.AdminCustomerCreateRequest;
+import com.BarbershopAppointmentBooking.mvc.dto.request.AdminCustomerUpdateRequest;
 import com.BarbershopAppointmentBooking.mvc.dto.request.CustomerTierRequest;
 import com.BarbershopAppointmentBooking.mvc.dto.response.AdminCustomerViews;
 
@@ -8,7 +10,15 @@ import java.util.List;
 /** F31: Admin quản lý khách hàng và hạng khách. Lỗi nghiệp vụ ném CustomerManagementException. */
 public interface AdminCustomerService {
 
-    int PAGE_SIZE = 20;
+    int PAGE_SIZE = 5;
+
+    /**
+     * Thêm khách tại quầy: tạo account ACTIVE (mật khẩu băm BCrypt) và hồ sơ customer trong một transaction.
+     * SĐT phải hợp lệ và chưa có tài khoản. Trả về id khách vừa tạo.
+     */
+    Long createCustomer(AdminCustomerCreateRequest request);
+
+    void updateCustomer(Long customerId, AdminCustomerUpdateRequest request);
 
     AdminCustomerViews.CustomerPage searchCustomers(String query, Long tierId, String status, int page);
 

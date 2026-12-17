@@ -7,8 +7,10 @@ import com.BarbershopAppointmentBooking.mvc.dto.request.CertificationForm;
 import com.BarbershopAppointmentBooking.mvc.dto.response.AdminBarberViews.FormOptions;
 import com.BarbershopAppointmentBooking.mvc.dto.response.AdminBarberViews.Row;
 import com.BarbershopAppointmentBooking.mvc.dto.response.AdminBarberViews.Skill;
+import com.BarbershopAppointmentBooking.mvc.dto.response.BarberAppointmentConflictDto;
 import com.BarbershopAppointmentBooking.mvc.dto.response.CatalogViews.Option;
 import com.BarbershopAppointmentBooking.mvc.entity.*;
+import com.BarbershopAppointmentBooking.mvc.exception.BarberAppointmentConflictException;
 import com.BarbershopAppointmentBooking.mvc.exception.CatalogValidationException;
 import com.BarbershopAppointmentBooking.mvc.repository.*;
 import com.BarbershopAppointmentBooking.mvc.service.AdminBarberService;
@@ -35,6 +37,7 @@ import java.util.stream.Collectors;
 public class AdminBarberServiceImpl implements AdminBarberService {
     private static final String ACTIVE = "ACTIVE";
     private static final String INACTIVE = "INACTIVE";
+    private static final List<String> OPEN_APPOINTMENTS = List.of("PENDING", "CONFIRMED", "IN_PROGRESS");
     private static final List<String> OPEN_ASSIGNMENTS = List.of("PENDING", "CONFIRMED", "CHECKED_IN", "IN_PROGRESS");
 
     private final BarberRepository barbers;
@@ -52,9 +55,15 @@ public class AdminBarberServiceImpl implements AdminBarberService {
     private final PasswordEncoder passwordEncoder;
 
     @Override
-    public List<Row> list(String query) {
+    public Long branchId(Long id) {
+        return barbers.findBranchId(id).orElseThrow(AdminBarberServiceImpl::notFound);
+    }
+
+    @Override
+    public List<Row> list(String query, Long branchId) {
+        if (branchId == null) return List.of();
         String keyword = query == null ? "" : query.strip().toLowerCase(Locale.ROOT);
-        var matches = barbers.findAllByOrderByIdAsc().stream()
+        var matches = barbers.findByBranchIdOrderByIdAsc(branchId).stream()
                 .filter(barber -> barber.getAccount().getFullName().toLowerCase(Locale.ROOT).contains(keyword)
                         || barber.getAccount().getPhone().contains(keyword))
                 .toList();
@@ -90,14 +99,14 @@ public class AdminBarberServiceImpl implements AdminBarberService {
     }
 
     @Override
-    public FormOptions getFormOptions(Long id) {
-        List<Option> branchOptions = catalog.branches();
+    public FormOptions getFormOptions(Long id, Long branchId) {
         List<Option> levelOptions = new ArrayList<>(catalog.levels());
         List<Option> specialtyOptions = new ArrayList<>(specialties());
-        List<Skill> serviceOptions = new ArrayList<>(skills());
+        List<Skill> serviceOptions = services.findAssignableInBranch(branchId).stream()
+                .map(AdminBarberServiceImpl::skill).collect(Collectors.toCollection(ArrayList::new));
 
         if (id == null) {
-            return new FormOptions(branchOptions, levelOptions, specialtyOptions, serviceOptions, accounts());
+            return new FormOptions(levelOptions, specialtyOptions, serviceOptions, accounts());
         }
 
         Row row = get(id);
@@ -115,7 +124,7 @@ public class AdminBarberServiceImpl implements AdminBarberService {
                 serviceOptions.add(assignedService);
             }
         }
-        return new FormOptions(branchOptions, levelOptions, specialtyOptions, serviceOptions, List.of());
+        return new FormOptions(levelOptions, specialtyOptions, serviceOptions, List.of());
     }
 
     @Override
@@ -128,12 +137,6 @@ public class AdminBarberServiceImpl implements AdminBarberService {
     public List<Option> specialties() {
         return specialties.findByStatusOrderByNameAscIdAsc(ACTIVE).stream()
                 .map(item -> new Option(item.getId(), item.getName())).toList();
-    }
-
-    @Override
-    public List<Skill> skills() {
-        return services.findByStatusAndBranchStatusAndServiceCategoryStatusOrderByIdAsc(ACTIVE, ACTIVE, ACTIVE)
-                .stream().map(AdminBarberServiceImpl::skill).toList();
     }
 
     @Override
@@ -215,11 +218,40 @@ public class AdminBarberServiceImpl implements AdminBarberService {
         barber.setUpdatedAt(OffsetDateTime.now(clock));
     }
 
+
+    @Override
+    public List<BarberAppointmentConflictDto> openAppointments(Long id) {
+        return assignments.findOpenAppointmentsForBarber(id, OPEN_APPOINTMENTS).stream()
+                .collect(Collectors.groupingBy(AppointmentDetailRepository.OpenBarberAppointment::getAppointmentId,
+                        LinkedHashMap::new, Collectors.toList()))
+                .values().stream().map(rows -> {
+                    var first = rows.getFirst();
+                    var serviceIds = rows.stream().map(AppointmentDetailRepository.OpenBarberAppointment::getServiceId)
+                            .distinct().toList();
+                    return new BarberAppointmentConflictDto(first.getAppointmentId(), first.getAppointmentCode(),
+                            first.getStatus(), serviceIds);
+                }).toList();
+    }
+
     @Override
     public List<CertificationDto> certifications(Long id) {
         requireBarber(id);
         return certificates.findByBarberIdOrderByCreatedAtDescIdDesc(id).stream()
                 .map(CertificationDto::convertToDto).toList();
+    }
+
+    @Override
+    public CertificationForm getCertificationEditForm(Long id, Long certificationId) {
+        requireBarber(id);
+        var certificate = certificates.findByIdAndBarberId(certificationId, id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy chứng nhận."));
+        var form = new CertificationForm();
+        form.setName(certificate.getName());
+        form.setIssuer(certificate.getIssuer());
+        form.setIssuedOn(certificate.getIssuedOn());
+        form.setExpiresOn(certificate.getExpiresOn());
+        form.setCertificateUrl(certificate.getCertificateUrl());
+        return form;
     }
 
     @Override
@@ -246,6 +278,41 @@ public class AdminBarberServiceImpl implements AdminBarberService {
 
     @Override
     @Transactional
+    public void updateCertification(Long id, Long certificationId, CertificationForm form) {
+        lockBarber(id);
+        var certificate = certificates.findByIdAndBarberId(certificationId, id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy chứng nhận."));
+        if (form.getIssuedOn() != null && form.getExpiresOn() != null
+                && form.getExpiresOn().isBefore(form.getIssuedOn())) {
+            throw new CatalogValidationException("Ngày hết hạn phải từ ngày cấp trở đi.");
+        }
+        if ("VERIFIED".equals(certificate.getVerificationStatus()) && changesProtectedFields(certificate, form)) {
+            requireNoAppointments("Chỉ có thể gia hạn hoặc sửa đường dẫn của chứng nhận đã duyệt.",
+                    openAppointments(id));
+        }
+        certificate.setName(form.getName());
+        certificate.setIssuer(form.getIssuer());
+        certificate.setIssuedOn(form.getIssuedOn());
+        certificate.setExpiresOn(form.getExpiresOn());
+        certificate.setCertificateUrl(form.getCertificateUrl());
+        certificate.setUpdatedAt(OffsetDateTime.now(clock));
+        certificates.saveAndFlush(certificate);
+    }
+
+    @Override
+    @Transactional
+    public void deleteCertification(Long id, Long certificationId) {
+        lockBarber(id);
+        var certificate = certificates.findByIdAndBarberId(certificationId, id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy chứng nhận."));
+        if ("VERIFIED".equals(certificate.getVerificationStatus())) {
+            requireNoAppointments("Chứng nhận đã duyệt đang được bảo vệ.", openAppointments(id));
+        }
+        certificates.delete(certificate);
+    }
+
+    @Override
+    @Transactional
     public void decideCertification(Long id, Long certificationId, boolean approve) {
         Barber barber = lockBarber(id);
         var certificate = certificates.findByIdAndBarberId(certificationId, id)
@@ -259,6 +326,41 @@ public class AdminBarberServiceImpl implements AdminBarberService {
         }
         certificate.setVerificationStatus(approve ? "VERIFIED" : "REJECTED");
         certificate.setUpdatedAt(OffsetDateTime.now(clock));
+    }
+
+    private boolean changesProtectedFields(Certification certificate, CertificationForm form) {
+        var oldExpiry = certificate.getExpiresOn();
+        var newExpiry = form.getExpiresOn();
+        boolean expiryReduced = !Objects.equals(oldExpiry, newExpiry)
+                && (oldExpiry == null || newExpiry == null || newExpiry.isBefore(oldExpiry));
+        return !Objects.equals(certificate.getName(), form.getName())
+                || !Objects.toString(certificate.getIssuer(), "").strip()
+                .equals(Objects.toString(form.getIssuer(), "").strip())
+                || !Objects.equals(certificate.getIssuedOn(), form.getIssuedOn())
+                || expiryReduced;
+    }
+
+    private void requireNoAppointments(String summary, List<BarberAppointmentConflictDto> conflicts) {
+        if (!conflicts.isEmpty()) {
+            throw new BarberAppointmentConflictException(summary, conflicts);
+        }
+    }
+
+    private void validateRemovedAssignments(Long barberId, Set<Long> assignedSpecialtyIds,
+                                            Set<Long> assignedServiceIds, BarberForm form) {
+        boolean removingSpecialty = !form.getSpecialtyIds().containsAll(assignedSpecialtyIds);
+        Set<Long> removedServiceIds = new HashSet<>(assignedServiceIds);
+        removedServiceIds.removeAll(form.getServiceIds());
+        if (removingSpecialty || !removedServiceIds.isEmpty()) {
+            var open = openAppointments(barberId);
+            if (removingSpecialty) {
+                requireNoAppointments("Chưa thể gỡ chuyên môn của thợ.", open);
+            } else {
+                requireNoAppointments("Chưa thể gỡ dịch vụ đang được phân công.",
+                        open.stream().filter(appointment -> appointment.getServiceIds().stream()
+                                .anyMatch(removedServiceIds::contains)).toList());
+            }
+        }
     }
 
     private void saveProfile(Barber barber, BarberForm form) {
@@ -286,6 +388,7 @@ public class AdminBarberServiceImpl implements AdminBarberService {
             throw new CatalogValidationException("Chỉ gán dịch vụ đang hoạt động tại chi nhánh của thợ.");
         }
 
+        validateRemovedAssignments(barber.getId(), retainedSpecialtyIds, retainedSkillIds, form);
         barber.setBranch(branch);
         barber.setBarberLevel(level);
         barber.setBio(form.getBio());
@@ -352,7 +455,9 @@ public class AdminBarberServiceImpl implements AdminBarberService {
                 barber.getBranch().getName(), barber.getBarberLevel() == null ? null : barber.getBarberLevel().getName(),
                 specialties.stream().map(link -> new Option(link.getSpecialty().getId(), link.getSpecialty().getName()))
                         .sorted(Comparator.comparing(Option::name)).toList(),
-                skills.stream().map(link -> skill(link.getService())).sorted(Comparator.comparing(Skill::name)).toList());
+                skills.stream().map(link -> skill(link.getService()))
+                        .filter(skill -> skill.branchId().equals(barber.getBranch().getId()))
+                        .sorted(Comparator.comparing(Skill::name)).toList());
     }
 
     private static Skill skill(com.BarbershopAppointmentBooking.mvc.entity.Service service) {

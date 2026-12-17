@@ -14,10 +14,8 @@ import java.util.Collection;
 public interface AppointmentDetailRepository extends JpaRepository<AppointmentDetail, Long> {
     @Query("""
             from AppointmentDetail d join fetch d.appointmentSchedule s join fetch s.appointmentService l
-            where l.id=:line and l.status='COMPLETED' and d.status='COMPLETED'
-                and not exists (select 1 from AppointmentSchedule part where part.appointmentService=l
-                                and part.status <> 'COMPLETED'
-                                and (l.appointment.status <> 'CANCELLED' or part.status <> 'CANCELLED'))
+            where l.id=:line and d.status='COMPLETED' and s.status='COMPLETED'
+                and (l.service.isCombo=false or l.status='COMPLETED')
               and d.id = (select min(x.id) from AppointmentDetail x where x.appointmentSchedule=s and x.status='COMPLETED')
               and not exists (select 1 from BarberCommission c where c.detail.appointmentSchedule=s)
             """)
@@ -37,6 +35,30 @@ public interface AppointmentDetailRepository extends JpaRepository<AppointmentDe
             """)
     List<BarberServiceTime> findBarberServiceTimes(@Param("barberIds") Collection<Long> barberIds,
                                                  @Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to);
+
+
+    interface OpenBarberAppointment {
+        Long getAppointmentId();
+        String getAppointmentCode();
+        String getStatus();
+        Long getServiceId();
+    }
+
+    @Query("""
+            select distinct a.id as appointmentId, a.appointmentCode as appointmentCode,
+                   a.status as status, stage.service.id as serviceId
+            from AppointmentDetail d
+            join d.appointmentSchedule s
+            join s.serviceStage stage
+            join s.appointmentService line
+            join line.appointment a
+            where d.barber.id = :barberId
+              and d.status in :statuses and s.status in :statuses
+              and line.status in :statuses and a.status in :statuses
+            order by a.appointmentCode, a.id
+            """)
+    List<OpenBarberAppointment> findOpenAppointmentsForBarber(@Param("barberId") Long barberId,
+                                                              @Param("statuses") Collection<String> statuses);
 
     interface BarberCompletionProjection {
         Long getBarberId();

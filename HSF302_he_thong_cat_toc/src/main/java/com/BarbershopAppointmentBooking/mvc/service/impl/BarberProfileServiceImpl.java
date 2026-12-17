@@ -275,7 +275,7 @@ public class BarberProfileServiceImpl implements BarberProfileService {
             if (bucket.getRating() != null) {
                 int star = bucket.getRating().intValue();
                 long bucketTotal = bucket.getTotal();
-                counts.put(star, bucketTotal);
+                counts.merge(star, bucketTotal, Long::sum);
                 total += bucketTotal;
             }
         }

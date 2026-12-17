@@ -11,7 +11,8 @@ public final class AdminCustomerViews {
     }
 
     /** Một dòng trong bảng khách. Số lượt, chi tiêu, lần gần nhất lấy từ CustomerMetricsService của TV5. */
-    public record Row(Long customerId, String fullName, String phone, String email, String favoriteBarberName,
+    public record Row(Long customerId, String fullName, String phone, String email,
+                      Long favoriteBarberId, String favoriteBarberName,
                       long visitCount, BigDecimal netSpend, OffsetDateTime lastVisitAt,
                       Long tierId, String tierName, boolean tierActive, boolean active) {
     }

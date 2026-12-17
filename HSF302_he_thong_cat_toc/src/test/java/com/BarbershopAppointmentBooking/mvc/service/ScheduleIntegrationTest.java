@@ -193,10 +193,10 @@ class ScheduleIntegrationTest {
         mvc.perform(get("/login")).andExpect(status().isOk());
     }
     @Test void publicSlotsUseCatalogDurationAndDoNotExposeCustomerData() throws Exception {
-        mvc.perform(get("/customer/booking-step3-time")).andExpect(status().is3xxRedirection())
+        mvc.perform(get("/customer/booking-step3-time").with(user("customer").roles("CUSTOMER"))).andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/booking/step3"));
         roster(date,"09:00","17:00",false);
-        mvc.perform(get("/api/schedule/availability").param("branchId",branch.getId().toString()).param("barberId",barber.getId().toString())
+        mvc.perform(get("/api/schedule/availability").with(user("customer").roles("CUSTOMER")).param("branchId",branch.getId().toString()).param("barberId",barber.getId().toString())
                 .param("stageId",stage.getId().toString()).param("date",date.toString()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.slots[0].start").exists()).andExpect(jsonPath("$.customerName").doesNotExist());
     }
@@ -391,6 +391,20 @@ class ScheduleIntegrationTest {
                 assertEquals(1,em.createQuery("from BarberSchedule s where s.appointmentDetail.id=:id and s.status='ACTIVE'", BarberSchedule.class).setParameter("id", detailId).getResultList().size());
             });
         } finally {executor.shutdownNow();}
+    }
+
+    @Test void barberCanCancelOwnPendingLeaveButNotApprovedOrOthers() {
+        var leave = scheduleService.requestLeave(barber.getId(),
+                new ScheduleRequests.Leave(date.atTime(9, 0), date.atTime(12, 0), "Việc gia đình"));
+        assertThrows(ScheduleException.class, () -> scheduleService.cancelPendingLeave(leave.getId(), barber.getId() + 999L));
+        scheduleService.cancelPendingLeave(leave.getId(), barber.getId());
+        assertEquals("CANCELLED", em.find(BarberLeave.class, leave.getId()).getStatus());
+        assertThrows(ScheduleException.class, () -> scheduleService.cancelPendingLeave(leave.getId(), barber.getId()));
+
+        var approved = scheduleService.requestLeave(barber.getId(),
+                new ScheduleRequests.Leave(date.atTime(13, 0), date.atTime(16, 0), "Khám bệnh"));
+        scheduleService.decideLeave(approved.getId(), admin.getId(), new ScheduleRequests.Decision("APPROVED", "OK"));
+        assertThrows(ScheduleException.class, () -> scheduleService.cancelPendingLeave(approved.getId(), barber.getId()));
     }
     private <T> T persist(T entity) {
         em.persist(entity);

@@ -11,6 +11,7 @@ import com.BarbershopAppointmentBooking.mvc.entity.AppointmentSchedule;
 import com.BarbershopAppointmentBooking.mvc.entity.AppointmentService;
 import com.BarbershopAppointmentBooking.mvc.entity.Barber;
 import com.BarbershopAppointmentBooking.mvc.entity.BarberLevel;
+import com.BarbershopAppointmentBooking.mvc.entity.BarberPayRate;
 import com.BarbershopAppointmentBooking.mvc.entity.BarberPortfolio;
 import com.BarbershopAppointmentBooking.mvc.entity.BarberSchedule;
 import com.BarbershopAppointmentBooking.mvc.entity.BarberService;
@@ -226,7 +227,7 @@ class ReviewBadgeProfileIntegrationTest {
 
         var blankCommentForm = new ReviewForm();
         blankCommentForm.setAppointmentDetailId(secondCompleted.getId());
-        blankCommentForm.setRating((short) 4);
+        blankCommentForm.setRating(new BigDecimal("4.0"));
         blankCommentForm.setComment("   ");
         var secondDto = reviewService.createReview(customer.getId(), blankCommentForm);
         assertThat(secondDto.getComment()).isNull();
@@ -314,7 +315,7 @@ class ReviewBadgeProfileIntegrationTest {
         em.flush();
 
         for (int i = 0; i < 250; i++) {
-            short rating = i < 200 ? (short) 5 : (i < 249 ? (short) 4 : (short) 3);
+            BigDecimal rating = i < 200 ? new BigDecimal("5.0") : (i < 249 ? new BigDecimal("4.0") : new BigDecimal("3.0"));
             var r = stamped(new Review());
             r.setAppointmentDetail(details.get(i));
             r.setRating(rating);
@@ -328,10 +329,10 @@ class ReviewBadgeProfileIntegrationTest {
 
         var belowThreshold = reviewQueryService.getBarberStats(barber.getId());
         assertThat(belowThreshold.reviewCount()).isEqualTo(250);
-        assertThat(belowThreshold.avgRating()).isEqualTo(4.796);
+        assertThat(belowThreshold.avgRating()).isEqualTo(4.8);
         assertThat(belowThreshold.badgeName()).isEqualTo("Kéo Bạc");
 
-        edgeThreeStar.setRating((short) 4);
+        edgeThreeStar.setRating(new BigDecimal("4.0"));
         em.flush();
 
         var atExactThreshold = reviewQueryService.getBarberStats(barber.getId());
@@ -407,7 +408,7 @@ class ReviewBadgeProfileIntegrationTest {
         AppointmentDetail completed = detail(customer, "10:00", "11:00", "COMPLETED");
         var form = new ReviewForm();
         form.setAppointmentDetailId(completed.getId());
-        form.setRating((short) 5);
+        form.setRating(new BigDecimal("5.0"));
         form.setComment("<script>alert(1)</script> Tận tâm");
         reviewService.createReview(customer.getId(), form);
         badgeRuleService.createRule(badgeForm("Kéo Vàng", 1, new BigDecimal("4.80"), 1, "ACTIVE"));
@@ -416,7 +417,7 @@ class ReviewBadgeProfileIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Nguyễn Minh Tuấn")))
                 .andExpect(content().string(containsString("Kéo Vàng")))
-                .andExpect(content().string(containsString("150.000đ")))
+                .andExpect(content().string(containsString("150.000 VNĐ")))
                 .andExpect(content().string(containsString(validCert.getName())))
                 .andExpect(content().string(containsString(perpetualCert.getName())))
                 .andExpect(content().string(not(containsString("Chứng chỉ Hết Hạn"))))
@@ -518,7 +519,7 @@ class ReviewBadgeProfileIntegrationTest {
         AppointmentDetail completed = detail(customer, "14:00", "15:00", "COMPLETED");
         var form = new ReviewForm();
         form.setAppointmentDetailId(completed.getId());
-        form.setRating((short) 5);
+        form.setRating(new BigDecimal("5.0"));
         form.setComment("Rất hài lòng");
         var review = reviewService.createReview(customer.getId(), form);
 
@@ -539,6 +540,93 @@ class ReviewBadgeProfileIntegrationTest {
         mvc.perform(post("/admin/portfolios/{id}/status", draft.getId()).with(csrf()).param("status", "REMOVED"))
                 .andExpect(redirectedUrl("/admin/reviews?tab=portfolios"))
                 .andExpect(flash().attributeExists("failure"));
+    }
+
+    @Test
+    void supportsHalfStarRatingsRoundsAverageToOneDecimalAndEnforcesBadgeCommissionCap() throws Exception {
+        AppointmentDetail first = detail(customer, "10:00", "11:00", "COMPLETED");
+        AppointmentDetail second = detail(customer, "11:30", "12:30", "COMPLETED");
+
+        mvc.perform(post("/reviews").with(csrf())
+                        .sessionAttr("loggedInCustomerId", customer.getId())
+                        .param("appointmentDetailId", first.getId().toString())
+                        .param("rating", "4.3")
+                        .param("comment", "Không hợp lệ bước lẻ 0.3"))
+                .andExpect(redirectedUrl("/my-appointments?tab=COMPLETED"))
+                .andExpect(flash().attributeExists("errorMessage"));
+        assertThat(reviewRepository.existsByAppointmentDetailId(first.getId())).isFalse();
+
+        mvc.perform(post("/reviews").with(csrf())
+                        .sessionAttr("loggedInCustomerId", customer.getId())
+                        .param("appointmentDetailId", first.getId().toString())
+                        .param("rating", "4.5")
+                        .param("comment", "Cắt gọn gàng, 4.5 sao"))
+                .andExpect(redirectedUrl("/my-appointments?tab=COMPLETED"))
+                .andExpect(flash().attributeExists("successMessage"));
+
+        Review savedFirst = reviewRepository.findByAppointmentDetailId(first.getId()).orElseThrow();
+        assertThat(savedFirst.getRating()).isEqualByComparingTo("4.5");
+
+        var secondForm = new ReviewForm();
+        secondForm.setAppointmentDetailId(second.getId());
+        secondForm.setRating(new BigDecimal("4.0"));
+        secondForm.setComment("Đúng giờ");
+        reviewService.createReview(customer.getId(), secondForm);
+
+        // (4.5 + 4.0) / 2 = 4.25 -> HALF_UP to 1 decimal place = 4.3
+        var stats = reviewQueryService.getBarberStats(barber.getId());
+        assertThat(stats.reviewCount()).isEqualTo(2);
+        assertThat(stats.avgRating()).isEqualTo(4.3);
+
+        // Both 4.5 and 4.0 merge into the 4-star bucket
+        var profile = barberProfileService.getPublicProfile(barber.getId());
+        var fourStarBucket = profile.ratingDistribution().stream()
+                .filter(b -> b.stars() == 4).findFirst().orElseThrow();
+        assertThat(fourStarBucket.count()).isEqualTo(2);
+        assertThat(fourStarBucket.percent()).isEqualTo(100);
+
+        mvc.perform(get("/customer/barbers/{id}", barber.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("star_half")))
+                .andExpect(content().string(containsString("4,5")))
+                .andExpect(content().string(containsString("Chưa có ảnh tác phẩm nào.")));
+
+        mvc.perform(get("/admin/reviews"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("4.5/5")))
+                .andExpect(content().string(containsString("duyệt hiển thị tác phẩm")));
+
+        // Branch default shift tier max = 10%, add a 60% base rate -> remaining badge cap = 30%
+        BarberPayRate rate = new BarberPayRate();
+        rate.setBarber(barber);
+        rate.setStage(stage);
+        rate.setEffectiveFrom(LocalDate.of(2026, 12, 1));
+        rate.setCommissionPercent(new BigDecimal("60.00"));
+        rate.setUpdatedAt(OffsetDateTime.now(clock));
+        persist(rate);
+        em.flush();
+
+        assertThat(badgeRuleService.getAdminPage().maxAllowedBonusPercent()).isEqualByComparingTo("30.00");
+
+        BadgeRuleForm overCap = badgeForm("Kéo Quá Trần", 1, new BigDecimal("4.00"), 1, "ACTIVE");
+        overCap.setCommissionBonusPercent(new BigDecimal("30.01"));
+        assertThatThrownBy(() -> badgeRuleService.createRule(overCap))
+                .isInstanceOf(Tv5ValidationException.class);
+
+        mvc.perform(post("/admin/badges").with(csrf())
+                        .param("name", "Kéo Vàng Thưởng")
+                        .param("rankOrder", "1")
+                        .param("minimumReviewCount", "1")
+                        .param("minimumAverageRating", "4.00")
+                        .param("commissionBonusPercent", "30.00")
+                        .param("status", "ACTIVE"))
+                .andExpect(redirectedUrl("/admin/badges"))
+                .andExpect(flash().attributeExists("notice"));
+
+        mvc.perform(get("/admin/badges"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("+30%")))
+                .andExpect(content().string(not(containsString("rounded-DEFAULT"))));
     }
 
     private <T> T stamped(T entity) {

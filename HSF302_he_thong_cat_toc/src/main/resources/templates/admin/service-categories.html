@@ -18,19 +18,19 @@
             <h1 class="font-display text-display-lg-mobile md:text-headline-lg">Danh mục dịch vụ</h1>
           </div>
           <a th:href="@{/admin/services}"
-             class="self-start sm:self-auto inline-flex items-center gap-gutter-sm px-4 py-2.5 rounded-DEFAULT border border-outline-variant bg-surface-container-lowest font-label text-label-lg hover:border-secondary">
+             class="self-start sm:self-auto inline-flex items-center gap-gutter-sm px-4 py-2.5 rounded-xl border border-outline-variant bg-surface-container-lowest font-label text-label-lg hover:border-secondary">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
             Quay lại dịch vụ
           </a>
         </header>
 
         <p th:if="${notice}" th:text="${notice}" role="status"
-           class="rounded-DEFAULT border border-success bg-surface-container-lowest px-gutter-lg py-gutter-md text-body-md text-success"></p>
+           class="rounded-xl border border-success bg-surface-container-lowest px-gutter-lg py-gutter-md text-body-md text-success"></p>
         <p th:if="${failure}" th:text="${failure}" role="alert"
-           class="rounded-DEFAULT border border-error bg-deep-red-soft px-gutter-lg py-gutter-md text-body-md text-on-deep-red-soft"></p>
+           class="rounded-xl border border-error bg-deep-red-soft px-gutter-lg py-gutter-md text-body-md text-on-deep-red-soft"></p>
 
         <div class="grid items-start gap-gutter-xl xl:grid-cols-[minmax(0,1fr)_minmax(18rem,21rem)]">
-          <section aria-labelledby="list-heading" class="min-w-0 rounded-DEFAULT border border-outline-variant bg-surface-container-lowest">
+          <section aria-labelledby="list-heading" class="min-w-0 rounded-xl border border-outline-variant bg-surface-container-lowest">
             <div class="border-b border-outline-variant px-gutter-lg py-gutter-lg sm:px-gutter-xl">
               <h2 id="list-heading" class="font-headline text-headline-md">Danh sách danh mục</h2>
             </div>
@@ -65,11 +65,17 @@
                     <td class="px-gutter-lg py-gutter-md">
                       <div class="flex flex-wrap justify-end gap-gutter-sm">
                         <a th:href="@{/admin/service-categories/{id}/edit(id=${category.id})}"
-                           class="whitespace-nowrap rounded-DEFAULT border border-outline-variant bg-surface-container-low px-3 py-1.5 font-label text-label-sm hover:border-secondary">Sửa</a>
+                           class="whitespace-nowrap rounded-xl border border-outline-variant bg-surface-container-low px-3 py-1.5 font-label text-label-sm hover:border-secondary">Sửa</a>
                         <form th:if="${category.status == 'ACTIVE'}" method="post"
                               th:action="@{/admin/service-categories/{id}/deactivate(id=${category.id})}">
-                          <button type="submit" class="whitespace-nowrap rounded-DEFAULT px-3 py-1.5 font-label text-label-sm text-deep-red hover:bg-deep-red-soft">
+                          <button type="submit" class="whitespace-nowrap rounded-xl px-3 py-1.5 font-label text-label-sm text-deep-red hover:bg-deep-red-soft">
                             Ngừng sử dụng
+                          </button>
+                        </form>
+                        <form th:unless="${category.status == 'ACTIVE'}" method="post"
+                              th:action="@{/admin/service-categories/{id}/activate(id=${category.id})}">
+                          <button type="submit" class="whitespace-nowrap rounded-xl border border-success/40 px-3 py-1.5 font-label text-label-sm text-success hover:bg-green-50">
+                            Kích hoạt lại
                           </button>
                         </form>
                       </div>
@@ -81,7 +87,7 @@
           </section>
 
           <section id="category-form" aria-labelledby="form-heading"
-                   class="scroll-mt-20 rounded-DEFAULT border border-outline-variant bg-surface-container-lowest">
+                   class="scroll-mt-20 rounded-xl border border-outline-variant bg-surface-container-lowest">
             <div class="flex items-center gap-gutter-md border-b border-outline-variant px-gutter-lg py-gutter-lg sm:px-gutter-xl">
               <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-sm bg-secondary-container text-on-secondary-container"
                     aria-hidden="true"><span class="material-symbols-outlined" th:text="${editingId == null ? 'add' : 'edit'}"></span></span>
@@ -94,20 +100,20 @@
               <div class="flex flex-col gap-gutter-xs">
                 <label for="name" class="font-label text-label-sm">Tên danh mục <span aria-hidden="true">*</span></label>
                 <input id="name" type="text" th:field="*{name}" maxlength="100" required
-                       class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md focus:border-secondary focus:ring-secondary"
+                       class="w-full rounded-xl border-outline-variant bg-surface text-body-md focus:border-secondary focus:ring-secondary"
                        th:attr="aria-invalid=${#fields.hasErrors('name')},aria-describedby=${#fields.hasErrors('name') ? 'name-error' : null}">
                 <p id="name-error" th:errors="*{name}" class="text-body-md text-error" role="alert"></p>
               </div>
               <div class="flex flex-col gap-gutter-xs">
                 <label for="description" class="font-label text-label-sm">Mô tả</label>
                 <textarea id="description" th:field="*{description}" rows="4"
-                          class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md focus:border-secondary focus:ring-secondary"></textarea>
+                          class="w-full rounded-xl border-outline-variant bg-surface text-body-md focus:border-secondary focus:ring-secondary"></textarea>
               </div>
               <div class="flex flex-wrap items-center justify-end gap-gutter-sm border-t border-surface-container pt-gutter-md">
                 <a th:if="${editingId != null}" th:href="@{/admin/service-categories}"
-                   class="rounded-DEFAULT border border-outline-variant px-4 py-2.5 font-label text-label-lg hover:bg-surface-container-low">Hủy sửa</a>
+                   class="rounded-xl border border-outline-variant px-4 py-2.5 font-label text-label-lg hover:bg-surface-container-low">Hủy sửa</a>
                 <button type="submit"
-                        class="rounded-DEFAULT bg-accent px-5 py-2.5 font-label text-label-lg text-on-accent hover:bg-secondary hover:text-on-secondary">Lưu danh mục</button>
+                        class="rounded-xl bg-accent px-5 py-2.5 font-label text-label-lg text-on-accent hover:bg-secondary hover:text-on-secondary">Lưu danh mục</button>
               </div>
             </form>
           </section>

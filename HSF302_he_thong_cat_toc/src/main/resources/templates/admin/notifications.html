@@ -13,12 +13,12 @@
 
         <header class="workspace-heading flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md">
           <div class="flex flex-col gap-gutter-xs">
-            <h1 class="font-display text-display-lg-mobile md:text-headline-lg text-on-surface">Hàng đợi Thông báo (Outbox)</h1>
+            <h1 class="font-display text-display-lg-mobile md:text-headline-lg text-on-surface">Hàng đợi Thông báo</h1>
             <p class="font-body text-body-md text-on-surface-variant">Theo dõi thông báo EMAIL/SMS đến hạn, xử lý tự hủy khi lịch đã hủy và thử lại bản ghi lỗi.</p>
           </div>
-          <form method="post" th:action="@{/admin/notifications/dispatch}">
+          <form method="post" th:action="@{/admin/notifications/dispatch(page=${pageData.page},status=${statusFilter},channel=${channelFilter},type=${typeFilter},keyword=${keyword})}">
             <button type="submit"
-                    class="self-start sm:self-auto inline-flex items-center gap-gutter-xs px-5 py-2.5 rounded-DEFAULT bg-accent text-on-accent font-label text-label-lg hover:bg-secondary hover:text-on-secondary transition-colors">
+                    class="self-start sm:self-auto inline-flex items-center gap-gutter-xs px-5 py-2.5 rounded-xl bg-accent text-on-accent font-label text-label-lg hover:bg-secondary hover:text-on-secondary transition-colors">
               <span class="material-symbols-outlined text-title-md" aria-hidden="true">send</span>
               <span>Chạy gửi ngay</span>
             </button>
@@ -26,44 +26,44 @@
         </header>
 
         <p th:if="${notice}" th:text="${notice}" role="status"
-           class="rounded-DEFAULT border border-success bg-surface-container-lowest px-gutter-lg py-gutter-md text-body-md text-success font-label"></p>
+           class="rounded-xl border border-success bg-surface-container-lowest px-gutter-lg py-gutter-md text-body-md text-success font-label"></p>
         <p th:if="${failure}" th:text="${failure}" role="alert"
-           class="rounded-DEFAULT border border-error bg-deep-red-soft px-gutter-lg py-gutter-md text-body-md text-on-deep-red-soft font-label"></p>
+           class="rounded-xl border border-error bg-deep-red-soft px-gutter-lg py-gutter-md text-body-md text-on-deep-red-soft font-label"></p>
 
         <section aria-label="Thống kê hàng đợi thông báo" class="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md">
-          <div class="rounded-DEFAULT border border-outline-variant bg-surface-container-lowest p-gutter-lg">
-            <p class="font-label text-label-sm text-on-surface-variant">Chờ gửi (PENDING)</p>
+          <div class="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg">
+            <p class="font-label text-label-sm text-on-surface-variant">Chờ gửi</p>
             <p class="mt-gutter-xs font-display text-headline-md tabular-nums text-warning" th:text="${pageData.pendingCount}"></p>
           </div>
-          <div class="rounded-DEFAULT border border-outline-variant bg-surface-container-lowest p-gutter-lg">
-            <p class="font-label text-label-sm text-on-surface-variant">Đã gửi (SENT)</p>
+          <div class="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg">
+            <p class="font-label text-label-sm text-on-surface-variant">Đã gửi</p>
             <p class="mt-gutter-xs font-display text-headline-md tabular-nums text-success" th:text="${pageData.sentCount}"></p>
           </div>
-          <div class="rounded-DEFAULT border border-outline-variant bg-surface-container-lowest p-gutter-lg">
-            <p class="font-label text-label-sm text-on-surface-variant">Thất bại (FAILED)</p>
+          <div class="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg">
+            <p class="font-label text-label-sm text-on-surface-variant">Thất bại</p>
             <p class="mt-gutter-xs font-display text-headline-md tabular-nums text-deep-red" th:text="${pageData.failedCount}"></p>
           </div>
-          <div class="rounded-DEFAULT border border-outline-variant bg-surface-container-lowest p-gutter-lg">
-            <p class="font-label text-label-sm text-on-surface-variant">Đã hủy (CANCELLED)</p>
+          <div class="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg">
+            <p class="font-label text-label-sm text-on-surface-variant">Đã hủy</p>
             <p class="mt-gutter-xs font-display text-headline-md tabular-nums text-on-surface-variant" th:text="${pageData.cancelledCount}"></p>
           </div>
         </section>
 
-        <section aria-label="Bộ lọc thông báo" class="rounded-DEFAULT border border-outline-variant bg-surface-container-lowest p-gutter-lg">
+        <section aria-label="Bộ lọc thông báo" class="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg">
           <form method="get" th:action="@{/admin/notifications}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-gutter-md items-end">
             <label class="flex flex-col gap-gutter-xs">
               <span class="font-label text-label-sm text-on-surface-variant">Trạng thái</span>
-              <select name="status" class="rounded-DEFAULT border-outline-variant bg-surface text-body-md focus:border-secondary focus:ring-secondary">
+              <select name="status" class="rounded-xl border-outline-variant bg-surface text-body-md focus:border-secondary focus:ring-secondary">
                 <option value="ALL" th:selected="${statusFilter == 'ALL'}">Tất cả</option>
-                <option value="PENDING" th:selected="${statusFilter == 'PENDING'}">PENDING</option>
-                <option value="SENT" th:selected="${statusFilter == 'SENT'}">SENT</option>
-                <option value="FAILED" th:selected="${statusFilter == 'FAILED'}">FAILED</option>
-                <option value="CANCELLED" th:selected="${statusFilter == 'CANCELLED'}">CANCELLED</option>
+                <option value="PENDING" th:selected="${statusFilter == 'PENDING'}">Chờ gửi</option>
+                <option value="SENT" th:selected="${statusFilter == 'SENT'}">Đã gửi</option>
+                <option value="FAILED" th:selected="${statusFilter == 'FAILED'}">Thất bại</option>
+                <option value="CANCELLED" th:selected="${statusFilter == 'CANCELLED'}">Đã hủy</option>
               </select>
             </label>
             <label class="flex flex-col gap-gutter-xs">
               <span class="font-label text-label-sm text-on-surface-variant">Kênh</span>
-              <select name="channel" class="rounded-DEFAULT border-outline-variant bg-surface text-body-md focus:border-secondary focus:ring-secondary">
+              <select name="channel" class="rounded-xl border-outline-variant bg-surface text-body-md focus:border-secondary focus:ring-secondary">
                 <option value="ALL" th:selected="${channelFilter == 'ALL'}">Tất cả</option>
                 <option value="EMAIL" th:selected="${channelFilter == 'EMAIL'}">EMAIL</option>
                 <option value="SMS" th:selected="${channelFilter == 'SMS'}">SMS</option>
@@ -71,30 +71,30 @@
             </label>
             <label class="flex flex-col gap-gutter-xs">
               <span class="font-label text-label-sm text-on-surface-variant">Loại sự kiện</span>
-              <select name="type" class="rounded-DEFAULT border-outline-variant bg-surface text-body-md focus:border-secondary focus:ring-secondary">
+              <select name="type" class="rounded-xl border-outline-variant bg-surface text-body-md focus:border-secondary focus:ring-secondary">
                 <option value="ALL" th:selected="${typeFilter == 'ALL'}">Tất cả</option>
-                <option value="BOOKED" th:selected="${typeFilter == 'BOOKED'}">BOOKED</option>
-                <option value="CHANGED" th:selected="${typeFilter == 'CHANGED'}">CHANGED</option>
-                <option value="CANCELLED" th:selected="${typeFilter == 'CANCELLED'}">CANCELLED</option>
-                <option value="REMINDER" th:selected="${typeFilter == 'REMINDER'}">REMINDER</option>
+                <option value="BOOKED" th:selected="${typeFilter == 'BOOKED'}">Đặt lịch mới</option>
+                <option value="CHANGED" th:selected="${typeFilter == 'CHANGED'}">Thay đổi lịch</option>
+                <option value="CANCELLED" th:selected="${typeFilter == 'CANCELLED'}">Hủy lịch</option>
+                <option value="REMINDER" th:selected="${typeFilter == 'REMINDER'}">Nhắc lịch</option>
               </select>
             </label>
             <label class="flex flex-col gap-gutter-xs">
               <span class="font-label text-label-sm text-on-surface-variant">Từ khóa</span>
               <input type="search" name="keyword" th:value="${keyword}" placeholder="Mã hẹn, đích nhận, payload..."
-                     class="rounded-DEFAULT border-outline-variant bg-surface text-body-md focus:border-secondary focus:ring-secondary">
+                     class="rounded-xl border-outline-variant bg-surface text-body-md focus:border-secondary focus:ring-secondary">
             </label>
             <div class="flex gap-gutter-sm">
-              <button type="submit" class="flex-1 px-4 py-2.5 rounded-DEFAULT bg-primary text-on-primary font-label text-label-lg hover:bg-primary-container">Lọc</button>
+              <button type="submit" class="flex-1 px-4 py-2.5 rounded-xl bg-primary text-on-primary font-label text-label-lg hover:bg-primary-container">Lọc</button>
               <a th:href="@{/admin/notifications}"
-                 class="px-4 py-2.5 rounded-DEFAULT border border-outline-variant bg-surface-container-low font-label text-label-lg hover:border-secondary">Xóa</a>
+                 class="px-4 py-2.5 rounded-xl border border-outline-variant bg-surface-container-low font-label text-label-lg hover:border-secondary">Xóa</a>
             </div>
           </form>
         </section>
 
-        <section aria-labelledby="outbox-heading" class="rounded-DEFAULT border border-outline-variant bg-surface-container-lowest overflow-hidden">
+        <section aria-labelledby="outbox-heading" class="rounded-xl border border-outline-variant bg-surface-container-lowest overflow-hidden">
           <div class="border-b border-outline-variant px-gutter-lg py-gutter-lg sm:px-gutter-xl">
-            <h2 id="outbox-heading" class="font-headline text-headline-md text-on-surface">Danh sách thông báo Outbox</h2>
+            <h2 id="outbox-heading" class="font-headline text-headline-md text-on-surface">Danh sách thông báo</h2>
           </div>
 
           <div th:if="${pageData.notifications.isEmpty()}" class="px-gutter-lg py-12 text-center text-body-md text-on-surface-variant">
@@ -102,71 +102,72 @@
           </div>
 
           <div th:unless="${pageData.notifications.isEmpty()}" class="overflow-x-auto">
-            <table class="w-full min-w-[980px] text-left border-collapse">
-              <thead class="bg-surface-container-low border-b border-outline-variant font-label text-label-sm text-on-surface-variant">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-surface-container-low border-b border-outline-variant font-label text-xs text-on-surface-variant">
                 <tr>
-                  <th class="py-gutter-md px-gutter-lg">ID &amp; Lịch gửi</th>
-                  <th class="py-gutter-md px-gutter-lg">Lịch hẹn &amp; Buổi</th>
-                  <th class="py-gutter-md px-gutter-lg">Kênh &amp; Loại</th>
-                  <th class="py-gutter-md px-gutter-lg">Đích nhận &amp; Payload</th>
-                  <th class="py-gutter-md px-gutter-lg">Trạng thái &amp; Lần thử</th>
-                  <th class="py-gutter-md px-gutter-lg text-right">Thao tác</th>
+                  <th class="py-3 px-3">ID &amp; Lịch gửi</th>
+                  <th class="py-3 px-3">Lịch hẹn &amp; Buổi</th>
+                  <th class="py-3 px-3">Kênh &amp; Loại</th>
+                  <th class="py-3 px-3">Đích nhận &amp; Nội dung</th>
+                  <th class="py-3 px-3">Trạng thái &amp; Lần thử</th>
+                  <th class="py-3 px-3 text-right">Thao tác</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-surface-container text-body-md">
+              <tbody class="divide-y divide-surface-container text-sm">
                 <tr th:each="row : ${pageData.notifications}" class="hover:bg-surface-container-low/50 align-top">
-                  <td class="py-gutter-md px-gutter-lg">
-                    <span class="font-title text-title-md tabular-nums" th:text="|#${row.id}|"></span>
-                    <span class="block text-label-sm text-on-surface-variant tabular-nums"
+                  <td class="py-3 px-3 whitespace-nowrap">
+                    <span class="font-title text-sm font-semibold tabular-nums" th:text="|#${row.id}|"></span>
+                    <span class="block text-xs text-on-surface-variant tabular-nums"
                           th:text="|Dự kiến: ${#temporals.format(row.scheduledAt, 'HH:mm dd/MM/yyyy')}|"></span>
                     <span th:if="${row.sentAt != null}"
-                          class="block text-label-sm text-success tabular-nums"
+                          class="block text-xs text-success tabular-nums"
                           th:text="|Đã gửi: ${#temporals.format(row.sentAt, 'HH:mm dd/MM/yyyy')}|"></span>
                   </td>
-                  <td class="py-gutter-md px-gutter-lg">
-                    <span class="font-label text-label-lg text-on-surface tabular-nums" th:text="${row.appointmentCode}"></span>
+                  <td class="py-3 px-3 min-w-0">
+                    <span class="font-label text-sm font-semibold text-on-surface tabular-nums" th:text="${row.appointmentCode}"></span>
                     <span class="block text-on-surface" th:text="${row.contactName}"></span>
-                    <span class="block text-label-sm text-on-surface-variant"
-                          th:text="|${row.serviceName} (Buổi #${row.appointmentScheduleId} · ${row.scheduleStatus})|"></span>
+                    <span class="block text-xs text-on-surface-variant"
+                          th:with="schLabel=${row.scheduleStatus == 'COMPLETED' ? 'Hoàn thành' : (row.scheduleStatus == 'CONFIRMED' ? 'Đã xác nhận' : (row.scheduleStatus == 'IN_PROGRESS' ? 'Đang phục vụ' : (row.scheduleStatus == 'CANCELLED' ? 'Đã hủy' : (row.scheduleStatus == 'NO_SHOW' ? 'Vắng mặt' : 'Chờ xác nhận'))))}"
+                          th:text="|${row.serviceName} (Buổi #${row.appointmentScheduleId} · ${schLabel})|"></span>
                   </td>
-                  <td class="py-gutter-md px-gutter-lg">
-                    <span class="inline-flex px-2.5 py-0.5 rounded-full font-label text-label-sm bg-secondary-container text-on-secondary-container"
+                  <td class="py-3 px-3 whitespace-nowrap">
+                    <span class="inline-flex px-2.5 py-0.5 rounded-full font-label text-xs bg-secondary-container text-on-secondary-container"
                           th:text="${row.channel}"></span>
-                    <span class="block mt-gutter-xs font-label text-label-sm text-on-surface"
+                    <span class="block mt-1 font-label text-xs text-on-surface"
                           th:text="${row.type == 'BOOKED' ? 'Đặt lịch mới' : (row.type == 'CONFIRMATION' ? 'Xác nhận lịch' : (row.type == 'REMINDER' ? 'Nhắc lịch' : (row.type == 'CHANGED' ? 'Thay đổi lịch' : (row.type == 'CANCELLED' ? 'Hủy lịch' : row.type))))}"></span>
                   </td>
-                  <td class="py-gutter-md px-gutter-lg max-w-xs">
-                    <span class="block font-label text-label-lg break-all" th:text="${row.destination}"></span>
-                    <details class="mt-gutter-xs">
-                      <summary class="cursor-pointer font-label text-label-sm text-secondary hover:underline">Xem JSON payload</summary>
-                      <pre class="mt-gutter-xs p-gutter-sm rounded-sm bg-surface-container-low border border-outline-variant text-xs font-mono whitespace-pre-wrap break-all"
+                  <td class="py-3 px-3 max-w-[240px] min-w-0">
+                    <span class="block font-label text-sm font-semibold break-all" th:text="${row.destination}"></span>
+                    <details class="mt-1">
+                      <summary class="cursor-pointer font-label text-xs text-secondary hover:underline">Xem chi tiết dữ liệu</summary>
+                      <pre class="mt-1 p-2 rounded-sm bg-surface-container-low border border-outline-variant text-xs font-mono whitespace-pre-wrap break-all"
                            th:text="${row.payload}"></pre>
                     </details>
                   </td>
-                  <td class="py-gutter-md px-gutter-lg">
-                    <span class="inline-flex px-2.5 py-1 rounded-full font-label text-label-sm whitespace-nowrap"
+                  <td class="py-3 px-3">
+                    <span class="inline-flex px-2.5 py-1 rounded-full font-label text-xs whitespace-nowrap"
                           th:classappend="${row.status == 'SENT'} ? 'bg-surface-container-low text-success border border-success' : (${row.status == 'FAILED'} ? 'bg-deep-red-soft text-deep-red' : (${row.status == 'PENDING'} ? 'bg-secondary-container text-on-secondary-container' : 'bg-surface-container-high text-on-surface-variant'))"
                           th:text="${row.status == 'SENT' ? 'Đã gửi' : (row.status == 'FAILED' ? 'Thất bại' : (row.status == 'PENDING' ? 'Chờ gửi' : 'Đã hủy'))}"></span>
-                    <span class="block mt-gutter-xs text-label-sm text-on-surface-variant tabular-nums"
+                    <span class="block mt-1 text-xs text-on-surface-variant tabular-nums"
                           th:text="|Lần thử: ${row.attemptCount}/3|"></span>
                     <span th:if="${row.providerReference != null}"
-                          class="block text-label-sm text-on-surface-variant font-mono"
+                          class="block text-xs text-on-surface-variant font-mono"
                           th:text="${row.providerReference}"></span>
                     <p th:if="${row.lastError != null}"
-                       class="mt-gutter-xs text-label-sm text-error break-words"
+                       class="mt-1 text-xs text-error break-words"
                        th:text="${row.lastError}"></p>
                   </td>
-                  <td class="py-gutter-md px-gutter-lg text-right whitespace-nowrap">
+                  <td class="py-3 px-3 text-right whitespace-nowrap">
                     <div class="inline-flex flex-nowrap justify-end gap-1.5">
                       <form th:if="${row.status == 'FAILED'}" method="post"
-                            th:action="@{/admin/notifications/{id}/retry(id=${row.id})}">
+                            th:action="@{/admin/notifications/{id}/retry(id=${row.id},page=${pageData.page},status=${statusFilter},channel=${channelFilter},type=${typeFilter},keyword=${keyword})}">
                         <button type="submit"
                                 class="inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg bg-accent text-on-accent font-label text-xs font-bold leading-none hover:brightness-105 transition">
                           Thử lại
                         </button>
                       </form>
                       <form th:if="${row.status == 'PENDING'}" method="post"
-                            th:action="@{/admin/notifications/{id}/cancel(id=${row.id})}">
+                            th:action="@{/admin/notifications/{id}/cancel(id=${row.id},page=${pageData.page},status=${statusFilter},channel=${channelFilter},type=${typeFilter},keyword=${keyword})}">
                         <button type="submit"
                                 class="inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg bg-deep-red-soft text-deep-red border border-deep-red/25 font-label text-xs font-bold leading-none hover:bg-deep-red hover:text-white transition">
                           Hủy
@@ -178,6 +179,19 @@
               </tbody>
             </table>
           </div>
+          <nav th:if="${pageData.totalPages > 1}" aria-label="Phân trang thông báo"
+               class="flex flex-wrap items-center justify-between gap-3 px-gutter-lg py-gutter-md border-t border-outline-variant">
+            <a th:if="${pageData.page > 0}"
+               th:href="@{/admin/notifications(page=${pageData.page - 1},status=${statusFilter},channel=${channelFilter},type=${typeFilter},keyword=${keyword})}"
+               class="ui-button">← Trang trước</a>
+            <span th:unless="${pageData.page > 0}"></span>
+            <span class="tabular-nums text-body-md"
+                  th:text="|Trang ${pageData.page + 1} / ${pageData.totalPages} · ${pageData.totalNotifications} thông báo|"></span>
+            <a th:if="${pageData.page + 1 < pageData.totalPages}"
+               th:href="@{/admin/notifications(page=${pageData.page + 1},status=${statusFilter},channel=${channelFilter},type=${typeFilter},keyword=${keyword})}"
+               class="ui-button">Trang sau →</a>
+            <span th:unless="${pageData.page + 1 < pageData.totalPages}"></span>
+          </nav>
         </section>
 
       </div>

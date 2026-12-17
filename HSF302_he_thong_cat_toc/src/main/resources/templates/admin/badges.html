@@ -9,142 +9,148 @@
   <div class="flex-1 min-w-0 flex flex-col">
     <header th:replace="~{admin/fragments :: adminMobileHeader('Cấu hình Danh hiệu Barber', 'badges')}"></header>
 
-    <main class="workspace-page flex-1">
-      <div class="w-full min-w-0 flex flex-col gap-gutter-xl">
+    <main class="workspace-page flex-1 min-w-0">
+      <div class="w-full min-w-0 flex flex-col gap-5">
 
         <header class="workspace-heading flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md">
           <div class="flex flex-col gap-gutter-xs">
             <h1 class="font-display text-display-lg-mobile md:text-headline-lg text-on-surface">Quy tắc Danh hiệu Barber</h1>
-            <p class="font-body text-body-md text-on-surface-variant">Thiết lập ngưỡng đánh giá tự động tính danh hiệu động dựa trên đánh giá công khai (PUBLISHED).</p>
+            <p class="font-body text-body-md text-on-surface-variant">
+              Thiết lập ngưỡng đánh giá tự động tính danh hiệu và % thưởng hoa hồng.
+            </p>
           </div>
-          <a th:href="@{/admin/reviews}" class="inline-flex items-center gap-gutter-xs px-4 py-2.5 rounded-DEFAULT border border-outline-variant bg-surface-container-lowest font-label text-label-lg text-on-surface hover:border-primary self-start">
-            <span class="material-symbols-outlined text-title-md" aria-hidden="true">reviews</span>
-            <span>Kiểm duyệt đánh giá</span>
-          </a>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="open-create-badge"
+                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-on-primary font-label text-label-lg hover:bg-secondary transition">
+              <span class="material-symbols-outlined notranslate text-[20px]" translate="no" aria-hidden="true">add_circle</span>
+              <span>Thêm danh hiệu</span>
+            </button>
+          </div>
         </header>
 
-        <div th:if="${notice}" role="status" class="rounded-DEFAULT border border-success/30 bg-[#E6F4EA] px-gutter-lg py-gutter-md font-label text-label-lg text-success" th:text="${notice}"></div>
-        <div th:if="${failure}" role="alert" class="rounded-DEFAULT border border-error/40 bg-deep-red-soft px-gutter-lg py-gutter-md font-label text-label-lg text-error" th:text="${failure}"></div>
+        <div th:if="${notice}" role="status" data-toast="success"
+             class="rounded-xl border border-success/30 bg-[#E6F4EA] px-4 py-3 font-label text-label-lg text-success" th:text="${notice}"></div>
+        <div th:if="${failure}" role="alert" data-toast="error"
+             class="rounded-xl border border-error/40 bg-deep-red-soft px-4 py-3 font-label text-label-lg text-error" th:text="${failure}"></div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
-          <div class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-lg">
-            <p class="font-label text-label-sm text-on-surface-variant">Tổng quy tắc</p>
-            <p class="font-display text-headline-lg text-on-surface tabular-nums mt-1" th:text="${pageData.rules.size()}"></p>
-          </div>
-          <div class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-lg">
-            <p class="font-label text-label-sm text-on-surface-variant">Đang kích hoạt</p>
-            <p class="font-display text-headline-lg text-success tabular-nums mt-1" th:text="${pageData.activeRuleCount}"></p>
-          </div>
-          <div class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-lg">
-            <p class="font-label text-label-sm text-on-surface-variant">Thợ đạt danh hiệu</p>
-            <p class="font-display text-headline-lg text-secondary tabular-nums mt-1" th:text="${pageData.qualifiedBarberCount}"></p>
+        <!-- TAB BAR + COMPACT STATS -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <nav class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Chuyển mục danh hiệu">
+            <button type="button" role="tab" id="tab-rules" data-tab-btn="rules"
+                    th:attr="aria-selected=${activeTab == 'rules'}"
+                    th:classappend="${activeTab == 'rules'} ? 'bg-matte-black text-muted-gold border-matte-black' : 'bg-surface-container-lowest text-on-surface border-outline-variant hover:border-matte-black'"
+                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-label text-sm font-bold border transition">
+              <span class="material-symbols-outlined notranslate text-[18px]" translate="no" aria-hidden="true">workspace_premium</span>
+              <span>Quy tắc danh hiệu</span>
+              <span data-tab-pill
+                    th:classappend="${activeTab == 'rules'} ? 'bg-white/15' : 'bg-surface-container'"
+                    class="px-2 py-0.5 rounded-full text-xs tabular-nums" th:text="${pageData.rules.size()}">0</span>
+            </button>
+            <button type="button" role="tab" id="tab-previews" data-tab-btn="previews"
+                    th:attr="aria-selected=${activeTab == 'previews'}"
+                    th:classappend="${activeTab == 'previews'} ? 'bg-matte-black text-muted-gold border-matte-black' : 'bg-surface-container-lowest text-on-surface border-outline-variant hover:border-matte-black'"
+                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-label text-sm font-bold border transition">
+              <span class="material-symbols-outlined notranslate text-[18px]" translate="no" aria-hidden="true">military_tech</span>
+              <span>Thợ đạt danh hiệu</span>
+              <span data-tab-pill
+                    th:classappend="${activeTab == 'previews'} ? 'bg-white/15' : 'bg-surface-container'"
+                    class="px-2 py-0.5 rounded-full text-xs tabular-nums" th:text="${pageData.qualifiedBarberCount}">0</span>
+            </button>
+            <button type="button" role="tab" id="tab-review-bonus" data-tab-btn="review-bonus"
+                    th:attr="aria-selected=${activeTab == 'review-bonus'}"
+                    th:classappend="${activeTab == 'review-bonus'} ? 'bg-matte-black text-muted-gold border-matte-black' : 'bg-surface-container-lowest text-on-surface border-outline-variant hover:border-matte-black'"
+                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-label text-sm font-bold border transition">
+              <span class="material-symbols-outlined notranslate text-[18px]" translate="no" aria-hidden="true">grade</span>
+              <span>Thưởng đánh giá tháng</span>
+              <span data-tab-pill
+                    th:classappend="${activeTab == 'review-bonus'} ? 'bg-white/15' : 'bg-surface-container'"
+                    class="px-2 py-0.5 rounded-full text-xs tabular-nums"
+                    th:text="${reviewBonusPage.tiers != null ? reviewBonusPage.tiers.size() : 0}">0</span>
+            </button>
+          </nav>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs font-label">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#E6F4EA] text-[#1E6B38] font-semibold tabular-nums">
+              <span>Đang kích hoạt:</span>
+              <strong th:text="${pageData.activeRuleCount}">0</strong>
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-secondary-container text-on-secondary-container font-semibold tabular-nums"
+                  th:text="|Quỹ thưởng còn: ${#numbers.formatDecimal(pageData.maxAllowedBonusPercent, 1, 'POINT', pageData.maxAllowedBonusPercent.stripTrailingZeros().scale() > 0 ? 2 : 0, 'COMMA')}%|">
+              Quỹ thưởng còn: 100%
+            </span>
           </div>
         </div>
 
-        <section class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT p-gutter-lg sm:p-gutter-xl space-y-4">
-          <div class="flex items-center justify-between gap-2">
-            <h2 class="font-headline text-headline-md text-on-surface"
-                th:text="${editingRuleId == null ? 'Thêm quy tắc danh hiệu' : 'Chỉnh sửa quy tắc danh hiệu'}"></h2>
-            <a th:if="${editingRuleId != null}" th:href="@{/admin/badges}" class="font-label text-label-sm text-secondary underline">Hủy sửa</a>
-          </div>
-
-          <form method="post" th:object="${badgeRuleForm}"
-                th:action="${editingRuleId == null} ? @{/admin/badges} : @{/admin/badges/{id}/edit(id=${editingRuleId})}"
-                class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
-            <div th:if="${#fields.hasAnyErrors()}" role="alert" class="sm:col-span-2 lg:col-span-3 rounded-DEFAULT border border-error/40 bg-deep-red-soft p-gutter-md text-error text-body-md space-y-1">
-              <p th:each="message : ${#fields.allErrors()}" th:text="${message}"></p>
-            </div>
-
-            <label class="grid gap-gutter-xs font-label text-label-sm">Tên danh hiệu *
-              <input th:field="*{name}" type="text" maxlength="100" required placeholder="VD: Kéo Vàng"
-                     class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md">
-            </label>
-
-            <label class="grid gap-gutter-xs font-label text-label-sm">Thứ hạng (1 = cao nhất) *
-              <input th:field="*{rankOrder}" type="number" min="1" required placeholder="1"
-                     class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md tabular-nums">
-            </label>
-
-            <label class="grid gap-gutter-xs font-label text-label-sm">Số đánh giá tối thiểu *
-              <input th:field="*{minimumReviewCount}" type="number" min="1" required placeholder="10"
-                     class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md tabular-nums">
-            </label>
-
-            <label class="grid gap-gutter-xs font-label text-label-sm">Điểm trung bình tối thiểu (1.00 – 5.00) *
-              <input th:field="*{minimumAverageRating}" type="number" min="1.00" max="5.00" step="0.01" required placeholder="4.80"
-                     class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md tabular-nums">
-            </label>
-
-            <label class="grid gap-gutter-xs font-label text-label-sm">Trạng thái *
-              <select th:field="*{status}" class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md">
-                <option value="ACTIVE">Đang áp dụng (ACTIVE)</option>
-                <option value="INACTIVE">Tạm tắt (INACTIVE)</option>
-              </select>
-            </label>
-
-            <label class="grid gap-gutter-xs font-label text-label-sm">Biểu tượng (https:// hoặc /img/...)
-              <input th:field="*{iconUrl}" type="text" maxlength="2048" placeholder="https://... hoặc /img/badge.svg"
-                     class="w-full rounded-DEFAULT border-outline-variant bg-surface text-body-md">
-            </label>
-
-            <div class="sm:col-span-2 lg:col-span-3 flex items-center gap-gutter-sm pt-gutter-xs">
-              <button type="submit" class="rounded-DEFAULT bg-accent px-5 py-2.5 font-label text-label-lg text-on-accent"
-                      th:text="${editingRuleId == null ? 'Tạo danh hiệu' : 'Lưu thay đổi'}"></button>
-              <a th:if="${editingRuleId != null}" th:href="@{/admin/badges}" class="px-4 py-2.5 rounded-DEFAULT border border-outline-variant font-label text-label-lg">Hủy</a>
-            </div>
-          </form>
-        </section>
-
-        <section class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT overflow-hidden">
-          <div class="px-gutter-lg py-gutter-md border-b border-outline-variant bg-surface-container-low flex items-center justify-between">
-            <h2 class="font-headline text-headline-md text-on-surface">Danh sách quy tắc danh hiệu</h2>
+        <!-- TAB 1: DANH SÁCH QUY TẮC DANH HIỆU (VIEW ONLY) -->
+        <section id="panel-rules" data-tab-panel="rules" th:hidden="${activeTab != 'rules'}"
+                 class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+          <div class="px-4 py-3 border-b border-outline-variant bg-surface-container-low flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-title text-title-md text-on-surface">Danh sách quy tắc danh hiệu</h2>
             <span class="font-label text-label-sm text-on-surface-variant">Ưu tiên theo Thứ hạng (1 = cao nhất)</span>
           </div>
 
-          <div th:if="${pageData.rules.isEmpty()}" class="p-gutter-xl text-center text-body-md text-on-surface-variant">
-            Chưa có quy tắc danh hiệu nào. Hãy tạo quy tắc đầu tiên ở trên.
+          <div th:if="${pageData.rules.isEmpty()}" class="p-8 text-center text-body-md text-on-surface-variant">
+            Chưa có quy tắc danh hiệu nào. Bấm <strong>Thêm danh hiệu</strong> để tạo mới.
           </div>
 
           <div th:unless="${pageData.rules.isEmpty()}" class="overflow-x-auto">
-            <table class="w-full min-w-[760px] text-left border-collapse">
+            <table class="w-full min-w-[740px] text-left border-collapse">
               <thead>
                 <tr class="bg-surface-container-low border-b border-outline-variant font-label text-label-sm text-on-surface-variant">
-                  <th class="py-gutter-md px-gutter-md">Thứ hạng</th>
-                  <th class="py-gutter-md px-gutter-md">Tên danh hiệu</th>
-                  <th class="py-gutter-md px-gutter-md">Số đánh giá tối thiểu</th>
-                  <th class="py-gutter-md px-gutter-md">Điểm TB tối thiểu</th>
-                  <th class="py-gutter-md px-gutter-md">Trạng thái</th>
-                  <th class="py-gutter-md px-gutter-md text-right">Thao tác</th>
+                  <th class="py-2.5 px-4">Thứ hạng</th>
+                  <th class="py-2.5 px-4">Tên danh hiệu</th>
+                  <th class="py-2.5 px-4">Đánh giá tối thiểu</th>
+                  <th class="py-2.5 px-4">Điểm TB tối thiểu</th>
+                  <th class="py-2.5 px-4">Thưởng hoa hồng</th>
+                  <th class="py-2.5 px-4">Trạng thái</th>
+                  <th class="py-2.5 px-4 text-right">Thao tác</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-surface-container font-body text-body-md">
-                <tr th:each="rule : ${pageData.rules}">
-                  <td class="py-gutter-md px-gutter-md font-bold tabular-nums" th:text="|#${rule.rankOrder}|"></td>
-                  <td class="py-gutter-md px-gutter-md">
-                    <div class="flex items-center gap-gutter-sm">
-                      <img th:if="${!#strings.isEmpty(rule.iconUrl)}" th:src="${rule.iconUrl}" alt="" class="w-6 h-6 rounded-full object-cover">
-                      <span class="font-title text-title-md text-on-surface" th:text="${rule.name}"></span>
+                <tr th:each="rule : ${pageData.rules}" class="hover:bg-surface/60 transition">
+                  <td class="py-3 px-4 font-bold tabular-nums text-on-surface" th:text="|#${rule.rankOrder}|">#1</td>
+                  <td class="py-3 px-4">
+                    <div class="flex items-center gap-2.5">
+                      <img th:if="${!#strings.isEmpty(rule.iconUrl)}" th:src="${rule.iconUrl}" alt="" class="w-6 h-6 rounded-full object-cover border border-outline-variant">
+                      <span class="font-semibold text-on-surface" th:text="${rule.name}">Kéo Vàng</span>
                     </div>
                   </td>
-                  <td class="py-gutter-md px-gutter-md tabular-nums" th:text="|>= ${rule.minimumReviewCount} đánh giá|"></td>
-                  <td class="py-gutter-md px-gutter-md tabular-nums" th:text="|>= ${#numbers.formatDecimal(rule.minimumAverageRating, 1, 2)}★|"></td>
-                  <td class="py-gutter-md px-gutter-md">
+                  <td class="py-3 px-4 tabular-nums" th:text="|>= ${rule.minimumReviewCount} đánh giá|">>= 10 đánh giá</td>
+                  <td class="py-3 px-4 tabular-nums" th:text="|>= ${#numbers.formatDecimal(rule.minimumAverageRating, 1, 2)}★|">>= 4,50★</td>
+                  <td class="py-3 px-4 tabular-nums font-semibold text-on-surface"
+                      th:with="pct=${rule.commissionBonusPercent != null ? rule.commissionBonusPercent : T(java.math.BigDecimal).ZERO}"
+                      th:text="'+' + ${#numbers.formatDecimal(pct, 1, 'POINT', pct.stripTrailingZeros().scale() > 0 ? 2 : 0, 'COMMA')} + '%'">+0%</td>
+                  <td class="py-3 px-4">
                     <span th:text="${rule.status == 'ACTIVE' ? 'Đang áp dụng' : 'Tạm tắt'}"
-                          th:class="${rule.status == 'ACTIVE' ? 'px-2.5 py-1 rounded-full bg-[#E6F4EA] text-success font-label text-label-sm' : 'px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm'}"></span>
+                          th:class="${rule.status == 'ACTIVE' ? 'inline-block px-2.5 py-0.5 rounded-full bg-[#E6F4EA] text-[#1E6B38] font-label text-xs font-semibold' : 'inline-block px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-xs font-semibold'}">Đang áp dụng</span>
                   </td>
-                  <td class="py-gutter-md px-gutter-md text-right whitespace-nowrap">
-                    <div class="inline-flex items-center justify-end gap-1.5 flex-nowrap">
-                      <a th:href="@{/admin/badges(editId=${rule.id})}"
-                         class="inline-flex items-center gap-1 whitespace-nowrap px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-low font-label text-xs font-bold leading-none text-on-surface hover:border-matte-black transition">
-                        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">edit</span>
+                  <td class="py-3 px-4 text-right whitespace-nowrap">
+                    <div class="inline-flex items-center justify-end gap-1.5">
+                      <button type="button"
+                              class="edit-badge-btn inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-low font-label text-xs font-bold text-on-surface hover:border-matte-black transition"
+                              th:attr="data-id=${rule.id},
+                                       data-name=${rule.name},
+                                       data-rank=${rule.rankOrder},
+                                       data-min-reviews=${rule.minimumReviewCount},
+                                       data-min-rating=${rule.minimumAverageRating},
+                                       data-bonus=${rule.commissionBonusPercent != null ? rule.commissionBonusPercent : 0},
+                                       data-status=${rule.status},
+                                       data-icon=${rule.iconUrl != null ? rule.iconUrl : ''}">
+                        <span class="material-symbols-outlined notranslate text-[15px]" translate="no" aria-hidden="true">edit</span>
                         <span>Sửa</span>
-                      </a>
-                      <form method="post" th:action="@{/admin/badges/{id}/status(id=${rule.id})}">
-                        <input type="hidden" name="active" th:value="${rule.status != 'ACTIVE'}">
-                        <button type="submit"
-                                th:text="${rule.status == 'ACTIVE' ? 'Tạm tắt' : 'Kích hoạt'}"
-                                th:class="${rule.status == 'ACTIVE' ? 'inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg bg-deep-red-soft text-deep-red border border-deep-red/25 font-label text-xs font-bold leading-none hover:bg-deep-red hover:text-white transition' : 'inline-flex items-center whitespace-nowrap px-3 py-1.5 rounded-lg bg-[#E6F4EA] text-[#1E6B38] border border-[#1E6B38]/25 font-label text-xs font-bold leading-none hover:brightness-95 transition'}"></button>
-                      </form>
+                      </button>
+                      <button type="button"
+                              class="toggle-badge-status-btn inline-flex items-center px-3 py-1.5 rounded-lg font-label text-xs font-bold border transition"
+                              th:text="${rule.status == 'ACTIVE' ? 'Tạm tắt' : 'Kích hoạt'}"
+                              th:classappend="${rule.status == 'ACTIVE' ? ' bg-deep-red-soft text-deep-red border-deep-red/25 hover:bg-deep-red hover:text-white' : ' bg-[#E6F4EA] text-[#1E6B38] border-[#1E6B38]/25 hover:brightness-95'}"
+                              th:attr="data-action=@{/admin/badges/{id}/status(id=${rule.id})},
+                                       data-active=${rule.status != 'ACTIVE'},
+                                       data-title=${rule.status == 'ACTIVE' ? 'Tạm tắt danh hiệu?' : 'Kích hoạt danh hiệu?'},
+                                       data-message=${rule.status == 'ACTIVE' ? 'Tạm tắt quy tắc danh hiệu ' + rule.name + '? Thợ sẽ không còn nhận danh hiệu này cho đến khi kích hoạt lại.' : 'Kích hoạt lại quy tắc danh hiệu ' + rule.name + '?'},
+                                       data-confirm-label=${rule.status == 'ACTIVE' ? 'Xác nhận tạm tắt' : 'Xác nhận kích hoạt'},
+                                       data-danger=${rule.status == 'ACTIVE'}">
+                        Tạm tắt
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -153,51 +159,497 @@
           </div>
         </section>
 
-        <section class="bg-surface-container-lowest border border-outline-variant rounded-DEFAULT overflow-hidden">
-          <div class="px-gutter-lg py-gutter-md border-b border-outline-variant bg-surface-container-low flex items-center justify-between">
-            <h2 class="font-headline text-headline-md text-on-surface">Xem trước thợ đạt danh hiệu hiện tại</h2>
+        <!-- TAB 2: XEM TRƯỚC THỢ ĐẠT DANH HIỆU (VIEW ONLY) -->
+        <section id="panel-previews" data-tab-panel="previews" th:hidden="${activeTab != 'previews'}"
+                 class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+          <div class="px-4 py-3 border-b border-outline-variant bg-surface-container-low flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-title text-title-md text-on-surface">Thợ đạt danh hiệu hiện tại</h2>
             <span class="font-label text-label-sm text-on-surface-variant">Tính trực tiếp trên các thợ đang hoạt động</span>
           </div>
 
-          <div th:if="${pageData.previews.isEmpty()}" class="p-gutter-xl text-center text-body-md text-on-surface-variant">
+          <div th:if="${pageData.previews.isEmpty()}" class="p-8 text-center text-body-md text-on-surface-variant">
             Chưa có thợ cắt tóc đang hoạt động.
           </div>
 
           <div th:unless="${pageData.previews.isEmpty()}" class="overflow-x-auto">
-            <table class="w-full min-w-[760px] text-left border-collapse">
+            <table class="w-full min-w-[740px] text-left border-collapse">
               <thead>
                 <tr class="bg-surface-container-low border-b border-outline-variant font-label text-label-sm text-on-surface-variant">
-                  <th class="py-gutter-md px-gutter-md">Thợ cắt tóc</th>
-                  <th class="py-gutter-md px-gutter-md">Chi nhánh</th>
-                  <th class="py-gutter-md px-gutter-md">Cấp bậc</th>
-                  <th class="py-gutter-md px-gutter-md">Số đánh giá</th>
-                  <th class="py-gutter-md px-gutter-md">Điểm TB</th>
-                  <th class="py-gutter-md px-gutter-md">Danh hiệu đạt được</th>
+                  <th class="py-2.5 px-4">Thợ cắt tóc</th>
+                  <th class="py-2.5 px-4">Chi nhánh</th>
+                  <th class="py-2.5 px-4">Cấp bậc</th>
+                  <th class="py-2.5 px-4 text-right">Số đánh giá</th>
+                  <th class="py-2.5 px-4 text-right">Điểm TB</th>
+                  <th class="py-2.5 px-4">Danh hiệu đạt được</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-surface-container font-body text-body-md">
-                <tr th:each="p : ${pageData.previews}">
-                  <td class="py-gutter-md px-gutter-md font-title text-title-md text-on-surface" th:text="${p.barberName}"></td>
-                  <td class="py-gutter-md px-gutter-md text-on-surface-variant" th:text="${p.branchName}"></td>
-                  <td class="py-gutter-md px-gutter-md text-on-surface-variant" th:text="${p.levelName ?: '—'}"></td>
-                  <td class="py-gutter-md px-gutter-md tabular-nums" th:text="${p.reviewCount}"></td>
-                  <td class="py-gutter-md px-gutter-md tabular-nums"
-                      th:text="${p.avgRating != null ? #numbers.formatDecimal(p.avgRating, 1, 'POINT', 1, 'COMMA') + '★' : '—'}"></td>
-                  <td class="py-gutter-md px-gutter-md">
+                <tr th:each="p : ${pageData.previews}" class="hover:bg-surface/60 transition">
+                  <td class="py-3 px-4 font-semibold text-on-surface" th:text="${p.barberName}">Thợ</td>
+                  <td class="py-3 px-4 text-on-surface-variant" th:text="${p.branchName}">Chi nhánh</td>
+                  <td class="py-3 px-4 text-on-surface-variant" th:text="${p.levelName ?: '—'}">—</td>
+                  <td class="py-3 px-4 text-right tabular-nums" th:text="${p.reviewCount}">0</td>
+                  <td class="py-3 px-4 text-right tabular-nums font-semibold"
+                      th:text="${p.avgRating != null ? #numbers.formatDecimal(p.avgRating, 1, 'POINT', 1, 'COMMA') + '★' : '—'}">—</td>
+                  <td class="py-3 px-4">
                     <span th:if="${!#strings.isEmpty(p.qualifiedBadgeName)}"
                           th:text="${p.qualifiedBadgeName}"
-                          class="px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm"></span>
-                    <span th:if="${#strings.isEmpty(p.qualifiedBadgeName)}" class="text-label-sm text-on-surface-variant">Chưa đạt</span>
+                          class="inline-block px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-xs font-semibold"></span>
+                    <span th:if="${#strings.isEmpty(p.qualifiedBadgeName)}" class="text-xs text-on-surface-variant">Chưa đạt</span>
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
+        </section>
+
+        <!-- TAB 3: THƯỞNG ĐÁNH GIÁ THÁNG THEO CHI NHÁNH -->
+        <section id="panel-review-bonus" data-tab-panel="review-bonus" th:hidden="${activeTab != 'review-bonus'}"
+                 class="flex flex-col gap-5">
+          <div th:if="${#lists.isEmpty(reviewBonusPage.branches)}"
+               class="bg-surface-container-lowest border border-outline-variant rounded-xl p-8 text-center text-body-md text-on-surface-variant">
+            Chưa có chi nhánh đang hoạt động để cấu hình thưởng đánh giá tháng.
+          </div>
+
+          <th:block th:unless="${#lists.isEmpty(reviewBonusPage.branches)}">
+            <!-- Bộ lọc chi nhánh & kỳ lương + thông tin kỳ & trần hoa hồng -->
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 sm:p-5 flex flex-col gap-4">
+              <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                <form method="get" th:action="@{/admin/badges}"
+                      class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end flex-1 max-w-2xl">
+                  <input type="hidden" name="tab" value="review-bonus">
+                  <label class="flex flex-col gap-1 font-label text-label-sm">
+                    <span>Chi nhánh</span>
+                    <select name="branchId" class="w-full rounded-xl border-outline-variant bg-surface text-body-md">
+                      <option th:each="b : ${reviewBonusPage.branches}"
+                              th:value="${b.id}"
+                              th:text="${b.name}"
+                              th:selected="${b.id == selectedBranchId}"></option>
+                    </select>
+                  </label>
+                  <label class="flex flex-col gap-1 font-label text-label-sm">
+                    <span>Kỳ lương</span>
+                    <input type="month" name="month" th:value="${selectedMonth}"
+                           class="w-full rounded-xl border-outline-variant bg-surface text-body-md tabular-nums">
+                  </label>
+                  <div class="flex items-center gap-2">
+                    <button type="submit"
+                            class="px-4 py-2.5 rounded-xl bg-matte-black text-muted-gold font-label text-sm font-bold hover:opacity-90 transition">
+                      Xem kỳ
+                    </button>
+                    <a th:href="@{/admin/badges(tab='review-bonus')}"
+                       class="px-3 py-2.5 rounded-xl border border-outline-variant font-label text-sm text-on-surface-variant hover:border-matte-black transition">
+                      Đặt lại
+                    </a>
+                  </div>
+                </form>
+
+                <div class="flex flex-wrap items-center gap-2 text-xs font-label">
+                  <span th:if="${reviewBonusPage.periodStatus != null}"
+                        th:text="${@payrollFormat.status(reviewBonusPage.periodStatus)}"
+                        th:classappend="${reviewBonusPage.periodStatus == 'OPEN' ? 'bg-[#E6F4EA] text-[#1E6B38]' : (reviewBonusPage.periodStatus == 'CLOSED' ? 'bg-matte-black text-muted-gold' : 'bg-surface-container text-on-surface-variant')}"
+                        class="inline-flex items-center px-3 py-1.5 rounded-full font-semibold">
+                    Tạm tính
+                  </span>
+                  <span th:if="${reviewBonusPage.windowFrom != null and reviewBonusPage.windowTo != null}"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container text-on-surface font-semibold tabular-nums"
+                        th:text="|${#temporals.format(reviewBonusPage.windowFrom, 'dd/MM/yyyy')} – ${#temporals.format(reviewBonusPage.windowTo.minusNanos(1), 'dd/MM/yyyy')}|">
+                    26/11/2026 – 25/12/2026
+                  </span>
+                </div>
+              </div>
+
+              <div class="pt-3 border-t border-outline-variant/60 flex flex-wrap items-center justify-between gap-2 text-xs font-label">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-semibold tabular-nums"
+                      th:with="cap=${reviewBonusPage.maxAllowedReviewPercent ?: T(java.math.BigDecimal).ZERO}"
+                      th:classappend="${cap.signum() > 0 ? 'bg-secondary-container text-on-secondary-container' : 'bg-deep-red-soft text-deep-red'}"
+                      th:text="|Tối đa còn: ${#numbers.formatDecimal(cap, 1, 'POINT', cap.stripTrailingZeros().scale() > 0 ? 2 : 0, 'COMMA')}% / 100%|">
+                  Tối đa còn: 100% / 100%
+                </span>
+                <div class="flex flex-wrap items-center gap-2 text-on-surface-variant">
+                  <span class="px-2.5 py-1 rounded-full bg-surface-container tabular-nums"
+                        th:with="v=${reviewBonusPage.maxBaseAndShiftPercent ?: T(java.math.BigDecimal).ZERO}"
+                        th:text="|Cơ bản &amp; bậc ca: ${#numbers.formatDecimal(v, 1, 'POINT', v.stripTrailingZeros().scale() > 0 ? 2 : 0, 'COMMA')}%|">
+                    Cơ bản &amp; bậc ca: 0%
+                  </span>
+                  <span class="px-2.5 py-1 rounded-full bg-surface-container tabular-nums"
+                        th:with="v=${reviewBonusPage.maxBadgePercent ?: T(java.math.BigDecimal).ZERO}"
+                        th:text="|Danh hiệu: ${#numbers.formatDecimal(v, 1, 'POINT', v.stripTrailingZeros().scale() > 0 ? 2 : 0, 'COMMA')}%|">
+                    Danh hiệu: 0%
+                  </span>
+                  <span class="px-2.5 py-1 rounded-full bg-surface-container tabular-nums"
+                        th:with="v=${reviewBonusPage.maxLevelPercent ?: T(java.math.BigDecimal).ZERO}"
+                        th:text="|Trình độ: ${#numbers.formatDecimal(v, 1, 'POINT', v.stripTrailingZeros().scale() > 0 ? 2 : 0, 'COMMA')}%|">
+                    Trình độ: 0%
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Cấu hình các bậc thưởng đánh giá tháng -->
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+              <div class="px-4 py-3 border-b border-outline-variant bg-surface-container-low flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="font-title text-title-md text-on-surface"
+                      th:text="|Bậc thưởng đánh giá tháng · ${reviewBonusPage.branchName ?: 'Chi nhánh'}|">Bậc thưởng đánh giá tháng</h2>
+                  <p class="font-body text-xs text-on-surface-variant mt-0.5">
+                    Áp dụng mức thưởng cao nhất theo số đơn hoàn thành đạt trung bình từ 4,5★ trở lên trong kỳ lương (tổng hoa hồng ≤ 100%).
+                  </p>
+                </div>
+                <span class="font-label text-xs text-on-surface-variant tabular-nums"
+                      th:text="|${reviewBonusPage.tiers != null ? reviewBonusPage.tiers.size() : 0} bậc|">0 bậc</span>
+              </div>
+
+              <div class="p-4 sm:p-5 flex flex-col gap-3">
+                <p th:if="${reviewBonusPage.tiers == null or reviewBonusPage.tiers.isEmpty()}"
+                   class="text-sm text-on-surface-variant">
+                  Chi nhánh này chưa có bậc thưởng đánh giá tháng (mặc định 0%). Thêm bậc mới bên dưới để áp dụng.
+                </p>
+
+                <div th:if="${reviewBonusPage.tiers != null and !reviewBonusPage.tiers.isEmpty()}" class="flex flex-col gap-2.5">
+                  <form th:each="tier : ${reviewBonusPage.tiers}"
+                        method="post"
+                        th:action="@{/admin/badges/review-tiers}"
+                        class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto_auto] gap-3 items-end p-3 rounded-xl border border-outline-variant bg-surface-container-low/50">
+                    <input type="hidden" name="branchId" th:value="${selectedBranchId}">
+                    <input th:if="${selectedMonth != null}" type="hidden" name="month" th:value="${selectedMonth}">
+                    <input type="hidden" name="original" th:value="${tier.minimum}">
+                    <label class="flex flex-col gap-1 font-label text-label-sm">
+                      <span>Số đơn >= 4.5★ tối thiểu</span>
+                      <input type="number" name="minimum" min="1" max="2147483647" required
+                             th:value="${tier.minimum}"
+                             class="w-full rounded-xl border-outline-variant bg-surface text-body-md tabular-nums">
+                    </label>
+                    <label class="flex flex-col gap-1 font-label text-label-sm">
+                      <span>Thưởng thêm (%)</span>
+                      <input type="number" name="percent" min="0" max="100" step="0.01" required
+                             th:value="${tier.percent != null ? tier.percent.stripTrailingZeros().toPlainString() : '0'}"
+                             class="w-full rounded-xl border-outline-variant bg-surface text-body-md tabular-nums">
+                    </label>
+                    <button type="submit"
+                            class="px-4 py-2.5 rounded-xl border border-outline-variant bg-surface-container-lowest font-label text-xs font-bold text-on-surface hover:border-matte-black transition">
+                      Lưu
+                    </button>
+                    <button type="submit" name="remove" value="true"
+                            onclick="return confirm('Xóa bậc thưởng này?');"
+                            class="px-4 py-2.5 rounded-xl bg-deep-red-soft text-deep-red border border-deep-red/25 font-label text-xs font-bold hover:bg-deep-red hover:text-white transition">
+                      Xóa
+                    </button>
+                  </form>
+                </div>
+
+                <form method="post"
+                      th:action="@{/admin/badges/review-tiers}"
+                      class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end pt-3 border-t border-dashed border-outline-variant">
+                  <input type="hidden" name="branchId" th:value="${selectedBranchId}">
+                  <input th:if="${selectedMonth != null}" type="hidden" name="month" th:value="${selectedMonth}">
+                  <label class="flex flex-col gap-1 font-label text-label-sm">
+                    <span>Số đơn >= 4.5★ tối thiểu</span>
+                    <input type="number" name="minimum" min="1" max="2147483647" required placeholder="VD: 10"
+                           class="w-full rounded-xl border-outline-variant bg-surface text-body-md tabular-nums">
+                  </label>
+                  <label class="flex flex-col gap-1 font-label text-label-sm">
+                    <span>Thưởng thêm (%)</span>
+                    <input type="number" name="percent" min="0" max="100" step="0.01" required placeholder="VD: 5"
+                           class="w-full rounded-xl border-outline-variant bg-surface text-body-md tabular-nums">
+                  </label>
+                  <button type="submit"
+                          class="px-5 py-2.5 rounded-xl bg-primary text-on-primary font-label text-xs font-bold hover:bg-secondary transition">
+                    Thêm bậc
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Bảng xem trước thưởng theo thợ trong kỳ -->
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+              <div class="px-4 py-3 border-b border-outline-variant bg-surface-container-low flex flex-wrap items-center justify-between gap-2">
+                <h2 class="font-title text-title-md text-on-surface">Xem trước thưởng đánh giá theo thợ</h2>
+                <span class="font-label text-label-sm text-on-surface-variant">
+                  Tính theo đơn hoàn thành thuộc chi nhánh trong kỳ lương
+                </span>
+              </div>
+
+              <div th:if="${reviewBonusPage.barbers == null or reviewBonusPage.barbers.isEmpty()}"
+                   class="p-8 text-center text-body-md text-on-surface-variant">
+                Chưa có thợ cắt tóc thuộc chi nhánh này.
+              </div>
+
+              <div th:unless="${reviewBonusPage.barbers == null or reviewBonusPage.barbers.isEmpty()}" class="overflow-x-auto">
+                <table class="w-full min-w-[740px] text-left border-collapse">
+                  <thead>
+                    <tr class="bg-surface-container-low border-b border-outline-variant font-label text-label-sm text-on-surface-variant">
+                      <th class="py-2.5 px-4">Thợ cắt tóc</th>
+                      <th class="py-2.5 px-4">Cấp bậc</th>
+                      <th class="py-2.5 px-4 text-right">Đánh giá hiển thị</th>
+                      <th class="py-2.5 px-4 text-right">Đơn đạt >= 4.5★</th>
+                      <th class="py-2.5 px-4">Bậc đạt</th>
+                      <th class="py-2.5 px-4 text-right">% Thưởng dự kiến</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-surface-container font-body text-body-md">
+                    <tr th:each="b : ${reviewBonusPage.barbers}" class="hover:bg-surface/60 transition">
+                      <td class="py-3 px-4 font-semibold text-on-surface" th:text="${b.barberName}">Thợ</td>
+                      <td class="py-3 px-4 text-on-surface-variant" th:text="${b.levelName ?: '—'}">—</td>
+                      <td class="py-3 px-4 text-right tabular-nums" th:text="${b.publishedReviewCount}">0</td>
+                      <td class="py-3 px-4 text-right tabular-nums font-semibold text-on-surface" th:text="${b.qualifiedOrderCount}">0</td>
+                      <td class="py-3 px-4">
+                        <span th:if="${b.matchedMinimum != null}"
+                              th:text="|>= ${b.matchedMinimum} đơn|"
+                              class="inline-block px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-xs font-semibold tabular-nums"></span>
+                        <span th:if="${b.matchedMinimum == null}" class="text-xs text-on-surface-variant">Chưa đạt</span>
+                      </td>
+                      <td class="py-3 px-4 text-right tabular-nums font-semibold"
+                          th:with="pct=${b.bonusPercent ?: T(java.math.BigDecimal).ZERO}"
+                          th:classappend="${pct.signum() > 0 ? 'text-[#1E6B38]' : 'text-on-surface-variant'}"
+                          th:text="${pct.signum() > 0 ? '+' + #numbers.formatDecimal(pct, 1, 'POINT', pct.stripTrailingZeros().scale() > 0 ? 2 : 0, 'COMMA') + '%' : '0%'}">
+                        0%
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </th:block>
         </section>
 
       </div>
     </main>
   </div>
 </div>
+
+<!-- MODAL 1: THÊM / SỬA QUY TẮC DANH HIỆU -->
+<dialog id="badge-form-modal"
+        class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-0 shadow-2xl backdrop:bg-black/45 w-full max-w-2xl"
+        th:attr="data-auto-open=${editingRuleId != null or #fields.hasErrors('badgeRuleForm.*')},
+                 data-editing-id=${editingRuleId}">
+  <form id="badge-modal-form" method="post" th:object="${badgeRuleForm}"
+        th:action="${editingRuleId == null} ? @{/admin/badges} : @{/admin/badges/{id}/edit(id=${editingRuleId})}"
+        class="p-6 flex flex-col gap-4">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h2 id="badge-modal-title" class="font-display text-2xl text-on-surface"
+            th:text="${editingRuleId == null ? 'Thêm quy tắc danh hiệu' : 'Chỉnh sửa quy tắc danh hiệu'}">Thêm quy tắc danh hiệu</h2>
+        <p class="text-xs text-on-surface-variant mt-0.5">Thiết lập ngưỡng đánh giá và % thưởng hoa hồng (tổng toàn hệ thống ≤ 100%).</p>
+      </div>
+      <button type="button" data-close-modal="badge-form-modal"
+              class="p-1 rounded-lg text-on-surface-variant hover:bg-surface-container" aria-label="Đóng">
+        <span class="material-symbols-outlined notranslate text-[20px]" translate="no">close</span>
+      </button>
+    </div>
+
+    <div th:if="${#fields.hasAnyErrors()}" role="alert" data-no-toast="true"
+         class="rounded-xl border border-error/40 bg-deep-red-soft p-3 text-error text-sm space-y-1">
+      <p th:each="message : ${#fields.allErrors()}" th:text="${message}"></p>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <label class="flex flex-col gap-1 font-label text-label-sm">
+        <span>Tên danh hiệu *</span>
+        <input id="badge-name" th:field="*{name}" type="text" maxlength="100" required placeholder="VD: Kéo Vàng"
+               class="w-full rounded-xl border-outline-variant bg-surface text-body-md">
+      </label>
+
+      <label class="flex flex-col gap-1 font-label text-label-sm">
+        <span>Thứ hạng (1 = cao nhất) *</span>
+        <input id="badge-rank" th:field="*{rankOrder}" type="number" min="1" required placeholder="1"
+               class="w-full rounded-xl border-outline-variant bg-surface text-body-md tabular-nums">
+      </label>
+
+      <label class="flex flex-col gap-1 font-label text-label-sm">
+        <span>Số đánh giá tối thiểu *</span>
+        <input id="badge-min-reviews" th:field="*{minimumReviewCount}" type="number" min="1" required placeholder="10"
+               class="w-full rounded-xl border-outline-variant bg-surface text-body-md tabular-nums">
+      </label>
+
+      <label class="flex flex-col gap-1 font-label text-label-sm">
+        <span>Điểm TB tối thiểu (1.00 – 5.00) *</span>
+        <input id="badge-min-rating" th:field="*{minimumAverageRating}" type="number" min="1.00" max="5.00" step="0.01" required placeholder="4.80"
+               class="w-full rounded-xl border-outline-variant bg-surface text-body-md tabular-nums">
+      </label>
+
+      <label class="flex flex-col gap-1 font-label text-label-sm">
+        <span>Trạng thái *</span>
+        <select id="badge-status" th:field="*{status}" class="w-full rounded-xl border-outline-variant bg-surface text-body-md">
+          <option value="ACTIVE">Đang áp dụng</option>
+          <option value="INACTIVE">Tạm tắt</option>
+        </select>
+      </label>
+
+      <label class="flex flex-col gap-1 font-label text-label-sm">
+        <span>Thưởng hoa hồng (%) *</span>
+        <input id="badge-bonus" th:field="*{commissionBonusPercent}" type="number" min="0" max="100" step="0.01" required placeholder="0"
+               class="w-full rounded-xl border-outline-variant bg-surface text-body-md tabular-nums">
+        <span class="font-body text-[11px] font-normal text-on-surface-variant tabular-nums"
+              th:text="|Tối đa còn ${#numbers.formatDecimal(pageData.maxAllowedBonusPercent, 1, 'POINT', pageData.maxAllowedBonusPercent.stripTrailingZeros().scale() > 0 ? 2 : 0, 'COMMA')}%|"></span>
+      </label>
+
+      <label class="sm:col-span-2 flex flex-col gap-1 font-label text-label-sm">
+        <span>Biểu tượng (https:// hoặc /img/...)</span>
+        <input id="badge-icon" th:field="*{iconUrl}" type="text" maxlength="2048" placeholder="https://... hoặc /img/badge.svg"
+               class="w-full rounded-xl border-outline-variant bg-surface text-body-md">
+      </label>
+    </div>
+
+    <div class="flex justify-end gap-2 pt-2 border-t border-outline-variant/60">
+      <button type="button" data-close-modal="badge-form-modal"
+              class="px-4 py-2 rounded-xl border border-outline-variant font-label text-sm hover:border-matte-black">Hủy</button>
+      <button type="submit" id="badge-modal-submit"
+              class="px-5 py-2 rounded-xl bg-matte-black text-muted-gold font-label text-sm font-bold hover:opacity-90"
+              th:text="${editingRuleId == null ? 'Tạo danh hiệu' : 'Lưu thay đổi'}">Tạo danh hiệu</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- MODAL 2: XÁC NHẬN TẠM TẮT / KÍCH HOẠT -->
+<dialog id="confirm-badge-status-modal"
+        class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-0 shadow-2xl backdrop:bg-black/45 w-full max-w-md">
+  <form id="confirm-badge-status-form" method="post" class="p-6 flex flex-col gap-4">
+    <input th:if="${_csrf != null}" type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+    <input type="hidden" name="active" id="confirm-badge-active" value="false">
+    <div class="flex items-start justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="w-9 h-9 rounded-full bg-deep-red-soft text-deep-red inline-flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined notranslate text-[20px]" translate="no" aria-hidden="true">warning</span>
+        </span>
+        <h2 id="confirm-badge-title" class="font-display text-xl text-on-surface">Xác nhận thao tác</h2>
+      </div>
+      <button type="button" data-close-modal="confirm-badge-status-modal"
+              class="p-1 rounded-lg text-on-surface-variant hover:bg-surface-container" aria-label="Đóng">
+        <span class="material-symbols-outlined notranslate text-[20px]" translate="no">close</span>
+      </button>
+    </div>
+
+    <p id="confirm-badge-message" class="text-sm text-on-surface-variant leading-relaxed">
+      Bạn có chắc chắn muốn thực hiện thao tác này không?
+    </p>
+
+    <div class="flex justify-end gap-2 pt-2 border-t border-outline-variant/60">
+      <button type="button" data-close-modal="confirm-badge-status-modal"
+              class="px-4 py-2 rounded-xl border border-outline-variant font-label text-sm hover:border-matte-black">Hủy</button>
+      <button type="submit" id="confirm-badge-submit"
+              class="px-4 py-2 rounded-xl bg-deep-red text-white font-label text-sm font-bold hover:opacity-90">Xác nhận</button>
+    </div>
+  </form>
+</dialog>
+
+<script th:inline="javascript">
+(function () {
+  const createAction = /*[[@{/admin/badges}]]*/ '/admin/badges';
+  const initialTab = /*[[${activeTab}]]*/ 'rules';
+  const tabBtns = document.querySelectorAll('[data-tab-btn]');
+  const tabPanels = document.querySelectorAll('[data-tab-panel]');
+  const activeTabClasses = ['bg-matte-black', 'text-muted-gold', 'border-matte-black'];
+  const inactiveTabClasses = ['bg-surface-container-lowest', 'text-on-surface', 'border-outline-variant', 'hover:border-matte-black'];
+
+  function switchTab(target) {
+    const validTargets = new Set(Array.from(tabBtns, function (b) { return b.dataset.tabBtn; }));
+    const next = validTargets.has(target) ? target : 'rules';
+    tabBtns.forEach(function (btn) {
+      const isActive = btn.dataset.tabBtn === next;
+      btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      activeTabClasses.forEach(function (c) { btn.classList.toggle(c, isActive); });
+      inactiveTabClasses.forEach(function (c) { btn.classList.toggle(c, !isActive); });
+      const pill = btn.querySelector('[data-tab-pill]');
+      if (pill) {
+        pill.classList.toggle('bg-white/15', isActive);
+        pill.classList.toggle('bg-surface-container', !isActive);
+      }
+    });
+    tabPanels.forEach(function (panel) {
+      panel.hidden = panel.dataset.tabPanel !== next;
+    });
+  }
+
+  tabBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      switchTab(btn.dataset.tabBtn);
+    });
+  });
+  switchTab(initialTab);
+
+  document.querySelectorAll('[data-close-modal]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const dlg = document.getElementById(btn.dataset.closeModal);
+      if (dlg) dlg.close();
+    });
+  });
+
+  document.querySelectorAll('dialog').forEach(function (dlg) {
+    dlg.addEventListener('click', function (e) {
+      if (e.target === dlg) dlg.close();
+    });
+  });
+
+  const badgeModal = document.getElementById('badge-form-modal');
+  const badgeForm = document.getElementById('badge-modal-form');
+  const badgeTitle = document.getElementById('badge-modal-title');
+  const badgeSubmit = document.getElementById('badge-modal-submit');
+
+  const fName = document.getElementById('badge-name');
+  const fRank = document.getElementById('badge-rank');
+  const fMinReviews = document.getElementById('badge-min-reviews');
+  const fMinRating = document.getElementById('badge-min-rating');
+  const fBonus = document.getElementById('badge-bonus');
+  const fStatus = document.getElementById('badge-status');
+  const fIcon = document.getElementById('badge-icon');
+
+  document.getElementById('open-create-badge')?.addEventListener('click', function () {
+    badgeForm.setAttribute('action', createAction);
+    badgeTitle.textContent = 'Thêm quy tắc danh hiệu';
+    badgeSubmit.textContent = 'Tạo danh hiệu';
+    fName.value = '';
+    fRank.value = '';
+    fMinReviews.value = '1';
+    fMinRating.value = '4.50';
+    fBonus.value = '0';
+    fStatus.value = 'ACTIVE';
+    fIcon.value = '';
+    badgeModal.showModal();
+  });
+
+  document.querySelectorAll('.edit-badge-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const id = btn.dataset.id;
+      badgeForm.setAttribute('action', createAction + '/' + id + '/edit');
+      badgeTitle.textContent = 'Chỉnh sửa quy tắc danh hiệu';
+      badgeSubmit.textContent = 'Lưu thay đổi';
+      fName.value = btn.dataset.name || '';
+      fRank.value = btn.dataset.rank || '';
+      fMinReviews.value = btn.dataset.minReviews || '';
+      fMinRating.value = btn.dataset.minRating || '';
+      fBonus.value = btn.dataset.bonus || '0';
+      fStatus.value = btn.dataset.status || 'ACTIVE';
+      fIcon.value = btn.dataset.icon || '';
+      badgeModal.showModal();
+    });
+  });
+
+  if (badgeModal && badgeModal.dataset.autoOpen === 'true') {
+    badgeModal.showModal();
+  }
+
+  const confirmModal = document.getElementById('confirm-badge-status-modal');
+  const confirmForm = document.getElementById('confirm-badge-status-form');
+  const confirmActive = document.getElementById('confirm-badge-active');
+  const confirmTitle = document.getElementById('confirm-badge-title');
+  const confirmMessage = document.getElementById('confirm-badge-message');
+  const confirmSubmit = document.getElementById('confirm-badge-submit');
+
+  document.querySelectorAll('.toggle-badge-status-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      confirmForm.setAttribute('action', btn.dataset.action);
+      confirmActive.value = btn.dataset.active;
+      confirmTitle.textContent = btn.dataset.title || 'Xác nhận thao tác';
+      confirmMessage.textContent = btn.dataset.message || 'Bạn có chắc chắn muốn thực hiện thao tác này không?';
+      confirmSubmit.textContent = btn.dataset.confirmLabel || 'Xác nhận';
+      const isDanger = btn.dataset.danger === 'true';
+      confirmSubmit.classList.toggle('bg-deep-red', isDanger);
+      confirmSubmit.classList.toggle('bg-[#1E6B38]', !isDanger);
+      confirmModal.showModal();
+    });
+  });
+})();
+</script>
 </body>
 </html>

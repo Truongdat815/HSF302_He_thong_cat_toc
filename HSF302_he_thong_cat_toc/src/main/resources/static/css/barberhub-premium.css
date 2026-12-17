@@ -28,7 +28,7 @@ html {
 body {
   background-color: var(--bh-surface);
   color: var(--bh-ink);
-  font-family: var(--bh-font-body, "Montserrat", system-ui, sans-serif);
+  font-family: var(--bh-font-body);
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
@@ -237,38 +237,52 @@ body {
   100% { transform: scale(1); }
 }
 
-/* ---------- Tilted Editorial Marquee Band ---------- */
+/* Service ticker */
 .bh-marquee {
   overflow: hidden;
-  padding: 22px 0;
-  background: var(--bh-black);
-  color: #FFF8F2;
-  transform: rotate(-1.1deg);
-  margin: 24px -24px;
-  border-top: 1px solid rgba(201, 162, 39, 0.3);
-  border-bottom: 1px solid rgba(201, 162, 39, 0.3);
+  position: relative;
+  background: #1b1916;
+  color: #f6eada;
+  border-block: 1px solid #dcb87555;
+}
+.bh-marquee::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, #1b1916, transparent 6%, transparent 94%, #1b1916);
 }
 .bh-marquee-track {
   display: flex;
   width: max-content;
-  animation: bh-marquee-scroll 34s linear infinite;
+  animation: bh-marquee-scroll 42s linear infinite;
 }
-.bh-marquee:hover .bh-marquee-track {
-  animation-play-state: paused;
+.bh-marquee:hover .bh-marquee-track { animation-play-state: paused; }
+.bh-marquee-group {
+  display: flex;
+  min-width: 50vw;
+  justify-content: space-around;
 }
 .bh-marquee-item {
   display: inline-flex;
   align-items: center;
-  gap: 24px;
-  padding-right: 24px;
-  font-family: var(--bh-font-display, "Playfair Display", Georgia, serif);
-  font-size: clamp(20px, 2.4vw, 28px);
-  font-weight: 700;
-  letter-spacing: 0.02em;
   white-space: nowrap;
+  font: 500 clamp(13px, 1vw, 15px)/1.5 var(--bh-font-body);
+  letter-spacing: .015em;
+  padding-block: clamp(10px, .9vw, 13px);
+}
+.bh-marquee-item::after {
+  content: "";
+  width: 1px;
+  height: 14px;
+  background: #deb96f80;
+  margin-inline: clamp(15px, 1.6vw, 26px);
 }
 @keyframes bh-marquee-scroll {
   to { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bh-marquee-track { animation: none; }
 }
 
 /* ---------- Premium 3D Glow Card (Greenova TiltCard style) ---------- */

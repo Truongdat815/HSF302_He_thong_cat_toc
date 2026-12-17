@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body th:fragment="lookup" class="gazette bg-surface text-on-surface font-sans antialiased">
+  <div th:replace="~{customer/catalog-fragments :: navigation('appointments')}"></div>
+  <main class="lookup">
+    <h1>Lịch hẹn</h1>
+
+    <p class="lookup-lead">Giờ hẹn, thợ và dịch vụ của bạn đều nằm ở đây.</p>
+
+    <!-- Gấu ôm phiếu hẹn mẫu, chỉ để trang trí -->
+    <div class="lookup-stack" aria-hidden="true">
+      <img class="lookup-bear" th:src="@{/img/bear.svg}" alt="" width="260" height="234">
+      <i class="lookup-back"></i><i class="lookup-back"></i>
+      <div class="lookup-ticket">
+        <p class="lookup-name">Phiếu hẹn</p>
+        <dl>
+          <div><dt>Khách</dt><dd>tên bạn</dd></div>
+          <div><dt>Thợ</dt><dd>người sẽ cắt cho bạn</dd></div>
+          <div><dt>Ngày giờ</dt><dd>lúc bạn ghé tiệm</dd></div>
+        </dl>
+        <span class="lookup-stamp">4M1W</span>
+      </div>
+    </div>
+
+    <div class="lookup-door">
+      <p>Đăng nhập để xem, đổi giờ hoặc hủy lịch.</p>
+      <a class="lookup-go" th:href="@{/login}">Đăng nhập ngay</a>
+      <p class="lookup-new">Chưa có tài khoản? <a th:href="@{/register}">Đăng ký</a></p>
+    </div>
+  </main>
+  <footer th:replace="~{customer/catalog-fragments :: footer}"></footer>
+</body>
+</html>

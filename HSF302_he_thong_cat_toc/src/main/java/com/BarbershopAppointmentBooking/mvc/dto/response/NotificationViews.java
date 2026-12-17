@@ -43,6 +43,9 @@ public final class NotificationViews {
             long sentCount,
             long failedCount,
             long cancelledCount,
-            List<NotificationRow> notifications
+            List<NotificationRow> notifications,
+            int page,
+            int totalPages,
+            long totalNotifications
     ) {}
 }

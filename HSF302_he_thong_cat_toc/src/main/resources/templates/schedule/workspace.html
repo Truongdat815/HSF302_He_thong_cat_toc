@@ -8,14 +8,12 @@
 <header th:replace="~{barber/fragments :: mobileHeader('schedule')}"></header>
 <main th:fragment="scheduleContent" class="workspace-page schedule-main" th:classappend="${mode == 'ADMIN' ? 'schedule-admin' : ''}">
   <header class="schedule-header-block">
-    <div class="eyebrow">4M1W / LỊCH LÀM VIỆC</div>
-    <h1 th:text="${mode == 'ADMIN' ? 'Quản lý lịch làm việc nhân viên' : 'Lịch làm việc của tôi'}"></h1>
-    <p class="intro" th:if="${mode == 'ADMIN'}">Phân ca nhanh theo tuần cho từng thợ, theo dõi lịch theo ngày, cấu hình giờ mở cửa chi nhánh và duyệt đơn xin nghỉ.</p>
+    <h1 th:text="${mode == 'ADMIN' ? 'Lịch làm việc' : 'Lịch làm việc của tôi'}"></h1>
     <p class="intro" th:if="${mode == 'BARBER'}">Xem lịch làm việc theo từng ngày và gửi đơn xin nghỉ. Muốn điều chỉnh ca làm, hãy liên hệ quản lý.</p>
   </header>
 
   <div id="feedback" role="status" aria-live="polite" hidden></div>
-  <section id="conflicts" class="card conflict" hidden aria-label="Booking bị ảnh hưởng">
+  <section id="conflicts" class="card conflict" hidden aria-label="Lịch hẹn bị ảnh hưởng">
     <h2 style="margin-bottom:6px">Cần điều phối lịch hẹn</h2>
     <p class="hint" style="color:inherit">Thay đổi chưa được lưu vì có lịch hẹn bị ảnh hưởng. Hãy điều phối các lịch dưới đây rồi thực hiện lại thao tác.</p>
     <div id="conflict-list" class="list"></div>
@@ -45,10 +43,10 @@
   <!-- Admin Workspace Tabs -->
   <nav th:if="${mode == 'ADMIN'}" class="schedule-tabs" role="tablist" aria-label="Phân mục quản lý lịch">
     <button type="button" role="tab" aria-selected="true" data-schedule-tab="roster" class="schedule-tab-btn is-active">
-      <span>Phân ca thợ &amp; Lịch ngày</span>
+      <span>Ca trực và lịch ngày</span>
     </button>
     <button type="button" role="tab" aria-selected="false" data-schedule-tab="branch" class="schedule-tab-btn">
-      <span>Giờ mở cửa &amp; Chi nhánh</span>
+      <span>Giờ mở cửa</span>
     </button>
     <button type="button" role="tab" aria-selected="false" data-schedule-tab="leaves" class="schedule-tab-btn">
       <span>Đơn xin nghỉ</span>
@@ -66,7 +64,9 @@
         <div id="daily-roster-list" class="list" aria-live="polite"></div>
         <form id="replace-duty-form" class="form-grid" hidden>
           <input type="hidden" name="date">
+          <h3>Đổi thợ trực trong ngày</h3>
           <p id="replace-duty-date" class="hint" aria-live="polite"></p>
+          <p class="hint">Xử lý các lịch hẹn của thợ rời ca trước khi lưu danh sách trực.</p>
           <label>Thợ rời ca<select name="outgoingBarberId" required></select></label>
           <label>Thợ thay thế<select name="replacementBarberId" required></select></label>
           <button type="submit">Thay thợ trực trong ngày</button>
@@ -94,7 +94,7 @@
         <div class="card-header">
           <div>
             <h2>Thêm lịch bận đột xuất</h2>
-            <p class="hint">Khóa nhanh một khoảng thời gian bận riêng của thợ (không nhận khách mới).</p>
+            <p class="hint">Chặn nhận lịch mới trong khoảng thời gian thợ bận. Nếu đã có khách đặt, hệ thống sẽ hiển thị lịch cần xử lý.</p>
           </div>
         </div>
         <form id="personal-form" class="form-grid">
@@ -192,7 +192,7 @@
 
   <!-- TAB 2 (Admin): Branch Opening Hours + Branch Settings -->
   <div th:if="${mode == 'ADMIN'}" data-schedule-panel="branch" class="admin-grid" hidden>
-    <div class="schedule-admin-column">
+    <div id="branch-hours" class="schedule-admin-column">
       <section class="card">
         <div class="card-header">
           <div>
@@ -257,24 +257,28 @@
       <section class="card">
         <div class="card-header">
           <div>
-            <h2>Thông tin chi nhánh</h2>
-            <p class="hint">Cập nhật chi nhánh hoặc tạo chi nhánh mới. Ngừng hoạt động giữ lịch sử và yêu cầu điều phối booking trước.</p>
+            <h2 id="branch-title">Thông tin chi nhánh</h2>
+            <p id="branch-hint" class="hint">Chọn chi nhánh ở bộ lọc phía trên để chỉnh sửa.</p>
           </div>
-          <span id="branch-status" class="badge"></span>
+          <div class="actions">
+            <span id="branch-status" role="status" class="badge"></span>
+            <button id="new-branch" type="button" class="btn-sm">Tạo chi nhánh mới</button>
+          </div>
         </div>
 
-        <form id="branch-form" class="form-grid">
+        <form id="branch-form" class="form-grid" aria-labelledby="branch-title" aria-describedby="branch-hint">
           <input name="id" type="hidden">
-          <label>Tên chi nhánh<input name="name" maxlength="150" required></label>
-          <label>Địa chỉ<input name="address" maxlength="500" required></label>
-          <label>Số điện thoại<input name="phone" maxlength="20" required></label>
-          <label>Email<input name="email" type="email" maxlength="254"></label>
-          <label>Múi giờ<input name="timezone" value="Asia/Ho_Chi_Minh" required></label>
-          <label>Thời hạn hủy (phút)<input name="cancellationNoticeMinutes" type="number" min="0" required></label>
+          <label>Tên chi nhánh<input name="name" autocomplete="organization" maxlength="150" pattern=".*\S.*" required></label>
+          <label>Địa chỉ<input name="address" autocomplete="street-address" maxlength="500" pattern=".*\S.*" required></label>
+          <label>Số điện thoại<input name="phone" type="tel" autocomplete="tel" maxlength="20" pattern=".*\S.*" required></label>
+          <label>Email (tùy chọn)<input name="email" type="email" autocomplete="email" maxlength="254"></label>
+          <label>Múi giờ<input name="timezone" maxlength="60" value="Asia/Ho_Chi_Minh" required></label>
+          <label>Báo hủy trước (phút)<input name="cancellationNoticeMinutes" type="number" min="0" step="1" max="2147483647" value="120" required></label>
+          <p id="branch-feedback" style="grid-column:1/-1" role="status" hidden></p>
           <div class="actions" style="grid-column:1/-1;justify-content:space-between">
             <div class="actions">
-              <button type="submit" class="primary">Lưu chi nhánh</button>
-              <button id="new-branch" type="button">Tạo chi nhánh mới</button>
+              <button id="save-branch" type="submit" class="primary" disabled>Cập nhật chi nhánh</button>
+              <button id="cancel-branch" type="button">Hủy thay đổi</button>
             </div>
             <button id="toggle-branch" type="button" class="btn-danger">Ngừng hoạt động</button>
           </div>

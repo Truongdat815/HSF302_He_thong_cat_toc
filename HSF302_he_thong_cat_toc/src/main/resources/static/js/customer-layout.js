@@ -27,7 +27,7 @@
             <div id="user-menu-dropdown" class="hidden absolute right-0 mt-3 w-56 rounded-2xl bg-white text-on-surface border border-outline-variant shadow-2xl py-1.5 z-50">
               <div class="px-4 py-2.5 border-b border-outline-variant/50">
                 <p class="text-xs font-bold text-on-surface truncate">${user.fullName}</p>
-                <p class="text-[11px] text-on-surface-variant">${user.roleLabel} • ${user.phone}</p>
+                <p class="text-[11px] text-on-surface-variant">${user.roleLabel}, ${user.phone}</p>
               </div>
               <a href="my-appointments.html" class="flex items-center gap-2.5 px-4 py-2.5 text-sm hover:bg-surface-low transition">
                 <span class="material-symbols-outlined text-[18px] text-on-surface-variant">calendar_month</span> Lịch hẹn của tôi
@@ -123,7 +123,7 @@
           </div>
           <div class="border-t border-white/10">
             <div class="max-w-7xl mx-auto px-6 sm:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/50">
-              <p>© 2026 4M1W Barbershop — HSF302 Group 6.</p>
+              <p>© 2026 4M1W Barbershop, HSF302 Group 6.</p>
               <div class="flex items-center gap-5">
                 <a href="../index.html" class="hover:text-muted-gold transition">Demo Hub</a>
                 <a href="../barber/dashboard.html" class="hover:text-muted-gold transition">Barber Portal</a>

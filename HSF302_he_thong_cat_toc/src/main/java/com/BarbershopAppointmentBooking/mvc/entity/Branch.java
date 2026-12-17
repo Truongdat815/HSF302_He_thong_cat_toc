@@ -6,6 +6,8 @@ import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.OffsetDateTime;
 
@@ -55,6 +57,14 @@ public class Branch {
     @Column(name = "status", nullable = false, length = 20)
     private String status;
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "payroll_shift_tiers")
+    private String payrollShiftTiers;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "payroll_review_tiers")
+    private String payrollReviewTiers;
+
     @NotNull
     @ColumnDefault("CURRENT_TIMESTAMP")
     @Column(name = "created_at", nullable = false)
@@ -65,5 +75,10 @@ public class Branch {
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
 
-
+    @Column(name = "payroll_closing_day")
+    private Short payrollClosingDay = 25;
+    @Column(name = "payroll_next_closing_day")
+    private Short payrollNextClosingDay;
+    @Column(name = "payroll_change_month")
+    private java.time.LocalDate payrollChangeMonth;
 }

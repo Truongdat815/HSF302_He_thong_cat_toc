@@ -25,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.authenticated;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -64,7 +65,7 @@ class AdminCustomerIntegrationTest {
                 .andExpect(content().string(containsString("Trần Văn An")))
                 .andExpect(content().string(containsString("0931000002")))
                 .andExpect(content().string(containsString("VIP Gold")))
-                .andExpect(content().string(containsString("0đ")))
+                .andExpect(content().string(containsString("0 VNĐ")))
                 .andExpect(content().string(containsString("Đăng xuất")))
                 .andExpect(content().string(not(containsString("Nguyễn Hoàng Nam"))))
                 .andExpect(content().string(not(containsString("demo-mock.js"))));
@@ -153,6 +154,86 @@ class AdminCustomerIntegrationTest {
         mvc.perform(post("/admin/customers/{id}/status", an.getId()).with(admin).param("active", "false"))
                 .andExpect(status().isForbidden());
         assertEquals("ACTIVE", accounts.findById(an.getId()).orElseThrow().getStatus());
+    }
+
+    @Test
+    void adminCreatesWalkInCustomerWhoCanLogIn() throws Exception {
+        mvc.perform(get("/admin/customers").with(admin))
+                .andExpect(content().string(containsString("Thêm khách hàng")))
+                .andExpect(content().string(containsString("create-customer-modal")));
+
+        mvc.perform(post("/admin/customers").with(csrf()).with(admin)
+                        .param("fullName", "  Phạm Quầy  ").param("phoneNumber", "093 100 0009")
+                        .param("email", "").param("password", "quay123").param("tierId", vip.getId().toString()))
+                .andExpect(redirectedUrl("/admin/customers"))
+                .andExpect(flash().attribute("successMessage", containsString("Đã thêm khách Phạm Quầy")));
+
+        Account created = accounts.findByPhone("0931000009").orElseThrow();
+        assertEquals("Phạm Quầy", created.getFullName());
+        assertEquals("ACTIVE", created.getStatus());
+        assertNull(created.getEmail());
+        assertNotEquals("quay123", created.getPasswordHash());
+        assertEquals(vip.getId(), customers.findById(created.getId()).orElseThrow().getCustomerTier().getId());
+
+        mvc.perform(formLogin("/login").user("phoneNumber", "0931000009").password("password", "quay123"))
+                .andExpect(authenticated().withRoles(Roles.CUSTOMER));
+    }
+
+    @Test
+    void createCustomerRejectsInvalidOrDuplicatePhoneAndKeepsInput() throws Exception {
+        mvc.perform(post("/admin/customers").with(csrf()).with(admin)
+                        .param("fullName", "Khách Trùng").param("phoneNumber", "0931000001").param("password", "abc123"))
+                .andExpect(redirectedUrl("/admin/customers"))
+                .andExpect(flash().attribute("errorMessage", containsString("đã có tài khoản")))
+                .andExpect(flash().attribute("openCreateCustomer", true));
+
+        mvc.perform(post("/admin/customers").with(csrf()).with(admin)
+                        .param("fullName", "Khách Sai").param("phoneNumber", "12345").param("password", "abc123"))
+                .andExpect(flash().attribute("errorMessage", containsString("10 chữ số")));
+
+        mvc.perform(post("/admin/customers").with(csrf()).with(admin)
+                        .param("fullName", "Khách Ngắn").param("phoneNumber", "0931000010").param("password", "12"))
+                .andExpect(flash().attribute("errorMessage", containsString("từ 6 đến 72")));
+
+        mvc.perform(post("/admin/customers").with(csrf()).with(admin)
+                        .param("fullName", "Hạng Cũ").param("phoneNumber", "0931000011").param("password", "abc123")
+                        .param("tierId", old.getId().toString()))
+                .andExpect(flash().attribute("errorMessage", containsString("đã ngừng dùng")));
+        assertTrue(accounts.findByPhone("0931000010").isEmpty());
+        assertTrue(accounts.findByPhone("0931000011").isEmpty());
+    }
+
+    @Test
+    void onlyAdminWithCsrfCanCreateCustomer() throws Exception {
+        mvc.perform(post("/admin/customers").with(csrf()).with(user("khach").roles(Roles.CUSTOMER))
+                        .param("fullName", "Lạ").param("phoneNumber", "0931000012").param("password", "abc123"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/admin/customers").with(admin)
+                        .param("fullName", "Lạ").param("phoneNumber", "0931000012").param("password", "abc123"))
+                .andExpect(status().isForbidden());
+        assertTrue(accounts.findByPhone("0931000012").isEmpty());
+    }
+
+    @Test
+    void adminCanEditCustomerInfoAndRejectsDuplicatePhone() throws Exception {
+        mvc.perform(post("/admin/customers/{id}/edit", an.getId()).with(csrf()).with(admin)
+                        .param("fullName", "  Trần Văn An Mới ")
+                        .param("phoneNumber", "0931000099")
+                        .param("email", "An.Moi@Example.Test"))
+                .andExpect(redirectedUrl("/admin/customers"))
+                .andExpect(flash().attribute("successMessage", containsString("Đã cập nhật")));
+
+        Account updated = accounts.findById(an.getId()).orElseThrow();
+        assertEquals("Trần Văn An Mới", updated.getFullName());
+        assertEquals("0931000099", updated.getPhone());
+        assertEquals("an.moi@example.test", updated.getEmail());
+
+        mvc.perform(post("/admin/customers/{id}/edit", an.getId()).with(csrf()).with(admin)
+                        .param("fullName", "Trùng SĐT")
+                        .param("phoneNumber", "0931000002"))
+                .andExpect(redirectedUrl("/admin/customers"))
+                .andExpect(flash().attribute("errorMessage", containsString("đã có tài khoản")));
+        assertEquals("0931000099", accounts.findById(an.getId()).orElseThrow().getPhone());
     }
 
     private Customer customer(String phone, String name) {

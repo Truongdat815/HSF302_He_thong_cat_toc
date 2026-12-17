@@ -1,0 +1,84 @@
+.club-footer {
+  --champagne: #edcb89;
+  margin-top: clamp(32px,4vw,60px);
+  color: #eee6da;
+  font: 400 14px/1.55 var(--bh-font-body, sans-serif);
+  border-top: 1px solid #bb9253;
+  background: linear-gradient(90deg,#100e0bce,#12110ff7 43%,#12110f 70%),
+              url("../img/hero-barbershop.jpg") left 55% / 58% auto no-repeat #12110f;
+}
+.club-inner { max-width: 1280px; margin: auto; padding: 0 clamp(22px,4vw,48px); }
+.club-columns {
+  display: grid;
+  grid-template-columns: 44% 29% 27%;
+  padding: clamp(32px,4vw,54px) 0 36px;
+}
+.club-signature img { height: 54px; width: auto; }
+.club-signature > a { display: inline-flex; }
+.club-signature p {
+  font: 400 clamp(24px,2.45vw,36px)/1.25 Georgia,serif;
+  margin: 16px 0 22px;
+  color: #fff7e8;
+}
+.club-signature em { color: var(--champagne); }
+.club-footer .club-book {
+  align-items: center;
+  gap: 20px;
+  padding: 8px 19px;
+  border: 1px solid #e5c17a99;
+  border-radius: 32px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--champagne);
+}
+.club-book span { font-size: 18px; }
+.club-columns h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 6px 0 20px;
+  color: var(--champagne);
+  font: 700 12px/1.5 var(--bh-font-body, sans-serif);
+  letter-spacing: .18em;
+  text-transform: uppercase;
+}
+.club-columns h3::before { content: ""; width: 26px; height: 1px; background: #c49a54; }
+.club-columns ul { list-style: none; margin: 0; padding: 0; color: #e6ded3; }
+.club-columns li + li { margin-top: 12px; }
+.club-columns li .material-symbols-outlined { color: var(--champagne); }
+.club-base {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  border-top: 1px solid #e3c48b38;
+  padding: 18px 0;
+  color: #bdb5a9;
+  font-size: 12px;
+}
+.club-base p { margin: 0 auto 0 0; }
+.club-up {
+  padding: 8px 0;
+  color: var(--champagne);
+  font-size: 13px;
+}
+.club-footer a { text-decoration: none; }
+.club-footer a:hover { color: var(--champagne); }
+.club-footer .club-book:hover { background: var(--champagne); color: #171411; }
+@media(prefers-reduced-motion:no-preference) {
+  .club-footer a { transition: color .25s, background .25s, transform .25s; }
+  .club-footer li a { display: inline-block; }
+  .club-footer li a:hover { transform: translateX(4px); }
+  .club-up:hover { transform: translateY(-3px); }
+}
+@media(max-width:760px) {
+  .club-footer { background: linear-gradient(#12110fbf,#12110f 48%),url("../img/hero-barbershop.jpg") center top / 100% auto no-repeat #12110f; }
+  .club-columns { grid-template-columns: 1fr 1fr; gap: 28px 14px; padding-bottom: 24px; }
+  .club-signature { grid-column: 1/-1; }
+  .club-signature img { height: 44px; }
+  .club-columns h3 { font-size: 11px; letter-spacing: .1em; gap: 7px; margin-bottom: 14px; }
+  .club-columns h3::before { width: 15px; }
+  .club-columns ul { font-size: 13px; }
+  .club-base { flex-wrap: wrap; gap: 12px; }
+  .club-base p { flex-basis: 100%; }
+  .club-base > div { flex-wrap: wrap; gap: 12px; flex: 1; }
+}

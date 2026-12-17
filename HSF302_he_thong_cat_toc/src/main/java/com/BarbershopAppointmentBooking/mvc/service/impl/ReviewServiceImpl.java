@@ -18,6 +18,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.Collection;
@@ -38,6 +40,9 @@ public class ReviewServiceImpl implements ReviewService {
     private static final String HIDDEN = "HIDDEN";
     private static final String DRAFT = "DRAFT";
     private static final String ARCHIVED = "ARCHIVED";
+    private static final BigDecimal MIN_RATING = new BigDecimal("1.0");
+    private static final BigDecimal MAX_RATING = new BigDecimal("5.0");
+    private static final BigDecimal TWO = BigDecimal.valueOf(2);
     private static final Set<String> REVIEW_STATUSES = Set.of(PUBLISHED, HIDDEN);
     private static final Set<String> PORTFOLIO_STATUSES = Set.of(DRAFT, PUBLISHED, ARCHIVED);
 
@@ -53,9 +58,7 @@ public class ReviewServiceImpl implements ReviewService {
         if (form == null || form.getAppointmentDetailId() == null) {
             throw new Tv5ValidationException("Thiếu mã công đoạn lịch hẹn cần đánh giá.");
         }
-        if (form.getRating() == null || form.getRating() < 1 || form.getRating() > 5) {
-            throw new Tv5ValidationException("Số sao đánh giá phải từ 1 đến 5.");
-        }
+        BigDecimal rating = normalizeHalfStepRating(form.getRating());
         String comment = form.getComment() == null || form.getComment().isBlank()
                 ? null
                 : form.getComment().strip();
@@ -86,7 +89,7 @@ public class ReviewServiceImpl implements ReviewService {
         OffsetDateTime now = OffsetDateTime.now(clock);
         Review review = new Review();
         review.setAppointmentDetail(detail);
-        review.setRating(form.getRating());
+        review.setRating(rating);
         review.setComment(comment);
         review.setStatus(PUBLISHED);
         review.setCreatedAt(now);
@@ -249,6 +252,16 @@ public class ReviewServiceImpl implements ReviewService {
                 p.getCreatedAt(),
                 p.getUpdatedAt()
         );
+    }
+
+    private static BigDecimal normalizeHalfStepRating(BigDecimal raw) {
+        if (raw == null || raw.compareTo(MIN_RATING) < 0 || raw.compareTo(MAX_RATING) > 0) {
+            throw new Tv5ValidationException("Số sao đánh giá phải từ 1.0 đến 5.0.");
+        }
+        if (raw.multiply(TWO).stripTrailingZeros().scale() > 0) {
+            throw new Tv5ValidationException("Số sao đánh giá chỉ hỗ trợ bước 0.5 từ 1.0 đến 5.0.");
+        }
+        return raw.setScale(1, RoundingMode.UNNECESSARY);
     }
 
     private static String normalizeUpper(String raw) {

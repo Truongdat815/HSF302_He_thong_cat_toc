@@ -42,14 +42,18 @@
   const buttons = Array.from(document.querySelectorAll('[data-catalog-pick]'));
   const bar = document.getElementById('selection-bar');
   const error = document.getElementById('selection-error');
+  const main = document.getElementById('sel-main');
+  const clash = document.getElementById('sel-clash');
+  const swap = document.getElementById('swap-sel-btn');
+  let wanted = null;
   const picked = new Map();
   const storageKey = 'barberhub.catalog-selection';
-  const vnd = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
+  const vnd = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
 
   try {
     const stored = JSON.parse(sessionStorage.getItem(storageKey) || '[]');
     for (const item of stored) {
-      if (/^\d+$/.test(item.id) && /^\d+$/.test(item.branch) &&
+      if (item.name && item.branchName && /^\d+$/.test(item.id) && /^\d+$/.test(item.branch) &&
           Number.isFinite(item.price) && Number.isSafeInteger(item.duration)) {
         picked.set(item.id, item);
       }
@@ -59,7 +63,8 @@
   }
 
   function itemFrom(button) {
-    return { id: button.dataset.catalogPick, branch: button.dataset.branch,
+    return { id: button.dataset.catalogPick, name: button.dataset.name,
+      branch: button.dataset.branch, branchName: button.dataset.branchName,
       price: Number(button.dataset.price), duration: Number(button.dataset.duration) };
   }
 
@@ -72,6 +77,36 @@
     return input;
   }
 
+  // Dịch vụ khác chi nhánh: hỏi ngay trong khay, khách chọn giữ hoặc đổi.
+  function ask(item) {
+    const wasAsking = wanted;
+    wanted = item;
+    main.hidden = Boolean(item);
+    clash.hidden = !item;
+    if (item) {
+      const current = picked.values().next().value.branchName;
+      error.textContent = `“${item.name}” làm ở ${item.branchName}, còn bạn đang chọn dịch vụ ở ${current}. Mỗi lịch hẹn chỉ đặt được một chi nhánh.`;
+      swap.textContent = 'Đổi sang ' + item.branchName;
+      swap.focus({ preventScroll: true });
+    } else if (wasAsking) {
+      buttons.find(button => button.dataset.catalogPick === wasAsking.id)?.focus({ preventScroll: true });
+    }
+  }
+
+  function chip(item) {
+    const row = document.createElement('li');
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.setAttribute('aria-label', 'Bỏ ' + item.name);
+    remove.textContent = '×';
+    remove.addEventListener('click', () => {
+      picked.delete(item.id);
+      render();
+    });
+    row.append(item.name, remove);
+    return row;
+  }
+
   function render() {
     const items = Array.from(picked.values());
     const sum = items.reduce((result, item) => ({
@@ -79,7 +114,11 @@
     }), { price: 0, duration: 0 });
     bar.classList.toggle('hidden', items.length === 0);
     document.getElementById('sel-count').textContent = items.length;
-    document.getElementById('sel-summary').textContent = `${vnd.format(sum.price)}đ • ${sum.duration} phút`;
+    document.getElementById('sel-branch').textContent = items[0]?.branchName || '';
+    document.getElementById('sel-items').replaceChildren(...items.map(chip));
+    const total = document.createElement('strong');
+    total.textContent = `${vnd.format(sum.price)} VNĐ`;
+    document.getElementById('sel-summary').replaceChildren(total, `${sum.duration} phút`);
     booking.querySelectorAll('[data-catalog-field]').forEach(input => input.remove());
     booking.append(...items.map(item => field('serviceIds', item.id)));
     if (items.length) booking.append(field('branchId', items[0].branch));
@@ -107,13 +146,12 @@
     const item = itemFrom(button);
     if (picked.has(item.id)) picked.set(item.id, item);
     button.addEventListener('click', () => {
-      error.hidden = true;
+      if (wanted) ask(null);
       if (picked.has(item.id)) {
         picked.delete(item.id);
       } else {
         if (Array.from(picked.values()).some(existing => existing.branch !== item.branch)) {
-          error.textContent = 'Hãy chọn các dịch vụ cùng chi nhánh.';
-          error.hidden = false;
+          ask(item);
           return;
         }
         picked.set(item.id, item);
@@ -123,8 +161,15 @@
   }
 
   document.getElementById('clear-sel-btn').addEventListener('click', () => {
-    error.hidden = true;
     picked.clear();
+    render();
+  });
+  document.getElementById('keep-sel-btn').addEventListener('click', () => ask(null));
+  swap.addEventListener('click', () => {
+    const item = wanted;
+    picked.clear();
+    picked.set(item.id, item);
+    ask(null);
     render();
   });
   render();

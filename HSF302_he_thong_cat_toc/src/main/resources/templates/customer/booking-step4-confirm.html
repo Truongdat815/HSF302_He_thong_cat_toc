@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth">
-<head th:replace="~{customer/portal-fragments :: portalHead('Bước 4: Xác nhận đặt lịch — 4M1W Barbershop')}">
-  <title>Bước 4: Xác nhận đặt lịch — 4M1W Barbershop</title>
+<head th:replace="~{customer/portal-fragments :: portalHead('Bước 4: Xác nhận đặt lịch - 4M1W Barbershop')}">
+  <title>Bước 4: Xác nhận đặt lịch - 4M1W Barbershop</title>
 </head>
-<body class="workspace-ui bg-surface text-on-surface font-body antialiased"
+<body class="night-edition ink-page workspace-ui bg-surface text-on-surface font-body antialiased"
       th:with="isCustomer=${currentUser != null and currentUser.role() == 'CUSTOMER'}">
   <div th:class="${isCustomer} ? 'min-h-screen flex flex-col lg:flex-row' : 'min-h-screen flex flex-col'">
     <th:block th:if="${isCustomer}">
@@ -15,6 +15,7 @@
     </th:block>
 
     <main class="workspace-page workspace-reading flex-1 min-w-0">
+      <th:block th:if="${isCustomer}"><div th:replace="~{customer/portal-fragments :: portalMast('Đặt lịch')}"></div></th:block>
       <div class="max-w-5xl mx-auto space-y-5">
         <div>
           <h1 class="font-display text-2xl sm:text-3xl font-bold">Xác nhận đặt lịch</h1>
@@ -40,7 +41,7 @@
           <div class="rounded-xl bg-surface-low border border-outline-variant/70 p-4 space-y-2.5 text-sm">
             <div class="flex justify-between gap-4">
               <span class="text-on-surface-variant">Chi nhánh</span>
-              <span class="font-bold text-right" th:text="${branch != null ? branch.name + ' — ' + branch.address : ''}"></span>
+              <span class="font-bold text-right" th:text="${branch != null ? branch.name + ', ' + branch.address : ''}"></span>
             </div>
             <div class="flex justify-between gap-4">
               <span class="text-on-surface-variant">Dịch vụ</span>
@@ -55,12 +56,12 @@
             <div class="flex justify-between gap-4">
               <span class="text-on-surface-variant">Ngày &amp; Giờ</span>
               <span class="font-bold tabular-nums text-right"
-                    th:text="${#temporals.format(draft.startTime, 'HH:mm')} + ' • ' + ${#temporals.format(draft.appointmentDate, 'dd/MM/yyyy')}"></span>
+                    th:text="${#temporals.format(draft.startTime, 'HH:mm')} + ', ' + ${#temporals.format(draft.appointmentDate, 'dd/MM/yyyy')}"></span>
             </div>
             <div class="flex justify-between gap-4 pt-2 border-t border-outline-variant/60">
               <span class="font-semibold" th:text="'Tổng cộng (' + ${totalDuration} + ' phút)'"></span>
-              <span class="font-serif text-xl font-bold text-deep-red tabular-nums"
-                    th:text="${#numbers.formatDecimal(estimatedTotal, 0, 'COMMA', 0, 'POINT')} + 'đ'"></span>
+              <span class="price-total"
+                    th:text="${@catalogFormatter.vnd(estimatedTotal)}"></span>
             </div>
           </div>
 
@@ -92,7 +93,7 @@
           <div class="flex items-center justify-between pt-2">
             <a th:href="@{/booking/step3}" class="px-5 py-2.5 rounded-xl border border-outline-variant font-bold text-sm hover:border-matte-black transition">Quay lại</a>
             <button type="submit" class="px-6 py-3 rounded-xl bg-muted-gold text-matte-black font-bold text-sm hover:brightness-105 transition inline-flex items-center gap-2">
-              <span class="material-symbols-outlined text-[18px]">check_circle</span>
+              <span class="material-symbols-outlined notranslate text-[18px]" translate="no" aria-hidden="true">check_circle</span>
               Xác nhận đặt lịch
             </button>
           </div>

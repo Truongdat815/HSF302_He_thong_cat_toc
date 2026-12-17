@@ -12,4 +12,5 @@ public interface ServiceCategoryService {
     void create(ServiceCategoryForm form);
     void update(Long id, ServiceCategoryForm form);
     boolean deactivate(Long id);
+    void activate(Long id);
 }

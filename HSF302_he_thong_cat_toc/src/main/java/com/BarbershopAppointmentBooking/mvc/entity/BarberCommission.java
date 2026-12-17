@@ -38,4 +38,26 @@ public class BarberCommission {
 
     @Column(name = "earned_month", nullable = false)
     private LocalDate earnedMonth;
+
+    @Column(name = "is_combo_snapshot")
+    private Boolean comboSnapshot;
+
+    @Column(name = "base_percent", precision = 5, scale = 2)
+    private BigDecimal basePercent;
+
+    @Column(name = "shift_percent", precision = 5, scale = 2)
+    private BigDecimal shiftPercent;
+
+    @Column(name = "badge_percent", precision = 5, scale = 2)
+    private BigDecimal badgePercent;
+
+    @Column(name = "level_percent", precision = 5, scale = 2)
+    private BigDecimal levelPercent;
+
+    @Column(name = "payroll_period_id")
+    private Long payrollPeriodId;
+    @Column(name = "allocated_base_amount", precision = 14, scale = 2)
+    private BigDecimal allocatedBaseAmount;
+    @Column(name = "review_bonus_percent", precision = 5, scale = 2)
+    private BigDecimal reviewBonusPercent;
 }

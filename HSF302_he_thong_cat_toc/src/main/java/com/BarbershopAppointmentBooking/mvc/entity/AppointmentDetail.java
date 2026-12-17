@@ -67,5 +67,6 @@ public class AppointmentDetail {
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
 
-
+    @Column(name = "completed_at")
+    private OffsetDateTime completedAt;
 }

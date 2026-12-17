@@ -89,7 +89,7 @@
   }
 
   function formatVnd(amount) {
-    return Number(amount || 0).toLocaleString('vi-VN') + 'đ';
+    return Number(amount || 0).toLocaleString('vi-VN') + ' VNĐ';
   }
 
   function timeToMinutes(t) {

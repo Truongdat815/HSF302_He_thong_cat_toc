@@ -13,8 +13,9 @@ public final class BookingMessages {
         return switch (ex.getCode()) {
             case "SERVICES_REQUIRED" -> "Vui lòng chọn ít nhất một dịch vụ.";
             case "TIME_REQUIRED" -> "Vui lòng chọn ngày và khung giờ hẹn trước khi xác nhận.";
-            case "STAGES_REQUIRED" -> "Vui lòng chọn và cấu hình ít nhất một chặng dịch vụ.";
-            case "INVALID_STAGE" -> "Mỗi chặng cần đầy đủ dịch vụ, công đoạn, ngày hẹn và giờ bắt đầu.";
+            case "STAGES_REQUIRED" -> "Vui lòng chọn và cấu hình ít nhất một công đoạn dịch vụ.";
+            case "INVALID_STAGE" -> "Mỗi công đoạn cần đầy đủ dịch vụ, công đoạn, ngày hẹn và giờ bắt đầu.";
+            case "COMBO_SINGLE_BARBER_REQUIRED" -> "Mỗi gói Combo chỉ do một thợ duy nhất đảm nhiệm toàn bộ các công đoạn.";
             case "SERVICE_NOT_FOUND" -> "Không tìm thấy dịch vụ đã chọn.";
             case "SERVICE_INACTIVE" -> "Dịch vụ đã chọn hiện tạm ngưng phục vụ.";
             case "NO_SERVICE_STAGE" -> "Dịch vụ đã chọn chưa được cấu hình công đoạn thực hiện.";
@@ -23,8 +24,8 @@ public final class BookingMessages {
             case "BARBER_NOT_FOUND" -> "Không tìm thấy thợ cắt tóc đã chọn.";
             case "BARBER_UNAVAILABLE" -> "Thợ cắt tóc đã chọn hiện không khả dụng cho dịch vụ hoặc chi nhánh này.";
             case "NO_BARBER" -> "Hiện chưa có thợ phù hợp khả dụng tại chi nhánh này.";
-            case "MISSING_REQUIRED_STAGE" -> "Vui lòng giữ đầy đủ các chặng bắt buộc của dịch vụ.";
-            case "MIN_GAP_VIOLATION" -> "Khoảng cách giữa các chặng chưa đáp ứng thời gian tối thiểu theo quy định.";
+            case "MISSING_REQUIRED_STAGE" -> "Vui lòng giữ đầy đủ các công đoạn bắt buộc của dịch vụ.";
+            case "MIN_GAP_VIOLATION" -> "Khoảng cách giữa các công đoạn chưa đáp ứng thời gian tối thiểu theo quy định.";
             case "PAST_TIME" -> "Không thể đặt hoặc đổi sang khung giờ đã qua. Vui lòng chọn khung giờ khác.";
             case "BOOKING_WINDOW_EXCEEDED" -> "Chỉ có thể đặt lịch trước tối đa 14 ngày.";
             case "CONTACT_NAME_REQUIRED" -> "Vui lòng nhập họ và tên khách hàng.";

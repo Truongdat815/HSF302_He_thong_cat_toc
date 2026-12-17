@@ -85,6 +85,14 @@ public class BookingController {
         if (selectedBranchId == null && !branches.isEmpty()) {
             selectedBranchId = branches.get(0).getId();
         }
+        boolean freshVisit = branchId == null && serviceId == null && barberId == null && date == null && time == null
+                && !draft.isReviewPending()
+                && !model.containsAttribute("conflictMessage")
+                && !model.containsAttribute("errorMessage");
+        if (freshVisit) {
+            draft.setBarberId(null);
+            draft.setStartTime(null);
+        }
         boolean branchChanged = selectedBranchId != null && !Objects.equals(selectedBranchId, draft.getBranchId());
         draft.setBranchId(selectedBranchId);
         if (branchChanged) {
@@ -144,10 +152,16 @@ public class BookingController {
             stagesByService.put(svc.getId(), stageViews);
         }
         List<BarberOptionView> barberOptions = new ArrayList<>();
+        Map<Long, Map<Long, BigDecimal>> barberServicePrices = new LinkedHashMap<>();
         for (Barber b : allBranchBarbers) {
             String fullName = b.getAccount() != null ? b.getAccount().getFullName() : "Barber #" + b.getId();
             String level = b.getBarberLevel() != null ? b.getBarberLevel().getName() : "Barber";
             barberOptions.add(new BarberOptionView(b.getId(), fullName, level));
+            Map<Long, BigDecimal> pricesForBarber = new LinkedHashMap<>();
+            for (Service svc : services) {
+                pricesForBarber.put(svc.getId(), bookingService.resolveServicePrice(svc.getId(), b.getId()));
+            }
+            barberServicePrices.put(b.getId(), pricesForBarber);
         }
 
         model.addAttribute("branches", branches);
@@ -160,6 +174,7 @@ public class BookingController {
         model.addAttribute("maxDate", branchToday.plusDays(14));
         model.addAttribute("stagesByService", stagesByService);
         model.addAttribute("barberOptions", barberOptions);
+        model.addAttribute("barberServicePrices", barberServicePrices);
         model.addAttribute("totalDuration", bookingService.calculateTotalDurationMinutes(draft.getServiceIds()));
         model.addAttribute("estimatedTotal", computeEstimatedTotal(draft.getServiceIds(), draft.getBarberId()));
         model.addAttribute("bookingStartStep", model.containsAttribute("conflictMessage") || model.containsAttribute("errorMessage")
@@ -366,7 +381,11 @@ public class BookingController {
                                            RedirectAttributes redirectAttributes) {
         BookingDraftDto draft = getOrInitDraft(session);
         syncDraftFromRequest(draft, request);
-        draft.setStageBookings(List.copyOf(request.getStageBookings()));
+        var safeStages = request.getStageBookings() == null
+                ? List.<com.BarbershopAppointmentBooking.mvc.dto.booking.StageBookingRequestDto>of()
+                : request.getStageBookings().stream().filter(Objects::nonNull).toList();
+        draft.setStageBookings(safeStages);
+        request.setStageBookings(safeStages);
         session.setAttribute(SESSION_BOOKING_DRAFT, draft);
         // TV1: chủ lịch hẹn luôn lấy từ session do backend xác thực, bỏ qua customerId client gửi lên.
         Long sessionCustomerId = resolveSessionCustomerId(session);
@@ -395,7 +414,11 @@ public class BookingController {
     public String saveBookingDraft(@ModelAttribute BookingRequestDto request, HttpSession session) {
         var draft = getOrInitDraft(session);
         syncDraftFromRequest(draft, request);
-        draft.setStageBookings(List.copyOf(request.getStageBookings()));
+        var safeStages = request.getStageBookings() == null
+                ? List.<com.BarbershopAppointmentBooking.mvc.dto.booking.StageBookingRequestDto>of()
+                : request.getStageBookings().stream().filter(Objects::nonNull).toList();
+        draft.setStageBookings(safeStages);
+        request.setStageBookings(safeStages);
         draft.setReviewPending(true);
         return "redirect:/login?loginRequired";
     }
@@ -412,32 +435,6 @@ public class BookingController {
         return "customer/booking-success";
     }
 
-    @GetMapping("/booking/ics/{scheduleId}")
-    public ResponseEntity<byte[]> exportScheduleIcs(@PathVariable Long scheduleId, HttpSession session) {
-        Long customerId = resolveSessionCustomerId(session);
-        boolean isAdmin = isSessionAdmin(session);
-        String icsContent;
-        try {
-            icsContent = bookingService.generateScheduleIcs(scheduleId, customerId, isAdmin);
-        } catch (BookingException ex) {
-            if ("FORBIDDEN".equalsIgnoreCase(ex.getCode())) {
-                throw new ResponseStatusException(HttpStatus.FORBIDDEN, ex.getMessage());
-            }
-            if ("NOT_FOUND".equalsIgnoreCase(ex.getCode())) {
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND, ex.getMessage());
-            }
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
-        }
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.parseMediaType("text/calendar; charset=utf-8"));
-        headers.setContentDisposition(ContentDisposition.attachment()
-                .filename("appointment-schedule-" + scheduleId + ".ics")
-                .build());
-        return ResponseEntity.ok()
-                .headers(headers)
-                .body(icsContent.getBytes(StandardCharsets.UTF_8));
-    }
-
     @GetMapping("/api/booking/slots")
     @ResponseBody
     public List<TimeSlotDto> fetchAvailableSlots(@RequestParam(required = false) Long branchId,
@@ -445,6 +442,25 @@ public class BookingController {
                                                  @RequestParam(required = false) Long barberId,
                                                  @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         return bookingService.getAvailableSlots(branchId, serviceIds, barberId, date);
+    }
+
+    @GetMapping("/api/booking/reassignment-slots")
+    @ResponseBody
+    public List<TimeSlotDto> fetchReassignmentSlots(@RequestParam Long appointmentScheduleId,
+                                                    @RequestParam(required = false) Long barberId,
+                                                    @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                                                    @RequestParam(defaultValue = "false") boolean dutySubstitution,
+                                                    HttpSession session) {
+        Long customerId = resolveSessionCustomerId(session);
+        boolean isAdmin = isSessionAdmin(session);
+        try {
+            return bookingService.getReassignmentSlots(appointmentScheduleId, barberId, date, dutySubstitution, customerId, isAdmin);
+        } catch (BookingException ex) {
+            if ("FORBIDDEN".equalsIgnoreCase(ex.getCode())) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, ex.getMessage());
+            }
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+        }
     }
 
     @GetMapping("/api/booking/quote")

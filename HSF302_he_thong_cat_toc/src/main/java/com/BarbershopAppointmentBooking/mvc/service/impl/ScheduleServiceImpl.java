@@ -611,6 +611,24 @@ public class ScheduleServiceImpl implements ScheduleService {
     }
     @Transactional
     @Override
+    public void cancelPendingLeave(Long leaveId, Long barberId) {
+        var leave = BarberLeaveDto.convertToDto(barberLeaveRepository.findById(leaveId)
+                .orElseThrow(() -> new ScheduleException("Không tìm thấy đơn xin nghỉ.")));
+        if (!barberId.equals(leave.getBarberId())) {
+            throw new ScheduleException("Bạn chỉ có thể hủy đơn xin nghỉ của chính mình.");
+        }
+        lockBarberDto(barberId);
+        leave = refreshDto(barberLeaveRepository.findById(leaveId)
+                .orElseThrow(() -> new ScheduleException("Không tìm thấy đơn xin nghỉ.")), BarberLeaveDto::convertToDto);
+        if (!"PENDING".equals(leave.getStatus())) {
+            throw new ScheduleException("Chỉ có thể hủy đơn xin nghỉ đang chờ duyệt.");
+        }
+        leave.setStatus("CANCELLED");
+        leave.setUpdatedAt(OffsetDateTime.now(clock));
+        barberLeaveRepository.save(leave.convertToEntity(entityManager));
+    }
+    @Transactional
+    @Override
     public void decideLeave(Long leaveId, Long adminId, ScheduleRequests.Decision request) {
         var leave=BarberLeaveDto.convertToDto(barberLeaveRepository.findById(leaveId).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu.")));
         var barber=lockBarberDto(leave.getBarberId());
@@ -855,10 +873,8 @@ public class ScheduleServiceImpl implements ScheduleService {
         var people=barbers.stream().map(b->new BarberView(b.getId(),b.getBranchId(),accounts.get(b.getId()).getFullName())).toList();
         var offers=stages.stream().map(s->{
             var service=services.get(s.getService().getId());
-            var allowed = s.getEligibleBarbers().stream().map(Barber::getId).collect(Collectors.toSet());
             return new StageView(s.getId(),service.getId(),service.getBranchId(),service.getName()+" — "+s.getName(),s.getEstimatedDurationMinutes(),
                     skills.stream().filter(x->x.getServiceId().equals(service.getId()))
-                            .filter(x -> !Boolean.TRUE.equals(s.getRestrictBarbers()) || allowed.contains(x.getBarberId()))
                             .filter(x -> people.stream().anyMatch(b -> b.id().equals(x.getBarberId()) && b.branchId().equals(service.getBranchId())))
                             .map(BarberServiceDto::getBarberId).toList());
         }).toList();

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <ul th:fragment="links(appointments)" class="barber-appointment-links">
+    <li th:each="appointment : ${appointments}"
+        th:attr="data-service-ids=${#strings.listJoin(appointment.serviceIds, ',')}">
+      <a th:href="@{/admin/appointments(keyword=${appointment.appointmentCode})}"
+         target="_blank" rel="noopener"
+         th:aria-label="|Mở đơn ${appointment.appointmentCode} trong tab mới|">
+        <span th:text="${appointment.appointmentCode}"></span>
+        <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>
+      </a>
+      <span class="barber-appointment-status" th:text="${appointment.statusLabel}"></span>
+    </li>
+  </ul>
+
+  <section th:fragment="notice(title, appointments)" class="barber-appointment-warning" role="alert">
+    <span class="barber-appointment-icon material-symbols-outlined" aria-hidden="true">event_busy</span>
+    <div>
+      <p class="barber-appointment-title" th:text="${title}"></p>
+      <p class="barber-appointment-copy" th:text="|${appointments.size()} đơn chưa kết thúc|"></p>
+      <ul th:replace="~{admin/barber-appointment-warnings :: links(${appointments})}"></ul>
+    </div>
+  </section>
+
+  <dialog th:fragment="confirmation(appointments)" id="barber-appointment-dialog"
+          class="workspace-dialog barber-appointment-dialog" aria-labelledby="barber-appointment-dialog-title"
+          aria-describedby="barber-appointment-dialog-message">
+    <div hidden data-appointment-source>
+      <ul th:replace="~{admin/barber-appointment-warnings :: links(${appointments})}"></ul>
+    </div>
+    <header>
+      <span class="barber-appointment-icon material-symbols-outlined" aria-hidden="true">event_busy</span>
+      <div>
+        <h2 id="barber-appointment-dialog-title" class="ui-section-title"></h2>
+        <p id="barber-appointment-dialog-message" class="barber-appointment-copy"></p>
+      </div>
+    </header>
+    <ul data-appointment-dialog-links class="barber-appointment-links"></ul>
+    <footer>
+      <button type="button" class="ui-button" data-dismiss autofocus>Đóng</button>
+      <button type="button" class="ui-button ui-danger" data-approve-delete hidden>Xóa chứng nhận</button>
+    </footer>
+  </dialog>
+</body>
+</html>

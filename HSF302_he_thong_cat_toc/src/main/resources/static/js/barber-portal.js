@@ -7,7 +7,13 @@
   const csrfHeader=document.querySelector('meta[name="csrf-header"]')?.content;
   let busy=false;
   function notice(message,error=false) {
-    const target=$('portal-feedback'); target.hidden=false; target.textContent=message;
+    if (typeof window.showToast === 'function') {
+      window.showToast(message, error ? 'error' : 'success');
+      return;
+    }
+    const target=$('portal-feedback');
+    if (!target) return;
+    target.hidden=false; target.textContent=message;
     target.classList.toggle('error',error); target.scrollIntoView({block:'nearest'});
   }
   async function request(path,method,body) {
@@ -39,6 +45,18 @@
     return image;
   }
   function reload(message) {sessionStorage.setItem('barberPortalMessage',message);window.location.reload();}
+
+  // Modal helpers
+  document.querySelectorAll('[data-close-modal]').forEach(btn => {
+    btn.addEventListener('click', () => $(btn.dataset.closeModal)?.close());
+  });
+  document.querySelectorAll('dialog').forEach(dlg => {
+    dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+  });
+  $('open-edit-profile')?.addEventListener('click', () => $('edit-profile-modal')?.showModal());
+  $('open-edit-avatar')?.addEventListener('click', () => $('edit-avatar-modal')?.showModal());
+  $('open-upload-portfolio')?.addEventListener('click', () => $('upload-portfolio-modal')?.showModal());
+
   const startForm=$('task-start-form');
   if(startForm) {
     const wait=Number(startForm.dataset.waitMs);
@@ -56,33 +74,81 @@
   bind($('task-complete-form'),async(data,form)=>{
     await request('/appointments/'+form.dataset.id+'/complete','POST',{note:data.get('note')});reload('Đã hoàn thành công việc.');
   });
-  bind($('profile-form'),async data=>{await request('/profile','PUT',Object.fromEntries(data));notice('Đã lưu hồ sơ.');});
+  bind($('profile-form'),async data=>{
+    await request('/profile','PUT',Object.fromEntries(data));
+    $('edit-profile-modal')?.close();
+    reload('Đã lưu hồ sơ.');
+  });
   bind($('avatar-form'),async(data,form)=>{
     checkedImage(data);const result=await request('/avatar','POST',data);
-    $('avatar-image').src=result.avatarUrl;form.reset();notice('Đã cập nhật ảnh đại diện.');
+    $('avatar-image').src=result.avatarUrl;form.reset();
+    $('edit-avatar-modal')?.close();
+    notice('Đã đổi ảnh đại diện.');
   });
   bind($('portfolio-upload-form'),async data=>{
     const image=checkedImage(data), body=new FormData();
     body.append('metadata',new Blob([JSON.stringify({title:data.get('title'),caption:data.get('caption')})],{type:'application/json'}));
-    body.append('image',image);await request('/portfolio','POST',body);reload('Đã thêm ảnh vào portfolio.');
+    body.append('image',image);await request('/portfolio','POST',body);
+    $('upload-portfolio-modal')?.close();
+    reload('Đã thêm ảnh. Quản lý sẽ duyệt trước khi khách thấy.');
   });
+
+  // Edit portfolio modal
+  document.querySelectorAll('.open-edit-photo').forEach(btn => {
+    btn.addEventListener('click', () => {
+      $('edit-photo-id').value = btn.dataset.id || '';
+      $('edit-photo-title').value = btn.dataset.title || '';
+      $('edit-photo-caption').value = btn.dataset.caption || '';
+      $('edit-portfolio-modal')?.showModal();
+    });
+  });
+  bind($('portfolio-edit-modal-form'), async data => {
+    const id = data.get('id');
+    await request('/portfolio/' + id, 'PUT', { title: data.get('title'), caption: data.get('caption') });
+    $('edit-portfolio-modal')?.close();
+    reload('Đã lưu thay đổi.');
+  });
+
+  // Legacy inline portfolio edit support (if any)
   document.querySelectorAll('.portfolio-edit').forEach(form=>bind(form,async data=>{
     const result=await request('/portfolio/'+form.dataset.id,'PUT',Object.fromEntries(data));
     form.closest('.portfolio-item').querySelector('img').alt=result.title;notice('Đã lưu nội dung ảnh.');
   }));
+
+  // Confirm remove photo modal
+  let pendingRemoveId = null;
+  document.querySelectorAll('.open-remove-photo').forEach(btn => {
+    btn.addEventListener('click', () => {
+      pendingRemoveId = btn.dataset.id;
+      const title = btn.dataset.title || 'này';
+      $('confirm-remove-photo-message').textContent = 'Khách sẽ không còn thấy ảnh "' + title + '" trên trang của bạn.';
+      $('confirm-remove-photo-modal')?.showModal();
+    });
+  });
+  $('confirm-remove-photo-submit')?.addEventListener('click', () => {
+    if (!pendingRemoveId || busy) return;
+    const idToDelete = pendingRemoveId;
+    $('confirm-remove-photo-modal')?.close();
+    run(async () => {
+      await request('/portfolio/' + idToDelete, 'DELETE');
+      reload('Đã gỡ ảnh.');
+    });
+  });
+
+  // Reorder portfolio items
   $('portfolio-list')?.addEventListener('click',event=>{
     const button=event.target.closest('button[data-action]');if(!button||busy)return;
     const item=button.closest('.portfolio-item');
-    if(button.dataset.action==='remove'&&!window.confirm('Gỡ ảnh này khỏi portfolio của bạn?'))return;
+    if(button.dataset.action==='remove'&&!window.confirm('Gỡ ảnh này khỏi trang của bạn?'))return;
     run(async()=>{
       if(button.dataset.action==='remove') {
-        await request('/portfolio/'+item.dataset.id,'DELETE');reload('Đã gỡ ảnh khỏi portfolio.');return;
+        await request('/portfolio/'+item.dataset.id,'DELETE');reload('Đã gỡ ảnh.');return;
       }
       const ids=[...$('portfolio-list').children].map(x=>Number(x.dataset.id));
       const index=ids.indexOf(Number(item.dataset.id)), next=index+(button.dataset.action==='up'?-1:1);
       if(next<0||next>=ids.length)return;
       [ids[index],ids[next]]=[ids[next],ids[index]];
-      await request('/portfolio/order','PUT',{ids});reload('Đã cập nhật thứ tự ảnh.');
+      await request('/portfolio/order','PUT',{ids});reload('Đã sắp xếp lại ảnh.');
     });
   });
   const message=sessionStorage.getItem('barberPortalMessage');

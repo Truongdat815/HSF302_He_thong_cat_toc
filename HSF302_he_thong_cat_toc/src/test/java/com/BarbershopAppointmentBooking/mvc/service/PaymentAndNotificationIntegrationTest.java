@@ -53,6 +53,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import static org.hamcrest.Matchers.containsString;
@@ -744,7 +745,7 @@ class PaymentAndNotificationIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Giá đã chốt giữ nguyên sau khi hoàn tiền.")))
                 .andExpect(content().string(containsString("id=\"collectionForm\"")))
-                .andExpect(content().string(containsString("40.000 đ")));
+                .andExpect(content().string(containsString("40.000 VNĐ")));
         var summary = paymentService.getAppointmentSummary(fx.appointment().getId());
         assertEquals(0, new BigDecimal("150000").compareTo(summary.agreedTotal()));
         assertEquals(0, new BigDecimal("40000").compareTo(summary.remaining()));
@@ -758,7 +759,7 @@ class PaymentAndNotificationIntegrationTest {
         mvc.perform(get("/admin/payments").param("appointmentId", fx.appointment().getId().toString()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(fx.appointment().getAppointmentCode())))
-                .andExpect(content().string(containsString("150.000 đ")))
+                .andExpect(content().string(containsString("150.000 VNĐ")))
                 .andExpect(content().string(containsString("Chờ cọc")));
 
         mvc.perform(get("/api/admin/payments/appointments/" + fx.appointment().getId() + "/summary"))
@@ -802,7 +803,7 @@ class PaymentAndNotificationIntegrationTest {
 
         mvc.perform(get("/admin/payments").param("appointmentId", fx.appointment().getId().toString()))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Đã hoàn: 40.000 đ")))
+                .andExpect(content().string(containsString("Đã hoàn: 40.000 VNĐ")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString("-40.000"))));
 
         mvc.perform(get("/admin/payments").param("appointmentId", "999999"))
@@ -861,6 +862,79 @@ class PaymentAndNotificationIntegrationTest {
                 .andExpect(redirectedUrl("/admin/notifications"))
                 .andExpect(flash().attribute("notice", containsString("gửi 1")));
     }
+    @Test
+    void adminNotificationsPaginatesFilteredResultsAndKeepsListContext() throws Exception {
+        var fixture = createTwoLineBooking(customerWithEmail, "08:00", "08:30", false);
+        var due = OffsetDateTime.now(clock);
+        long oldest = notificationService.enqueue(fixture.schedule1().getId(), "BOOKED", due, "page_%_0").getId();
+        for (int i = 1; i <= 20; i++) {
+            notificationService.enqueue(fixture.schedule1().getId(), "BOOKED", due, "page_%_" + i);
+        }
+        notificationService.enqueue(fixture.schedule1().getId(), "BOOKED", due, "page-abcd");
+
+        String url = "/admin/notifications";
+        mvc.perform(get(url).param("status", "pending").param("keyword", "PAGE_%_"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Trang 1 / 2 · 21 thông báo")))
+                .andExpect(content().string(containsString("page=1&amp;status=PENDING")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString(">#" + oldest + "<"))));
+        mvc.perform(get(url).param("page", "100").param("status", "PENDING").param("keyword", "PAGE_%_"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Trang 2 / 2 · 21 thông báo")))
+                .andExpect(content().string(containsString(">#" + oldest + "<")));
+        mvc.perform(post(url + "/" + oldest + "/cancel").with(csrf())
+                        .param("page", "1").param("status", "PENDING"))
+                .andExpect(redirectedUrl(url + "?page=1&status=PENDING"));
+    }
+
+    @Test
+    void adminPaymentsRendersOrderDetailLinksAndDetailPageReturnsOk() throws Exception {
+        var fx = createTwoLineBooking(customerWithEmail, "08:00", "08:30", true);
+        long appointmentId = fx.appointment().getId();
+        String detailHref = "/admin/appointments/" + appointmentId;
+
+        var collection = new PaymentCollectionForm();
+        collection.setAppointmentId(appointmentId);
+        collection.setAmount(new BigDecimal("100000"));
+        collection.setMethod("CASH");
+        collection.setIdempotencyKey("detail-links-collection");
+        var recorded = paymentService.recordCollection(collection);
+
+        var refund = new PaymentRefundForm();
+        refund.setAmount(new BigDecimal("30000"));
+        refund.setMethod("CASH");
+        refund.setIdempotencyKey("detail-links-refund");
+        paymentService.recordRefund(recorded.payment().getId(), refund);
+
+        String listHtml = mvc.perform(get("/admin/payments"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/admin/payments?appointmentId=" + appointmentId + "\"")))
+                .andExpect(content().string(containsString("href=\"" + detailHref + "\"")))
+                .andExpect(content().string(containsString("Chi tiết đơn")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Xem chi tiết đơn"))))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        assertEquals(2, StringUtils.countOccurrencesOf(listHtml, "href=\"" + detailHref + "\""));
+        assertEquals(2, StringUtils.countOccurrencesOf(listHtml, ">Chi tiết đơn</a>"));
+
+        String selectedHtml = mvc.perform(get("/admin/payments").param("appointmentId", Long.toString(appointmentId)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"" + detailHref + "\"")))
+                .andExpect(content().string(containsString("Xem chi tiết đơn")))
+                .andExpect(content().string(containsString("Chi tiết đơn")))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        assertEquals(3, StringUtils.countOccurrencesOf(selectedHtml, "href=\"" + detailHref + "\""));
+        assertEquals(1, StringUtils.countOccurrencesOf(selectedHtml, ">Xem chi tiết đơn</a>"));
+        assertEquals(2, StringUtils.countOccurrencesOf(selectedHtml, ">Chi tiết đơn</a>"));
+
+        mvc.perform(get(detailHref))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(fx.appointment().getAppointmentCode())));
+    }
+
     private <T> T persist(T entity) {
         em.persist(entity);
         return entity;

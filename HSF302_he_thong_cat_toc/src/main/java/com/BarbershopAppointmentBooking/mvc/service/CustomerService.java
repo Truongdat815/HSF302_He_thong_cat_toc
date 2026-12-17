@@ -1,5 +1,6 @@
 package com.BarbershopAppointmentBooking.mvc.service;
 
+import com.BarbershopAppointmentBooking.mvc.dto.request.ChangePasswordRequest;
 import com.BarbershopAppointmentBooking.mvc.dto.request.ProfileRequest;
 import com.BarbershopAppointmentBooking.mvc.dto.response.CustomerProfileViews;
 
@@ -22,4 +23,7 @@ public interface CustomerService {
 
     /** Form hồ sơ điền sẵn dữ liệu hiện tại. */
     ProfileRequest toProfileForm(CustomerProfileViews.Profile profile);
+
+    /** Đổi mật khẩu cho khách đang đăng nhập sau khi xác thực mật khẩu hiện tại. */
+    void changePassword(Long customerId, ChangePasswordRequest request);
 }

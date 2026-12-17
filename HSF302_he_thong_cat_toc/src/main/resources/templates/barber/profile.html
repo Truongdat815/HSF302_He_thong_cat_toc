@@ -1,46 +1,282 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{barber/fragments :: head('Hồ sơ và portfolio')}"></head>
-<body class="workspace-ui barber-portal" th:attr="data-api=@{/api/barber}">
+<head th:replace="~{barber/fragments :: head('Hồ sơ và ảnh tác phẩm')}"></head>
+<body class="workspace-ui barber-portal bg-surface text-on-surface font-body antialiased" th:attr="data-api=@{/api/barber}">
 <div class="staff-shell">
-<aside th:replace="~{barber/fragments :: sidebar('profile')}"></aside>
-<div class="staff-content">
-<header th:replace="~{barber/fragments :: mobileHeader('profile')}"></header>
-<main class="workspace-page portal-main">
-  <div class="page-heading"><div><p class="eyebrow">BARBER / HỒ SƠ</p><h1>Hồ sơ cá nhân</h1><p class="muted">Cập nhật giới thiệu và lưu lại những tác phẩm bạn đã thực hiện.</p></div></div>
-  <div id="portal-feedback" role="status" aria-live="polite" hidden></div>
-  <div class="profile-layout">
-    <aside class="card profile-summary">
-      <img id="avatar-image" class="avatar" th:src="${#strings.isEmpty(profile.avatarUrl)} ? @{/img/logo-4m1w.svg} : ${profile.avatarUrl}" th:alt="${'Ảnh đại diện của ' + profile.name}">
-      <h2 th:text="${profile.name}"></h2><p th:text="${profile.branchName}"></p><p class="muted" th:text="${profile.levelName ?: 'Chưa có cấp bậc'}"></p>
-      <form id="avatar-form" class="stack"><label>Ảnh đại diện<input type="file" name="image" accept="image/jpeg,image/png,image/webp" required></label><button>Đổi ảnh đại diện</button></form>
-      <p class="hint">JPG, PNG hoặc WebP · tối đa 5 MB.</p><p class="hint">Tên, chi nhánh và cấp bậc do quản lý cập nhật.</p>
-    </aside>
-    <section class="card"><h2>Giới thiệu cá nhân</h2><form id="profile-form" class="stack">
-      <label>Giới thiệu<textarea name="bio" rows="7" maxlength="3000" placeholder="Chuyên môn, phong cách và điều bạn muốn chia sẻ với khách hàng…" th:text="${profile.bio}"></textarea></label>
-      <label>Instagram<input name="instagramUrl" type="url" maxlength="2048" placeholder="https://www.instagram.com/ten_cua_ban" th:value="${profile.instagramUrl}"></label>
-      <div><button class="primary">Lưu hồ sơ</button></div>
-    </form></section>
+  <aside th:replace="~{barber/fragments :: sidebar('profile')}"></aside>
+  <div class="staff-content">
+    <header th:replace="~{barber/fragments :: mobileHeader('profile')}"></header>
+
+    <main class="workspace-page portal-main">
+      <div class="profile-studio">
+        <h1>Hồ sơ của tôi</h1>
+
+        <div id="portal-feedback" role="status" aria-live="polite" hidden></div>
+
+        <section class="studio-hero" aria-labelledby="studio-name">
+          <th:block th:replace="~{fragments/barber-avatar :: avatar(${profile.avatarUrl}, ${profile.name}, 'studio-portrait', false, 'avatar-image')}"></th:block>
+          <div class="studio-about">
+            <div>
+              <h2 id="studio-name" class="studio-name" th:text="${profile.name}">Barber</h2>
+              <p class="studio-role" th:text="${profile.levelName != null ? profile.levelName + ', chi nhánh ' + profile.branchName : 'Chi nhánh ' + profile.branchName}">Cấp bậc, chi nhánh</p>
+            </div>
+
+            <p id="profile-bio-view" class="studio-bio"
+               th:text="${!#strings.isEmpty(profile.bio) ? profile.bio : 'Bạn chưa có phần giới thiệu. Bấm Sửa hồ sơ để viết về kinh nghiệm và kiểu tóc sở trường.'}"></p>
+
+            <a id="profile-instagram-view" class="studio-instagram"
+               th:if="${!#strings.isEmpty(profile.instagramUrl)}"
+               th:href="${profile.instagramUrl}" th:title="${profile.instagramUrl}" target="_blank" rel="noopener noreferrer">
+              <span class="material-symbols-outlined notranslate" translate="no" aria-hidden="true">link</span>
+              <span th:text="${#strings.contains(profile.instagramUrl, 'instagram.com/')
+                    ? 'Instagram @' + #strings.replace(#strings.substringBefore(#strings.substringAfter(profile.instagramUrl, 'instagram.com/') + '?', '?'), '/', '')
+                    : profile.instagramUrl}">Instagram</span>
+            </a>
+            <p th:if="${#strings.isEmpty(profile.instagramUrl)}" class="studio-note">Chưa thêm Instagram.</p>
+
+            <div class="studio-hero-foot">
+              <button type="button" id="open-edit-profile" class="studio-button is-light">Sửa hồ sơ</button>
+              <button type="button" id="open-edit-avatar" class="studio-button">Đổi ảnh đại diện</button>
+              <p class="studio-note">Cần đổi tên, chi nhánh hoặc cấp bậc? Hãy báo quản lý.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="studio-work" aria-labelledby="studio-work-title"
+                 th:with="shown=${portfolio.?[status == 'PUBLISHED'].size()}, waiting=${portfolio.?[status == 'DRAFT'].size()}">
+          <header class="studio-work-heading">
+            <div>
+              <h2 id="studio-work-title" class="studio-work-title">Ảnh tác phẩm</h2>
+              <p th:unless="${#lists.isEmpty(portfolio)}"
+                 th:text="${'Khách đang xem được ' + shown + ' ảnh' + (waiting > 0 ? ', còn ' + waiting + ' ảnh chờ duyệt' : '') + '. Bấm mũi tên để sắp xếp.'}"></p>
+            </div>
+            <button type="button" id="open-upload-portfolio" class="studio-button is-dark">
+              <span class="material-symbols-outlined notranslate" translate="no" aria-hidden="true">add_photo_alternate</span>
+              Thêm ảnh tác phẩm
+            </button>
+          </header>
+
+          <p th:if="${#lists.isEmpty(portfolio)}" class="studio-empty">
+            Chưa có ảnh tác phẩm nào. Bấm <strong>Thêm ảnh tác phẩm</strong> để giới thiệu tay nghề với khách.
+          </p>
+
+          <div th:unless="${#lists.isEmpty(portfolio)}" id="portfolio-list" class="studio-gallery">
+            <article class="portfolio-item studio-photo" th:each="photo, position : ${portfolio}" th:attr="data-id=${photo.id}">
+              <div class="studio-photo-frame">
+                <img th:src="${photo.imageUrl}" th:alt="${photo.title}" loading="lazy">
+                <span class="studio-status" th:classappend="${photo.status == 'DRAFT' ? 'is-waiting' : ''}"
+                      th:text="${photo.status == 'DRAFT' ? 'Chờ duyệt' : photo.status == 'PUBLISHED' ? 'Đang hiển thị' : photo.status}">Chờ duyệt</span>
+              </div>
+              <h3 class="studio-photo-title" th:text="${photo.title}">Tên tác phẩm</h3>
+              <p class="studio-photo-caption" th:text="${!#strings.isEmpty(photo.caption) ? photo.caption : 'Chưa có mô tả.'}"></p>
+              <div class="studio-photo-actions">
+                <div class="studio-order" role="group" aria-label="Sắp xếp ảnh">
+                  <button type="button" data-action="up" th:disabled="${position.first}" aria-label="Chuyển ảnh lên trước" title="Chuyển lên trước" class="studio-move">
+                    <span class="material-symbols-outlined notranslate" translate="no" aria-hidden="true">arrow_back</span>
+                  </button>
+                  <button type="button" data-action="down" th:disabled="${position.last}" aria-label="Chuyển ảnh xuống sau" title="Chuyển xuống sau" class="studio-move">
+                    <span class="material-symbols-outlined notranslate" translate="no" aria-hidden="true">arrow_forward</span>
+                  </button>
+                </div>
+                <button type="button" class="open-edit-photo studio-text-button"
+                        th:attr="data-id=${photo.id},data-title=${photo.title},data-caption=${photo.caption != null ? photo.caption : ''},aria-label=|Sửa ảnh ${photo.title}|">
+                  <span class="material-symbols-outlined notranslate" translate="no" aria-hidden="true">edit</span>
+                  Sửa
+                </button>
+                <button type="button" class="open-remove-photo studio-text-button is-remove"
+                        th:attr="data-id=${photo.id},data-title=${photo.title},aria-label=|Gỡ ảnh ${photo.title}|">
+                  <span class="material-symbols-outlined notranslate" translate="no" aria-hidden="true">delete</span>
+                  Gỡ
+                </button>
+              </div>
+            </article>
+          </div>
+        </section>
+      </div>
+    </main>
+    <footer th:replace="~{barber/fragments :: footer}"></footer>
   </div>
-  <section class="card"><div class="section-heading"><div><h2>Portfolio</h2><p class="muted">Ảnh mới được lưu ở trạng thái nháp. Dùng nút lên/xuống để thay đổi thứ tự.</p></div><span class="badge" th:text="${#lists.size(portfolio) + ' ảnh'}"></span></div>
-    <form id="portfolio-upload-form" class="upload-form">
-      <label>Tác phẩm<input name="title" maxlength="150" required placeholder="Tên kiểu tóc hoặc tác phẩm"></label>
-      <label>Chú thích<textarea name="caption" maxlength="2000" rows="2"></textarea></label>
-      <label>Ảnh<input type="file" name="image" accept="image/jpeg,image/png,image/webp" required></label>
-      <button class="primary">Thêm ảnh</button>
-    </form>
-    <p class="empty" th:if="${#lists.isEmpty(portfolio)}">Chưa có ảnh. Thêm tác phẩm đầu tiên của bạn.</p>
-    <div id="portfolio-list" class="portfolio-grid">
-      <article class="portfolio-item" th:each="photo, position : ${portfolio}" th:attr="data-id=${photo.id}">
-        <img th:src="${photo.imageUrl}" th:alt="${photo.title}" loading="lazy">
-        <div class="portfolio-content"><span class="badge" th:text="${photo.status == 'DRAFT' ? 'Nháp' : photo.status == 'PUBLISHED' ? 'Đã công bố' : photo.status}"></span>
-          <form class="portfolio-edit stack" th:attr="data-id=${photo.id}"><label>Tên tác phẩm<input name="title" maxlength="150" required th:value="${photo.title}"></label><label>Chú thích<textarea name="caption" maxlength="2000" rows="3" th:text="${photo.caption}"></textarea></label><button>Lưu nội dung</button></form>
-          <div class="photo-actions"><button type="button" data-action="up" th:disabled="${position.first}" aria-label="Chuyển ảnh lên trước">↑ Lên</button><button type="button" data-action="down" th:disabled="${position.last}" aria-label="Chuyển ảnh xuống sau">↓ Xuống</button><button type="button" data-action="remove" class="danger">Gỡ ảnh</button></div>
-        </div>
-      </article>
+</div>
+
+<!-- MODAL 1: SỬA HỒ SƠ CÁ NHÂN -->
+<dialog id="edit-profile-modal"
+        class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-0 shadow-2xl backdrop:bg-black/45 w-full max-w-lg">
+  <form id="profile-form" class="p-6 flex flex-col gap-4">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h2 class="font-display text-xl font-bold text-on-surface">Sửa hồ sơ</h2>
+        <p class="text-xs text-on-surface-variant mt-0.5">Khách sẽ thấy phần giới thiệu và Instagram trên trang của bạn.</p>
+      </div>
+      <button type="button" data-close-modal="edit-profile-modal"
+              class="p-1 rounded-lg text-on-surface-variant hover:bg-surface-container" aria-label="Đóng">
+        <span class="material-symbols-outlined notranslate text-[20px]" translate="no">close</span>
+      </button>
     </div>
-  </section>
-</main><footer th:replace="~{barber/fragments :: footer}"></footer>
+
+    <label class="flex flex-col gap-1 font-label text-xs font-semibold">
+      <span>Giới thiệu</span>
+      <textarea name="bio" rows="5" maxlength="3000"
+                placeholder="VD: 5 năm kinh nghiệm, chuyên Fade và tư vấn kiểu tóc hợp khuôn mặt."
+                class="w-full rounded-xl border-outline-variant bg-surface text-sm"
+                th:text="${profile.bio}"></textarea>
+    </label>
+
+    <label class="flex flex-col gap-1 font-label text-xs font-semibold">
+      <span>Instagram</span>
+      <input name="instagramUrl" type="url" maxlength="2048"
+             placeholder="https://www.instagram.com/ten_cua_ban"
+             class="w-full rounded-xl border-outline-variant bg-surface text-sm"
+             th:value="${profile.instagramUrl}">
+    </label>
+
+    <div class="flex justify-end gap-2 pt-2 border-t border-outline-variant/60">
+      <button type="button" data-close-modal="edit-profile-modal"
+              class="px-4 py-2 rounded-xl border border-outline-variant font-label text-xs font-bold hover:border-matte-black">Hủy</button>
+      <button type="submit"
+              class="px-5 py-2 rounded-xl bg-matte-black text-muted-gold font-label text-xs font-bold hover:opacity-90">Lưu hồ sơ</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- MODAL 2: ĐỔI ẢNH ĐẠI DIỆN -->
+<dialog id="edit-avatar-modal"
+        class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-0 shadow-2xl backdrop:bg-black/45 w-full max-w-md">
+  <form id="avatar-form" class="p-6 flex flex-col gap-4">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h2 class="font-display text-xl font-bold text-on-surface">Đổi ảnh đại diện</h2>
+        <p class="text-xs text-on-surface-variant mt-0.5">Nên dùng ảnh dọc, rõ mặt. Nhận JPG, PNG, WebP, tối đa 5 MB.</p>
+      </div>
+      <button type="button" data-close-modal="edit-avatar-modal"
+              class="p-1 rounded-lg text-on-surface-variant hover:bg-surface-container" aria-label="Đóng">
+        <span class="material-symbols-outlined notranslate text-[20px]" translate="no">close</span>
+      </button>
+    </div>
+
+    <label class="flex flex-col gap-1.5 font-label text-xs font-semibold">
+      <span>Chọn ảnh *</span>
+      <input type="file" name="image" accept="image/jpeg,image/png,image/webp" required
+             class="w-full rounded-xl border border-outline-variant bg-surface p-2 text-xs">
+    </label>
+
+    <div class="flex justify-end gap-2 pt-2 border-t border-outline-variant/60">
+      <button type="button" data-close-modal="edit-avatar-modal"
+              class="px-4 py-2 rounded-xl border border-outline-variant font-label text-xs font-bold hover:border-matte-black">Hủy</button>
+      <button type="submit"
+              class="px-5 py-2 rounded-xl bg-matte-black text-muted-gold font-label text-xs font-bold hover:opacity-90">Đổi ảnh</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- MODAL 3: THÊM ẢNH TÁC PHẨM -->
+<dialog id="upload-portfolio-modal"
+        class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-0 shadow-2xl backdrop:bg-black/45 w-full max-w-lg">
+  <form id="portfolio-upload-form" class="p-6 flex flex-col gap-4">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h2 class="font-display text-xl font-bold text-on-surface">Thêm ảnh tác phẩm</h2>
+        <p class="text-xs text-on-surface-variant mt-0.5">Khách sẽ thấy ảnh sau khi quản lý duyệt.</p>
+      </div>
+      <button type="button" data-close-modal="upload-portfolio-modal"
+              class="p-1 rounded-lg text-on-surface-variant hover:bg-surface-container" aria-label="Đóng">
+        <span class="material-symbols-outlined notranslate text-[20px]" translate="no">close</span>
+      </button>
+    </div>
+
+    <label class="flex flex-col gap-1 font-label text-xs font-semibold">
+      <span>Tên kiểu tóc *</span>
+      <input name="title" maxlength="150" required placeholder="VD: Skin Fade cổ điển"
+             class="w-full rounded-xl border-outline-variant bg-surface text-sm">
+    </label>
+
+    <label class="flex flex-col gap-1 font-label text-xs font-semibold">
+      <span>Mô tả</span>
+      <textarea name="caption" maxlength="2000" rows="3" placeholder="VD: Hai bên ôm gọn, mái dài tự nhiên, dễ tạo kiểu."
+                class="w-full rounded-xl border-outline-variant bg-surface text-sm"></textarea>
+    </label>
+
+    <label class="flex flex-col gap-1 font-label text-xs font-semibold">
+      <span>Chọn ảnh * (JPG, PNG, WebP, tối đa 5 MB)</span>
+      <input type="file" name="image" accept="image/jpeg,image/png,image/webp" required
+             class="w-full rounded-xl border border-outline-variant bg-surface p-2 text-xs">
+    </label>
+
+    <div class="flex justify-end gap-2 pt-2 border-t border-outline-variant/60">
+      <button type="button" data-close-modal="upload-portfolio-modal"
+              class="px-4 py-2 rounded-xl border border-outline-variant font-label text-xs font-bold hover:border-matte-black">Hủy</button>
+      <button type="submit"
+              class="px-5 py-2 rounded-xl bg-matte-black text-muted-gold font-label text-xs font-bold hover:opacity-90">Thêm ảnh</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- MODAL 4: SỬA NỘI DUNG ẢNH TÁC PHẨM -->
+<dialog id="edit-portfolio-modal"
+        class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-0 shadow-2xl backdrop:bg-black/45 w-full max-w-lg">
+  <form id="portfolio-edit-modal-form" class="p-6 flex flex-col gap-4">
+    <input type="hidden" id="edit-photo-id" name="id">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h2 class="font-display text-xl font-bold text-on-surface">Sửa ảnh tác phẩm</h2>
+        <p class="text-xs text-on-surface-variant mt-0.5">Đổi tên kiểu tóc và phần mô tả.</p>
+      </div>
+      <button type="button" data-close-modal="edit-portfolio-modal"
+              class="p-1 rounded-lg text-on-surface-variant hover:bg-surface-container" aria-label="Đóng">
+        <span class="material-symbols-outlined notranslate text-[20px]" translate="no">close</span>
+      </button>
+    </div>
+
+    <label class="flex flex-col gap-1 font-label text-xs font-semibold">
+      <span>Tên kiểu tóc *</span>
+      <input id="edit-photo-title" name="title" maxlength="150" required
+             class="w-full rounded-xl border-outline-variant bg-surface text-sm">
+    </label>
+
+    <label class="flex flex-col gap-1 font-label text-xs font-semibold">
+      <span>Mô tả</span>
+      <textarea id="edit-photo-caption" name="caption" maxlength="2000" rows="3"
+                class="w-full rounded-xl border-outline-variant bg-surface text-sm"></textarea>
+    </label>
+
+    <div class="flex justify-end gap-2 pt-2 border-t border-outline-variant/60">
+      <button type="button" data-close-modal="edit-portfolio-modal"
+              class="px-4 py-2 rounded-xl border border-outline-variant font-label text-xs font-bold hover:border-matte-black">Hủy</button>
+      <button type="submit"
+              class="px-5 py-2 rounded-xl bg-matte-black text-muted-gold font-label text-xs font-bold hover:opacity-90">Lưu thay đổi</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- MODAL 5: XÁC NHẬN GỠ ẢNH -->
+<dialog id="confirm-remove-photo-modal"
+        class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-0 shadow-2xl backdrop:bg-black/45 w-full max-w-md">
+  <div class="p-6 flex flex-col gap-4">
+    <div class="flex items-start justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="w-9 h-9 rounded-full bg-deep-red-soft text-deep-red inline-flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined notranslate text-[20px]" translate="no" aria-hidden="true">warning</span>
+        </span>
+        <h2 class="font-display text-xl font-bold text-on-surface">Gỡ ảnh tác phẩm?</h2>
+      </div>
+      <button type="button" data-close-modal="confirm-remove-photo-modal"
+              class="p-1 rounded-lg text-on-surface-variant hover:bg-surface-container" aria-label="Đóng">
+        <span class="material-symbols-outlined notranslate text-[20px]" translate="no">close</span>
+      </button>
+    </div>
+
+    <p id="confirm-remove-photo-message" class="text-sm text-on-surface-variant leading-relaxed">
+      Khách sẽ không còn thấy ảnh này trên trang của bạn.
+    </p>
+
+    <div class="flex justify-end gap-2 pt-2 border-t border-outline-variant/60">
+      <button type="button" data-close-modal="confirm-remove-photo-modal"
+              class="px-4 py-2 rounded-xl border border-outline-variant font-label text-xs font-bold hover:border-matte-black">Hủy</button>
+      <button type="button" id="confirm-remove-photo-submit"
+              class="px-4 py-2 rounded-xl bg-deep-red text-white font-label text-xs font-bold hover:opacity-90">Gỡ ảnh</button>
+    </div>
+  </div>
+</dialog>
+
 <script defer th:src="@{/js/barber-portal.js}"></script>
-</div></div>
-</body></html>
+</body>
+</html>

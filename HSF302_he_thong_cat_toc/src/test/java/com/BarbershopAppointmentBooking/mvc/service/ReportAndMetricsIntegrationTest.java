@@ -189,7 +189,7 @@ class ReportAndMetricsIntegrationTest {
 
         List<AppointmentDetail> multiDetails = em.createQuery("from AppointmentDetail d where d.appointmentSchedule.appointmentService.appointment.id = :id order by d.id asc", AppointmentDetail.class).setParameter("id", multiStageAppt.getId()).getResultList();
         assertThat(multiDetails).hasSize(3);
-        saveReview(multiDetails.get(0), (short) 5);
+        saveReview(multiDetails.get(0), new BigDecimal("5.0"));
 
         ReportViews.ReportView report = reportService.getReport(today.withDayOfMonth(1), today, null, branch1.getId());
         assertThat(report.totalCollected()).isEqualByComparingTo("300000");
@@ -391,7 +391,7 @@ class ReportAndMetricsIntegrationTest {
                 .andExpect(view().name("admin/dashboard"))
                 .andExpect(model().attributeExists("dashboard", "adminDisplayName"))
                 .andExpect(content().string(containsString("Quản lý Hùng")))
-                .andExpect(content().string(containsString("100.000đ")))
+                .andExpect(content().string(containsString("100.000 VNĐ")))
                 .andExpect(content().string(containsString("/admin/payments?appointmentId=" + appt.getId())))
                 .andExpect(content().string(not(containsString("demo-mock.js"))))
                 .andExpect(content().string(not(containsString("../../static/"))));
@@ -406,7 +406,7 @@ class ReportAndMetricsIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("admin/reports"))
                 .andExpect(model().attributeExists("report", "adminDisplayName"))
-                .andExpect(content().string(containsString("100.000đ")))
+                .andExpect(content().string(containsString("100.000 VNĐ")))
                 .andExpect(content().string(not(containsString("demo-mock.js"))))
                 .andExpect(content().string(not(containsString("../../static/"))));
 
@@ -606,7 +606,7 @@ class ReportAndMetricsIntegrationTest {
         paymentAllocationRepository.saveAndFlush(allocation);
     }
 
-    private void saveReview(AppointmentDetail detail, short rating) {
+    private void saveReview(AppointmentDetail detail, BigDecimal rating) {
         Review review = stamped(new Review());
         review.setAppointmentDetail(detail);
         review.setRating(rating);

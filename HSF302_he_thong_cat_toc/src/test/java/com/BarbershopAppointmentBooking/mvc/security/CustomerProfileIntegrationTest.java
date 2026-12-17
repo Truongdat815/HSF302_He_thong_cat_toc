@@ -130,9 +130,9 @@ class CustomerProfileIntegrationTest {
                 .andExpect(content().string(containsString("Nguyễn Văn Khách")))
                 .andExpect(content().string(containsString("Đăng xuất")))
                 .andExpect(content().string(not(containsString("Quản trị lịch"))));
-        mvc.perform(get("/booking"))
+        mvc.perform(get("/booking").with(user(principal)))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("href=\"/login\"")))
+                .andExpect(content().string(containsString("Đăng xuất")))
                 .andExpect(content().string(not(containsString("Quản trị lịch"))));
     }
 
@@ -147,5 +147,33 @@ class CustomerProfileIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("href=\"/login\"")))
                 .andExpect(content().string(not(containsString("Đăng xuất"))));
+    }
+
+    @Test
+    void changePasswordValidatesCurrentAndUpdatesHash() throws Exception {
+        mvc.perform(post("/customer/profile/password").with(csrf()).with(user(principal))
+                        .param("currentPassword", "wrongpass")
+                        .param("newPassword", "newpass123")
+                        .param("confirmPassword", "newpass123"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Mật khẩu hiện tại không đúng.")));
+
+        mvc.perform(post("/customer/profile/password").with(csrf()).with(user(principal))
+                        .param("currentPassword", "secret1")
+                        .param("newPassword", "newpass123")
+                        .param("confirmPassword", "mismatch123"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Xác nhận mật khẩu mới không khớp.")));
+
+        mvc.perform(post("/customer/profile/password").with(csrf()).with(user(principal))
+                        .param("currentPassword", "secret1")
+                        .param("newPassword", "newpass123")
+                        .param("confirmPassword", "newpass123"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/customer/profile#change-password"))
+                .andExpect(flash().attribute("passwordChanged", true));
+
+        Account updated = accounts.findById(account.getId()).orElseThrow();
+        assertTrue(encoder.matches("newpass123", updated.getPasswordHash()));
     }
 }
