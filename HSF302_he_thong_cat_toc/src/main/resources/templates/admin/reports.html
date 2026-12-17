@@ -93,17 +93,17 @@
           <article class="bg-surface-container-lowest border border-outline-variant rounded-xl px-4 py-3 flex flex-col gap-1">
             <span class="font-label text-xs text-on-surface-variant">Doanh thu ròng</span>
             <span class="font-display text-2xl font-bold text-on-surface tabular-nums leading-tight"
-                  th:text="${#numbers.formatDecimal(report.netRevenue, 1, 'POINT', 0, 'COMMA')} + 'đ'">0đ</span>
+                  th:text="${#numbers.formatDecimal(report.netRevenue, 1, 'POINT', 0, 'COMMA')} + ' VNĐ'">0 VNĐ</span>
             <span class="font-label text-[11px] text-on-surface-variant tabular-nums">
-              Thu <span th:text="${#numbers.formatDecimal(report.totalCollected, 1, 'POINT', 0, 'COMMA')} + 'đ'">0đ</span>
-              · Hoàn <span th:text="${#numbers.formatDecimal(report.totalRefunded, 1, 'POINT', 0, 'COMMA')} + 'đ'">0đ</span>
+              Thu <span th:text="${#numbers.formatDecimal(report.totalCollected, 1, 'POINT', 0, 'COMMA')} + ' VNĐ'">0 VNĐ</span>
+              · Hoàn <span th:text="${#numbers.formatDecimal(report.totalRefunded, 1, 'POINT', 0, 'COMMA')} + ' VNĐ'">0 VNĐ</span>
             </span>
           </article>
 
           <article class="bg-surface-container-lowest border border-outline-variant rounded-xl px-4 py-3 flex flex-col gap-1">
             <span class="font-label text-xs text-on-surface-variant">Giá trị đơn TB (AOV)</span>
             <span class="font-display text-2xl font-bold text-on-surface tabular-nums leading-tight"
-                  th:text="${#numbers.formatDecimal(report.averageOrderValue, 1, 'POINT', 0, 'COMMA')} + 'đ'">0đ</span>
+                  th:text="${#numbers.formatDecimal(report.averageOrderValue, 1, 'POINT', 0, 'COMMA')} + ' VNĐ'">0 VNĐ</span>
             <span class="font-label text-[11px] text-on-surface-variant tabular-nums"
                   th:text="|${report.paidAppointmentCount} đơn đã thu tiền|">0 đơn đã thu tiền</span>
           </article>
@@ -154,7 +154,7 @@
               <div class="flex items-center justify-between gap-2">
                 <h2 class="font-title text-sm font-bold text-on-surface">Doanh thu theo nhóm dịch vụ</h2>
                 <span class="font-label text-xs font-semibold text-on-surface tabular-nums"
-                      th:text="${#numbers.formatDecimal(report.netRevenue, 1, 'POINT', 0, 'COMMA')} + 'đ'">0đ</span>
+                      th:text="${#numbers.formatDecimal(report.netRevenue, 1, 'POINT', 0, 'COMMA')} + ' VNĐ'">0 VNĐ</span>
               </div>
 
               <div th:if="${report.categoryRevenues.isEmpty()}" class="py-4 text-center text-xs text-on-surface-variant">
@@ -166,7 +166,7 @@
                   <div class="flex items-center justify-between gap-2 font-label text-xs">
                     <span class="text-on-surface truncate" th:text="|${cat.categoryName} (${cat.appointmentCount})|"></span>
                     <span class="text-on-surface tabular-nums shrink-0"
-                          th:text="${#numbers.formatDecimal(cat.netRevenue, 1, 'POINT', 0, 'COMMA')} + 'đ (' + ${#numbers.formatDecimal(cat.sharePercent, 1, 'POINT', 1, 'COMMA')} + '%)'"></span>
+                          th:text="${#numbers.formatDecimal(cat.netRevenue, 1, 'POINT', 0, 'COMMA')} + ' VNĐ (' + ${#numbers.formatDecimal(cat.sharePercent, 1, 'POINT', 1, 'COMMA')} + '%)'"></span>
                   </div>
                   <div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
                     <div class="h-full rounded-full"
@@ -278,7 +278,7 @@
                   <td class="py-2.5 px-2 text-right whitespace-nowrap tabular-nums text-on-surface-variant"
                       th:text="${svc.appointmentCount}">0</td>
                   <td class="py-2.5 pl-2 pr-4 text-right whitespace-nowrap font-label text-sm font-semibold tabular-nums text-on-surface"
-                      th:text="${#numbers.formatDecimal(svc.netRevenue, 1, 'POINT', 0, 'COMMA')} + 'đ'">0đ</td>
+                      th:text="${#numbers.formatDecimal(svc.netRevenue, 1, 'POINT', 0, 'COMMA')} + ' VNĐ'">0 VNĐ</td>
                 </tr>
               </tbody>
             </table>
@@ -326,7 +326,7 @@
                     <span th:unless="${barber.avgRating != null}">—</span>
                   </td>
                   <td class="py-2.5 pl-2 pr-4 text-right whitespace-nowrap font-label text-sm font-semibold tabular-nums text-on-surface"
-                      th:text="${#numbers.formatDecimal(barber.netRevenue, 1, 'POINT', 0, 'COMMA')} + 'đ'">0đ</td>
+                      th:text="${#numbers.formatDecimal(barber.netRevenue, 1, 'POINT', 0, 'COMMA')} + ' VNĐ'">0 VNĐ</td>
                 </tr>
               </tbody>
             </table>

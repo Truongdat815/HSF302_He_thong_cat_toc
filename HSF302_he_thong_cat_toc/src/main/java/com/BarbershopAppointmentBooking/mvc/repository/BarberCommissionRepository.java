@@ -17,11 +17,16 @@ public interface BarberCommissionRepository extends JpaRepository<BarberCommissi
             from BarberCommission c join fetch c.barber b join fetch b.account
             join fetch c.line l join fetch l.service join fetch l.appointment a join fetch a.branch
             join fetch c.detail d join fetch d.appointmentSchedule s join fetch s.serviceStage
-            where (:branchId is null or (a.branch.id=:branchId and b.branch.id=:branchId))
+            where (:branchId is null or a.branch.id=:branchId)
               and (:barber is null or b.id=:barber) order by c.earnedAt,c.id
             """)
     List<BarberCommission> findCredits(Long branchId, Long barber);
 
     @Query("select distinct c.line.appointment.branch.id from BarberCommission c where c.barber.id=:barber")
     List<Long> findCreditBranches(Long barber);
+
+    @Query("select min(c.earnedAt) from BarberCommission c where c.line.appointment.branch.id=:branch")
+    java.time.OffsetDateTime firstEarned(Long branch);
+
+    List<BarberCommission> findByPayrollPeriodId(Long payrollPeriodId);
 }

@@ -13,23 +13,14 @@
 
         <header class="workspace-heading flex flex-col lg:flex-row lg:items-end justify-between gap-gutter-md">
           <div class="flex flex-col gap-gutter-xs">
-            <div class="flex flex-wrap items-center gap-gutter-sm">
-              <span class="px-3 py-1 rounded-full bg-surface-container border border-outline-variant font-label text-label-sm text-on-surface-variant tabular-nums"
-                    th:text="${dashboard.currentMonthLabel}">Tháng 12/2026</span>
-              <span class="px-3 py-1 rounded-full bg-secondary-container font-label text-label-sm text-on-secondary-container"
-                    th:text="${dashboard.selectedBranchName}">Tất cả chi nhánh</span>
-            </div>
-            <h1 class="font-display text-display-lg-mobile md:text-headline-lg text-on-surface">Tổng quan vận hành</h1>
-            <p class="font-body text-body-md text-on-surface-variant">
-              Số liệu tổng hợp đến hôm nay (<span class="tabular-nums" th:text="${#temporals.format(dashboard.today, 'dd/MM/yyyy')}">10/12/2026</span>).
-            </p>
+            <h1>Tổng quan tiệm</h1>
+            <p class="workspace-lead" th:text="|${dashboard.selectedBranchName} · ${#temporals.format(dashboard.today, 'dd/MM/yyyy')}|"></p>
           </div>
 
           <form method="get" th:action="@{/admin/dashboard}" class="flex flex-wrap items-end gap-gutter-sm">
             <label class="flex flex-col gap-gutter-xs">
               <span class="font-label text-label-sm text-on-surface-variant">Chi nhánh</span>
-              <select name="branchId" onchange="this.form.submit()"
-                      class="rounded-xl border-outline-variant bg-surface-container-lowest text-body-md text-on-surface focus:border-secondary focus:ring-secondary">
+              <select name="branchId" class="ui-input">
                 <option value="">Tất cả chi nhánh</option>
                 <option th:each="b : ${dashboard.branches}"
                         th:value="${b.id}"
@@ -37,13 +28,12 @@
                         th:selected="${dashboard.selectedBranchId != null and dashboard.selectedBranchId == b.id}"></option>
               </select>
             </label>
-            <button type="submit"
-                    class="px-4 py-2.5 rounded-xl bg-primary text-on-primary font-label text-label-sm hover:bg-primary-container transition-colors duration-state-change">
-              Lọc
+            <button type="submit" class="ui-button ui-primary">
+              Xem số liệu
             </button>
             <a th:href="@{/admin/reports(branchId=${dashboard.selectedBranchId})}"
-               class="px-4 py-2.5 rounded-xl bg-accent text-on-accent font-label text-label-sm hover:bg-secondary hover:text-on-secondary transition-colors duration-state-change">
-              Xem báo cáo chi tiết
+               class="ui-button">
+              Mở báo cáo
             </a>
           </form>
         </header>
@@ -76,7 +66,7 @@
               <span class="material-symbols-outlined text-title-lg text-secondary" aria-hidden="true">payments</span>
             </div>
             <span class="font-display text-display-lg-mobile text-on-surface tabular-nums"
-                  th:text="${#numbers.formatDecimal(dashboard.monthlyNetRevenue, 1, 'POINT', 0, 'COMMA')} + 'đ'">0đ</span>
+                  th:text="${#numbers.formatDecimal(dashboard.monthlyNetRevenue, 1, 'POINT', 0, 'COMMA')} + ' VNĐ'">0 VNĐ</span>
             <span class="font-label text-label-sm tabular-nums">
               <span th:if="${dashboard.momGrowthPercent != null}"
                     th:classappend="${dashboard.momGrowthPercent.signum() >= 0 ? 'text-success' : 'text-error'}"
@@ -195,13 +185,13 @@
                 <line x1="36" y1="110" x2="540" y2="110" stroke="#EAE1D6" stroke-width="1"></line>
                 <line x1="36" y1="155" x2="540" y2="155" stroke="#C7C6CA" stroke-width="1"></line>
 
-                <text x="26" y="24" text-anchor="end" fill="#46464A" font-size="11" font-family="Montserrat"
+                <text x="26" y="24" text-anchor="end" fill="#46464A" font-size="11"
                       th:text="${dashboard.trendMaxTick}">3</text>
-                <text x="26" y="69" text-anchor="end" fill="#46464A" font-size="11" font-family="Montserrat"
+                <text x="26" y="69" text-anchor="end" fill="#46464A" font-size="11"
                       th:text="${dashboard.trendMidHighTick}">2</text>
-                <text x="26" y="114" text-anchor="end" fill="#46464A" font-size="11" font-family="Montserrat"
+                <text x="26" y="114" text-anchor="end" fill="#46464A" font-size="11"
                       th:text="${dashboard.trendMidLowTick}">1</text>
-                <text x="26" y="159" text-anchor="end" fill="#46464A" font-size="11" font-family="Montserrat">0</text>
+                <text x="26" y="159" text-anchor="end" fill="#46464A" font-size="11">0</text>
 
                 <polyline fill="none" stroke="#C9A227" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"
                           th:attr="points=${dashboard.trendPolylinePoints}"></polyline>
@@ -212,11 +202,11 @@
 
                 <text th:each="pt : ${dashboard.sevenDayTrend}"
                       th:attr="x=${pt.svgX},fill=${pt.today ? '#1C1C1E' : '#46464A'},font-weight=${pt.today ? '700' : '400'}"
-                      y="177" text-anchor="middle" font-size="11" font-family="Montserrat"
+                      y="177" text-anchor="middle" font-size="11"
                       th:text="${pt.dayLabel}"></text>
                 <text th:each="pt : ${dashboard.sevenDayTrend}"
                       th:attr="x=${pt.svgX},fill=${pt.today ? '#755B00' : '#77767B'}"
-                      y="194" text-anchor="middle" font-size="10" font-family="Montserrat"
+                      y="194" text-anchor="middle" font-size="10"
                       th:text="|${pt.weekdayLabel} (${pt.count})|"></text>
               </svg>
               <p th:if="${dashboard.sevenDayTotalCount == 0}" class="mt-gutter-xs font-body text-body-md text-on-surface-variant">
@@ -305,9 +295,9 @@
                   </td>
                   <td class="py-gutter-md px-gutter-lg text-right tabular-nums">
                     <span class="block font-label text-label-lg text-on-surface"
-                          th:text="${#numbers.formatDecimal(row.netPaid, 1, 'POINT', 0, 'COMMA')} + 'đ'">0đ</span>
+                          th:text="${#numbers.formatDecimal(row.netPaid, 1, 'POINT', 0, 'COMMA')} + ' VNĐ'">0 VNĐ</span>
                     <span class="block font-label text-label-sm text-on-surface-variant"
-                          th:text="'/ ' + ${#numbers.formatDecimal(row.agreedTotal, 1, 'POINT', 0, 'COMMA')} + 'đ'">/ 0đ</span>
+                          th:text="'/ ' + ${#numbers.formatDecimal(row.agreedTotal, 1, 'POINT', 0, 'COMMA')} + ' VNĐ'">/ 0 VNĐ</span>
                   </td>
                   <td class="py-gutter-md px-gutter-lg">
                     <div class="flex flex-wrap gap-1.5">

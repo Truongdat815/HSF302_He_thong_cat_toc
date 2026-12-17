@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth">
-<head th:replace="~{customer/portal-fragments :: portalHead('Cẩm nang &amp; Bài viết - 4M1W Barbershop')}">
-  <title>Cẩm nang &amp; Bài viết - 4M1W Barbershop</title>
+<head th:replace="~{customer/portal-fragments :: portalHead('Cẩm nang - 4M1W Barbershop')}">
+  <title>Cẩm nang - 4M1W Barbershop</title>
 </head>
-<body class="workspace-ui bg-surface text-on-surface font-body antialiased"
+<body class="night-edition workspace-ui bg-surface text-on-surface font-body antialiased"
       th:with="isCustomer=${currentUser != null and currentUser.role() == 'CUSTOMER'}">
   <div th:class="${isCustomer} ? 'min-h-screen flex flex-col lg:flex-row' : 'min-h-screen flex flex-col'">
     <th:block th:if="${isCustomer}">
@@ -17,19 +17,15 @@
     <div class="flex-1 min-w-0 flex flex-col">
       <section th:unless="${isCustomer}" class="bg-matte-black text-white py-5 sm:py-6 border-b border-white/10">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <nav class="text-xs text-white/60 mb-1.5 flex items-center gap-1.5">
-            <a th:href="@{/customer/home}" class="hover:text-muted-gold">Trang chủ</a>
-            <span>/</span>
-            <span class="text-muted-gold font-semibold">Cẩm nang &amp; Bài viết</span>
-          </nav>
           <div>
-            <h1 class="font-serif text-2xl sm:text-3xl font-bold">Cẩm nang Chăm sóc Tóc</h1>
+            <h1 class="font-serif text-2xl sm:text-3xl font-bold">Cẩm nang chăm sóc tóc</h1>
             <p class="text-sm text-white/70 mt-1 max-w-2xl">Chia sẻ kinh nghiệm chọn kiểu tóc hợp khuôn mặt, chăm sóc râu và dưỡng tóc chuẩn quý ông từ đội ngũ Barber 4M1W.</p>
           </div>
         </div>
       </section>
 
       <main class="workspace-page flex-1 w-full max-w-7xl mx-auto space-y-5">
+        <th:block th:if="${isCustomer}"><div th:replace="~{customer/portal-fragments :: portalMast('Cẩm nang tóc')}"></div></th:block>
         <header th:if="${isCustomer}" class="space-y-1">
           <h1 class="font-display text-2xl sm:text-3xl font-bold text-on-surface">Cẩm nang tóc</h1>
           <p class="font-body text-body-md text-on-surface-variant">Gợi ý chọn kiểu tóc hợp khuôn mặt và mẹo giữ nếp từ đội ngũ Barber 4M1W.</p>
@@ -94,11 +90,9 @@
              th:text="${#strings.abbreviate(item.content, 140)}"></p>
 
           <div class="pt-4 mt-5 border-t border-on-surface/10 flex items-center justify-between gap-2">
-            <span class="text-xs font-semibold text-on-surface-variant truncate" th:text="${item.authorName}"></span>
             <a th:href="@{/customer/articles/{slug}(slug=${item.slug})}"
                class="inline-flex items-center gap-1 px-4 py-2 rounded-full bg-matte-black text-muted-gold text-xs font-bold hover:brightness-110 transition shrink-0">
               Đọc bài
-              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>
             </a>
           </div>
         </div>

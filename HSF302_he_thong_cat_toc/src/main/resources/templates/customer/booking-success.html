@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth">
-<head th:replace="~{customer/portal-fragments :: portalHead('Đặt lịch thành công — 4M1W Barbershop')}">
-  <title>Đặt lịch thành công — 4M1W Barbershop</title>
+<head th:replace="~{customer/portal-fragments :: portalHead('Đặt lịch thành công - 4M1W Barbershop')}">
+  <title>Đặt lịch thành công - 4M1W Barbershop</title>
 </head>
-<body class="workspace-ui bg-surface text-on-surface font-body antialiased"
+<body class="night-edition workspace-ui bg-surface text-on-surface font-body antialiased"
+      th:classappend="${isCustomer} ? '' : 'ink-page'"
       th:with="isCustomer=${currentUser != null and currentUser.role() == 'CUSTOMER'}">
+  <link rel="stylesheet" th:if="${isCustomer}" th:href="@{/css/booking-success.css(v=1)}">
   <div th:class="${isCustomer} ? 'min-h-screen flex flex-col lg:flex-row' : 'min-h-screen flex flex-col'">
     <th:block th:if="${isCustomer}">
       <aside th:replace="~{customer/portal-fragments :: portalSidebar('appointments')}"></aside>
@@ -14,7 +16,45 @@
       <div th:replace="~{customer/catalog-fragments :: appNavigation('appointments')}"></div>
     </th:block>
 
-    <main class="workspace-page workspace-reading flex-1 min-w-0 flex items-start justify-center">
+    <main th:if="${isCustomer}" class="workspace-page done-page flex-1 min-w-0">
+      <div th:replace="~{customer/portal-fragments :: portalMast('Đặt lịch')}"></div>
+      <p data-toast="success" th:text="|Tiệm đã nhận lịch ${appointment.appointmentCode} của bạn.|"></p>
+
+      <div class="done" th:attr="data-fireworks=${appointment.appointmentCode}">
+        <section class="done-say">
+          <span class="done-bear"><img th:src="@{/img/bear.svg}" alt="" width="210" height="189"></span>
+          <h1>Đặt lịch thành công!</h1>
+          <p>Ghế đã ghi tên bạn<th:block th:if="${appointment.firstStartsAt != null}">: <strong
+            th:text="|${#temporals.format(appointment.firstStartsAt, 'HH:mm')} ngày ${#temporals.format(appointment.firstStartsAt, 'dd/MM')}|">09:30 ngày 18/12</strong></th:block>.
+            Tiệm sẽ liên hệ số <strong class="tabular-nums" th:text="${appointment.contactPhone}">0900000000</strong> khi cần.</p>
+          <div class="done-go">
+            <a th:href="@{/my-appointments/{id}(id=${appointment.appointmentId})}">Xem chi tiết lịch</a>
+            <a th:href="@{/my-appointments}">Lịch hẹn của tôi</a>
+          </div>
+          <p class="done-note"
+             th:text="'Bạn có thể hủy hoặc dời lịch miễn phí trước giờ hẹn ít nhất ' + ${appointment.cancelNoticeMinutes} + ' phút.'">Hủy hoặc dời lịch miễn phí.</p>
+        </section>
+
+        <section class="done-ticket" aria-label="Phiếu hẹn">
+          <div class="done-ticket-head">
+            <p>Phiếu hẹn</p>
+            <span>Mã lịch <b th:text="${appointment.appointmentCode}">BH-0041</b></span>
+          </div>
+          <dl>
+            <div><dt>Khách</dt><dd th:text="${appointment.contactName}">Khách hàng</dd></div>
+            <div><dt>Dịch vụ</dt><dd th:text="${#strings.listJoin(appointment.serviceNames, ', ')}">Cắt tóc nam</dd></div>
+            <div><dt>Thợ</dt><dd th:text="${!#strings.isEmpty(appointment.primaryBarberName) ? appointment.primaryBarberName : 'Tiệm xếp thợ'}">Trần Minh</dd></div>
+            <div><dt>Ngày giờ</dt><dd th:text="${appointment.firstStartsAt != null ? #temporals.format(appointment.firstStartsAt, 'HH:mm, dd/MM/yyyy') : 'Tiệm sẽ báo giờ'}">09:30, 18/12/2026</dd></div>
+            <div><dt>Thời lượng</dt><dd th:text="|Khoảng ${appointment.totalDurationMinutes} phút|">Khoảng 45 phút</dd></div>
+            <div><dt>Chi nhánh</dt><dd th:text="${appointment.branchName + (#strings.isEmpty(appointment.branchAddress) ? '' : ', ' + appointment.branchAddress)}">4M1W Quận 9</dd></div>
+          </dl>
+          <p class="done-total"><span>Tổng cộng</span><strong th:text="${#numbers.formatDecimal(appointment.totalPrice, 1, 'POINT', 0, 'COMMA')} + ' VNĐ'">180.000 VNĐ</strong></p>
+          <span class="done-stamp" aria-hidden="true">Đã đặt</span>
+        </section>
+      </div>
+    </main>
+
+    <main th:unless="${isCustomer}" class="workspace-page workspace-reading flex-1 min-w-0 flex items-start justify-center">
       <div class="max-w-2xl mx-auto px-4 sm:px-6">
         <section class="bg-white border border-outline-variant rounded-2xl p-6 sm:p-10 flex flex-col items-center text-center gap-6 shadow-sm">
           <span class="w-16 h-16 rounded-full bg-success text-white flex items-center justify-center">
@@ -50,27 +90,20 @@
             <div class="flex justify-between gap-4 py-1.5 border-b border-outline-variant/70">
               <span class="text-on-surface-variant">Ngày &amp; Giờ</span>
               <span class="font-semibold tabular-nums text-right"
-                    th:text="${appointment.firstStartsAt != null ? #temporals.format(appointment.firstStartsAt, 'HH:mm • dd/MM/yyyy') : ''}"></span>
+                    th:text="${appointment.firstStartsAt != null ? #temporals.format(appointment.firstStartsAt, 'HH:mm, dd/MM/yyyy') : ''}"></span>
             </div>
             <div class="flex justify-between gap-4 py-1.5 border-b border-outline-variant/70">
               <span class="text-on-surface-variant">Chi nhánh</span>
-              <span class="text-right" th:text="${appointment.branchName} + ' — ' + ${appointment.branchAddress}"></span>
+              <span class="text-right" th:text="${appointment.branchName} + ', ' + ${appointment.branchAddress}"></span>
             </div>
             <div class="flex justify-between gap-4 pt-1">
               <span class="text-on-surface-variant" th:text="'Tổng cộng (' + ${appointment.totalDurationMinutes} + ' phút)'"></span>
               <span class="font-bold text-lg text-deep-red tabular-nums"
-                    th:text="${#numbers.formatDecimal(appointment.totalPrice, 1, 'POINT', 0, 'COMMA')} + ' đ'"></span>
+                    th:text="${#numbers.formatDecimal(appointment.totalPrice, 1, 'POINT', 0, 'COMMA')} + ' VNĐ'"></span>
             </div>
           </div>
 
-          <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <a th:if="${!#lists.isEmpty(appointment.schedules)}"
-               th:href="@{/booking/ics/{id}(id=${appointment.schedules[0].scheduleId})}"
-               title="Tải file .ics để thêm vào Google Calendar / Apple Calendar / Outlook"
-               class="inline-flex items-center justify-center gap-2 whitespace-nowrap px-5 py-3 rounded-xl border border-outline-variant bg-surface-low font-bold text-sm hover:border-matte-black transition">
-              <span class="material-symbols-outlined notranslate text-[18px] text-muted-gold" translate="no" aria-hidden="true">event</span>
-              Thêm vào lịch (.ics)
-            </a>
+          <div class="w-full flex justify-center">
             <a th:href="@{/my-appointments}"
                class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-muted-gold text-matte-black font-bold text-sm hover:brightness-105 transition">
               <span class="material-symbols-outlined notranslate text-[18px]" translate="no" aria-hidden="true">receipt_long</span>
@@ -84,5 +117,6 @@
       </div>
     </main>
   </div>
+  <script th:if="${isCustomer}" th:src="@{/js/booking-fireworks.js(v=1)}" defer></script>
 </body>
 </html>

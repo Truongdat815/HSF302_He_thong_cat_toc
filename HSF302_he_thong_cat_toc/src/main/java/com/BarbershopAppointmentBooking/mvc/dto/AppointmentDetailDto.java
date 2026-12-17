@@ -13,6 +13,7 @@ import java.time.OffsetDateTime;
 @Setter
 public class AppointmentDetailDto {
     private Long id;
+    private OffsetDateTime completedAt;
     private Long appointmentScheduleId;
     private Long barberId;
     private Boolean barberRequested;
@@ -41,6 +42,7 @@ public class AppointmentDetailDto {
         dto.note = entity.getNote();
         dto.createdAt = entity.getCreatedAt();
         dto.updatedAt = entity.getUpdatedAt();
+        dto.completedAt = entity.getCompletedAt();
         return dto;
     }
 
@@ -57,6 +59,7 @@ public class AppointmentDetailDto {
         entity.setNote(note);
         entity.setCreatedAt(createdAt);
         entity.setUpdatedAt(updatedAt);
+        entity.setCompletedAt(completedAt);
         return entity;
     }
 }

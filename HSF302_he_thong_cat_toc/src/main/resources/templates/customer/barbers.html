@@ -3,7 +3,7 @@
 <head th:replace="~{customer/portal-fragments :: portalHead('Đội ngũ Thợ cắt tóc - 4M1W Barbershop')}">
   <title>Đội ngũ Thợ cắt tóc - 4M1W Barbershop</title>
 </head>
-<body class="workspace-ui bg-surface text-on-surface font-body antialiased"
+<body class="night-edition ink-page workspace-ui bg-surface text-on-surface font-body antialiased"
       th:with="isCustomer=${currentUser != null and currentUser.role() == 'CUSTOMER'}">
   <div th:class="${isCustomer} ? 'min-h-screen flex flex-col lg:flex-row' : 'min-h-screen flex flex-col'">
     <th:block th:if="${isCustomer}">
@@ -18,13 +18,8 @@
       <!-- Page Banner (Guest / Public) -->
       <section th:unless="${isCustomer}" class="bg-matte-black text-white py-5 sm:py-6 border-b border-white/10">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <nav class="text-xs text-white/60 mb-1.5 flex items-center gap-1.5">
-            <a href="home.html" th:href="@{/customer/home}" class="hover:text-muted-gold">Trang chủ</a>
-            <span>/</span>
-            <span class="text-muted-gold font-semibold">Đội ngũ Barber</span>
-          </nav>
           <div>
-            <h1 class="font-serif text-2xl sm:text-3xl font-bold">Đội ngũ Thợ cắt tóc</h1>
+            <h1 class="font-serif text-2xl sm:text-3xl font-bold">Đội ngũ thợ cắt tóc</h1>
             <p class="text-sm text-white/70 mt-1 max-w-2xl">Chọn người thợ phù hợp nhất với phong cách tóc của bạn. Xem trước kinh nghiệm, đánh giá và lịch làm việc trong tuần.</p>
           </div>
         </div>
@@ -32,6 +27,7 @@
 
       <!-- Main Content -->
       <main class="workspace-page flex-1 w-full max-w-7xl mx-auto space-y-5">
+        <th:block th:if="${isCustomer}"><div th:replace="~{customer/portal-fragments :: portalMast('Đội ngũ thợ')}"></div></th:block>
         <header th:if="${isCustomer}" class="space-y-1">
           <h1 class="font-display text-2xl sm:text-3xl font-bold text-on-surface">Đội ngũ thợ</h1>
           <p class="font-body text-body-md text-on-surface-variant">Xem hồ sơ, chuyên môn, đánh giá khách hàng và đặt lịch trực tiếp với thợ bạn thích.</p>

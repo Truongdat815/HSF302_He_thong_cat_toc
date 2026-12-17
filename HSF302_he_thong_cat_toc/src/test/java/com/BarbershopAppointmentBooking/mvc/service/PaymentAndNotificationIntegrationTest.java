@@ -744,7 +744,7 @@ class PaymentAndNotificationIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Giá đã chốt giữ nguyên sau khi hoàn tiền.")))
                 .andExpect(content().string(containsString("id=\"collectionForm\"")))
-                .andExpect(content().string(containsString("40.000 đ")));
+                .andExpect(content().string(containsString("40.000 VNĐ")));
         var summary = paymentService.getAppointmentSummary(fx.appointment().getId());
         assertEquals(0, new BigDecimal("150000").compareTo(summary.agreedTotal()));
         assertEquals(0, new BigDecimal("40000").compareTo(summary.remaining()));
@@ -758,7 +758,7 @@ class PaymentAndNotificationIntegrationTest {
         mvc.perform(get("/admin/payments").param("appointmentId", fx.appointment().getId().toString()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(fx.appointment().getAppointmentCode())))
-                .andExpect(content().string(containsString("150.000 đ")))
+                .andExpect(content().string(containsString("150.000 VNĐ")))
                 .andExpect(content().string(containsString("Chờ cọc")));
 
         mvc.perform(get("/api/admin/payments/appointments/" + fx.appointment().getId() + "/summary"))
@@ -802,7 +802,7 @@ class PaymentAndNotificationIntegrationTest {
 
         mvc.perform(get("/admin/payments").param("appointmentId", fx.appointment().getId().toString()))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Đã hoàn: 40.000 đ")))
+                .andExpect(content().string(containsString("Đã hoàn: 40.000 VNĐ")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString("-40.000"))));
 
         mvc.perform(get("/admin/payments").param("appointmentId", "999999"))

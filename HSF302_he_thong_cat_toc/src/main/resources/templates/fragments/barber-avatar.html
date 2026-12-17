@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="avatar(url, label, classes, large, imageId)"
+          
+          th:with="defaults=${({'/img/barber-hoang.jpg':'/img/team-hoang.jpg','/img/barber-minh.jpg':'/img/team-minh.jpg','/img/barber-khang.jpg':'/img/team-khang.jpg','/img/barber-tuan.jpg':'/img/team-tuan.png'})}, missing=${#strings.isEmpty(url)}, demo=${missing ? (label == 'Đỗ Thành Long' ? '/img/team-long.jpg' : (label == 'Phan Quốc Đạt' ? '/img/team-dat.jpg' : null)) : defaults.get(url)}">
+  <img th:if="${demo != null or !missing or imageId != null}" th:id="${imageId}" th:class="${classes}" th:src="${demo != null} ? @{${demo}} : (${missing} ? @{/favicon.svg} : ${url})"
+       th:alt="${label}" loading="lazy">
+  <span th:if="${missing and demo == null and imageId == null}" class="material-symbols-outlined grid place-items-center" th:classappend="${classes}" aria-hidden="true">person</span>
+</th:block>
+</body>
+</html>

@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" class="scroll-smooth">
-<head th:replace="~{customer/portal-fragments :: portalHead('Đặt lịch cắt tóc — 4M1W Barbershop')}">
-  <title>Đặt lịch cắt tóc — 4M1W Barbershop</title>
+<head th:replace="~{customer/portal-fragments :: portalHead('Đặt lịch cắt tóc - 4M1W Barbershop')}">
+  <title>Đặt lịch cắt tóc - 4M1W Barbershop</title>
 </head>
-<body class="workspace-ui bg-surface text-on-surface font-body antialiased"
+<body class="night-edition ink-page workspace-ui bg-surface text-on-surface font-body antialiased"
       th:with="isCustomer=${currentUser != null and currentUser.role() == 'CUSTOMER'}">
+  <link th:if="${isCustomer}" rel="stylesheet" th:href="@{/css/customer-booking.css(v=2)}">
   <div th:class="${isCustomer} ? 'min-h-screen flex flex-col lg:flex-row' : 'min-h-screen flex flex-col'">
     <th:block th:if="${isCustomer}">
       <aside th:replace="~{customer/portal-fragments :: portalSidebar('booking')}"></aside>
@@ -17,20 +18,16 @@
     <div class="flex-1 min-w-0 flex flex-col">
       <section th:unless="${isCustomer}" class="bg-matte-black text-white py-5 sm:py-6 border-b border-white/10">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <nav class="text-xs text-white/60 mb-1.5 flex items-center gap-1.5">
-            <a th:href="@{/}" class="hover:text-muted-gold">Trang chủ</a>
-            <span>/</span>
-            <span class="text-muted-gold font-semibold">Đặt lịch hẹn</span>
-          </nav>
-          <h1 class="font-serif text-2xl sm:text-3xl font-bold">Đặt lịch trực tuyến</h1>
+          <h1>Đặt lịch trực tuyến</h1>
           <p class="text-sm text-white/70 mt-1">Chọn dịch vụ, thợ cắt tóc và khung giờ trống theo thời gian thực.</p>
         </div>
       </section>
 
       <main class="workspace-page booking-page workspace-stack">
+        <th:block th:if="${isCustomer}"><div th:replace="~{customer/portal-fragments :: portalMast('Đặt lịch')}"></div></th:block>
         <header th:if="${isCustomer}" class="space-y-1">
           <h1 class="font-display text-2xl sm:text-3xl font-bold text-on-surface">Đặt lịch mới</h1>
-          <p class="font-body text-body-md text-on-surface-variant">Chọn dịch vụ, thợ cắt tóc và khung giờ trống theo thời gian thực.</p>
+          <p class="font-body text-body-md text-on-surface-variant">Chọn tới đâu, phiếu hẹn tự ghi tới đó. Xong ba bước là có ghế.</p>
         </header>
 
     <div th:if="${conflictMessage}" role="alert" class="rounded-2xl p-4 bg-deep-red-soft border border-deep-red text-deep-red text-sm flex items-start gap-3">
@@ -46,7 +43,7 @@
       <p th:text="${errorMessage}"></p>
     </div>
 
-    <div th:if="${#lists.isEmpty(branches)}" role="alert" class="rounded-2xl p-4 bg-muted-gold-soft border border-muted-gold text-matte-black text-sm flex items-start gap-3">
+    <div th:if="${#lists.isEmpty(branches)}" role="alert" data-no-toast class="rounded-2xl p-4 bg-muted-gold-soft border border-muted-gold text-matte-black text-sm flex items-start gap-3">
       <span class="material-symbols-outlined notranslate text-[20px] shrink-0 text-deep-red" translate="no" aria-hidden="true">storefront</span>
       <div>
         <p class="font-bold">Hiện chưa có chi nhánh nào đang hoạt động</p>
@@ -54,10 +51,12 @@
       </div>
     </div>
 
-    <ol id="booking-progress" class="hidden grid-cols-3 ui-panel booking-progress p-2 text-center text-xs sm:text-sm font-semibold" aria-label="Tiến độ đặt lịch">
-      <li data-progress="1" class="rounded-lg py-2">Dịch vụ</li>
-      <li data-progress="2" class="rounded-lg py-2">Thợ và giờ</li>
-      <li data-progress="3" class="rounded-lg py-2">Xác nhận</li>
+    <div class="contents" th:id="${isCustomer} ? 'book-desk' : null">
+    <div class="contents book-main">
+    <ol id="booking-progress" class="hidden grid-cols-3 ui-panel booking-progress" aria-label="Tiến độ đặt lịch">
+      <li data-progress="1"><button type="button" disabled>Dịch vụ</button></li>
+      <li data-progress="2"><button type="button" disabled>Thợ và giờ</button></li>
+      <li data-progress="3"><button type="button" disabled>Kiểm tra lịch</button></li>
     </ol>
     <noscript><p class="text-sm">Bật JavaScript để xem giờ trống và đặt combo.</p></noscript>
 
@@ -71,8 +70,8 @@
             <div class="flex items-center gap-3">
 
               <div>
-                <h2 class="font-bold text-lg">Chọn chi nhánh &amp; dịch vụ</h2>
-                <p class="text-xs text-on-surface-variant">Có thể chọn nhiều dịch vụ trong một lịch hẹn</p>
+                <h2 th:text="${isCustomer ? 'Hôm nay bạn làm gì?' : 'Chọn chi nhánh & dịch vụ'}">Chọn chi nhánh &amp; dịch vụ</h2>
+                <p class="text-sm text-on-surface-variant">Có thể chọn nhiều dịch vụ trong một lịch hẹn</p>
               </div>
             </div>
             <div class="w-full sm:w-64">
@@ -93,7 +92,7 @@
           <div id="selected-barber-banner" class="hidden rounded-xl border border-muted-gold/70 bg-muted-gold-soft/60 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-matte-black">
             <div class="flex items-center gap-2">
               <span class="material-symbols-outlined notranslate text-[18px] text-secondary" translate="no" aria-hidden="true">person</span>
-              <span>Đang chọn thợ: <strong id="selected-barber-banner-name"></strong> — Giá dịch vụ hiển thị theo hạng thợ này.</span>
+              <span>Đang chọn thợ: <strong id="selected-barber-banner-name"></strong>. Giá dịch vụ hiển thị theo hạng thợ này.</span>
             </div>
             <button type="button" id="clear-selected-barber"
                     class="px-2.5 py-1 rounded-lg border border-matte-black/25 bg-white font-semibold hover:bg-matte-black hover:text-muted-gold transition">
@@ -102,29 +101,30 @@
           </div>
 
           <div class="booking-service-grid grid grid-cols-1 sm:grid-cols-2 gap-3" th:unless="${#lists.isEmpty(services)}">
-            <label th:each="svc : ${services}"
-                   class="cursor-pointer p-3.5 rounded-xl border border-outline-variant/80 bg-surface-low/40 hover:border-matte-black transition flex items-start justify-between gap-3">
-              <div class="flex items-start gap-3 min-w-0">
-                <input type="checkbox"
-                       name="serviceIds"
-                       th:value="${svc.id}"
-                       th:checked="${draft.serviceIds != null and draft.serviceIds.contains(svc.id)}"
-                       th:attr="data-name=${svc.name},data-price=${svc.basePrice},data-combo=${svc.isCombo == true}"
-                       class="svc-checkbox mt-1 rounded border-outline-variant text-matte-black focus:ring-muted-gold">
-                <div class="min-w-0">
-                  <p class="font-bold text-sm text-on-surface leading-snug" th:text="${svc.name}"></p>
-                  <p class="text-xs text-on-surface-variant mt-0.5 line-clamp-2" th:text="${svc.description}"></p>
-                  <p class="text-xs font-bold text-deep-red mt-1 tabular-nums flex items-baseline gap-1.5 flex-wrap">
-                    <span data-service-price-display
-                          th:attr="data-service-id=${svc.id},data-base-price=${svc.basePrice}"
-                          th:text="${#numbers.formatDecimal(svc.basePrice, 1, 'POINT', 0, 'COMMA')} + ' đ'"></span>
-                    <span data-service-base-strike
-                          th:attr="data-service-id=${svc.id}"
-                          class="hidden text-[11px] font-normal text-on-surface-variant line-through"></span>
-                  </p>
-                </div>
-              </div>
-              <span th:if="${svc.isCombo}" class="px-2 py-0.5 rounded-full bg-deep-red text-white text-[10px] font-bold shrink-0">COMBO</span>
+            <label th:each="svc : ${services}" class="booking-service-choice">
+              <input type="checkbox"
+                     name="serviceIds"
+                     th:value="${svc.id}"
+                     th:checked="${draft.serviceIds != null and draft.serviceIds.contains(svc.id)}"
+                     th:attr="data-name=${svc.name},data-price=${svc.basePrice},data-combo=${svc.isCombo == true}"
+                     class="svc-checkbox">
+              <th:block th:if="${isCustomer}"><th:block th:replace="~{fragments/service-photo :: photo(${svc.name}, ${svc.imageUrl})}"></th:block></th:block>
+              <span class="min-w-0">
+                <span class="svc-name" th:text="${svc.name}"></span>
+                <span class="svc-desc line-clamp-3" th:if="${!#strings.isEmpty(svc.description) and svc.description != svc.name}" th:text="${svc.description}"></span>
+                <span class="svc-meta">
+                  <span th:attr="data-service-duration=${svc.id}"></span>
+                  <span th:if="${svc.isCombo}" class="ui-badge">Combo</span>
+                </span>
+              </span>
+              <span class="svc-price">
+                <span data-service-price-display
+                      th:attr="data-service-id=${svc.id},data-base-price=${svc.basePrice}"
+                      th:text="${#numbers.formatDecimal(svc.basePrice, 1, 'POINT', 0, 'COMMA')} + ' VNĐ'"></span>
+                <span data-service-base-strike
+                      th:attr="data-service-id=${svc.id}"
+                      class="hidden text-sm text-on-surface-variant line-through tabular-nums"></span>
+              </span>
             </label>
           </div>
         </section>
@@ -133,8 +133,8 @@
           <div class="flex items-center gap-3 pb-3 border-b border-outline-variant/50">
 
             <div>
-              <h2 class="font-bold text-lg">Chọn thợ cắt tóc</h2>
-              <p class="text-xs text-on-surface-variant">Chọn thợ cụ thể hoặc để tiệm tự xếp thợ đang rảnh.</p>
+              <h2 th:text="${isCustomer ? 'Ai cắt cho bạn?' : 'Chọn thợ cắt tóc'}">Chọn thợ cắt tóc</h2>
+              <p class="text-sm text-on-surface-variant">Chọn thợ cụ thể hoặc để tiệm tự xếp thợ đang rảnh.</p>
             </div>
           </div>
 
@@ -147,11 +147,11 @@
                      class="barber-radio mt-1 text-matte-black focus:ring-muted-gold">
               <div>
                 <p class="font-bold text-sm text-on-surface">Để tiệm chọn thợ</p>
-                <p class="text-xs text-on-surface-variant mt-0.5">Hệ thống tự chọn thợ đủ chuyên môn, ưu tiên người có ít giờ dịch vụ nhất trong tháng.</p>
+                <p class="text-sm text-on-surface-variant mt-0.5">Tiệm sẽ xếp thợ phù hợp với dịch vụ và giờ bạn chọn.</p>
               </div>
             </label>
 
-            <details th:open="${draft.barberId != null}" class="rounded-xl border border-outline-variant p-3">
+            <details th:open="${isCustomer or draft.barberId != null}" class="rounded-xl border border-outline-variant p-3">
               <summary class="cursor-pointer text-sm font-semibold">Chọn thợ cụ thể</summary>
               <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
             <label th:each="barber : ${barberOptions}" th:attr="data-barber-option=${barber.id}"
@@ -179,7 +179,7 @@
             <div class="flex items-center gap-3">
 
               <div>
-                <h2 class="font-bold text-lg">Chọn ngày &amp; khung giờ trống</h2>
+                <h2 th:text="${isCustomer ? 'Bạn ghé lúc nào?' : 'Chọn ngày & khung giờ trống'}">Chọn ngày &amp; khung giờ trống</h2>
               </div>
             </div>
             <input type="date"
@@ -222,33 +222,33 @@
           <div class="flex items-center gap-3 pb-3 border-b border-outline-variant/50">
 
             <div>
-              <h2 class="font-bold text-lg">Thông tin liên hệ &amp; Xác nhận</h2>
-              <p class="text-xs text-on-surface-variant">Thông tin dùng để gửi xác nhận lịch hẹn</p>
+              <h2 th:text="${isCustomer ? 'Tiệm liên hệ bạn thế nào?' : 'Thông tin liên hệ & Xác nhận'}">Thông tin liên hệ &amp; Xác nhận</h2>
+              <p class="text-sm text-on-surface-variant">Thông tin dùng để gửi xác nhận lịch hẹn</p>
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label class="block space-y-1.5">
-              <span class="text-xs font-bold text-on-surface">Họ và tên khách hàng *</span>
+              <span class="text-sm font-semibold text-on-surface">Họ và tên khách hàng *</span>
               <input name="contactName" type="text" required th:value="${draft.contactName}" placeholder="Nguyễn Hoàng Nam"
                      class="w-full rounded-xl border-outline-variant bg-surface-low text-sm focus:border-matte-black focus:ring-muted-gold">
             </label>
             <label class="block space-y-1.5">
-              <span class="text-xs font-bold text-on-surface">Số điện thoại *</span>
+              <span class="text-sm font-semibold text-on-surface">Số điện thoại *</span>
               <input name="contactPhone" type="tel" required th:value="${draft.contactPhone}" placeholder="0901234567"
                      class="w-full rounded-xl border-outline-variant bg-surface-low text-sm tabular-nums focus:border-matte-black focus:ring-muted-gold">
             </label>
           </div>
           <label class="block space-y-1.5">
-            <span class="text-xs font-bold text-on-surface">Ghi chú cho thợ</span>
+            <span class="text-sm font-semibold text-on-surface">Ghi chú cho thợ</span>
             <textarea name="note" rows="2" th:text="${draft.note}" placeholder="Ví dụ: Cắt gọn 2 bên, giữ mái dài..."
                       class="w-full rounded-xl border-outline-variant bg-surface-low text-sm focus:border-matte-black focus:ring-muted-gold"></textarea>
           </label>
-          <label class="flex items-start gap-2.5 text-xs text-on-surface-variant cursor-pointer">
+          <label class="flex items-start gap-2.5 text-sm text-on-surface-variant cursor-pointer">
             <input type="checkbox" name="depositAmount" value="50000" th:checked="${draft.depositAmount != null and draft.depositAmount.signum() > 0}"
                    class="mt-0.5 rounded border-outline-variant text-matte-black focus:ring-muted-gold">
-            <span>Giữ chỗ 15 phút để thanh toán cọc. Tiền cọc tối đa 50.000 đ và bằng tổng hóa đơn nếu hóa đơn thấp hơn.</span>
+            <span>Giữ chỗ 15 phút để thanh toán cọc. Tiền cọc tối đa 50.000 VNĐ và bằng tổng hóa đơn nếu hóa đơn thấp hơn.</span>
           </label>
-          <label class="flex items-start gap-2.5 text-xs text-on-surface-variant cursor-pointer">
+          <label class="flex items-start gap-2.5 text-sm text-on-surface-variant cursor-pointer">
             <input type="checkbox" name="policyAccepted" value="true" required checked
                    class="mt-0.5 rounded border-outline-variant text-matte-black focus:ring-muted-gold">
             <span>Tôi đồng ý với chính sách hủy/dời lịch trước giờ hẹn theo quy định của chi nhánh.</span>
@@ -274,21 +274,21 @@
             <p id="summary-services" class="font-semibold"></p>
             <p id="summary-barber" class="text-sm text-on-surface-variant"></p>
             <div class="flex items-center justify-between gap-2">
-              <span class="text-xs text-on-surface-variant">Ngày hẹn</span>
+              <span class="text-sm text-on-surface-variant">Ngày hẹn</span>
               <span id="summary-date" class="font-semibold tabular-nums" th:text="${#temporals.format(selectedDate, 'dd/MM/yyyy')}"></span>
             </div>
             <div class="flex items-center justify-between gap-2">
-              <span class="text-xs text-on-surface-variant">Giờ bắt đầu</span>
+              <span class="text-sm text-on-surface-variant">Giờ bắt đầu</span>
               <span id="summary-time" class="ui-amount" th:text="${draft.startTime != null ? draft.startTime : 'Chưa chọn'}"></span>
             </div>
             <div class="flex items-center justify-between gap-2">
-              <span class="text-xs text-on-surface-variant">Thời lượng dự kiến</span>
+              <span class="text-sm text-on-surface-variant">Thời lượng dự kiến</span>
               <span id="summary-duration" class="font-semibold tabular-nums" th:text="${totalDuration} + ' phút'"></span>
             </div>
             <div class="booking-review-total flex items-baseline justify-between">
               <span class="text-sm font-semibold">Tạm tính</span>
               <span id="summary-price" class="ui-amount text-xl"
-                    th:text="${#numbers.formatDecimal(estimatedTotal, 1, 'POINT', 0, 'COMMA')} + ' đ'"></span>
+                    th:text="${#numbers.formatDecimal(estimatedTotal, 1, 'POINT', 0, 'COMMA')} + ' VNĐ'"></span>
             </div>
 
             <button type="submit" data-booking-submit th:disabled="${#lists.isEmpty(branches)}"
@@ -310,15 +310,15 @@
             <div class="flex items-center gap-3">
 
               <div>
-                <h2 class="font-bold text-lg">Chọn chi nhánh &amp; dịch vụ</h2>
-                <p class="text-xs text-on-surface-variant">Chọn dịch vụ để xem từng công đoạn.</p>
+                <h2>Chọn chi nhánh &amp; dịch vụ</h2>
+                <p class="text-sm text-on-surface-variant">Chọn dịch vụ để xem từng công đoạn.</p>
               </div>
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label class="block space-y-1.5">
-              <span class="text-xs font-bold text-on-surface">Chi nhánh *</span>
+              <span class="text-sm font-semibold text-on-surface">Chi nhánh *</span>
               <select id="multiBranchId" name="branchId" th:disabled="${#lists.isEmpty(branches)}"
                       class="w-full rounded-xl border-outline-variant bg-surface-low text-sm font-semibold focus:border-matte-black focus:ring-muted-gold">
                 <option th:if="${#lists.isEmpty(branches)}" value="" selected>Chưa có chi nhánh hoạt động</option>
@@ -329,7 +329,7 @@
               </select>
             </label>
             <label class="block space-y-1.5">
-              <span class="text-xs font-bold text-on-surface">Dịch vụ thực hiện *</span>
+              <span class="text-sm font-semibold text-on-surface">Dịch vụ thực hiện *</span>
               <select id="multi-service-select" th:disabled="${#lists.isEmpty(services)}"
                       class="w-full rounded-xl border-outline-variant bg-surface-low text-sm font-semibold focus:border-matte-black focus:ring-muted-gold">
                 <option th:if="${#lists.isEmpty(services)}" value="">Chưa có dịch vụ khả dụng</option>
@@ -344,8 +344,8 @@
         <section data-booking-step="2" class="ui-panel space-y-4">
           <div class="flex items-center gap-3 pb-3 border-b border-outline-variant/50">
             <div>
-              <h2 class="font-bold text-lg">Chọn thợ đảm nhiệm trọn gói Combo &amp; giờ hẹn</h2>
-              <p class="text-xs text-on-surface-variant">Mỗi gói Combo chỉ do 1 thợ duy nhất đủ chuyên môn đảm nhiệm toàn bộ các công đoạn.</p>
+              <h2 th:text="${isCustomer ? 'Ai làm combo, lúc nào?' : 'Chọn thợ đảm nhiệm trọn gói Combo & giờ hẹn'}">Chọn thợ đảm nhiệm trọn gói Combo &amp; giờ hẹn</h2>
+              <p class="text-sm text-on-surface-variant">Mỗi gói Combo chỉ do 1 thợ duy nhất đủ chuyên môn đảm nhiệm toàn bộ các công đoạn.</p>
             </div>
           </div>
 
@@ -354,10 +354,10 @@
               Thợ phụ trách trọn gói Combo
               <select id="combo-barber-select"
                       class="mt-1.5 w-full rounded-xl border-outline-variant bg-white text-sm font-semibold focus:border-matte-black focus:ring-muted-gold">
-                <option value="">Để tiệm chọn thợ (ưu tiên thợ ít giờ tháng nhất)</option>
+                <option value="">Để tiệm chọn thợ</option>
               </select>
             </label>
-            <p id="combo-barber-note" class="text-xs text-on-surface-variant">
+            <p id="combo-barber-note" class="text-sm text-on-surface-variant">
               Chỉ hiển thị các thợ đủ chuyên môn thực hiện tất cả công đoạn trong gói Combo này.
             </p>
           </div>
@@ -369,33 +369,33 @@
           <div class="flex items-center gap-3 pb-3 border-b border-outline-variant/50">
 
             <div>
-              <h2 class="font-bold text-lg">Thông tin liên hệ &amp; Xác nhận</h2>
-              <p class="text-xs text-on-surface-variant">Thông tin dùng để gửi xác nhận lịch hẹn</p>
+              <h2 th:text="${isCustomer ? 'Tiệm liên hệ bạn thế nào?' : 'Thông tin liên hệ & Xác nhận'}">Thông tin liên hệ &amp; Xác nhận</h2>
+              <p class="text-sm text-on-surface-variant">Thông tin dùng để gửi xác nhận lịch hẹn</p>
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label class="block space-y-1.5">
-              <span class="text-xs font-bold text-on-surface">Họ và tên khách hàng *</span>
+              <span class="text-sm font-semibold text-on-surface">Họ và tên khách hàng *</span>
               <input name="contactName" type="text" required th:value="${draft.contactName}" placeholder="Nguyễn Hoàng Nam"
                      class="w-full rounded-xl border-outline-variant bg-surface-low text-sm focus:border-matte-black focus:ring-muted-gold">
             </label>
             <label class="block space-y-1.5">
-              <span class="text-xs font-bold text-on-surface">Số điện thoại *</span>
+              <span class="text-sm font-semibold text-on-surface">Số điện thoại *</span>
               <input name="contactPhone" type="tel" required th:value="${draft.contactPhone}" placeholder="0901234567"
                      class="w-full rounded-xl border-outline-variant bg-surface-low text-sm tabular-nums focus:border-matte-black focus:ring-muted-gold">
             </label>
           </div>
           <label class="block space-y-1.5">
-            <span class="text-xs font-bold text-on-surface">Ghi chú chung</span>
+            <span class="text-sm font-semibold text-on-surface">Ghi chú chung</span>
             <textarea name="note" rows="2" th:text="${draft.note}" placeholder="Yêu cầu thêm cho toàn bộ lịch hẹn..."
                       class="w-full rounded-xl border-outline-variant bg-surface-low text-sm focus:border-matte-black focus:ring-muted-gold"></textarea>
           </label>
-          <label class="flex items-start gap-2.5 text-xs text-on-surface-variant cursor-pointer">
+          <label class="flex items-start gap-2.5 text-sm text-on-surface-variant cursor-pointer">
             <input type="checkbox" name="depositAmount" value="50000" th:checked="${draft.depositAmount != null and draft.depositAmount.signum() > 0}"
                    class="mt-0.5 rounded border-outline-variant text-matte-black focus:ring-muted-gold">
-            <span>Giữ chỗ 15 phút để thanh toán cọc. Tiền cọc tối đa 50.000 đ và bằng tổng hóa đơn nếu hóa đơn thấp hơn.</span>
+            <span>Giữ chỗ 15 phút để thanh toán cọc. Tiền cọc tối đa 50.000 VNĐ và bằng tổng hóa đơn nếu hóa đơn thấp hơn.</span>
           </label>
-          <label class="flex items-start gap-2.5 text-xs text-on-surface-variant cursor-pointer">
+          <label class="flex items-start gap-2.5 text-sm text-on-surface-variant cursor-pointer">
             <input type="checkbox" name="policyAccepted" value="true" required checked
                    class="mt-0.5 rounded border-outline-variant text-matte-black focus:ring-muted-gold">
             <span>Tôi đồng ý với chính sách hủy/dời lịch trước giờ hẹn theo quy định của chi nhánh.</span>
@@ -431,8 +431,35 @@
     <p id="booking-price-note" class="hidden text-sm text-on-surface-variant">Khi tiệm chọn thợ, giá cuối cùng có thể thay đổi theo hạng thợ.</p>
     <div id="booking-controls" class="hidden fixed inset-x-4 bottom-3 sm:sticky sm:inset-x-auto sm:bottom-0 z-20 items-center gap-3 ui-panel booking-actions">
       <button id="booking-back" type="button" class="hidden shrink-0 ui-button">Quay lại</button>
-      <p id="booking-step-total" class="ml-auto text-right text-sm font-bold" aria-live="polite"></p>
+      <p id="booking-step-total" aria-live="polite"></p>
       <button id="booking-next" type="button" class="shrink-0 whitespace-nowrap ui-button ui-primary">Tiếp tục</button>
+    </div>
+    </div>
+
+    <!-- Phiếu hẹn tự điền: booking-ticket.js đọc lựa chọn từ biểu mẫu, không tự giữ dữ liệu riêng -->
+    <aside th:if="${isCustomer}" class="ticket" data-ticket th:attr="data-bear=@{/img/bear.svg}" aria-label="Phiếu hẹn của bạn">
+      <div class="ticket-sheet">
+        <div class="ticket-head">
+          <img th:src="@{/img/logo-4m1w.svg}" alt="4M1W Barbershop">
+          <p>Phiếu hẹn</p>
+          <span th:text="|Sài Gòn, ${#temporals.format(#temporals.createToday(), 'dd/MM/yyyy')}|">Sài Gòn, 17/12/2026</span>
+        </div>
+        <dl class="ticket-lines">
+          <div><dt>Khách</dt><dd th:text="${currentUser.fullName()}">Khách hàng</dd></div>
+          <div><dt>Chi nhánh</dt><dd data-ticket-line="branch"></dd></div>
+          <div><dt>Dịch vụ</dt><dd data-ticket-line="services"></dd></div>
+          <div><dt>Thợ</dt><dd data-ticket-line="barber"></dd></div>
+          <div><dt>Ngày giờ</dt><dd data-ticket-line="when"></dd></div>
+          <div><dt>Thời lượng</dt><dd data-ticket-line="duration"></dd></div>
+          <div><dt>Dặn thợ</dt><dd data-ticket-line="note"></dd></div>
+        </dl>
+        <div class="ticket-cut" aria-hidden="true"><span class="material-symbols-outlined notranslate" translate="no">content_cut</span></div>
+        <div class="ticket-stub">
+          <p class="ticket-total"><span>Tạm tính</span><strong data-ticket-total>0 VNĐ</strong></p>
+          <p class="ticket-hint" data-ticket-hint>Chọn một dịch vụ để mở phiếu.</p>
+        </div>
+      </div>
+    </aside>
     </div>
       </main>
     </div>
@@ -449,6 +476,7 @@
     const BOOKING_STAGE_DRAFT = /*[[${draft.stageBookings}]]*/ [];
   </script>
 
-  <script th:src="@{/js/customer-booking.js}" defer></script>
+  <script th:if="${isCustomer}" th:src="@{/js/booking-ticket.js(v=3)}" defer></script>
+  <script th:src="@{/js/customer-booking.js(v=2)}" defer></script>
 </body>
 </html>

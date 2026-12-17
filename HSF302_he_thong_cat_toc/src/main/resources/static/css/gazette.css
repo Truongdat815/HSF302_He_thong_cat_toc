@@ -1,0 +1,130 @@
+body.gazette {
+  --paper: #f6f0df;
+  --ink: #201d17;
+  --press: #9f3020;
+  --headline: "Playfair Display", Georgia, serif;
+  background: radial-gradient(#74480a0b .75px, transparent .9px) 0 0/4px 4px,var(--paper);
+  color: var(--ink);
+}
+.gazette .bh-nav { background: #191815; padding: 0; }
+.gazette .bh-nav .bh-nav-inner {
+  width: min(100%,1340px);
+  padding: 8px 24px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+.paper-edition { width: min(94%,1290px); margin: auto; padding-top: 76px; }
+.paper-name, .paper-index, .paper-cover figcaption, .paper-notes span {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.paper-name { padding: 9px 0 21px; border-bottom: 5px double; }
+.paper-title { font: 900 clamp(54px,7.4vw,108px)/1 var(--headline); letter-spacing: -.063em; }
+.paper-title i { font-weight: 800; }
+.paper-city, .paper-index, .paper-label, .paper-cover figcaption, .paper-prices {
+  font: bold 12px/1.5 Consolas,monospace;
+  text-transform: uppercase;
+  letter-spacing: .09em;
+}
+.paper-city, .paper-name::after { width: 180px; }
+.paper-name::after { content: ""; }
+.paper-city { font: bold italic 23px Georgia,serif; text-transform: none; }
+.paper-city time { display:block; font: bold 13px/1.8 Consolas,monospace; }
+
+.paper-index { padding: 8px 0; border-bottom: 1px solid; justify-content: center; gap: 5vw; }
+.paper-index a:hover,.paper-cover a:hover,.paper-notes :is(a,button):hover { color:var(--press); }
+.gazette :is(#club-services,#club-team,#home-lookbook) { scroll-margin-top: 68px; }
+.paper-edition .bh-home-hero {
+  display: grid;
+  grid-template-columns: 31fr 48fr 21fr;
+  align-items: stretch;
+  gap: clamp(16px,1.8vw,28px);
+  background: none;
+  padding: 24px 0;
+  min-height: 0;
+  color: var(--ink);
+  font-family: var(--bh-font-body);
+}
+.paper-edition .bh-home-hero::before { content: none; }
+.paper-lead { align-self: center; }
+.paper-label { color: var(--press); font-size: 13px; }
+.paper-lead h1 { font: 800 clamp(40px,4.65vw,66px)/1.28 var(--headline); letter-spacing:-.025em; margin:0 0 14px; }
+.paper-lead h1 em { color: var(--press); font-weight: 600; }
+.paper-lead .bh-home-intro { color: var(--ink); font:400 clamp(15px,1.12vw,17px)/1.65 var(--bh-font-body,system-ui); max-width:39ch; text-wrap:pretty; }
+.paper-lead .bh-book-bear { margin: 18px 0; display: flex; width: fit-content; }
+.paper-lead .bh-book-bear svg { width: clamp(64px,6vw,84px); }
+.paper-lead .bh-book-bear .bh-btn {
+  border-radius: 3px; background: var(--press); color: #fff6df;
+  box-shadow: 3px 3px 0 var(--ink); padding: 12px 16px; font-size: 14px;
+}
+.paper-lead .bh-book-bear:hover .bh-btn { background: #732013; }
+.paper-lead .grid { border-color:#51453655; padding-top:16px; gap:0; grid-template-columns: .95fr 1.12fr 1fr; }
+.paper-lead .grid > div + div { border-left:1px solid #51453644; padding-left:clamp(10px,1.1vw,18px); }
+.paper-lead .grid p { font:500 12px/1.45 var(--bh-font-body,system-ui); color:#50463b; margin:5px 0 0; }
+.paper-lead .grid p:first-child {
+  display:flex; align-items:center; gap:5px; margin:0; color:var(--ink);
+  font:700 clamp(24px,2vw,30px)/1.15 var(--bh-font-body,system-ui);
+  font-variant-numeric:lining-nums tabular-nums; letter-spacing:-.02em;
+}
+.paper-lead .grid p span.text-muted-gold { color:var(--press); font:normal .62em/1 Arial,sans-serif; }
+.paper-cover { display:flex; flex-direction:column; min-width: 0; border-inline: 1px solid #52483370; padding-inline: 1.6vw; }
+.paper-film { position:relative; isolation:isolate; overflow:hidden; flex:1; background:#1a1815; }
+.paper-film .bh-home-backdrop { width:100%; filter:none; }
+.paper-film::after {
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:radial-gradient(#19120b35 .8px, transparent 1px) 0 0/3px 3px;
+}
+.paper-film .wave-toggle { top:14px; right:14px; width:36px; height:36px; }
+.paper-cover figcaption { padding-top:10px; font-size: 11px; letter-spacing:.03em; gap:10px; }
+.paper-cover a { color:var(--press); }
+.paper-notes { display:grid; grid-template-rows:auto repeat(2,minmax(0,1fr)); min-height:404px; gap:14px; }
+.paper-notes .paper-label { border-bottom: 2px solid var(--ink); padding-bottom:7px; }
+.paper-notes > :is(a,button):not(.paper-prices) { display:flex; min-height:0; flex-direction:column; text-align:left; gap:7px; }
+.paper-notes img { contain:size; width:100%; height:0; flex:1; min-height:100px; object-fit:cover; filter:none; }
+.paper-notes span { width:100%; font: bold 21px/1.2 var(--headline); }
+.paper-notes b { color:var(--press); }
+.paper-prices { text-align:center; padding: 9px; border:1px solid; }
+.gazette .bh-marquee { background:#211f19; }
+.gazette #quick-book-form { background:#fffaf080; border-radius:2px; box-shadow:none; border-block:3px double #2c251b; }
+.gazette #quick-book-form :is(select,input,button),.gazette #home-services-grid article { border-radius: 3px; }
+.gazette #club-team > div { background:transparent; border-block:4px double var(--ink); }
+.gazette :is(#club-services,#club-team) .max-w-2xl > span { color:var(--press); }
+@media(max-width:1100px) {
+  .paper-edition .bh-home-hero { grid-template-columns: 40fr 60fr; }
+  .paper-cover { border-right:0; padding-right:0; }
+  .paper-notes { grid-column:1/-1; min-height:0; grid-template: auto / 1fr 1fr; align-items:center; border-top:1px solid; padding-top:14px; }
+  .paper-notes .paper-label { display:none; }
+  .paper-notes > :is(a,button):not(.paper-prices) { flex-direction:row; align-items:center; }
+  .paper-notes img { height:58px; min-height:0; width:80px; flex:none; }
+  .paper-notes span { font-size:17px; gap:8px; justify-content:flex-start; }
+}
+@media(max-width:800px) {
+  .paper-name { flex-wrap:wrap; padding:0 0 10px; }
+  .paper-title { width:100%; order:-1; text-align:center; font-size:11vw; margin-bottom:14px; }
+  .paper-name::after { display:none; }
+  .paper-city { font: bold 10px/1.4 monospace; width:auto; letter-spacing:0; text-transform:uppercase; }
+  .paper-city time { display:inline; font:inherit; }
+  .paper-index { font-size:10px; letter-spacing:0; }
+  .paper-edition .bh-home-hero { grid-template-columns:100%; padding:14px 0; }
+  .paper-cover { grid-row:1; padding:0; border:none; }
+  .paper-film { flex:none; height:clamp(155px,48vw,295px); }
+  .paper-cover figcaption { font-size:10px; }
+  .paper-lead h1 { font-size:clamp(33px,8.6vw,60px); margin:6px 0 12px; }
+  .paper-lead h1 br { display:none; }
+  .paper-lead h1 em::before { content:" "; }
+  .paper-lead .bh-home-intro { max-width:none; font-size:15px; }
+  .paper-lead .bh-book-bear { margin:10px auto; }
+  .paper-notes { grid-template-columns:1fr 1fr; }
+  .paper-notes > :is(a,button):not(.paper-prices) { flex-direction:column; }
+  .paper-notes img { width:100%; height:26vw; }
+  .paper-prices { grid-column:1/-1; }
+  .gazette .bh-nav .bh-nav-inner { padding-inline:10px; gap:5px; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .paper-notes img { transition:filter .45s; }
+  .paper-notes :is(button,a):hover img { filter:none; }
+}

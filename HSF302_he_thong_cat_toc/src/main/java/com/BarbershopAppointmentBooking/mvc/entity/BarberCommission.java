@@ -53,4 +53,11 @@ public class BarberCommission {
 
     @Column(name = "level_percent", precision = 5, scale = 2)
     private BigDecimal levelPercent;
+
+    @Column(name = "payroll_period_id")
+    private Long payrollPeriodId;
+    @Column(name = "allocated_base_amount", precision = 14, scale = 2)
+    private BigDecimal allocatedBaseAmount;
+    @Column(name = "review_bonus_percent", precision = 5, scale = 2)
+    private BigDecimal reviewBonusPercent;
 }

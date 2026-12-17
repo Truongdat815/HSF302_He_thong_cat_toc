@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/fragments :: adminHead('Chi tiết lương thợ')}"></head>
+<body class="workspace-ui admin-catalog bg-surface text-on-surface font-body antialiased">
+<div class="staff-shell">
+  <aside th:replace="~{admin/fragments :: adminSidebar('payroll')}"></aside>
+  <div class="staff-content">
+    <header th:replace="~{admin/fragments :: adminMobileHeader('Chi tiết lương', 'payroll')}"></header>
+    <main class="workspace-page workspace-stack">
+      <a class="font-semibold" th:href="@{/admin/payroll(branchId=${page.cycle.branchId},month=${month})}">← Bảng kê theo thợ</a>
+      <div th:replace="~{fragments/payroll :: detail}"></div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

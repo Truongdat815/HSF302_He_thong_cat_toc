@@ -122,7 +122,7 @@
     const user = getSession();
     const wrap = document.createElement('div');
     wrap.id = 'barberhub-demo-pill';
-    wrap.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:9999;font-family:Montserrat,sans-serif;';
+    wrap.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:9999;font-family:var(--bh-font-body,system-ui,sans-serif);';
 
     wrap.innerHTML = `
       <div id="demo-pill-menu" style="display:none;margin-bottom:8px;width:240px;background:#1C1C1E;color:#FFF8F2;border:1px solid rgba(201,162,39,.45);border-radius:12px;padding:10px;box-shadow:0 12px 28px rgba(0,0,0,.35);font-size:12px;">

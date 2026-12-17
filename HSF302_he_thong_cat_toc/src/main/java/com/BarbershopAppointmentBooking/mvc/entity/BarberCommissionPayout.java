@@ -34,4 +34,7 @@ public class BarberCommissionPayout {
 
     @Column(name = "reference", nullable = false, length = 100)
     private String reference;
+
+    @Column(name = "payroll_disbursement_id")
+    private Long payrollDisbursementId;
 }

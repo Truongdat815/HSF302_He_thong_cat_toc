@@ -1,40 +1,148 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <body>
-<div th:fragment="entries(data)" class="workspace-grid workspace-side-right">
-  <section class="ui-panel space-y-3" aria-labelledby="credits-title">
-    <h2 id="credits-title" class="text-lg font-bold">Chi tiết hoa hồng</h2>
-    <p th:if="${#lists.isEmpty(data.credits)}" class="text-sm">Chưa có hoa hồng phát sinh.</p>
-    <ul class="space-y-2 text-sm">
-      <li th:each="credit : ${data.credits}" class="rounded-lg border border-outline-variant p-3">
-        <strong th:text="|${credit.code} · ${credit.barber} · ${credit.service}|"></strong>
-        <span th:text="${credit.combo == true ? ' · Trọn gói' : ' · ' + credit.stage}"></span>
-        <span class="ml-2" th:text="${#temporals.format(credit.earnedAt, 'dd/MM/yyyy HH:mm')}"></span>
-        <p th:if="${credit.combo == null}" class="text-xs">Khoản cũ · chưa có chi tiết tỷ lệ</p>
-        <div th:if="${credit.combo != null}" class="flex flex-wrap gap-2 text-sm">
-          <span th:text="${credit.base == null ? 'Cơ bản —' : 'Cơ bản ' + credit.base + '%'}"></span>
-          <span th:text="${credit.shift == null ? 'Bậc ca —' : 'Bậc ca +' + credit.shift + '%'}"></span>
-          <span th:text="${credit.badge == null ? 'Danh hiệu —' : 'Danh hiệu +' + credit.badge + '%'}"></span>
-          <span th:text="${credit.level == null ? 'Trình độ —' : 'Trình độ +' + credit.level + '%'}"></span>
+<p th:fragment="cycle" class="payroll-cycle" th:with="w=${page.cycle.window}">
+  <strong th:text="${@payrollFormat.status(page.cycle.status)}"></strong>
+  <span th:text="|${#temporals.format(w.from,'dd/MM/yyyy')} – ${#temporals.format(w.to.minusNanos(1),'dd/MM/yyyy')}|"></span>
+</p>
+<div th:fragment="detail" class="workspace-stack payroll-detail" th:with="branch=${page.cycle.branchId}">
+  <header class="payroll-heading">
+    <div>
+      <p class="workspace-lead" th:text="${page.cycle.branchName}"></p>
+      <h1 th:text="${isAdmin ? 'Lương của ' + row.name : 'Hoa hồng của tôi'}"></h1>
+      <p th:replace="~{fragments/payroll :: cycle}"></p>
+    </div>
+    <form method="get" th:action="@{${detailPath}}" class="workspace-tools">
+      <input th:if="${isAdmin}" type="hidden" name="branchId" th:value="${branch}">
+      <label th:unless="${isAdmin}">Chi nhánh
+        <select class="ui-input" name="branchId">
+          <option th:each="b : ${myBranches}" th:value="${b.id}" th:selected="${branch == b.id}" th:text="${b.name}"></option>
+        </select>
+      </label>
+      <label>Kỳ lương<input name="month" type="month" required class="ui-input" th:value="${month}"></label>
+      <button class="ui-button">Xem kỳ</button>
+    </form>
+  </header>
+  <p th:if="${notice}" th:text="${notice}" role="status" class="ui-panel text-success"></p>
+  <p th:if="${failure}" th:text="${failure}" role="alert" class="ui-panel text-deep-red"></p>
+  <div class="payroll-summary">
+    <section class="ui-panel">
+      <h2 th:text="${row.closing.signum() < 0 ? 'Chi dư cuối kỳ' : 'Còn nợ cuối kỳ'}"></h2>
+      <p class="ui-amount" th:text="${@payrollFormat.money(row.closing)}"></p>
+      <p th:if="${row.stages != null}" th:text="|${row.stages} ca hoàn thành|"></p>
+      <p class="workspace-lead" th:text="|Hoa hồng phát sinh · ${@payrollFormat.money(row.earnedInMonth)}|"></p>
+      <p th:if="${row.unconfigured > 0}" th:text="|${row.unconfigured} khoản chờ cấu hình|"></p>
+    </section>
+    <section class="ui-panel">
+      <h2>Đối soát trong kỳ</h2>
+      <dl class="workspace-summary-list">
+        <dt>Nợ kỳ trước / (chi dư)</dt><dd th:text="${@payrollFormat.money(row.opening)}"></dd>
+        <dt>Đủ điều kiện từ thực thu</dt><dd th:text="${@payrollFormat.money(row.eligible)}"></dd>
+        <dt>Giảm do hoàn tiền</dt><dd th:text="${@payrollFormat.money(row.reduction.negate())}"></dd>
+        <dt>Điều chỉnh chi</dt><dd th:text="${@payrollFormat.money(row.adjustments)}"></dd>
+        <dt>Đã chi</dt><dd th:text="${@payrollFormat.money(row.paidInMonth)}"></dd>
+      </dl>
+    </section>
+  </div>
+  <details class="ui-panel" th:if="${isAdmin and row.payable.signum() > 0}">
+    <summary th:text="|Ghi nhận đã chi · Hiện có thể chi tối đa ${@payrollFormat.money(row.payable)}|"></summary>
+    <p class="workspace-lead">Trả khoản nợ cũ nhất trước. Chỉ xác nhận sau khi đã giao tiền.</p>
+    <form class="workspace-tools" method="post" th:action="@{/admin/payroll/payouts}">
+      <input type="hidden" name="branchId" th:value="${branch}">
+      <input type="hidden" name="barberId" th:value="${row.barberId}">
+      <input type="hidden" name="month" th:value="${month}">
+      <input type="hidden" name="detail" value="true">
+      <label>Số tiền (VNĐ)<input name="amount" type="number" min="1" step="1" th:max="${row.payable}" required class="ui-input"></label>
+      <label>Phương thức<select name="method" required class="ui-input">
+        <option value="">Chọn phương thức</option><option value="CASH">Tiền mặt</option><option value="TRANSFER">Chuyển khoản</option>
+      </select></label>
+      <label>Mã đối soát<input name="reference" required maxlength="100" class="ui-input"></label>
+      <button class="ui-button ui-primary">Xác nhận đã chi</button>
+    </form>
+  </details>
+  <section class="ui-panel workspace-stack" id="credits">
+    <div class="payroll-heading">
+      <h2 th:text="|Chi tiết hoa hồng (${entries.totalElements})|"></h2>
+      <form method="get" class="workspace-tools" th:action="@{${detailPath}}">
+        <input type="hidden" name="month" th:value="${month}">
+        <input type="hidden" name="branchId" th:value="${branch}">
+        <label>Mã đơn<input class="ui-input" name="q" th:value="${filters.q}" type="search" placeholder="BH-…"></label>
+        <label>Trạng thái<select class="ui-input" name="status">
+          <option value="">Tất cả</option>
+          <option th:each="v : ${ {'PENDING','WAITING','DUE','PAID','EXCESS'} }" th:value="${v}"
+                  th:selected="${filters.status == v}" th:text="${@payrollFormat.status(v)}"></option>
+        </select></label>
+        <button class="ui-button">Lọc</button>
+      </form>
+    </div>
+    <p class="workspace-lead">Bao gồm đơn cũ có giao dịch trong kỳ. Số tiền trên từng đơn được tính đến cuối kỳ hoặc thời điểm hiện tại.</p>
+    <p th:if="${entries.empty}">Không có khoản hoa hồng phù hợp.</p>
+    <article th:each="c : ${entries.content}" class="payroll-entry">
+      <div class="payroll-heading">
+        <div>
+          <a class="underline font-semibold" th:text="${c.code}"
+             th:href="${isAdmin} ? @{/admin/payroll/barbers/{id}/orders/{order}(id=${row.barberId},order=${c.appointmentId},branchId=${branch},month=${month})} : @{/barber/appointments/{id}(id=${c.detailId})}"></a>
+          <strong th:text="| · ${c.service}|"></strong>
+          <p class="workspace-lead" th:text="|${c.combo == true and c.allocated == c.price ? 'Trọn gói' : c.stage} · ${#temporals.format(c.earnedAt,'dd/MM/yyyy HH:mm')}|"></p>
         </div>
-        <p th:if="${credit.percent == null}">Chưa đủ dữ liệu để chốt hoa hồng. Khoản này chưa được tính vào số có thể chi.</p>
-        <p th:if="${credit.percent != null}" th:text="|${#numbers.formatDecimal(credit.percent, 1, 'POINT', 2, 'COMMA')}% · Hoa hồng ${#numbers.formatDecimal(credit.earned, 1, 'POINT', 0, 'COMMA')} đ · Theo số thực thu ${#numbers.formatDecimal(credit.cleared, 1, 'POINT', 0, 'COMMA')} đ · Đã chi ${#numbers.formatDecimal(credit.paid, 1, 'POINT', 0, 'COMMA')} đ|"></p>
-      </li>
-    </ul>
+        <div><strong th:text="${@payrollFormat.money(c.earned)}"></strong>
+          <p th:text="${@payrollFormat.status(c.status)}"></p></div>
+      </div>
+      <div class="payroll-rates">
+        <span th:text="|Cơ bản ${@payrollFormat.percent(c.base)}|"></span>
+        <span th:text="|Bậc ca ${@payrollFormat.percent(c.shift)}|"></span>
+        <span th:text="|Danh hiệu ${@payrollFormat.percent(c.badge)}|"></span>
+        <span th:text="|Trình độ ${@payrollFormat.percent(c.level)}|"></span>
+        <span th:text="|Đánh giá ${@payrollFormat.percent(c.review)}|"></span>
+        <strong th:text="|Tổng ${@payrollFormat.percent(c.percent)}|"></strong>
+      </div>
+      <div class="flow-fields">
+        <dl class="workspace-summary-list">
+          <dt>Giá dịch vụ</dt><dd th:text="${@payrollFormat.money(c.price)}"></dd>
+          <dt>Giá trị phân bổ</dt><dd th:text="${@payrollFormat.money(c.allocated)}"></dd>
+          <dt>Đã hoàn</dt><dd th:text="${@payrollFormat.money(c.refunded.negate())}"></dd>
+        </dl>
+        <dl class="workspace-summary-list">
+          <dt>Thực thu</dt><dd th:text="${@payrollFormat.money(c.received)}"></dd>
+          <dt>Hoa hồng đủ điều kiện</dt><dd th:text="${@payrollFormat.money(c.cleared)}"></dd>
+          <dt>Đã chi sau điều chỉnh</dt><dd th:text="${@payrollFormat.money(c.paid)}"></dd>
+        </dl>
+      </div>
+    </article>
+    <nav th:if="${entries.totalPages > 1}" class="workspace-tools" aria-label="Trang hoa hồng">
+      <a class="ui-button" th:if="${entries.hasPrevious()}" th:href="@{${detailPath}(branchId=${branch},month=${month},q=${filters.q},status=${filters.status},page=${entries.number - 1})}">Trước</a>
+      <span th:text="|Trang ${entries.number + 1} / ${entries.totalPages}|"></span>
+      <a class="ui-button" th:if="${entries.hasNext()}" th:href="@{${detailPath}(branchId=${branch},month=${month},q=${filters.q},status=${filters.status},page=${entries.number + 1})}">Sau</a>
+    </nav>
   </section>
-  <section class="ui-panel space-y-3" aria-labelledby="payout-title">
-    <h2 id="payout-title" class="text-lg font-bold">Lịch sử chi tiền</h2>
-    <p th:if="${#lists.isEmpty(data.payouts)}" class="text-sm">Chưa ghi nhận khoản chi.</p>
-    <ul class="divide-y divide-outline-variant text-sm">
-      <li th:each="payment : ${data.payouts}" class="py-3">
-        <div class="flex flex-wrap items-baseline justify-between gap-2">
-          <strong th:text="${payment.barber}"></strong>
-          <span class="ui-amount" th:text="|${#numbers.formatDecimal(payment.amount, 1, 'POINT', 0, 'COMMA')} đ|"></span>
-        </div>
-        <p class="text-xs text-on-surface-variant break-words"
-           th:text="|${#temporals.format(payment.paidAt, 'dd/MM/yyyy HH:mm')} · ${payment.reference}|"></p>
-      </li>
-    </ul>
+  <section class="ui-panel workspace-stack">
+    <h2>Hoàn tiền và điều chỉnh</h2>
+    <p th:if="${page.movements.isEmpty()}">Không có điều chỉnh trong kỳ.</p>
+    <div class="payroll-heading" th:each="x : ${page.movements}">
+      <span th:text="|${#temporals.format(x.at,'dd/MM/yyyy HH:mm')} · ${x.code} · ${x.label}|"></span>
+      <strong th:text="${@payrollFormat.money(x.amount)}"></strong>
+    </div>
+  </section>
+  <section class="ui-panel workspace-stack">
+    <h2>Lịch sử chi tiền</h2>
+    <p th:if="${page.payouts.isEmpty()}">Chưa ghi nhận chi tiền trong kỳ.</p>
+    <article class="payroll-entry" th:each="d : ${page.payouts}">
+      <div class="payroll-heading">
+        <strong th:text="|${d.reference} · ${@payrollFormat.money(d.amount)}|"></strong>
+        <span th:text="|${#temporals.format(d.paidAt,'dd/MM/yyyy HH:mm')} · ${d.method == null ? 'Chưa rõ phương thức' : (d.method == 'CASH' ? 'Tiền mặt' : 'Chuyển khoản')} · ${d.admin}|"></span>
+      </div>
+      <span th:if="${d.corrected}">Đã ghi điều chỉnh</span>
+      <details th:if="${isAdmin and !d.corrected}">
+        <summary>Điều chỉnh giao dịch ghi nhầm</summary>
+        <form class="workspace-tools" method="post" th:action="@{/admin/payroll/barbers/{id}/reverse/{pid}(id=${row.barberId},pid=${d.id})}"
+              onsubmit="return confirm('Ghi bút toán bù toàn bộ giao dịch vào kỳ hiện tại?')">
+          <input type="hidden" name="month" th:value="${month}">
+          <input type="hidden" name="branchId" th:value="${branch}">
+          <label>Lý do<input name="reason" class="ui-input" maxlength="500" required></label>
+          <button class="ui-button ui-danger">Ghi bù toàn bộ</button>
+        </form>
+      </details>
+    </article>
   </section>
 </div>
 </body>

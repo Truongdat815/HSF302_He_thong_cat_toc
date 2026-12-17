@@ -1,0 +1,41 @@
+/* Chuyển động cho trang khách và đăng nhập. Ai tắt hiệu ứng trong máy thì không thấy gì ở đây. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Đổi trang: nội dung mờ dần sang trang mới, menu đứng yên */
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root) { animation-duration: .14s; }
+  ::view-transition-new(root) { animation-duration: .26s; }
+  .staff-sidebar.portal-rail { view-transition-name: portal-rail; }
+  :is(.bh-nav, .night-nav) { view-transition-name: site-nav; }
+
+  /* Nút đặt lịch và nút chính: sọc cột tiệm tóc chạy dưới chân nút */
+  :is(.ui-button.ui-primary, .front-book span, .done-go a:first-child, .lookup-go, #proceed-booking-btn, #booking-next, .chair-book, .account-print main button[type=submit], .bh-book-bear .bh-btn):hover {
+    background-image: repeating-linear-gradient(-45deg, #fffaf0 0 6px, #27407a 6px 12px, #fffaf0 12px 18px, #c2452f 18px 24px) !important;
+    background-repeat: repeat-x !important; background-position: 0 100%; background-size: 33.94px 5px !important;
+    animation: pole-run .8s linear infinite;
+  }
+  :is(.ui-button, .front-book span, .done-go a, .lookup-go, .pick-go button, .menu-actions :is(a, button), .account-print main button[type=submit]) { transition: background-color .18s, border-color .18s, color .18s, scale .12s; }
+  :is(.ui-button, .front-book span, .done-go a, .lookup-go, .pick-go button, .menu-actions :is(a, button), .account-print main button[type=submit]):active { scale: .97; }
+
+  /* Biểu tượng ở menu trái và chuông */
+  .portal-nav a .material-symbols-outlined { transition: rotate .3s cubic-bezier(.2, .9, .3, 1.6), scale .3s cubic-bezier(.2, .9, .3, 1.6); }
+  .portal-nav a:hover .material-symbols-outlined { rotate: -10deg; scale: 1.16; }
+  .mast-bell:hover .material-symbols-outlined { animation: bell-ring .6s ease-in-out; transform-origin: 50% 10%; }
+
+  /* Thẻ nhấc nhẹ, ảnh phóng chậm */
+  #barbers-grid > article, #my-visits .visit, #services-grid .menu-story { transition: translate .3s cubic-bezier(.2, .8, .3, 1), border-color .2s, box-shadow .3s; }
+  #barbers-grid > article img, #my-visits .visit-face img, .issue-photo img { transition: scale .7s cubic-bezier(.2, .7, .3, 1), filter .4s; }
+  @media (hover: hover) {
+    #barbers-grid > article:hover, #my-visits .visit:hover, #services-grid .menu-story:hover { translate: 0 -5px; }
+    #my-visits .visit:not(.is-next):hover { box-shadow: 0 12px 26px rgb(60 40 10 / 13%); }
+    #barbers-grid > article:hover img, #my-visits .visit:hover .visit-face img, .issue-photo:hover img { scale: 1.05; }
+  }
+
+  /* Gấu ở trang Lịch hẹn của khách vãng lai nhún nhẹ, phiếu phía sau xòe ra khi trỏ vào */
+  .lookup-bear { animation: bear-peek 3.6s ease-in-out infinite; }
+  .lookup-back { transition: rotate .4s cubic-bezier(.2, .9, .3, 1.5); }
+  .lookup-stack:hover .lookup-back { rotate: 9deg; }
+  .lookup-stack:hover .lookup-back + .lookup-back { rotate: -8deg; }
+}
+@keyframes pole-run { to { background-position: 33.94px 100%; } }
+@keyframes bell-ring { 20% { transform: rotate(16deg); } 45% { transform: rotate(-13deg); } 70% { transform: rotate(8deg); } 88% { transform: rotate(-4deg); } }
+@keyframes bear-peek { 50% { transform: translateY(-7px) rotate(-1.5deg); } }

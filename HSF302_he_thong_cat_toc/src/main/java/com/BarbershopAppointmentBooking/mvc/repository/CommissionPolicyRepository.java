@@ -20,13 +20,18 @@ public interface CommissionPolicyRepository extends Repository<Branch, Long> {
             """)
     List<Eligibility> eligibleBarbers(Long branchId);
 
+    interface Stages {
+        Long getBarberId();
+        long getCompleted();
+    }
+
     @Query("""
-            select count(distinct s.id) from BarberCommission c join c.detail.appointmentSchedule s
-            join c.line l join l.appointment a
-            where c.barber.id=:barber and c.earnedMonth=:month and a.branch.id=:branch
-                and a.status <> 'CANCELLED' and l.status='COMPLETED' and s.status='COMPLETED'
-                and c.detail.status='COMPLETED' and l.id<>:line
-                and not exists (select 1 from AppointmentSchedule x where x.appointmentService=l and x.status<>'COMPLETED')
+            select d.barber.id as barberId, count(distinct d.appointmentSchedule.id) as completed
+            from AppointmentDetail d left join BarberCommission c on c.detail=d
+            where d.appointmentSchedule.appointmentService.appointment.branch.id=:branch
+              and d.status='COMPLETED'
+              and coalesce(d.completedAt,c.earnedAt)>=:start and coalesce(d.completedAt,c.earnedAt)<:finish
+            group by d.barber.id
             """)
-    long completedStages(Long barber, Long branch, java.time.LocalDate month, Long line);
+    List<Stages> stageCounts(Long branch, java.time.OffsetDateTime start, java.time.OffsetDateTime finish);
 }

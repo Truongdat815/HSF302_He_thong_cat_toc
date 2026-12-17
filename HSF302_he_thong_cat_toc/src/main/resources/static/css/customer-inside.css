@@ -1,0 +1,68 @@
+/* Chỉnh riêng cho khách ĐÃ ĐĂNG NHẬP (trang có thanh bên .portal-rail), áp cho mọi cỡ màn hình.
+   Trang khách vãng lai không bị ảnh hưởng. */
+
+/* Thanh bên: màu đỏ nghĩa là "bạn đang ở đây", chỉ một mục đỏ tại một thời điểm */
+.workspace-ui.night-edition :is(.staff-sidebar, .workspace-mobile) nav a.workspace-nav-link[aria-current=page]:not(.x):not(.y):not(.z) {
+  border: 0; border-radius: 3px; background: #b5442f; color: #fffaf0; font-weight: 600; box-shadow: none;
+}
+.workspace-ui.night-edition :is(.staff-sidebar, .workspace-mobile) nav a.workspace-nav-link[aria-current=page]:not(.x):not(.y) .material-symbols-outlined { color: inherit; }
+.night-edition .portal-nav a.workspace-nav-link + .workspace-nav-group.rail-only { margin-top: clamp(8px, 1.6dvh, 16px); }
+
+/* Chữ: trong trang không có chữ nào dưới 13px */
+body.night-edition:has(.portal-rail) :is(main, section, .day-bar, dialog) :is(.text-xs, [class*="text-[11px]"], [class*="text-[10px]"], [class*="text-[12px]"], .text-label-sm, .ui-badge):not(.material-symbols-outlined) { font-size: 13px; line-height: 1.5; }
+body.night-edition:has(.portal-rail) main #barbers-grid p { font-size: 14px; }
+
+/* Góc: mọi ô nhập, nút, thẻ cùng bo 3px */
+body.workspace-ui.night-edition:has(.portal-rail) :is(main, section, dialog) :is(input:not([type=checkbox], [type=radio]), select, textarea, button, .ui-button, .slot-btn):not(.rounded-full):not(.x):not(.y):not(.z) { border-radius: 3px; }
+body.night-edition:has(.portal-rail) #services-grid :is(.menu-story, .menu-actions a, .menu-actions button:not([hidden])) { border-radius: 3px; }
+
+/* ---------- Chi tiết lịch hẹn ---------- */
+.detail-actions { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 16px; }
+.portal-rail ~ main .stage-list { margin: 0; }
+@media (min-width: 1200px) {
+  .portal-rail ~ main.workspace-reading > .max-w-4xl > header > .detail-actions { grid-column: 1 / -1; grid-row: 5; margin: 18px 0 0; padding: 16px 0 0; border-bottom: 0; border-top: 1px solid var(--luxe-line); }
+}
+
+/* ---------- Hồ sơ ---------- */
+.night-edition #prof-phone[readonly] { border-style: dashed !important; color: var(--luxe-muted) !important; }
+
+/* ---------- Đội ngũ thợ: hai nút, điểm sao không che mặt thợ ---------- */
+.night-edition:has(.portal-rail) #barbers-grid > article > a > span.absolute { top: auto; right: auto; bottom: 10px; left: 10px; border-radius: 3px; }
+.night-edition:has(.portal-rail) #barbers-grid > article > div > a:last-of-type { display: none; }
+
+/* ---------- Hồ sơ thợ: chỉ nút đặt lịch chính được tô đỏ ---------- */
+body.workspace-ui.night-edition:has(.portal-rail) main a.book-service:not(.x):not(.y) { border: 1px solid var(--btn-line); background: none; color: var(--luxe-ink); text-decoration: none; }
+body.workspace-ui.night-edition:has(.portal-rail) main a.book-service:hover:not(.x):not(.y) { border-color: var(--press); background: var(--press); color: var(--on-press); }
+body.workspace-ui.night-edition:has(.portal-rail) main button[data-slot-date][aria-pressed=true]:not(.x):not(.y):not(.z) { border-color: var(--link); background: color-mix(in srgb, var(--link) 16%, transparent); color: var(--link); box-shadow: inset 0 0 0 1px var(--link); }
+body.night-edition:has(.portal-rail) main .rating-track { background: color-mix(in srgb, var(--luxe-ink) 16%, transparent); }
+body.night-edition:has(.portal-rail) main .rating-track > div { background: #dcae58; }
+.day-bar.is-away { visibility: hidden; opacity: 0; transform: translateY(100%); }
+@media (prefers-reduced-motion: no-preference) { .day-bar { transition: opacity .2s, transform .25s, visibility .25s; } }
+body.night-edition:has(.portal-rail) #services-grid .menu-meta span:first-child { font-size: 13px; letter-spacing: .06em; }
+
+/* ---------- Bảng giá: thẻ dọc, ảnh trên, giá và hai nút luôn thẳng hàng ----------
+   Đặt đủ mọi thuộc tính bố cục ở đây để không phụ thuộc luật cột ở file khác. */
+@media (min-width: 640px) {
+  body.workspace-ui.night-edition:has(.portal-rail) #services-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; container-type: normal; }
+  body.workspace-ui.night-edition:has(.portal-rail) #services-grid .menu-story {
+    display: grid; grid-column: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr; min-height: 0;
+    border: 1px solid var(--luxe-line); background: var(--sheet); box-shadow: none; transition: border-color .2s, box-shadow .2s;
+  }
+  body.workspace-ui.night-edition:has(.portal-rail) #services-grid .menu-story:hover { border-color: var(--btn-line); box-shadow: 0 10px 26px rgb(60 40 10 / 10%); }
+  body.workspace-ui.night-edition:has(.portal-rail) #services-grid .menu-photo { grid-row: auto; width: auto; height: auto; min-height: 0; aspect-ratio: 16 / 9; }
+  body.workspace-ui.night-edition:has(.portal-rail) #services-grid .menu-meta { flex-wrap: nowrap; padding: 16px 20px 0; }
+  body.workspace-ui.night-edition:has(.portal-rail) #services-grid .menu-meta span { white-space: nowrap; }
+  body.workspace-ui.night-edition:has(.portal-rail) #services-grid .menu-copy { padding: 6px 20px 18px; }
+  body.workspace-ui.night-edition:has(.portal-rail) #services-grid .menu-copy h3 { margin: 0 0 5px; font-size: 22px; }
+  body.workspace-ui.night-edition:has(.portal-rail) #services-grid .menu-copy p { display: -webkit-box; overflow: hidden; margin: 0 0 16px; font-size: 14.5px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  body.workspace-ui.night-edition:has(.portal-rail) #services-grid .menu-buy { flex-wrap: nowrap; gap: 12px; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--luxe-line); }
+  body.workspace-ui.night-edition:has(.portal-rail) #services-grid .menu-buy strong { color: var(--price); font: 600 21px/1.3 var(--luxe-display); font-variant-numeric: lining-nums tabular-nums; }
+  body.workspace-ui.night-edition:has(.portal-rail) #services-grid .menu-actions { flex: none; width: auto; }
+  body.workspace-ui.night-edition:has(.portal-rail) #services-grid .menu-actions :is(a, button:not([hidden])) { flex: none; min-height: 42px; padding: 8px 14px; white-space: nowrap; }
+}
+@media (min-width: 1360px) {
+  body.workspace-ui.night-edition:has(.portal-rail) #services-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+body.workspace-ui.night-edition:has(.portal-rail) #services-grid .menu-actions a:not(.x):not(.y) { background: var(--press); color: var(--on-press); text-decoration: none; }
+body.workspace-ui.night-edition:has(.portal-rail) #services-grid .menu-actions a:hover:not(.x):not(.y) { background: var(--press-hover); }
+body.workspace-ui.night-edition:has(.portal-rail) #services-grid .menu-actions button[aria-pressed=true]:not(.x):not(.y) { border-color: var(--press); background: var(--pick); color: var(--press); }

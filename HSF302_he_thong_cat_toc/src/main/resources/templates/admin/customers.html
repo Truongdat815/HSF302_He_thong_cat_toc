@@ -111,7 +111,7 @@
                     <td class="py-gutter-sm px-gutter-md tabular-nums"
                         th:text="${row.lastVisitAt() != null ? #temporals.format(row.lastVisitAt(), 'dd/MM/yyyy') : '—'}">18/11/2026</td>
                     <td class="py-gutter-sm px-gutter-md text-right tabular-nums font-label text-label-lg"
-                        th:text="${#numbers.formatDecimal(row.netSpend(), 1, 'POINT', 0, 'COMMA')} + 'đ'">3.640.000đ</td>
+                        th:text="${#numbers.formatDecimal(row.netSpend(), 1, 'POINT', 0, 'COMMA')} + ' VNĐ'">3.640.000 VNĐ</td>
                     <td class="py-gutter-sm px-gutter-md whitespace-nowrap">
                       <span th:if="${row.tierName() != null}"
                             th:text="${row.tierActive() ? row.tierName() : row.tierName() + ' (ngừng dùng)'}"

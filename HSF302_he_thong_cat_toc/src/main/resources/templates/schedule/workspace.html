@@ -8,14 +8,12 @@
 <header th:replace="~{barber/fragments :: mobileHeader('schedule')}"></header>
 <main th:fragment="scheduleContent" class="workspace-page schedule-main" th:classappend="${mode == 'ADMIN' ? 'schedule-admin' : ''}">
   <header class="schedule-header-block">
-    <div class="eyebrow">4M1W / LỊCH LÀM VIỆC</div>
-    <h1 th:text="${mode == 'ADMIN' ? 'Quản lý lịch làm việc nhân viên' : 'Lịch làm việc của tôi'}"></h1>
-    <p class="intro" th:if="${mode == 'ADMIN'}">Phân ca nhanh theo tuần cho từng thợ, theo dõi lịch theo ngày, cấu hình giờ mở cửa chi nhánh và duyệt đơn xin nghỉ.</p>
+    <h1 th:text="${mode == 'ADMIN' ? 'Lịch làm việc' : 'Lịch làm việc của tôi'}"></h1>
     <p class="intro" th:if="${mode == 'BARBER'}">Xem lịch làm việc theo từng ngày và gửi đơn xin nghỉ. Muốn điều chỉnh ca làm, hãy liên hệ quản lý.</p>
   </header>
 
   <div id="feedback" role="status" aria-live="polite" hidden></div>
-  <section id="conflicts" class="card conflict" hidden aria-label="Booking bị ảnh hưởng">
+  <section id="conflicts" class="card conflict" hidden aria-label="Lịch hẹn bị ảnh hưởng">
     <h2 style="margin-bottom:6px">Cần điều phối lịch hẹn</h2>
     <p class="hint" style="color:inherit">Thay đổi chưa được lưu vì có lịch hẹn bị ảnh hưởng. Hãy điều phối các lịch dưới đây rồi thực hiện lại thao tác.</p>
     <div id="conflict-list" class="list"></div>
@@ -45,10 +43,10 @@
   <!-- Admin Workspace Tabs -->
   <nav th:if="${mode == 'ADMIN'}" class="schedule-tabs" role="tablist" aria-label="Phân mục quản lý lịch">
     <button type="button" role="tab" aria-selected="true" data-schedule-tab="roster" class="schedule-tab-btn is-active">
-      <span>Phân ca thợ &amp; Lịch ngày</span>
+      <span>Ca trực và lịch ngày</span>
     </button>
     <button type="button" role="tab" aria-selected="false" data-schedule-tab="branch" class="schedule-tab-btn">
-      <span>Giờ mở cửa &amp; Chi nhánh</span>
+      <span>Giờ mở cửa</span>
     </button>
     <button type="button" role="tab" aria-selected="false" data-schedule-tab="leaves" class="schedule-tab-btn">
       <span>Đơn xin nghỉ</span>
@@ -66,7 +64,9 @@
         <div id="daily-roster-list" class="list" aria-live="polite"></div>
         <form id="replace-duty-form" class="form-grid" hidden>
           <input type="hidden" name="date">
+          <h3>Đổi thợ trực trong ngày</h3>
           <p id="replace-duty-date" class="hint" aria-live="polite"></p>
+          <p class="hint">Xử lý các lịch hẹn của thợ rời ca trước khi lưu danh sách trực.</p>
           <label>Thợ rời ca<select name="outgoingBarberId" required></select></label>
           <label>Thợ thay thế<select name="replacementBarberId" required></select></label>
           <button type="submit">Thay thợ trực trong ngày</button>
@@ -94,7 +94,7 @@
         <div class="card-header">
           <div>
             <h2>Thêm lịch bận đột xuất</h2>
-            <p class="hint">Khóa nhanh một khoảng thời gian bận riêng của thợ (không nhận khách mới).</p>
+            <p class="hint">Chặn nhận lịch mới trong khoảng thời gian thợ bận. Nếu đã có khách đặt, hệ thống sẽ hiển thị lịch cần xử lý.</p>
           </div>
         </div>
         <form id="personal-form" class="form-grid">

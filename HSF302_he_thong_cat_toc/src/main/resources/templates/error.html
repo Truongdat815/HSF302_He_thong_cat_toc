@@ -6,19 +6,18 @@
   <title th:text="|Lỗi ${status ?: ''} — 4M1W Barbershop|">Thông báo hệ thống — 4M1W Barbershop</title>
   <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/barberhub-typography.css" th:href="@{/css/barberhub-typography.css}">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
 </head>
-<body class="bg-[#FFF8F2] text-[#1F1B15] font-['Montserrat',sans-serif] min-h-screen flex items-center justify-center p-4">
+<body class="bg-[#FFF8F2] text-[#1F1B15] min-h-screen flex items-center justify-center p-4">
   <div class="max-w-md w-full bg-white border border-[#D6D0C8] rounded-2xl p-8 text-center space-y-5 shadow-sm">
-    <div class="w-14 h-14 mx-auto rounded-2xl bg-[#1C1C1E] text-[#C9A227] flex items-center justify-center">
-      <span class="material-symbols-outlined text-3xl" aria-hidden="true"
-            th:text="${status == 403 ? 'lock' : (status == 404 ? 'search_off' : 'error')}">error</span>
+    <div class="w-fit mx-auto rounded-xl bg-[#121317] px-6 py-4">
+      <img th:src="@{/img/logo-4m1w.svg}" alt="4M1W Barbershop" class="w-32 h-auto">
     </div>
     <div class="space-y-2">
       <p class="text-xs font-bold uppercase tracking-widest text-[#7A1F1F]"
          th:text="${status != null ? 'Mã lỗi ' + status : 'Thông báo'}">Mã lỗi</p>
-      <h1 class="font-['Playfair_Display',serif] text-2xl font-bold text-[#1C1C1E]"
+      <h1 class="text-2xl font-bold text-[#1C1C1E]"
           th:text="${status == 403 ? 'Không có quyền truy cập' : (status == 404 ? 'Không tìm thấy trang' : 'Đã có lỗi xảy ra')}">
         Đã có lỗi xảy ra
       </h1>

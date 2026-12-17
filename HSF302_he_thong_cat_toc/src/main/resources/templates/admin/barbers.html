@@ -65,12 +65,8 @@
                 <tr th:each="row : ${rows}" class="barber-row hover:bg-surface-container-low/40 transition">
                   <td class="py-gutter-md px-gutter-md whitespace-nowrap">
                     <div class="flex items-center gap-gutter-sm">
-                      <img th:if="${!#strings.isEmpty(row.barber.avatarUrl)}" th:src="${row.barber.avatarUrl}" alt=""
-                           class="w-10 h-10 rounded-full object-cover shrink-0 border border-outline-variant/60">
-                      <span th:if="${#strings.isEmpty(row.barber.avatarUrl)}"
-                            class="w-10 h-10 rounded-full shrink-0 inline-flex items-center justify-center bg-secondary-container text-on-secondary-container" aria-hidden="true">
-                        <span class="material-symbols-outlined text-title-lg">person</span>
-                      </span>
+                      <th:block th:replace="~{fragments/barber-avatar :: avatar(${row.barber.avatarUrl}, ${row.name}, 'w-10 h-10 rounded-full object-cover shrink-0 border border-outline-variant/60', false, null)}"></th:block>
+                      
                       <div class="min-w-0">
                         <div class="font-title text-title-md text-on-surface break-words whitespace-normal" th:text="${row.name}"></div>
                         <div class="font-label text-label-sm text-on-surface-variant whitespace-nowrap">
