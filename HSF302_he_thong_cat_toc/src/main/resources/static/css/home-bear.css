@@ -1,0 +1,101 @@
+@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@400..800&family=Playfair+Display:ital,wght@0,400..800;1,400..800&display=swap");
+
+.bh-home-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  min-height: 95svh;
+  padding: 145px 0 64px;
+  background: #110f0c;
+  color: #fff8ec;
+}
+.bh-home-backdrop {
+  position: absolute;
+  z-index: -2;
+  inset: 0 0 0 auto;
+  width: 80%;
+  height: 100%;
+  object-fit: cover;
+}
+.bh-home-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg,#110f0c 20%,rgba(17,15,12,.84) 38%,rgba(17,15,12,.1) 78%),
+              linear-gradient(#09070466, transparent 35%, #0c0906bf);
+}
+.bh-home-kicker, .bh-home-links {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #eac57a;
+}
+.bh-home-kicker { text-transform: uppercase; letter-spacing: .22em; }
+.bh-home-kicker::before { content: ""; width: 48px; height: 1px; background: currentColor; }
+.bh-home-hero h1 { font-size: clamp(38px,5.8vw,86px); line-height: 1.08; letter-spacing: -.025em; }
+.bh-home-hero em { color: #edc477; }
+.bh-home-intro { max-width: 485px; color: #eee6d9; font-size: 17px; line-height: 1.7; }
+.bh-home-hero .bh-btn-outline { background: #16120d77; color: white; border-color: #ffffff70; }
+.bh-home-hero .bh-btn-outline:hover { background: #ffffff22; }
+.bh-home-hero .bh-btn-gold { background: #e5b967; color: #211609; }
+.bh-home-links { position: absolute; bottom: 0; right: 32px; background: #100e0bc9; padding: 14px 22px; border: 1px solid #ffffff38; border-radius: 32px; }
+.bh-home-links button { border-left: 1px solid #ffffff45; padding-left: 16px; }
+.bh-home-links :is(a,button):hover { color: white; }
+.bh-book-bear svg { filter: drop-shadow(0 0 1px #ffdc91); }
+@media (max-width: 920px) {
+  .bh-home-backdrop { width: 100%; }
+  .bh-home-hero::before { background: linear-gradient(105deg,#090705ec,#09070577),linear-gradient(transparent,#100b08cf); }
+  .bh-home-links { position: static; width: fit-content; margin-top: 26px; }
+  .bh-home-hero { padding: 120px 0 38px; }
+  .bh-home-intro { font-size: 15px; }
+}
+@media (max-width: 580px) {
+  .bh-home-hero h1 { font-size: 10.2vw; }
+  .bh-home-hero .bh-btn-outline { background: transparent; border: none; padding: 0; min-height: 32px; }
+  .bh-home-links { padding: 12px; gap: 10px; }
+}
+.bh-bear { margin: auto; width: min(90vw,440px); border-radius: 22px; background: var(--bh-black); color: white; }
+.bh-bear::backdrop { background: #090603bf; }
+.bh-bear-photo { width: 100%; height: min(60svh,490px); object-fit: cover; }
+.bh-bear-switch { padding: 18px; width: 100%; color: #edc477; font-weight: 700; }
+.bh-bear-reset { position: absolute; top: 12px; right: 12px; background: #17120ddb; border-radius: 50%; width: 42px; height: 42px; font-size: 24px; }
+.bh-book-bear {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  border-radius: 40px;
+}
+.bh-book-bear svg {
+  width: clamp(80px, 8vw, 112px);
+  flex: none;
+  margin-right: -5px;
+  transform-origin: bottom center;
+}
+.bh-book-bear:hover .bh-btn, .bh-book-bear:focus-visible .bh-btn {
+  background: var(--bh-gold-hover);
+}
+@media (max-width: 420px) {
+  .bh-book-bear svg { width: 21vw; }
+  .bh-book-bear .bh-btn { padding-inline: 14px; font-size: 14px; }
+}
+.bh-book-bear [hidden], .bh-bear-photo[hidden] { display: none; }
+#bear-glasses { opacity: 0; transform: translateY(-80px); }
+.bh-book-bear:is(.is-styled, :hover, :focus-visible) #bear-glasses { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: no-preference) {
+  #bear-glasses, .bh-book-bear svg { transition: .35s var(--bh-ease); }
+  .bh-book-bear svg { animation: bh-beckon 4s ease-in-out infinite; }
+  @keyframes bh-beckon {
+    0%, 16%, 30%, 100% { transform: none; }
+    8%, 23% { transform: translateY(-5px) rotate(6deg); }
+  }
+  .bh-bear-photo:not([hidden]) { animation: bh-bear-in .35s ease-out; }
+  @keyframes bh-bear-in { from { opacity: 0; } }
+}
+
+.bh-home-hero { --bh-font-display: "Playfair Display", Georgia, serif; font-family: Montserrat, sans-serif; }
+.bh-home-hero h1.font-serif { font-family: var(--bh-font-display); }
