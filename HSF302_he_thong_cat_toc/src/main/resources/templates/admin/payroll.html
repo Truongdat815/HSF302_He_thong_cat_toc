@@ -40,6 +40,7 @@
           <div>
             <h2 th:text="|Kỳ lương ${#temporals.format(month.atDay(1),'MM/yyyy')}|"></h2>
             <div th:replace="~{fragments/payroll :: cycle}"></div>
+            <p th:replace="~{fragments/payroll :: reviewNotice}"></p>
             <p class="workspace-lead" th:if="${page.cycle.nextDay != null}"
                th:text="|Từ kỳ ${#temporals.format(page.cycle.effectiveMonth,'MM/yyyy')}, chốt vào ngày ${page.cycle.nextDay}.|"></p>
           </div>

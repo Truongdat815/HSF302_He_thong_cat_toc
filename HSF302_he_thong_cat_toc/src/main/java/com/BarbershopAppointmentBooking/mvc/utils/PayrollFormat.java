@@ -1,5 +1,7 @@
 package com.BarbershopAppointmentBooking.mvc.utils;
 
+import com.BarbershopAppointmentBooking.mvc.service.PayrollService.CreditView;
+import com.BarbershopAppointmentBooking.mvc.service.PayrollService.Cycle;
 import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.util.Locale;
@@ -21,6 +23,16 @@ public class PayrollFormat {
 
     public String percent(BigDecimal value) {
         return value == null ? "—" : NumberFormat.getNumberInstance(VI).format(value) + "%";
+    }
+
+    public String review(CreditView credit, Cycle cycle) {
+        if (credit.review() != null) return percent(credit.review());
+        if (credit.percent() == null) return "Chờ cấu hình";
+        // A prior period's credit may appear here because of a later payment or refund.
+        if ("OPEN".equals(cycle.status()) && !credit.earnedAt().toLocalDateTime().isBefore(cycle.window().from())) {
+            return "Chờ chốt kỳ";
+        }
+        return "Chưa có dữ liệu";
     }
 
     public String status(String value) {

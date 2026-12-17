@@ -5,12 +5,15 @@
   <strong th:text="${@payrollFormat.status(page.cycle.status)}"></strong>
   <span th:text="|${#temporals.format(w.from,'dd/MM/yyyy')} – ${#temporals.format(w.to.minusNanos(1),'dd/MM/yyyy')}|"></span>
 </p>
+<p th:fragment="reviewNotice" class="workspace-lead" th:if="${page.cycle.status == 'OPEN'}"
+   th:text="|Thưởng đánh giá được cộng khi hệ thống tự chốt kỳ sau ngày ${#temporals.format(page.cycle.window.to.minusNanos(1),'dd/MM/yyyy')}.|"></p>
 <div th:fragment="detail" class="workspace-stack payroll-detail" th:with="branch=${page.cycle.branchId}">
   <header class="payroll-heading">
     <div>
       <p class="workspace-lead" th:text="${page.cycle.branchName}"></p>
       <h1 th:text="${isAdmin ? 'Lương của ' + row.name : 'Hoa hồng của tôi'}"></h1>
       <p th:replace="~{fragments/payroll :: cycle}"></p>
+      <p th:replace="~{fragments/payroll :: reviewNotice}"></p>
     </div>
     <form method="get" th:action="@{${detailPath}}" class="workspace-tools">
       <input th:if="${isAdmin}" type="hidden" name="branchId" th:value="${branch}">
@@ -93,7 +96,7 @@
         <span th:text="|Bậc ca ${@payrollFormat.percent(c.shift)}|"></span>
         <span th:text="|Danh hiệu ${@payrollFormat.percent(c.badge)}|"></span>
         <span th:text="|Trình độ ${@payrollFormat.percent(c.level)}|"></span>
-        <span th:text="|Đánh giá ${@payrollFormat.percent(c.review)}|"></span>
+        <span th:text="|Đánh giá ${@payrollFormat.review(c,page.cycle)}|"></span>
         <strong th:text="|Tổng ${@payrollFormat.percent(c.percent)}|"></strong>
       </div>
       <div class="flow-fields">
