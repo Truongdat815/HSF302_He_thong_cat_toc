@@ -71,6 +71,8 @@
                     th:text="|Hóa đơn ${selected.appointmentCode}|"></h2>
                 <span class="px-3 py-1 rounded-full font-label text-label-sm whitespace-nowrap bg-matte-black text-white"
                       th:text="${selected.status == 'COMPLETED' ? 'Hoàn thành' : (selected.status == 'CONFIRMED' ? 'Đã xác nhận' : (selected.status == 'IN_PROGRESS' ? 'Đang phục vụ' : (selected.status == 'CANCELLED' ? 'Đã hủy' : (selected.status == 'NO_SHOW' ? 'Vắng mặt' : 'Chờ xác nhận'))))}"></span>
+                <a th:href="@{/admin/appointments/{id}(id=${selected.appointmentId})}"
+                   class="ui-button !min-h-[36px] !py-1.5 !px-3 !text-xs">Xem chi tiết đơn</a>
               </div>
               <p class="text-body-md text-on-surface-variant">
                 <span class="font-semibold text-on-surface" th:text="${selected.contactName}"></span> ·
@@ -396,18 +398,22 @@
                           th:text="${row.status == 'SUCCEEDED' ? 'Thành công' : (row.status == 'PENDING' ? 'Đang chờ' : 'Thất bại')}"></span>
                   </td>
                   <td class="py-gutter-md px-gutter-lg text-right">
-                    <div th:if="${row.type == 'COLLECTION' and row.status == 'SUCCEEDED' and row.refundableRemaining.signum() > 0}">
-                       <button type="button"
-                              class="open-refund-btn whitespace-nowrap px-3 py-1.5 rounded-xl bg-deep-red-soft text-deep-red font-label text-label-sm hover:brightness-95"
-                              th:attr="data-payment-id=${row.id},data-appointment-id=${row.appointmentId},data-appointment-code=${row.appointmentCode},data-method=${row.method},data-refundable=${row.refundableRemaining}">
-                        Hoàn tiền
-                      </button>
-                      <template th:id="|refund-lines-${row.id}|">
-                        <div th:each="alloc : ${row.allocations}"
-                             th:if="${alloc.refundableRemaining.signum() > 0}"
-                             class="refund-line-data"
-                             th:attr="data-line-id=${alloc.appointmentServiceId},data-service-name=${alloc.serviceName},data-refundable=${alloc.refundableRemaining}"></div>
-                      </template>
+                    <div class="inline-flex flex-wrap items-center justify-end gap-2">
+                      <a th:href="@{/admin/appointments/{id}(id=${row.appointmentId})}"
+                         class="ui-button !min-h-[32px] !py-1 !px-2.5 !text-xs whitespace-nowrap">Chi tiết đơn</a>
+                      <div th:if="${row.type == 'COLLECTION' and row.status == 'SUCCEEDED' and row.refundableRemaining.signum() > 0}">
+                        <button type="button"
+                                class="open-refund-btn whitespace-nowrap px-3 py-1.5 rounded-xl bg-deep-red-soft text-deep-red font-label text-label-sm hover:brightness-95"
+                                th:attr="data-payment-id=${row.id},data-appointment-id=${row.appointmentId},data-appointment-code=${row.appointmentCode},data-method=${row.method},data-refundable=${row.refundableRemaining}">
+                          Hoàn tiền
+                        </button>
+                        <template th:id="|refund-lines-${row.id}|">
+                          <div th:each="alloc : ${row.allocations}"
+                               th:if="${alloc.refundableRemaining.signum() > 0}"
+                               class="refund-line-data"
+                               th:attr="data-line-id=${alloc.appointmentServiceId},data-service-name=${alloc.serviceName},data-refundable=${alloc.refundableRemaining}"></div>
+                        </template>
+                      </div>
                     </div>
                   </td>
                 </tr>

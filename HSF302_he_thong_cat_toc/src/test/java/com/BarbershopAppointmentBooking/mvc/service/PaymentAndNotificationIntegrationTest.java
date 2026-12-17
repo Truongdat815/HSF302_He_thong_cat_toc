@@ -53,6 +53,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import static org.hamcrest.Matchers.containsString;
@@ -884,6 +885,54 @@ class PaymentAndNotificationIntegrationTest {
         mvc.perform(post(url + "/" + oldest + "/cancel").with(csrf())
                         .param("page", "1").param("status", "PENDING"))
                 .andExpect(redirectedUrl(url + "?page=1&status=PENDING"));
+    }
+
+    @Test
+    void adminPaymentsRendersOrderDetailLinksAndDetailPageReturnsOk() throws Exception {
+        var fx = createTwoLineBooking(customerWithEmail, "08:00", "08:30", true);
+        long appointmentId = fx.appointment().getId();
+        String detailHref = "/admin/appointments/" + appointmentId;
+
+        var collection = new PaymentCollectionForm();
+        collection.setAppointmentId(appointmentId);
+        collection.setAmount(new BigDecimal("100000"));
+        collection.setMethod("CASH");
+        collection.setIdempotencyKey("detail-links-collection");
+        var recorded = paymentService.recordCollection(collection);
+
+        var refund = new PaymentRefundForm();
+        refund.setAmount(new BigDecimal("30000"));
+        refund.setMethod("CASH");
+        refund.setIdempotencyKey("detail-links-refund");
+        paymentService.recordRefund(recorded.payment().getId(), refund);
+
+        String listHtml = mvc.perform(get("/admin/payments"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/admin/payments?appointmentId=" + appointmentId + "\"")))
+                .andExpect(content().string(containsString("href=\"" + detailHref + "\"")))
+                .andExpect(content().string(containsString("Chi tiết đơn")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Xem chi tiết đơn"))))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        assertEquals(2, StringUtils.countOccurrencesOf(listHtml, "href=\"" + detailHref + "\""));
+        assertEquals(2, StringUtils.countOccurrencesOf(listHtml, ">Chi tiết đơn</a>"));
+
+        String selectedHtml = mvc.perform(get("/admin/payments").param("appointmentId", Long.toString(appointmentId)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"" + detailHref + "\"")))
+                .andExpect(content().string(containsString("Xem chi tiết đơn")))
+                .andExpect(content().string(containsString("Chi tiết đơn")))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        assertEquals(3, StringUtils.countOccurrencesOf(selectedHtml, "href=\"" + detailHref + "\""));
+        assertEquals(1, StringUtils.countOccurrencesOf(selectedHtml, ">Xem chi tiết đơn</a>"));
+        assertEquals(2, StringUtils.countOccurrencesOf(selectedHtml, ">Chi tiết đơn</a>"));
+
+        mvc.perform(get(detailHref))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(fx.appointment().getAppointmentCode())));
     }
 
     private <T> T persist(T entity) {
