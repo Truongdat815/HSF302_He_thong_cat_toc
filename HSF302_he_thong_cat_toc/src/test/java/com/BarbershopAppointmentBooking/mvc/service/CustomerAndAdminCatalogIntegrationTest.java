@@ -72,11 +72,14 @@ class CustomerAndAdminCatalogIntegrationTest {
 
     @Test
     void redirectsOldPageUrlsAndKeepsSearchFilters() throws Exception {
-        for (String path : new String[]{"/customer/home", "/customer/barbers", "/customer/booking-step3-time",
+        for (String path : new String[]{"/customer/home", "/customer/barbers",
                 "/admin/barbers", "/admin/services"}) {
             mvc.perform(get(path + ".html"))
                     .andExpect(redirectedUrl(path));
         }
+        mvc.perform(get("/customer/booking-step3-time.html")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("customer").roles("CUSTOMER")))
+                .andExpect(redirectedUrl("/customer/booking-step3-time"));
 
         mvc.perform(get("/customer/services.html?q=cut&page=2"))
                 .andExpect(redirectedUrl("/customer/services?q=cut&page=2"));
