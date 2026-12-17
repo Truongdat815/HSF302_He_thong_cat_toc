@@ -23,6 +23,7 @@ import com.BarbershopAppointmentBooking.mvc.service.BookingService;
 import com.BarbershopAppointmentBooking.mvc.service.PayrollPeriodService;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import java.util.List;
 import java.util.Locale;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -48,7 +49,8 @@ public class PayrollController {
     public String admin(@RequestParam(required = false) Long branchId, HttpServletRequest request,
                         @RequestParam(required = false) YearMonth month, @RequestParam(required = false) Long barberId,
                         @RequestParam(required = false) LocalDateTime from,
-                        @RequestParam(required = false) LocalDateTime to, Model model) {
+                        @RequestParam(required = false) LocalDateTime to,
+                        @RequestParam(name = "page", defaultValue = "0") int pageIndex, Model model) {
 
         catalog.select(branchId, null, request, model);
         Long selectedId = AdminCatalogBranch.id(model);
@@ -69,6 +71,7 @@ public class PayrollController {
         model.addAttribute("period", period);
         model.addAttribute("settings", policy.settings(selectedId));
         model.addAttribute("page", page);
+        model.addAttribute("balances", paginate(page.totals(), pageIndex, 5));
         model.addAttribute("totalEarned", page.totals().stream()
                 .map(PayrollService.BarberPay::earnedInMonth).reduce(BigDecimal.ZERO, BigDecimal::add));
         model.addAttribute("totalPaid", page.totals().stream()
@@ -216,6 +219,13 @@ public class PayrollController {
 
     public record Filters(String q, String status, Integer page) {}
 
+    private static <T> PageImpl<T> paginate(List<T> rows, Integer requested, int size) {
+        int index = Math.max(0, Math.min(requested == null ? 0 : requested, (rows.size() - 1) / size));
+        int start = index * size;
+        return new PageImpl<>(rows.subList(start, Math.min(start + size, rows.size())),
+                PageRequest.of(index, size), rows.size());
+    }
+
     private String detail(Long branchId, Long id, YearMonth month, Filters filters, boolean admin, Model model) {
         if (branchId==null) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         var data = payroll.statement(branchId,month,id,null);
@@ -225,9 +235,7 @@ public class PayrollController {
         var rows = data.credits().stream()
                 .filter(c -> c.code().toLowerCase(Locale.ROOT).contains(q.toLowerCase(Locale.ROOT)))
                 .filter(c -> status.isEmpty() || status.equals(c.status())).toList();
-        int index = Math.max(0,Math.min(filters.page()==null ? 0 : filters.page(),(rows.size()-1)/20));
-        var slice = rows.subList(index*20,Math.min(rows.size(),index*20+20));
-        model.addAttribute("entries",new PageImpl<>(slice,PageRequest.of(index,20),rows.size()));
+        model.addAttribute("entries", paginate(rows, filters.page(), 20));
         model.addAttribute("isAdmin",admin);
         model.addAttribute("month",data.cycle().month());
         model.addAttribute("page",data);

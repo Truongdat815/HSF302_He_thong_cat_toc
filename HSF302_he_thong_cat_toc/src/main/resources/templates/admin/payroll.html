@@ -154,7 +154,7 @@
                 </tr>
               </thead>
               <tbody class="divide-y divide-outline-variant/60 font-body text-body-md">
-                <tr th:each="row : ${page.totals}" class="hover:bg-surface/60 transition">
+                <tr th:each="row : ${balances.content}" class="hover:bg-surface/60 transition">
                   <th scope="row" class="py-3.5 px-4 font-semibold text-on-surface">
                     <span th:text="${row.name}"></span>
                     <span th:if="${row.unconfigured > 0}"
@@ -179,7 +179,7 @@
                     </div>
                   </td>
                 </tr>
-                <tr th:if="${#lists.isEmpty(page.totals)}">
+                <tr th:if="${balances.empty}">
                   <td colspan="9" class="py-8 px-4 text-center text-body-md text-on-surface-variant">
                     Chưa có thợ phù hợp với bộ lọc đã chọn.
                   </td>
@@ -187,6 +187,17 @@
               </tbody>
             </table>
           </div>
+          <nav th:if="${balances.totalPages > 1}" class="payroll-heading px-5 py-4 border-t border-outline-variant"
+               aria-label="Trang bảng kê theo thợ">
+            <span class="workspace-lead" th:text="|Thợ ${balances.number * balances.size + 1}–${balances.number * balances.size + balances.numberOfElements} trong ${balances.totalElements}|"></span>
+            <div class="workspace-tools">
+              <a class="ui-button" rel="prev" th:if="${balances.hasPrevious()}"
+                 th:href="@{/admin/payroll(branchId=${selectedBranch.id},month=${month},barberId=${barberId},from=${period?.from},to=${period?.to},page=${balances.number - 1})} + '#balance-title'">Trước</a>
+              <span th:text="|Trang ${balances.number + 1} / ${balances.totalPages}|"></span>
+              <a class="ui-button" rel="next" th:if="${balances.hasNext()}"
+                 th:href="@{/admin/payroll(branchId=${selectedBranch.id},month=${month},barberId=${barberId},from=${period?.from},to=${period?.to},page=${balances.number + 1})} + '#balance-title'">Sau</a>
+            </div>
+          </nav>
         </section>
 
         <!-- Service Base Commission Settings -->
