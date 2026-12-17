@@ -23,6 +23,11 @@ public interface BookingService {
     void allowBarberReassignment(Long appointmentId, Long customerId);
     List<TimeSlotDto> getReassignmentSlots(Long appointmentScheduleId, Long targetBarberId, LocalDate date,
                                            boolean dutySubstitution, Long actorCustomerId, boolean isAdmin);
+    default List<TimeSlotDto> getReassignmentSlots(Long appointmentScheduleId, Long targetBarberId, LocalDate date,
+                                                   boolean dutySubstitution, boolean perStage,
+                                                   Long actorCustomerId, boolean isAdmin) {
+        return getReassignmentSlots(appointmentScheduleId, targetBarberId, date, dutySubstitution, actorCustomerId, isAdmin);
+    }
     List<AppointmentChangeView> getLatestAppointmentChanges(List<Long> appointmentIds);
     List<Branch> getActiveBranches();
 

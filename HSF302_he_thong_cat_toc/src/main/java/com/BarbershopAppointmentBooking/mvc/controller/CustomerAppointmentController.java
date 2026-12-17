@@ -237,7 +237,6 @@ public class CustomerAppointmentController {
             return List.of();
         }
         List<AppointmentScheduleViewDto> result = new java.util.ArrayList<>();
-        java.util.Set<Long> seenAppointmentServiceIds = new java.util.LinkedHashSet<>();
         for (AppointmentScheduleViewDto sch : schedules) {
             if (sch == null || sch.getScheduleId() == null) {
                 continue;
@@ -245,13 +244,7 @@ public class CustomerAppointmentController {
             if ("COMPLETED".equalsIgnoreCase(sch.getStatus()) || "CANCELLED".equalsIgnoreCase(sch.getStatus())) {
                 continue;
             }
-            if (sch.getAppointmentServiceId() != null) {
-                if (seenAppointmentServiceIds.add(sch.getAppointmentServiceId())) {
-                    result.add(sch);
-                }
-            } else {
-                result.add(sch);
-            }
+            result.add(sch);
         }
         return result;
     }

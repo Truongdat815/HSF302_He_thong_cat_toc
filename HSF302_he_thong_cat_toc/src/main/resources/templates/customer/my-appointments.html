@@ -303,7 +303,8 @@
           const query = new URLSearchParams({
             appointmentScheduleId: row.target.scheduleId,
             date: sharedDateInput.value,
-            dutySubstitution: 'false'
+            dutySubstitution: 'false',
+            perStage: 'true'
           });
           const chosenBarber = row.barberSelect.value || row.target.barberId;
           if (chosenBarber) query.set('barberId', String(chosenBarber));
@@ -382,10 +383,12 @@
                 const datePart = startIso.length >= 10 ? startIso.slice(0, 10) : source.date;
                 const timePart = startIso.length >= 16 ? startIso.slice(11, 16) : source.time;
                 return {
+                  appointmentServiceId: String(t.appointmentServiceId || t.scheduleId),
                   scheduleId: String(t.scheduleId),
                   stageId: String(t.serviceStageId || ''),
                   serviceId: String(t.serviceId || ''),
                   serviceName: t.serviceName || source.serviceName || 'Dịch vụ',
+                  stageName: t.stageName || t.serviceName || 'Công đoạn',
                   durationMinutes: Number(t.durationMinutes || 30),
                   branchId: String(source.branchId),
                   barberId: String(t.barberId || ''),
@@ -397,10 +400,12 @@
                 };
               })
             : [{
+                appointmentServiceId: String(source.scheduleId),
                 scheduleId: String(source.scheduleId),
                 stageId: String(source.stageId || ''),
                 serviceId: String(source.serviceId || ''),
                 serviceName: source.serviceName || 'Dịch vụ',
+                stageName: source.serviceName || 'Công đoạn',
                 durationMinutes: 30,
                 branchId: String(source.branchId),
                 barberId: String(source.barberId || ''),
@@ -411,57 +416,98 @@
                 time: source.time
               }];
 
+          // Gom theo từng dịch vụ/combo để 1 Combo = 1 dropdown Thợ, nhưng mỗi công đoạn có khung giờ riêng
+          const groupMap = new Map();
+          for (const t of targets) {
+            if (!groupMap.has(t.appointmentServiceId)) {
+              groupMap.set(t.appointmentServiceId, []);
+            }
+            groupMap.get(t.appointmentServiceId).push(t);
+          }
+          const groups = [...groupMap.values()];
+
           sharedDateInput.value = targets[0].date;
           document.getElementById('customer-reschedule-context').textContent =
-            source.code + ' · ' + targets.map(t => t.serviceName + ' (' + (t.barberName || 'Chưa phân') + ', ' + t.time + ')').join(' + ')
+            source.code + ' · ' + groups.map(g => g[0].serviceName + ' (' + (g[0].barberName || 'Chưa phân') + ')').join(' + ')
             + ' · ' + targets[0].date.split('-').reverse().join('/');
 
           itemsContainer.replaceChildren();
           activeRows = [];
-          targets.forEach((t, idx) => {
+          groups.forEach((groupStages, gIdx) => {
+            const first = groupStages[0];
             const card = document.createElement('div');
-            card.className = 'rounded-xl border border-outline-variant bg-surface-low/40 p-3 space-y-2.5';
+            card.className = 'rounded-xl border border-outline-variant bg-surface-low/40 p-3 space-y-3';
 
             const head = document.createElement('div');
             head.className = 'flex items-center justify-between gap-2';
             const titleEl = document.createElement('strong');
             titleEl.className = 'text-xs font-bold text-on-surface';
-            titleEl.textContent = (targets.length > 1 ? (idx + 1) + '. ' : '') + t.serviceName + (t.isCombo === 'true' ? ' (Combo trọn gói)' : '');
-            const selectedBadge = document.createElement('span');
-            selectedBadge.className = 'text-xs font-bold text-deep-red tabular-nums';
-            head.append(titleEl, selectedBadge);
-
-            const hiddenSched = document.createElement('input');
-            hiddenSched.type = 'hidden';
-            hiddenSched.name = 'scheduleIds';
-            hiddenSched.value = t.scheduleId;
-
-            const timeInput = document.createElement('input');
-            timeInput.type = 'hidden';
-            timeInput.name = 'newStartTimes';
+            titleEl.textContent = (groups.length > 1 ? (gIdx + 1) + '. ' : '') + first.serviceName + (first.isCombo === 'true' ? ' (Combo trọn gói — 1 thợ)' : '');
+            head.append(titleEl);
 
             const barberWrap = document.createElement('label');
             barberWrap.className = 'block space-y-1';
             const barberLbl = document.createElement('span');
             barberLbl.className = 'text-[11px] font-semibold text-on-surface-variant';
-            barberLbl.textContent = 'Thợ cắt tóc (hiện tại: ' + (t.barberName || 'Chưa phân') + ')';
+            barberLbl.textContent = 'Thợ cắt tóc (hiện tại: ' + (first.barberName || 'Chưa phân') + ')';
             const barberSelect = document.createElement('select');
-            barberSelect.name = 'newBarberIds';
             barberSelect.className = 'ui-input';
             barberWrap.append(barberLbl, barberSelect);
 
-            const statusEl = document.createElement('p');
-            statusEl.className = 'text-xs text-on-surface-variant';
-            const slotsWrap = document.createElement('div');
-            slotsWrap.className = 'flex flex-wrap gap-1.5';
+            card.append(head, barberWrap);
 
-            card.append(hiddenSched, timeInput, head, barberWrap, statusEl, slotsWrap);
+            const groupRows = [];
+            groupStages.forEach((t, sIdx) => {
+              const stageBox = document.createElement('div');
+              stageBox.className = groupStages.length > 1 ? 'rounded-lg border border-outline-variant/60 bg-white/60 p-2.5 space-y-1.5' : 'space-y-1.5';
+
+              const hiddenSched = document.createElement('input');
+              hiddenSched.type = 'hidden';
+              hiddenSched.name = 'scheduleIds';
+              hiddenSched.value = t.scheduleId;
+
+              const hiddenBarber = document.createElement('input');
+              hiddenBarber.type = 'hidden';
+              hiddenBarber.name = 'newBarberIds';
+              hiddenBarber.value = '';
+
+              const timeInput = document.createElement('input');
+              timeInput.type = 'hidden';
+              timeInput.name = 'newStartTimes';
+
+              const stageHead = document.createElement('div');
+              stageHead.className = 'flex items-center justify-between gap-2';
+              const stageTitle = document.createElement('span');
+              stageTitle.className = 'text-xs font-semibold text-on-surface';
+              stageTitle.textContent = groupStages.length > 1
+                ? 'Công đoạn ' + (sIdx + 1) + ': ' + t.stageName + ' (hiện tại: ' + t.time + ')'
+                : 'Giờ thực hiện (hiện tại: ' + t.time + ')';
+              const selectedBadge = document.createElement('span');
+              selectedBadge.className = 'text-xs font-bold text-deep-red tabular-nums';
+              stageHead.append(stageTitle, selectedBadge);
+
+              const statusEl = document.createElement('p');
+              statusEl.className = 'text-xs text-on-surface-variant';
+              const slotsWrap = document.createElement('div');
+              slotsWrap.className = 'flex flex-wrap gap-1.5';
+
+              stageBox.append(hiddenSched, hiddenBarber, timeInput, stageHead, statusEl, slotsWrap);
+              card.append(stageBox);
+
+              const row = { target: t, barberSelect, hiddenBarber, timeInput, statusEl, slotsWrap, selectedBadge, reqSeq: 0 };
+              groupRows.push(row);
+              activeRows.push(row);
+            });
+
+            populateRowBarbers(groupRows[0]);
+            barberSelect.addEventListener('change', () => {
+              groupRows.forEach(r => {
+                r.hiddenBarber.value = barberSelect.value;
+                loadRowSlots(r);
+              });
+            });
+
             itemsContainer.append(card);
-
-            const row = { target: t, barberSelect, timeInput, statusEl, slotsWrap, selectedBadge, reqSeq: 0 };
-            populateRowBarbers(row);
-            barberSelect.addEventListener('change', () => loadRowSlots(row));
-            activeRows.push(row);
           });
 
           rescheduleModal.showModal();
@@ -474,7 +520,13 @@
             }).catch(error => { barberCatalog = null; throw error; });
             loadedCatalog = await barberCatalog;
             if (!rescheduleModal.open) return;
-            activeRows.forEach(row => populateRowBarbers(row));
+            const seenSelects = new Set();
+            activeRows.forEach(row => {
+              if (!seenSelects.has(row.barberSelect)) {
+                seenSelects.add(row.barberSelect);
+                populateRowBarbers(row);
+              }
+            });
           } catch {}
         });
       });
