@@ -35,6 +35,22 @@ public class PayrollFormat {
         return "Chưa có dữ liệu";
     }
 
+    /** Display the ledger's operands and result without recalculating or rounding the allocation. */
+    public String calculation(CreditView credit, boolean eligible) {
+        if (credit.percent() == null || credit.allocated() == null) return "Chờ cấu hình";
+        if (credit.denominator().signum() == 0) return money(BigDecimal.ZERO);
+        var format = NumberFormat.getNumberInstance(VI);
+        format.setMaximumFractionDigits(2);
+        var amount = eligible ? credit.eligibleReceipts() : credit.price();
+        String basis = format.format(amount);
+        if (amount.compareTo(credit.denominator()) == 0) {
+            basis = format.format(credit.allocated());
+        } else if (credit.allocated().compareTo(credit.denominator()) != 0) {
+            basis += " × " + format.format(credit.allocated()) + " ÷ " + format.format(credit.denominator());
+        }
+        return basis + " × " + percent(credit.percent()) + " = " + money(eligible ? credit.cleared() : credit.earned());
+    }
+
     public String status(String value) {
         return switch (value) {
             case "OPEN" -> "Tạm tính";
