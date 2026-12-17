@@ -735,7 +735,18 @@ body.admin-catalog:has(.stage-dialog[open]) { overflow: hidden; }
 .payroll-summary .ui-amount { font-size:clamp(1.4rem,3vw,2rem); margin:.65rem 0; overflow-wrap:anywhere; }
 .payroll-detail .workspace-summary-list { margin:.6rem 0 0; grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
 .payroll-detail dd { overflow-wrap:anywhere; }
-.payroll-entry { border-top:1px solid var(--workspace-line); padding-top:1rem; }
+.payroll-entry { border-top:1px solid var(--workspace-line); padding-block:.875rem; }
+.payroll-scroll {
+  max-height:min(var(--list-height), 65dvh);
+  overflow-y:auto;
+  scrollbar-gutter:stable;
+  padding:.25rem;
+}
+.payroll-scroll:focus-visible { outline:2px solid var(--workspace-ink); outline-offset:2px; }
+.payroll-payouts { --list-height:350px; }
+.payroll-movements { --list-height:300px; }
+.payroll-movements > div, .payroll-stages > article { padding:.75rem 0; border-bottom:1px solid var(--workspace-line); }
+.payroll-stages { --list-height:450px; padding-block:0; }
 .payroll-entry .flow-fields { gap: 1.5rem; }
 .payroll-rates { margin-top:.75rem; font-size:var(--catalog-label); }
 .payroll-rates strong { margin-inline-start:auto; }

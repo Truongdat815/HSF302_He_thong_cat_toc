@@ -12,12 +12,14 @@
         <p th:text="|${order.branchName} · ${order.contactName}|"></p></header>
       <section class="ui-panel workspace-stack">
         <h2 th:text="|Tổng giá trị · ${@payrollFormat.money(order.totalPrice)}|"></h2>
-        <article class="payroll-heading" th:each="stage : ${order.schedules}">
-          <div><strong th:text="${stage.serviceName}"></strong>
-            <p th:text="|${stage.stageName} · ${stage.barberName}|"></p></div>
-          <span th:text="${#temporals.format(stage.startsAt,'dd/MM/yyyy HH:mm')}"></span>
-          <span th:text="${stage.detailStatus == 'COMPLETED' ? 'Đã hoàn thành' : stage.detailStatus}"></span>
-        </article>
+        <div class="payroll-scroll payroll-stages" role="region" aria-label="Công đoạn trong đơn" tabindex="0">
+          <article class="payroll-heading" th:each="stage : ${order.schedules}">
+            <div><strong th:text="${stage.serviceName}"></strong>
+              <p th:text="|${stage.stageName} · ${stage.barberName}|"></p></div>
+            <span th:text="${#temporals.format(stage.startsAt,'dd/MM/yyyy HH:mm')}"></span>
+            <span th:text="${stage.detailStatus == 'COMPLETED' ? 'Đã hoàn thành' : stage.detailStatus}"></span>
+          </article>
+        </div>
       </section>
     </main>
   </div>

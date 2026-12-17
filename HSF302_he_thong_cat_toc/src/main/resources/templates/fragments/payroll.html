@@ -116,33 +116,37 @@
     </nav>
   </section>
   <section class="ui-panel workspace-stack">
-    <h2>Hoàn tiền và điều chỉnh</h2>
+    <h2 id="movements-title">Hoàn tiền và điều chỉnh</h2>
     <p th:if="${page.movements.isEmpty()}">Không có điều chỉnh trong kỳ.</p>
-    <div class="payroll-heading" th:each="x : ${page.movements}">
-      <span th:text="|${#temporals.format(x.at,'dd/MM/yyyy HH:mm')} · ${x.code} · ${x.label}|"></span>
-      <strong th:text="${@payrollFormat.money(x.amount)}"></strong>
+    <div th:unless="${page.movements.isEmpty()}" class="payroll-scroll payroll-movements" role="region" aria-labelledby="movements-title" tabindex="0">
+      <div class="payroll-heading" th:each="x : ${page.movements}">
+        <span th:text="|${#temporals.format(x.at,'dd/MM/yyyy HH:mm')} · ${x.code} · ${x.label}|"></span>
+        <strong th:text="${@payrollFormat.money(x.amount)}"></strong>
+      </div>
     </div>
   </section>
   <section class="ui-panel workspace-stack">
-    <h2>Lịch sử chi tiền</h2>
+    <h2 id="payouts-title">Lịch sử chi tiền</h2>
     <p th:if="${page.payouts.isEmpty()}">Chưa ghi nhận chi tiền trong kỳ.</p>
-    <article class="payroll-entry" th:each="d : ${page.payouts}">
-      <div class="payroll-heading">
-        <strong th:text="|${d.reference} · ${@payrollFormat.money(d.amount)}|"></strong>
-        <span th:text="|${#temporals.format(d.paidAt,'dd/MM/yyyy HH:mm')} · ${d.method == null ? 'Chưa rõ phương thức' : (d.method == 'CASH' ? 'Tiền mặt' : 'Chuyển khoản')} · ${d.admin}|"></span>
-      </div>
-      <span th:if="${d.corrected}">Đã ghi điều chỉnh</span>
-      <details th:if="${isAdmin and !d.corrected}">
-        <summary>Điều chỉnh giao dịch ghi nhầm</summary>
-        <form class="workspace-tools" method="post" th:action="@{/admin/payroll/barbers/{id}/reverse/{pid}(id=${row.barberId},pid=${d.id})}"
-              onsubmit="return confirm('Ghi bút toán bù toàn bộ giao dịch vào kỳ hiện tại?')">
-          <input type="hidden" name="month" th:value="${month}">
-          <input type="hidden" name="branchId" th:value="${branch}">
-          <label>Lý do<input name="reason" class="ui-input" maxlength="500" required></label>
-          <button class="ui-button ui-danger">Ghi bù toàn bộ</button>
-        </form>
-      </details>
-    </article>
+    <div th:unless="${page.payouts.isEmpty()}" class="payroll-scroll payroll-payouts" role="region" aria-labelledby="payouts-title" tabindex="0">
+      <article class="payroll-entry" th:each="d : ${page.payouts}">
+        <div class="payroll-heading">
+          <strong th:text="|${d.reference} · ${@payrollFormat.money(d.amount)}|"></strong>
+          <span th:text="|${#temporals.format(d.paidAt,'dd/MM/yyyy HH:mm')} · ${d.method == null ? 'Chưa rõ phương thức' : (d.method == 'CASH' ? 'Tiền mặt' : 'Chuyển khoản')} · ${d.admin}|"></span>
+        </div>
+        <span th:if="${d.corrected}">Đã ghi điều chỉnh</span>
+        <details th:if="${isAdmin and !d.corrected}">
+          <summary>Điều chỉnh giao dịch ghi nhầm</summary>
+          <form class="workspace-tools" method="post" th:action="@{/admin/payroll/barbers/{id}/reverse/{pid}(id=${row.barberId},pid=${d.id})}"
+                onsubmit="return confirm('Ghi bút toán bù toàn bộ giao dịch vào kỳ hiện tại?')">
+            <input type="hidden" name="month" th:value="${month}">
+            <input type="hidden" name="branchId" th:value="${branch}">
+            <label>Lý do<input name="reason" class="ui-input" maxlength="500" required></label>
+            <button class="ui-button ui-danger">Ghi bù toàn bộ</button>
+          </form>
+        </details>
+      </article>
+    </div>
   </section>
 </div>
 </body>
