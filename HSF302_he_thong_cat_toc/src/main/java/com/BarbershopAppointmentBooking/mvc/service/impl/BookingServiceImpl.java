@@ -1284,6 +1284,12 @@ public class BookingServiceImpl implements BookingService {
             moves.add(new StageMove(line, s, d, targetBarber, sStart, sEnd, !Objects.equals(d.getBarber().getId(), targetBarber.getId())));
         }
 
+        // Kiểm tra xem khách có thay đổi ít nhất 1 thông tin (ngày, thợ hoặc giờ) hay không
+        boolean hasAnyChange = moves.stream().anyMatch(m -> m.barberChanged() || !m.newStart().isEqual(m.schedule().getStartsAt()));
+        if (!hasAnyChange) {
+            throw new BookingException("NO_CHANGE", "Bạn chưa thay đổi ngày, thợ hoặc khung giờ nào so với lịch hiện tại.");
+        }
+
         // Kiểm tra quy tắc trong từng gói Combo: 1 Combo = 1 Thợ & đúng thứ tự + khoảng chờ minimumGapMinutes
         Map<Long, List<StageMove>> movesByLine = new LinkedHashMap<>();
         for (StageMove m : moves) {

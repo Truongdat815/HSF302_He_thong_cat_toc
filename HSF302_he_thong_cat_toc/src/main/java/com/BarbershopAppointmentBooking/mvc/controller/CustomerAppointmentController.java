@@ -160,31 +160,33 @@ public class CustomerAppointmentController {
     @PostMapping("/{id}/reschedule-all")
     public String rescheduleWholeAppointment(@PathVariable Long id,
                                              @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate newDate,
-                                             @RequestParam List<Long> scheduleIds,
-                                             @RequestParam(required = false) List<String> newBarberIds,
-                                             @RequestParam List<String> newStartTimes,
+                                             @RequestParam(name = "scheduleIds") Long[] scheduleIds,
+                                             @RequestParam(name = "newBarberIds", required = false) String[] newBarberIds,
+                                             @RequestParam(name = "newStartTimes") String[] newStartTimes,
                                              @RequestParam(required = false) String reason,
                                              HttpSession session,
                                              RedirectAttributes redirectAttributes) {
         Long customerId = resolveSessionCustomerId(session);
         try {
-            if (scheduleIds == null || newStartTimes == null || scheduleIds.size() != newStartTimes.size()) {
+            if (scheduleIds == null || newStartTimes == null || scheduleIds.length == 0 || scheduleIds.length != newStartTimes.length) {
                 throw new BookingException("INVALID_RESCHEDULE", "Vui lòng chọn đầy đủ khung giờ cho tất cả dịch vụ.");
             }
             List<BookingService.RescheduleItemRequest> items = new java.util.ArrayList<>();
-            for (int i = 0; i < scheduleIds.size(); i++) {
+            for (int i = 0; i < scheduleIds.length; i++) {
                 Long barberId = null;
-                if (newBarberIds != null && i < newBarberIds.size() && newBarberIds.get(i) != null && !newBarberIds.get(i).isBlank()) {
-                    barberId = Long.parseLong(newBarberIds.get(i).trim());
+                if (newBarberIds != null && i < newBarberIds.length && newBarberIds[i] != null && !newBarberIds[i].isBlank()) {
+                    barberId = Long.parseLong(newBarberIds[i].trim());
                 }
-                LocalTime startTime = LocalTime.parse(newStartTimes.get(i).trim());
-                items.add(new BookingService.RescheduleItemRequest(scheduleIds.get(i), barberId, startTime));
+                LocalTime startTime = LocalTime.parse(newStartTimes[i].trim());
+                items.add(new BookingService.RescheduleItemRequest(scheduleIds[i], barberId, startTime));
             }
             bookingService.rescheduleAppointment(id, newDate, items, reason, customerId, false);
             redirectAttributes.addFlashAttribute("successMessage", "Đã đổi lịch hẹn thành công.");
+        } catch (BookingConflictException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         } catch (BookingException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", BookingMessages.localize(ex));
-        } catch (RuntimeException ex) {
+        } catch (IllegalArgumentException | java.time.format.DateTimeParseException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", "Dữ liệu đổi lịch không hợp lệ. Vui lòng chọn lại.");
         }
         return "redirect:/my-appointments";
