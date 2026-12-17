@@ -73,6 +73,7 @@
         button.disabled = select.disabled;
         button.addEventListener('click', () => {
           select.value = option.value;
+          mark();
           select.dispatchEvent(new Event('change', {bubbles: true}));
           render();
         });
@@ -169,11 +170,11 @@
       card.dataset.dressed = 'true';
       const day = card.querySelector('input[type="date"]');
       const hour = card.querySelector('select');
-      addDayStrip(day, strip => day.after(strip));
-      addChips(hour, 'hour-row', 'Chọn giờ');
+      if (day) addDayStrip(day, strip => day.after(strip));
+      if (hour) addChips(hour, 'hour-row', 'Chọn giờ');
     });
   }
-  watch([stageRows], dressStages, {childList: true});
+  watch([stageRows], dressStages, {childList: true, subtree: true});
 
   /* ---------- Gợi ý ghi chú ---------- */
   const HINTS = ['Fade thấp', 'Giữ mái dài', 'Không cạo gáy', 'Tóc đang uốn', 'Da đầu nhạy cảm'];
