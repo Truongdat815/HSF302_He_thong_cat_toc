@@ -1442,7 +1442,8 @@ public class BookingServiceImpl implements BookingService {
             }
         }
 
-        appointment.setStatus("NO_SHOW");
+        // DB constraint appointment_status_check chỉ cho phép PENDING, CONFIRMED, IN_PROGRESS, COMPLETED, CANCELLED
+        appointment.setStatus("CANCELLED");
         appointment.setCancelledAt(now);
         appointment.setCancellationReason(reason);
         appointment.setUpdatedAt(now);
