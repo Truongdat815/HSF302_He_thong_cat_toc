@@ -3,7 +3,7 @@
 <head th:replace="~{customer/portal-fragments :: portalHead(|${article.title} - 4M1W Barbershop|)}">
   <title th:text="|${article.title} - 4M1W Barbershop|">Bài viết - 4M1W Barbershop</title>
 </head>
-<body class="bg-surface text-on-surface font-body antialiased"
+<body class="night-edition workspace-ui bg-surface text-on-surface font-body antialiased"
       th:with="isCustomer=${currentUser != null and currentUser.role() == 'CUSTOMER'}">
   <div th:class="${isCustomer} ? 'min-h-screen flex flex-col lg:flex-row' : 'min-h-screen flex flex-col'">
     <th:block th:if="${isCustomer}">
@@ -15,24 +15,13 @@
     </th:block>
 
     <div class="flex-1 min-w-0 flex flex-col">
+  <th:block th:if="${isCustomer}"><div th:replace="~{customer/portal-fragments :: portalMast('Cẩm nang tóc')}"></div></th:block>
   <section class="bg-matte-black text-white py-5 sm:py-6 border-b border-white/10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
-      <nav class="text-xs text-white/60 flex flex-wrap items-center gap-1.5">
-        <a th:href="@{/customer/home}" class="hover:text-muted-gold">Trang chủ</a>
-        <span>/</span>
-        <a th:href="@{/customer/articles}" class="hover:text-muted-gold">Cẩm nang &amp; Bài viết</a>
-        <span>/</span>
-        <span class="text-muted-gold font-semibold truncate max-w-md" th:text="${article.title}"></span>
-      </nav>
-
       <div class="flex flex-wrap items-center gap-3 text-xs text-white/75 tabular-nums">
         <span th:if="${article.publishedAt != null}" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10">
           <span class="material-symbols-outlined text-[15px] text-muted-gold" aria-hidden="true">calendar_today</span>
           <span th:text="${#temporals.format(article.publishedAt, 'dd/MM/yyyy')}"></span>
-        </span>
-        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10">
-          <span class="material-symbols-outlined text-[15px] text-muted-gold" aria-hidden="true">person</span>
-          <span th:text="${article.authorName}"></span>
         </span>
         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-muted-gold/20 text-muted-gold font-semibold">
           <span class="material-symbols-outlined text-[15px]" aria-hidden="true">schedule</span>
@@ -88,11 +77,11 @@
                      class="w-16 h-16 rounded-lg object-cover shrink-0 border border-outline-variant/60">
                 <div class="min-w-0 flex-1">
                   <p class="text-[11px] font-bold uppercase tracking-wider text-deep-red truncate"
-                     th:text="|${svc.categoryName} · ${svc.branchName}|"></p>
+                     th:text="|${svc.categoryName}, ${svc.branchName}|"></p>
                   <h3 class="font-bold text-sm text-on-surface leading-snug mt-0.5" th:text="${svc.name}"></h3>
                   <div class="flex items-center gap-3 mt-1.5 text-xs tabular-nums">
-                    <span class="font-bold text-deep-red"
-                          th:text="|${#numbers.formatDecimal(svc.basePrice, 1, 'POINT', svc.basePrice.stripTrailingZeros().scale() > 0 ? 2 : 0, 'COMMA')}đ|"></span>
+                    <span class="whitespace-nowrap font-bold text-deep-red"
+                          th:text="|${#numbers.formatDecimal(svc.basePrice, 1, 'POINT', svc.basePrice.stripTrailingZeros().scale() > 0 ? 2 : 0, 'COMMA')} VNĐ|"></span>
                     <span class="text-on-surface-variant" th:text="|${svc.durationMinutes} phút|"></span>
                   </div>
                 </div>
@@ -117,16 +106,7 @@
           </div>
         </section>
 
-        <section class="bg-matte-black text-white rounded-2xl p-6 space-y-3">
-          <p class="text-xs font-bold uppercase tracking-widest text-muted-gold">Trải nghiệm 4M1W</p>
-          <h3 class="font-serif text-xl font-bold">Đặt ghế trước, không chờ đợi</h3>
-          <p class="text-xs text-white/70 leading-relaxed">Chọn chi nhánh, khung giờ và người thợ yêu thích chỉ trong vài bước.</p>
-          <a th:href="@{/customer/barbers}"
-             class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-white/25 text-xs font-semibold text-white hover:bg-white/10 transition">
-            <span>Xem đội ngũ Barber</span>
-            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>
-          </a>
-        </section>
+        
       </aside>
 
     </div>
@@ -139,7 +119,6 @@
         </div>
         <a th:href="@{/customer/articles}" class="text-sm font-semibold text-on-surface hover:text-deep-red inline-flex items-center gap-1">
           <span>Tất cả bài viết</span>
-          <span class="material-symbols-outlined text-[17px]" aria-hidden="true">arrow_forward</span>
         </a>
       </div>
 
@@ -163,7 +142,6 @@
             <a th:href="@{/customer/articles/{slug}(slug=${rel.slug})}"
                class="mt-4 inline-flex items-center gap-1 text-xs font-bold text-deep-red hover:underline">
               <span>Đọc tiếp</span>
-              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">arrow_forward</span>
             </a>
           </div>
         </article>

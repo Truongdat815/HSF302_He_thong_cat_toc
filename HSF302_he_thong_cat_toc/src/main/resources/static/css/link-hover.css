@@ -1,0 +1,26 @@
+/* Link đổi màu khi trỏ chuột: trên giấy từ đỏ sang xanh mực, trên nền tối từ vàng sang cam san hô.
+   Nạp sau cùng; không áp dụng cho nút bấm và thẻ có ảnh. */
+:root { --link-hover: #1f4e9c; }
+body.ink-page, .night-edition :is(.board, .day-ink, .visit.is-next) { --link-hover: #ff9f85; }
+
+@media (hover: hover) {
+  .workspace-ui.night-edition main a:not([class*="bg-"], .ui-button, .border, .relative, .block, .front-book, .crew-who, .crew-book, .halftone, .book-service, .page-mast a, .done-go a, :has(img)):hover,
+  .workspace-ui.night-edition main :is(.visit-links button, button.underline, button[class*="hover:underline"]):hover,
+  .workspace-ui.night-edition main .filter-row nav a:hover,
+  .night-edition a:hover :is(.board-name, .crew-text strong) { color: var(--link-hover) !important; text-decoration-color: currentColor !important; }
+
+  /* Thanh menu trên cùng và menu bên trái */
+  :is(.bh-nav, .night-nav) nav a:hover,
+  .staff-sidebar.portal-rail .portal-nav a:not([aria-current=page]):hover { color: #edc883 !important; }
+
+  /* Trang chủ */
+  .gazette :is(.paper-index a, .chair-link):hover { color: var(--link-hover) !important; }
+
+  /* Đăng nhập, đăng ký */
+  .account-print :is(.issue-line a, main a, main button[role=tab]):hover { color: #a23b2a !important; text-decoration-color: currentColor; }
+
+  .lookup .lookup-new a:hover { color: #fff !important; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.night-edition, .gazette, .account-print) a { transition: color .15s, background-color .15s, border-color .15s; }
+}
