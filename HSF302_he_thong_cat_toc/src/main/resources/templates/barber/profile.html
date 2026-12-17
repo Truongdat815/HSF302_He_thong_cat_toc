@@ -31,10 +31,7 @@
           <!-- LEFT 3/10: READ-ONLY PROFILE CARD -->
           <aside class="lg:col-span-3 bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex flex-col gap-4 lg:sticky lg:top-5">
             <div class="flex flex-col items-center text-center gap-2.5">
-              <img id="avatar-image"
-                   class="w-20 h-20 rounded-full object-cover border-2 border-muted-gold/70 shadow-sm"
-                   th:src="${#strings.isEmpty(profile.avatarUrl)} ? @{/img/logo-4m1w.svg} : ${profile.avatarUrl}"
-                   th:alt="${'Ảnh đại diện của ' + profile.name}">
+              <th:block th:replace="~{fragments/barber-avatar :: avatar(${profile.avatarUrl}, ${profile.name}, 'w-20 h-20 rounded-full object-cover border-2 border-muted-gold/70 shadow-sm', false, 'avatar-image')}"></th:block>
               <div>
                 <h2 class="font-display text-lg font-bold text-on-surface leading-snug" th:text="${profile.name}">Barber</h2>
                 <div class="flex flex-wrap items-center justify-center gap-1.5 mt-1.5">

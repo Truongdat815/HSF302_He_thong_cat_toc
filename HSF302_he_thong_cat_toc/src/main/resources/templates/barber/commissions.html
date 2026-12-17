@@ -17,13 +17,13 @@
       <section class="ui-panel workspace-grid workspace-side-left" th:each="row : ${page.totals}">
         <div class="commission-total">
           <h2>Có thể chi</h2>
-          <p class="ui-amount" th:text="|${#numbers.formatDecimal(row.payable, 1, 'POINT', 0, 'COMMA')} đ|"></p>
+          <p class="ui-amount" th:text="|${#numbers.formatDecimal(row.payable, 1, 'POINT', 0, 'COMMA')} VNĐ|"></p>
           <span>Đã trừ số tiền chi dư ở các kỳ trước</span>
         </div>
         <dl class="workspace-summary-list">
-          <dt>Hoa hồng tháng này</dt><dd th:text="|${#numbers.formatDecimal(row.earnedInMonth, 1, 'POINT', 0, 'COMMA')} đ|"></dd>
-          <dt>Đã chi tháng này</dt><dd th:text="|${#numbers.formatDecimal(row.paidInMonth, 1, 'POINT', 0, 'COMMA')} đ|"></dd>
-          <dt>Đã chi dư sau hoàn tiền</dt><dd th:text="|${#numbers.formatDecimal(row.excessPaid, 1, 'POINT', 0, 'COMMA')} đ|"></dd>
+          <dt>Hoa hồng tháng này</dt><dd th:text="|${#numbers.formatDecimal(row.earnedInMonth, 1, 'POINT', 0, 'COMMA')} VNĐ|"></dd>
+          <dt>Đã chi tháng này</dt><dd th:text="|${#numbers.formatDecimal(row.paidInMonth, 1, 'POINT', 0, 'COMMA')} VNĐ|"></dd>
+          <dt>Đã chi dư sau hoàn tiền</dt><dd th:text="|${#numbers.formatDecimal(row.excessPaid, 1, 'POINT', 0, 'COMMA')} VNĐ|"></dd>
         </dl>
       </section>
       <section th:replace="~{fragments/payroll :: entries(${page})}"></section>

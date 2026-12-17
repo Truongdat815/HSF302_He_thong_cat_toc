@@ -76,7 +76,7 @@
        class="staff-sidebar hidden lg:flex lg:w-60 lg:shrink-0 bg-primary text-on-primary flex-col justify-between p-4 border-r border-primary-container">
   <div class="flex flex-col gap-3">
     <a th:href="@{/admin/dashboard}" class="flex flex-col items-start gap-1 px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-xl">
-      <img th:src="@{/img/logo-4m1w.svg}" alt="4M1W Barbershop" class="h-9 w-auto rounded-sm object-contain">
+      <img th:src="@{/img/logo-4m1w.svg}" alt="4M1W Barbershop" class="h-9 w-auto">
       <span class="font-label text-label-sm text-accent">Quản trị hệ thống</span>
     </a>
 
@@ -99,7 +99,12 @@
 
 <header th:fragment="adminMobileHeader(pageHeading, active)"
         class="workspace-mobile lg:hidden sticky top-0 z-40 bg-primary text-on-primary px-page-margin h-14 flex items-center justify-between gap-gutter-md border-b border-primary-container">
-  <span class="font-headline text-title-lg text-on-primary truncate" th:text="${pageHeading ?: 'Quản trị hệ thống'}">Quản trị hệ thống</span>
+  <div class="flex items-center gap-3 min-w-0">
+    <a th:href="@{/admin/dashboard}" class="shrink-0">
+      <img th:src="@{/img/logo-4m1w.svg}" alt="4M1W Barbershop" class="h-8 w-auto">
+    </a>
+    <span class="font-headline text-title-md text-on-primary truncate" th:text="${pageHeading ?: 'Quản trị hệ thống'}">Quản trị hệ thống</span>
+  </div>
   <details class="relative shrink-0">
     <summary class="list-none cursor-pointer inline-flex items-center gap-gutter-xs px-3 py-2 rounded-xl border border-primary-container text-on-primary font-label text-label-sm hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
       <span class="material-symbols-outlined text-title-md" aria-hidden="true">menu</span>

@@ -1,6 +1,5 @@
 /* Common typography for catalog pages, forms and dialogs. */
 body.admin-catalog {
-  --bh-font-display: var(--bh-font-body);
   --catalog-label: .8125rem;
   --catalog-body: .875rem;
   margin: 0;

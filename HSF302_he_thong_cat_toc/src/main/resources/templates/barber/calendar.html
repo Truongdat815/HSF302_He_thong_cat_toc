@@ -69,11 +69,11 @@ globalThis.tailwind.config = {
         'page-margin': '16px',
       },
       fontFamily: {
-        'display': ['"Playfair Display"', 'sans-serif'],
-        'headline': ['"Playfair Display"', 'sans-serif'],
-        'title': ['"Montserrat"', 'sans-serif'],
-        'body': ['"Montserrat"', 'sans-serif'],
-        'label': ['"Montserrat"', 'sans-serif'],
+        'display': ['var(--bh-font-display)'],
+        'headline': ['var(--bh-font-display)'],
+        'title': ['var(--bh-font-body)'],
+        'body': ['var(--bh-font-body)'],
+        'label': ['var(--bh-font-body)'],
       },
       fontSize: {
         'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '700' }],
@@ -108,7 +108,7 @@ globalThis.tailwind.config = {
 };
 if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 </script>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&amp;family=Playfair+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../static/css/barberhub-typography.css" th:href="@{/css/barberhub-typography.css}">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
   <style>
     .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
@@ -340,7 +340,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
               <div class="flex flex-col gap-gutter-xs pt-gutter-sm border-t border-surface-container">
                 <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Dịch vụ</span>
-                <span id="detail-service" class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Gentleman Combo (280.000đ)</span>
+                <span id="detail-service" class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Gentleman Combo (280.000 VNĐ)</span>
               </div>
 
               <div class="flex flex-col gap-gutter-xs pt-gutter-sm border-t border-surface-container">
@@ -401,17 +401,17 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <script>
     (function () {
       const appts = {
-        '0': { customer: 'Anh Hoàng Nam', phone: '0908 456 789', service: 'Gentleman Combo (280.000đ)', time: '14:30 – 15:30 • Thứ 4, 03/12', note: '"Cắt sát hai bên mid fade, giữ mái vuốt pompadour."', status: 'Đã xác nhận' },
-        '1': { customer: 'Anh Quốc Bảo', phone: '0938 661 203', service: 'Cắt tóc Classic Fade (120.000đ)', time: '08:00 – 08:35 • Thứ 4, 03/12', note: '"Tỉa gọn phần gáy, giữ độ dài mái."', status: 'Hoàn thành' },
-        '2': { customer: 'Anh Đăng Khoa', phone: '0903 221 887', service: 'Cắt thiết kế Pompadour (150.000đ)', time: '08:00 – 08:45 • Thứ 7, 06/12', note: '"Chải ngôi 7/3 cổ điển."', status: 'Đã xác nhận' },
-        '3': { customer: 'Anh Minh Đức', phone: '0918 554 092', service: 'Cạo râu & Khăn nóng (90.000đ)', time: '10:00 – 10:25 • Thứ 2, 01/12', note: '"Da hơi nhạy cảm, dùng khăn ấm vừa."', status: 'Hoàn thành' },
-        '4': { customer: 'Anh Minh Lộc', phone: '0909 778 112', service: 'Uốn & Nhuộm (350.000đ)', time: '10:00 – 11:15 • Thứ 5, 04/12', note: '"Khách báo bận đột xuất, đã hủy trước 4 giờ."', status: 'Hủy' },
-        '5': { customer: 'Anh Hữu Phước', phone: '0907 312 645', service: 'Gentleman Combo (280.000đ)', time: '10:00 – 11:00 • Thứ 7, 06/12', note: '"Chờ xác nhận khung giờ sáng thứ 7."', status: 'Chờ' },
-        '6': { customer: 'Anh Duy Khôi', phone: '0912 334 556', service: 'Textured Crop (130.000đ)', time: '14:30 – 15:10 • Thứ 6, 05/12', note: '"Tỉa layer nhẹ phần đỉnh."', status: 'Chờ' },
-        '7': { customer: 'Anh Gia Thịnh', phone: '0977 119 440', service: 'Executive VIP Combo (420.000đ)', time: '14:30 – 16:00 • CN, 07/12', note: '"Tập trung massage cổ vai gáy."', status: 'Đã xác nhận' },
-        '8': { customer: 'Anh Quốc Huy', phone: '0933 842 109', service: 'Cắt tóc Classic Fade (120.000đ)', time: '17:00 – 17:35 • Thứ 2, 01/12', note: '"Skin fade thấp, cạo viền sắc."', status: 'Đã xác nhận' },
-        '9': { customer: 'Anh Minh Trí', phone: '0988 410 732', service: 'Tạo form & Tỉa râu (110.000đ)', time: '17:00 – 17:30 • Thứ 5, 04/12', note: '"Giữ râu quai nón gọn gàng."', status: 'Chờ' },
-        '10': { customer: 'Anh Tuấn Vũ', phone: '0905 991 274', service: 'Gentleman Combo (280.000đ)', time: '19:00 – 20:00 • Thứ 4, 03/12', note: '"Khách quen ca tối."', status: 'Đã xác nhận' }
+        '0': { customer: 'Anh Hoàng Nam', phone: '0908 456 789', service: 'Gentleman Combo (280.000 VNĐ)', time: '14:30 – 15:30 • Thứ 4, 03/12', note: '"Cắt sát hai bên mid fade, giữ mái vuốt pompadour."', status: 'Đã xác nhận' },
+        '1': { customer: 'Anh Quốc Bảo', phone: '0938 661 203', service: 'Cắt tóc Classic Fade (120.000 VNĐ)', time: '08:00 – 08:35 • Thứ 4, 03/12', note: '"Tỉa gọn phần gáy, giữ độ dài mái."', status: 'Hoàn thành' },
+        '2': { customer: 'Anh Đăng Khoa', phone: '0903 221 887', service: 'Cắt thiết kế Pompadour (150.000 VNĐ)', time: '08:00 – 08:45 • Thứ 7, 06/12', note: '"Chải ngôi 7/3 cổ điển."', status: 'Đã xác nhận' },
+        '3': { customer: 'Anh Minh Đức', phone: '0918 554 092', service: 'Cạo râu & Khăn nóng (90.000 VNĐ)', time: '10:00 – 10:25 • Thứ 2, 01/12', note: '"Da hơi nhạy cảm, dùng khăn ấm vừa."', status: 'Hoàn thành' },
+        '4': { customer: 'Anh Minh Lộc', phone: '0909 778 112', service: 'Uốn & Nhuộm (350.000 VNĐ)', time: '10:00 – 11:15 • Thứ 5, 04/12', note: '"Khách báo bận đột xuất, đã hủy trước 4 giờ."', status: 'Hủy' },
+        '5': { customer: 'Anh Hữu Phước', phone: '0907 312 645', service: 'Gentleman Combo (280.000 VNĐ)', time: '10:00 – 11:00 • Thứ 7, 06/12', note: '"Chờ xác nhận khung giờ sáng thứ 7."', status: 'Chờ' },
+        '6': { customer: 'Anh Duy Khôi', phone: '0912 334 556', service: 'Textured Crop (130.000 VNĐ)', time: '14:30 – 15:10 • Thứ 6, 05/12', note: '"Tỉa layer nhẹ phần đỉnh."', status: 'Chờ' },
+        '7': { customer: 'Anh Gia Thịnh', phone: '0977 119 440', service: 'Executive VIP Combo (420.000 VNĐ)', time: '14:30 – 16:00 • CN, 07/12', note: '"Tập trung massage cổ vai gáy."', status: 'Đã xác nhận' },
+        '8': { customer: 'Anh Quốc Huy', phone: '0933 842 109', service: 'Cắt tóc Classic Fade (120.000 VNĐ)', time: '17:00 – 17:35 • Thứ 2, 01/12', note: '"Skin fade thấp, cạo viền sắc."', status: 'Đã xác nhận' },
+        '9': { customer: 'Anh Minh Trí', phone: '0988 410 732', service: 'Tạo form & Tỉa râu (110.000 VNĐ)', time: '17:00 – 17:30 • Thứ 5, 04/12', note: '"Giữ râu quai nón gọn gàng."', status: 'Chờ' },
+        '10': { customer: 'Anh Tuấn Vũ', phone: '0905 991 274', service: 'Gentleman Combo (280.000 VNĐ)', time: '19:00 – 20:00 • Thứ 4, 03/12', note: '"Khách quen ca tối."', status: 'Đã xác nhận' }
       };
 
       const badge = document.getElementById('detail-status-badge');
