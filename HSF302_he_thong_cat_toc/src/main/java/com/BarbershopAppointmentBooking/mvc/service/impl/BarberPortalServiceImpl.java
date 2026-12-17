@@ -20,6 +20,7 @@ import com.BarbershopAppointmentBooking.mvc.service.BarberPortalService;
 import com.BarbershopAppointmentBooking.mvc.service.CloudinaryImageService;
 import com.BarbershopAppointmentBooking.mvc.service.PayrollService;
 import com.BarbershopAppointmentBooking.mvc.service.ScheduleService;
+import com.BarbershopAppointmentBooking.mvc.utils.AppointmentTiming;
 import com.BarbershopAppointmentBooking.mvc.utils.BarberImageValidation;
 import jakarta.persistence.EntityManager;
 import jakarta.validation.Validator;
@@ -212,12 +213,14 @@ public class BarberPortalServiceImpl implements BarberPortalService {
         var holds=bookingHoldRepository.findByAppointmentId(booking.getId()).stream().map(BookingHoldDto::convertToDto).toList();
         if (holds.stream().anyMatch(h -> !Set.of("PAID", "WAIVED").contains(h.getStatus())))
             throw new ScheduleException("Khách cần thanh toán đủ cọc trước khi bắt đầu phục vụ.");
+        var now = OffsetDateTime.now(clock);
+        if (AppointmentTiming.overdue(booking.getStatus(), appointmentRepository.findLastEnd(booking.getId()), now))
+            throw new ScheduleException("Lịch đã quá giờ kết thúc. Vui lòng hủy lịch thay vì cập nhật phục vụ.");
         // Duplicate clicks/callbacks are harmless and never lower an already progressed status.
         if ("COMPLETED".equals(detail.getStatus()) || (!complete && "IN_PROGRESS".equals(detail.getStatus())))
             return task(detail,branchTimezone(barber));
         if (!(complete ? "IN_PROGRESS" : "CONFIRMED").equals(detail.getStatus()))
             throw new ScheduleException(complete ? "Chỉ hoàn thành công việc đang phục vụ." : "Chỉ bắt đầu công việc đã xác nhận.");
-        var now=OffsetDateTime.now(clock);
         if (!complete) {
             if (!"ACTIVE".equals(getBranchDto(barber.getBranchId()).getStatus()))
                 throw new ScheduleException("Chi nhánh đã ngừng hoạt động. Hãy liên hệ quản lý.");
@@ -277,7 +280,11 @@ public class BarberPortalServiceImpl implements BarberPortalService {
         var booking=AppointmentDto.convertToDto(appointmentRepository.findById(line.getAppointmentId()).orElseThrow(() -> new ScheduleException("Không tìm thấy dữ liệu yêu cầu.")));
         var stage=getServiceStageDto(visit.getServiceStageId());
         var holds=bookingHoldRepository.findByAppointmentId(booking.getId()).stream().map(BookingHoldDto::convertToDto).toList();
-        return BarberPortalViews.Task.convertToDto(detail,booking,line,stage,holds.isEmpty()?"NONE":holds.getFirst().getStatus(),timezone);
+        var end = appointmentRepository.findLastEnd(booking.getId());
+        boolean overdue = AppointmentTiming.OPEN.contains(detail.getStatus())
+                && AppointmentTiming.overdue(booking.getStatus(), end, OffsetDateTime.now(clock));
+        return BarberPortalViews.Task.convertToDto(detail,booking,line,stage,holds.isEmpty()?"NONE":holds.getFirst().getStatus(),
+                timezone,end,overdue);
     }
 
     private BarberDto requireBarber(Long id, boolean lock) {
@@ -310,7 +317,7 @@ public class BarberPortalServiceImpl implements BarberPortalService {
         if (input==null || !validator.validate(input).isEmpty()) throw new ScheduleException("Dữ liệu hồ sơ hoặc portfolio không hợp lệ.");
     }
     private static String trim(String text) { return text==null ? "" : text.trim(); }
-    private static long count(List<BarberPortalViews.Task> tasks,String status) { return tasks.stream().filter(t->status.equals(t.status())).count(); }
+    private static long count(List<BarberPortalViews.Task> tasks,String status) { return tasks.stream().filter(t->!t.overdue() && status.equals(t.status())).count(); }
 
     private <E, D> D refreshDto(E entity, Function<E, D> convertToDto) {
         entityManager.flush();

@@ -302,6 +302,9 @@ public class NotificationServiceImpl implements NotificationService {
         body.put("contactName", appointment.getContactName());
         body.put("startsAt", schedule.getStartsAt() != null ? schedule.getStartsAt().toString() : null);
         body.put("type", type);
+        if (CANCELLED.equals(type)) {
+            body.put("cancellationReason", appointment.getCancellationReason());
+        }
         body.put("channel", channel);
         try {
             return objectMapper.writeValueAsString(body);

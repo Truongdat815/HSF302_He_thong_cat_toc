@@ -23,6 +23,7 @@ import com.BarbershopAppointmentBooking.mvc.repository.PaymentAllocationReposito
 import com.BarbershopAppointmentBooking.mvc.repository.PaymentRepository;
 import com.BarbershopAppointmentBooking.mvc.service.ReportService;
 import com.BarbershopAppointmentBooking.mvc.service.ReviewQueryService;
+import com.BarbershopAppointmentBooking.mvc.utils.AppointmentTiming;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -570,8 +571,10 @@ public class ReportServiceImpl implements ReportService {
             List<AppointmentDetail> details =
                     appointmentDetailRepository.findByAppointmentScheduleAppointmentServiceAppointmentIdOrderByStartsAtAsc(id);
             OffsetDateTime scheduledAt = null;
+            OffsetDateTime lastEnd;
             String primaryBarberName = null;
             if (!details.isEmpty()) {
+                lastEnd = details.stream().map(AppointmentDetail::getEndsAt).max(OffsetDateTime::compareTo).orElse(null);
                 AppointmentDetail firstDetail = details.get(0);
                 scheduledAt = firstDetail.getStartsAt();
                 if (firstDetail.getBarber() != null) {
@@ -580,6 +583,7 @@ public class ReportServiceImpl implements ReportService {
             } else {
                 List<AppointmentSchedule> schedules =
                         appointmentScheduleRepository.findByAppointmentServiceAppointmentIdOrderByStartsAtAsc(id);
+                lastEnd = schedules.stream().map(AppointmentSchedule::getEndsAt).max(OffsetDateTime::compareTo).orElse(null);
                 if (!schedules.isEmpty()) {
                     scheduledAt = schedules.get(0).getStartsAt();
                 }
@@ -605,7 +609,8 @@ public class ReportServiceImpl implements ReportService {
                     appointment.getCreatedAt(),
                     agreedTotal,
                     netPaidMap.getOrDefault(id, BigDecimal.ZERO),
-                    appointment.getStatus(),
+                    AppointmentTiming.overdue(appointment.getStatus(), lastEnd, OffsetDateTime.now(clock))
+                            ? "OVERDUE" : appointment.getStatus(),
                     hold != null ? hold.getStatus() : "NONE"));
         }
         return rows;

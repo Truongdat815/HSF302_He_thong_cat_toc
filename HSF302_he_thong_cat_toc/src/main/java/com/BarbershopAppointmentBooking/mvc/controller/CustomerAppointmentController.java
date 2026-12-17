@@ -96,7 +96,6 @@ public class CustomerAppointmentController {
                                      HttpSession session,
                                      Model model) {
         Long customerId = resolveSessionCustomerId(session);
-        bookingService.expirePastDayNoShows();
         List<AppointmentViewDto> appointments = bookingService.getCustomerAppointments(customerId, tab, keyword);
         List<AppointmentViewDto> all = bookingService.getCustomerAppointments(customerId, "ALL", null);
 
@@ -112,7 +111,8 @@ public class CustomerAppointmentController {
             reviewTargetsByApptId.put(appt.getAppointmentId(), collapseComboReviewTargets(appt.getSchedules(), reviewsByDetailId));
         }
 
-        long upcomingCount = all.stream().filter(a -> isUpcoming(a.getStatus())).count();
+        long upcomingCount = all.stream().filter(AppointmentViewDto::isUpcoming).count();
+        model.addAttribute("overdueCount", all.stream().filter(AppointmentViewDto::isOverdue).count());
         long completedCount = all.stream().filter(a -> "COMPLETED".equalsIgnoreCase(a.getStatus())).count();
         long cancelledCount = all.stream().filter(a -> "CANCELLED".equalsIgnoreCase(a.getStatus()) || "NO_SHOW".equalsIgnoreCase(a.getStatus())).count();
 
@@ -227,16 +227,6 @@ public class CustomerAppointmentController {
             }
         }
         return result;
-    }
-
-    private boolean isUpcoming(String status) {
-        if (status == null) {
-            return false;
-        }
-        return "PENDING".equalsIgnoreCase(status)
-                || "CONFIRMED".equalsIgnoreCase(status)
-                || "CHECKED_IN".equalsIgnoreCase(status)
-                || "IN_PROGRESS".equalsIgnoreCase(status);
     }
 
     private Long resolveSessionCustomerId(HttpSession session) {
