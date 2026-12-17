@@ -1,5 +1,6 @@
 package com.BarbershopAppointmentBooking.mvc.dto.request;
 
+import com.BarbershopAppointmentBooking.mvc.validation.WholeVnd;
 import jakarta.validation.constraints.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -19,7 +20,8 @@ public class ServiceForm {
     private Long serviceCategoryId;
     @NotNull(message = "Vui lòng nhập giá.")
     @PositiveOrZero(message = "Giá không được âm.")
-    @Digits(integer = 12, fraction = 2, message = "Giá tối đa 12 chữ số nguyên và 2 chữ số thập phân.")
+    @Digits(integer = 12, fraction = 2, message = "Giá tối đa 12 chữ số.")
+    @WholeVnd(message = "Giá phải là số nguyên VNĐ, không có số lẻ.")
     private BigDecimal basePrice;
 
     public void setName(String name) {

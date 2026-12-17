@@ -3,7 +3,9 @@ package com.BarbershopAppointmentBooking.mvc.controller;
 import com.BarbershopAppointmentBooking.mvc.dto.request.AdminCustomerCreateRequest;
 import com.BarbershopAppointmentBooking.mvc.dto.request.AdminCustomerUpdateRequest;
 import com.BarbershopAppointmentBooking.mvc.dto.request.CustomerTierRequest;
+import com.BarbershopAppointmentBooking.mvc.exception.CustomerHasOpenAppointmentsException;
 import com.BarbershopAppointmentBooking.mvc.exception.CustomerManagementException;
+import com.BarbershopAppointmentBooking.mvc.service.AccountSessionService;
 import com.BarbershopAppointmentBooking.mvc.service.AdminCustomerService;
 import com.BarbershopAppointmentBooking.mvc.service.CustomerService;
 import com.BarbershopAppointmentBooking.mvc.utils.CurrentActorResolver;
@@ -29,6 +31,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class AdminCustomerController {
 
     private final AdminCustomerService adminCustomerService;
+    private final AccountSessionService accountSessionService;
     private final CustomerService customerService;
     private final CurrentActorResolver currentActorResolver;
 
@@ -100,10 +103,30 @@ public class AdminCustomerController {
 
     @PostMapping("/{id}/status")
     public String setStatus(@PathVariable Long id, @RequestParam boolean active,
+                            @RequestParam(defaultValue = "false") boolean cancelOpenAppointments,
                             @RequestParam(required = false) String returnUrl, RedirectAttributes redirect) {
-        run(redirect, active ? "Đã mở khóa tài khoản khách." : "Đã khóa tài khoản khách. Khách không đăng nhập được nữa.",
-                () -> adminCustomerService.setCustomerActive(id, active));
+        try {
+            int cancelled = adminCustomerService.setCustomerActive(id, active, cancelOpenAppointments);
+            if (active) {
+                redirect.addFlashAttribute("successMessage", "Đã mở khóa tài khoản khách.");
+            } else {
+                // Khách đang đăng nhập ở đâu cũng bị đăng xuất ở thao tác kế tiếp, không đặt/hủy/đổi lịch tiếp được.
+                accountSessionService.expireSessions(id);
+                redirect.addFlashAttribute("successMessage", cancelled > 0
+                        ? "Đã khóa tài khoản và hủy " + cancelled + " lịch hẹn chưa xử lý. Khách bị đăng xuất khỏi mọi thiết bị."
+                        : "Đã khóa tài khoản khách. Khách bị đăng xuất khỏi mọi thiết bị và không đăng nhập được nữa.");
+            }
+        } catch (CustomerHasOpenAppointmentsException ex) {
+            redirect.addFlashAttribute("errorMessage", ex.getMessage());
+            redirect.addFlashAttribute("lockConflict", new LockConflict(id, ex.getAppointmentCodes(), returnUrl));
+        } catch (CustomerManagementException ex) {
+            redirect.addFlashAttribute("errorMessage", ex.getMessage());
+        }
         return back(returnUrl);
+    }
+
+    /** Khách còn lịch hẹn chưa xử lý: trang mở hộp thoại để Admin xác nhận khóa và hủy các lịch này. */
+    public record LockConflict(Long customerId, java.util.List<String> appointmentCodes, String returnUrl) {
     }
 
     @PostMapping("/tiers")
