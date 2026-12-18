@@ -236,7 +236,10 @@
     let when = '';
     let done = false;
     if (isCombo) {
-      const stages = [...stageRows.querySelectorAll('fieldset')].map(card => ({day: card.querySelector('input[type="date"]').value, hour: card.querySelector('select').value}));
+      const stages = [...stageRows.querySelectorAll('fieldset')].map(card => ({
+        day: (card.querySelector('input[type="date"]') || card.querySelector('input[name$="appointmentDate"]'))?.value || '',
+        hour: card.querySelector('select')?.value || ''
+      }));
       const filled = stages.filter(stage => stage.hour);
       when = filled.map(stage => stage.hour + ', ' + dayName(stage.day, first).toLowerCase() + ' ' + shortDay(stage.day)).join('\n');
       done = stages.length > 0 && filled.length === stages.length;
