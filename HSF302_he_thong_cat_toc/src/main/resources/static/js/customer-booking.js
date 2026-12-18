@@ -76,6 +76,12 @@
     return response.json();
   }
 
+  async function htmlFragment(url, params) {
+    const response = await fetch(url + '?' + new URLSearchParams(params));
+    if (!response.ok) throw new Error('Không tải được dữ liệu');
+    return response.text();
+  }
+
   function serviceParams() {
     const params = new URLSearchParams({branchId: branch.value});
     chosenServices().forEach(input => params.append('serviceIds', input.value));
@@ -193,8 +199,12 @@
     if (!fixed || !hasPrice) return;
     const params = mode === 'combo'
       ? {branchId: comboBranch.value, serviceIds: service.value, barberId: fixed} : serviceParams();
-    json('/api/booking/quote', params).then(value => {
-      if (request === quoteRequest) showPrice(value, false);
+    htmlFragment('/booking/fragments/quote', params).then(html => {
+      if (request !== quoteRequest) return;
+      const box = document.createElement('div');
+      box.innerHTML = html;
+      const amount = Number(box.querySelector('[data-amount]')?.dataset.amount);
+      showPrice(Number.isFinite(amount) ? amount : fallback, !Number.isFinite(amount));
     }).catch(() => {
       if (request === quoteRequest) showPrice(fallback, true);
     });
@@ -225,20 +235,13 @@
     params.set('date', date.value);
     status.textContent = 'Đang tải giờ trống…';
     try {
-      const result = await json(slots.dataset.slotsUrl, params);
+      const html = await htmlFragment(slots.dataset.slotsUrl, params);
       if (request !== singleRequest) return;
       status.textContent = '';
-      const available = result.filter(slot => slot.available);
-      id('slots-empty-alert').classList.toggle('hidden', available.length > 0);
-      for (const entry of available) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.dataset.time = entry.startTime.slice(0, 5);
-        button.textContent = button.dataset.time;
-        button.className = 'slot-btn rounded-xl border border-outline-variant px-2 py-2.5 text-sm font-bold tabular-nums';
-        slots.append(button);
-      }
-      if (available.some(entry => entry.startTime.slice(0, 5) === selected.slice(0, 5))) time.value = selected.slice(0, 5);
+      slots.innerHTML = html;
+      const buttons = [...slots.querySelectorAll('.slot-btn')];
+      id('slots-empty-alert').classList.toggle('hidden', buttons.length > 0);
+      if (buttons.some(btn => btn.dataset.time === selected.slice(0, 5))) time.value = selected.slice(0, 5);
       markSlot(time.value);
     } catch {
       if (request !== singleRequest) return;

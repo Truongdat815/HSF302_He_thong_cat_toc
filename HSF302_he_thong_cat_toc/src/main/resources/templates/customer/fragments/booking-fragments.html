@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Fragment 1: Danh sách khung giờ trống đặt lịch (dùng cho /booking và /admin/appointments) -->
+<th:block th:fragment="bookingSlots">
+  <button type="button"
+          th:each="slot : ${slots}"
+          th:if="${slot.available}"
+          th:attr="data-time=${#temporals.format(slot.startTime, 'HH:mm')}"
+          th:text="${#temporals.format(slot.startTime, 'HH:mm')}"
+          class="slot-btn rounded-xl border border-outline-variant px-2 py-2.5 text-sm font-bold tabular-nums"></button>
+</th:block>
+
+<!-- Fragment 2: Danh sách khung giờ trống đổi lịch / điều phối thợ (dùng cho /my-appointments và /admin/appointments) -->
+<th:block th:fragment="reassignmentSlots">
+  <p th:if="${slotError != null}"
+     data-slot-error="true"
+     class="text-xs font-semibold text-deep-red"
+     th:text="${slotError}"></p>
+  <p th:if="${slotError == null and #lists.isEmpty(slotTimes)}"
+     data-slot-empty="true"
+     class="text-xs text-on-surface-variant">Thợ không đi làm hoặc đã kín lịch trong ngày này. Hãy chọn thợ hoặc ngày khác.</p>
+  <div th:if="${slotError == null and !#lists.isEmpty(slotTimes)}"
+       class="space-y-1.5"
+       th:attr="data-slot-count=${#lists.size(slotTimes)}">
+    <p class="text-xs text-on-surface-variant"
+       th:text="|Chọn khung giờ trống (${#lists.size(slotTimes)} khung giờ):|"></p>
+    <div class="flex flex-wrap gap-1.5">
+      <button type="button"
+              th:each="hhmm : ${slotTimes}"
+              th:attr="data-time=${hhmm}"
+              th:text="${hhmm}"
+              class="ui-button"></button>
+    </div>
+  </div>
+</th:block>
+
+<!-- Fragment 3: Báo giá tạm tính theo hạng thợ (dùng cho /booking) -->
+<th:block th:fragment="bookingQuote">
+  <span th:attr="data-amount=${estimatedTotal}" th:text="${@catalogFormatter.vnd(estimatedTotal)}"></span>
+</th:block>
+
+</body>
+</html>
