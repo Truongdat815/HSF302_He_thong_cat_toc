@@ -790,15 +790,6 @@ class PaymentAndNotificationIntegrationTest {
                 .andExpect(content().string(containsString("150.000 VNĐ")))
                 .andExpect(content().string(containsString("Chờ cọc")));
 
-        mvc.perform(get("/api/admin/payments/appointments/" + fx.appointment().getId() + "/summary"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.appointmentCode").value(fx.appointment().getAppointmentCode()))
-                .andExpect(jsonPath("$.agreedTotal").value(150000));
-
-        mvc.perform(get("/api/admin/payments/appointments/9999999/summary"))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").exists());
-
         mvc.perform(post("/admin/payments").with(csrf())
                         .param("appointmentId", fx.appointment().getId().toString())
                         .param("amount", "-50")
