@@ -55,12 +55,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -445,31 +445,34 @@ class ReviewBadgeProfileIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(draftWork.getTitle())));
 
-        mvc.perform(get("/api/barbers/{id}/available-slots", barber.getId())
+        mvc.perform(get("/customer/barbers/{id}/fragments/available-slots", barber.getId()).with(anonymous())
                         .param("date", targetDate.toString())
                         .param("serviceId", service.getId().toString()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.reason").value("AVAILABLE"))
-                .andExpect(jsonPath("$.durationMinutes").value(60))
-                .andExpect(jsonPath("$.slots[0].startTime").value("09:00"));
+                .andExpect(content().contentTypeCompatibleWith("text/html"))
+                .andExpect(content().string(containsString("data-reason=\"AVAILABLE\"")))
+                .andExpect(content().string(containsString("data-duration=\"60\"")))
+                .andExpect(content().string(containsString(">09:00</a>")))
+                .andExpect(content().string(containsString("date=" + targetDate)))
+                .andExpect(content().string(containsString("serviceId=" + service.getId())));
 
-        mvc.perform(get("/api/barbers/{id}/available-slots", barber.getId())
+        mvc.perform(get("/customer/barbers/{id}/fragments/available-slots", barber.getId()).with(anonymous())
                         .param("date", branchToday.plusDays(30).toString()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.reason").value("UNAVAILABLE"))
-                .andExpect(jsonPath("$.slots").isEmpty());
+                .andExpect(content().string(containsString("data-reason=\"UNAVAILABLE\"")))
+                .andExpect(content().string(not(containsString("href="))));
     }
 
     @Test
     void returns404ForMissingOrInactiveBarberAccountOrBranch() throws Exception {
         mvc.perform(get("/customer/barbers/{id}", 999999L)).andExpect(status().isNotFound());
         mvc.perform(get("/customer/barber-profile").param("id", "999999")).andExpect(status().isNotFound());
-        mvc.perform(get("/api/barbers/{id}/available-slots", 999999L)).andExpect(status().isNotFound());
+        mvc.perform(get("/customer/barbers/{id}/fragments/available-slots", 999999L)).andExpect(status().isNotFound());
 
         barber.setStatus("INACTIVE");
         em.flush();
         mvc.perform(get("/customer/barbers/{id}", barber.getId())).andExpect(status().isNotFound());
-        mvc.perform(get("/api/barbers/{id}/available-slots", barber.getId())).andExpect(status().isNotFound());
+        mvc.perform(get("/customer/barbers/{id}/fragments/available-slots", barber.getId())).andExpect(status().isNotFound());
         assertThatThrownBy(() -> barberProfileService.getPublicProfile(barber.getId()))
                 .isInstanceOf(Tv5ValidationException.class);
 

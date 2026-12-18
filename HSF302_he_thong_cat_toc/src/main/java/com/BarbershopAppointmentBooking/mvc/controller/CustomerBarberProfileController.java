@@ -1,6 +1,5 @@
 package com.BarbershopAppointmentBooking.mvc.controller;
 
-import com.BarbershopAppointmentBooking.mvc.dto.response.BarberProfileViews;
 import com.BarbershopAppointmentBooking.mvc.dto.response.CatalogViews;
 import com.BarbershopAppointmentBooking.mvc.exception.Tv5ValidationException;
 import com.BarbershopAppointmentBooking.mvc.service.BarberProfileService;
@@ -14,7 +13,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
@@ -44,15 +42,17 @@ public class CustomerBarberProfileController {
         return renderProfile(id, model);
     }
 
-    @GetMapping("/api/barbers/{id}/available-slots")
-    @ResponseBody
-    public BarberProfileViews.SlotLookupResponse availableSlots(
+    @GetMapping("/customer/barbers/{id}/fragments/available-slots")
+    public String availableSlots(
             @PathVariable Long id,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-            @RequestParam(required = false) Long serviceId
+            @RequestParam(required = false) Long serviceId,
+            Model model
     ) {
         try {
-            return barberProfileService.lookupAvailableSlots(id, date, serviceId);
+            model.addAttribute("availability", barberProfileService.lookupAvailableSlots(id, date, serviceId));
+            model.addAttribute("serviceId", serviceId);
+            return "customer/fragments/booking-fragments :: barberProfileSlots";
         } catch (Tv5ValidationException ex) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, ex.getMessage());
         }

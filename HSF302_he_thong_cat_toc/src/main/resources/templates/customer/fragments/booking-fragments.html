@@ -41,5 +41,17 @@
   <span th:attr="data-amount=${estimatedTotal}" th:text="${@catalogFormatter.vnd(estimatedTotal)}"></span>
 </th:block>
 
+
+<div th:fragment="barberProfileSlots" data-slot-result
+     th:attr="data-reason=${availability.reason},data-duration=${availability.durationMinutes}">
+  <p data-slot-message th:text="${availability.message}"></p>
+  <div data-slot-links>
+    <a th:each="slot : ${availability.slots}"
+       th:href="@{/booking(barberId=${availability.barberId},branchId=${availability.branchId},date=${availability.date},time=${slot.startTime},serviceId=${serviceId})}"
+       th:text="${slot.startTime}"
+       class="px-3.5 py-2 rounded-xl border border-outline-variant bg-surface-low text-xs font-bold text-on-surface tabular-nums hover:bg-muted-gold hover:text-matte-black hover:border-muted-gold transition"></a>
+  </div>
+</div>
+
 </body>
 </html>
