@@ -13,6 +13,7 @@ import com.BarbershopAppointmentBooking.mvc.service.CustomerService;
 import com.BarbershopAppointmentBooking.mvc.service.PaymentService;
 import com.BarbershopAppointmentBooking.mvc.utils.BookingMessages;
 import com.BarbershopAppointmentBooking.mvc.utils.PhoneNumbers;
+import com.BarbershopAppointmentBooking.mvc.service.ScheduleService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -43,6 +44,7 @@ public class AdminAppointmentController {
     private static final String DEFAULT_WALKIN_PASSWORD = "Test@123";
 
     private final BookingService bookingService;
+    private final ScheduleService schedules;
     private final CustomerService customerService;
     private final AdminCustomerService adminCustomerService;
     private final PaymentService paymentService;
@@ -108,6 +110,9 @@ public class AdminAppointmentController {
         model.addAttribute("view", section);
         model.addAttribute("today", today);
         model.addAttribute("maxDate", today.plusDays(14));
+        var catalog = schedules.getCatalog();
+        model.addAttribute("stageOptions", catalog.stages());
+        model.addAttribute("barberOptions", catalog.barbers());
         return "admin/appointments";
     }
 
@@ -204,5 +209,11 @@ public class AdminAppointmentController {
             redirectAttributes.addFlashAttribute("errorMessage", BookingMessages.localize(ex));
         }
         return "redirect:/admin/appointments";
+    }
+
+    @GetMapping("/duty")
+    public String duty(@RequestParam Long branchId, @RequestParam java.time.LocalDate date, Model model) {
+        model.addAttribute("duty", schedules.getDailyRosters(branchId, date, date).stream().findFirst().orElse(null));
+        return "fragments/booking-times :: duty";
     }
 }

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="times" data-time-options>
+  <button type="button" th:each="time : ${times}" th:with="label=${#temporals.format(time,'HH:mm')}"
+          th:attr="data-time=${label}" th:text="${label}" aria-pressed="false"></button>
+  <p th:if="${#lists.isEmpty(times)}">Không còn giờ trống trong ngày đã chọn.</p>
+</div>
+<div th:fragment="profile" data-profile-times th:attr="data-reason=${availability.reason},data-duration=${availability.durationMinutes}">
+  <p th:text="${availability.message}"></p>
+  <a th:each="slot : ${availability.slots}" th:text="${slot.startTime}"
+     th:href="@{/booking(barberId=${availability.barberId},branchId=${availability.branchId},date=${availability.date},time=${slot.startTime},serviceId=${serviceId})}"
+     class="px-3.5 py-2 rounded-xl border border-outline-variant bg-surface-low text-xs font-bold text-on-surface tabular-nums hover:bg-muted-gold hover:text-matte-black transition"></a>
+</div>
+<select th:fragment="duty" data-duty>
+  <option th:each="id, pos : ${duty?.barberIds}" th:value="${id}" th:text="${duty.barbers[pos.index]}"></option>
+</select>
+</body>
+</html>

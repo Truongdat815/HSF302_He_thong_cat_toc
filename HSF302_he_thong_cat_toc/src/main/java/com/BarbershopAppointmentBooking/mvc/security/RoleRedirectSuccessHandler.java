@@ -77,7 +77,7 @@ public class RoleRedirectSuccessHandler implements AuthenticationSuccessHandler 
         if (contextPath != null && !contextPath.isEmpty() && path.startsWith(contextPath)) {
             path = path.substring(contextPath.length());
         }
-        if (path.startsWith("/admin") || path.startsWith("/swagger-ui") || path.startsWith("/v3/api-docs")) {
+        if (path.startsWith("/admin")) {
             return Roles.ADMIN.equals(role);
         }
         if (path.startsWith("/barber")) {

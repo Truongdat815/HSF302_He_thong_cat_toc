@@ -70,12 +70,6 @@
     showStep(previousStep, previousStep === 1 ? 'single' : mode);
   });
 
-  async function json(url, params) {
-    const response = await fetch(url + '?' + new URLSearchParams(params));
-    if (!response.ok) throw new Error('Không tải được dữ liệu');
-    return response.json();
-  }
-
   async function htmlFragment(url, params) {
     const response = await fetch(url + '?' + new URLSearchParams(params));
     if (!response.ok) throw new Error('Không tải được dữ liệu');
@@ -593,11 +587,11 @@
         item.status.textContent = 'Đang tải giờ trống…';
         item.retry.classList.add('hidden');
         try {
-          const results = await Promise.all(candidates.map(barberId => json('/api/schedule/availability', {
+          const results = await Promise.all(candidates.map(barberId => bookingTimes(slots.dataset.stageUrl, {
             branchId: comboBranch.value, stageId: item.stage.id, barberId, date: item.day.value
           })));
           if (request !== comboRequest) return;
-          item.rawSlots = [...new Set(results.flatMap(result => result.slots.map(slot => slot.start.slice(11, 16))))].sort();
+          item.rawSlots = [...new Set(results.flatMap(result => result.map(button => button.dataset.time)))].sort();
           item.rawSlotsKey = cacheKey;
         } catch {
           if (request !== comboRequest) return;

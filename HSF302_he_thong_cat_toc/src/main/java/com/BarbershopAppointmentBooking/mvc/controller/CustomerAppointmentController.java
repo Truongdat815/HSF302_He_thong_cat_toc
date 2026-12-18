@@ -15,6 +15,7 @@ import com.BarbershopAppointmentBooking.mvc.service.PaymentService;
 import com.BarbershopAppointmentBooking.mvc.service.ReviewService;
 import com.BarbershopAppointmentBooking.mvc.utils.BookingMessages;
 import jakarta.servlet.http.HttpSession;
+import com.BarbershopAppointmentBooking.mvc.service.ScheduleService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -43,6 +44,7 @@ import java.util.stream.Collectors;
 public class CustomerAppointmentController {
 
     private final BookingService bookingService;
+    private final ScheduleService schedules;
     private final ReviewService reviewService;
     private final PaymentService paymentService;
 
@@ -134,6 +136,9 @@ public class CustomerAppointmentController {
         model.addAttribute("completedCount", completedCount);
         model.addAttribute("cancelledCount", cancelledCount);
         model.addAttribute("barbers", bookingService.getEligibleBarbers(null, null));
+        var catalog = schedules.getCatalog();
+        model.addAttribute("stageOptions", catalog.stages());
+        model.addAttribute("barberOptions", catalog.barbers());
         return "customer/my-appointments";
     }
 
