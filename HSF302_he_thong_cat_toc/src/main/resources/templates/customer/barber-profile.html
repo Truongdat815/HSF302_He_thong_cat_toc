@@ -189,7 +189,7 @@
         </section>
 
         <section id="slot-lookup-widget"
-                 th:attr="data-barber-id=${profile.barber.id},data-branch-id=${profile.barber.branchId},data-default-date=${profile.defaultDate}"
+                 th:attr="data-slot-url=@{/customer/barbers/{id}/fragments/available-slots(id=${profile.barber.id})},data-default-date=${profile.defaultDate}"
                  class="bg-white rounded-2xl border border-outline-variant/80 p-6 space-y-4 shadow-sm">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
@@ -378,8 +378,7 @@
     (() => {
       const widget = document.getElementById('slot-lookup-widget');
       if (widget) {
-        const barberId = widget.dataset.barberId;
-        const branchId = widget.dataset.branchId;
+        const slotUrl = widget.dataset.slotUrl;
         const defaultDate = widget.dataset.defaultDate;
         const serviceSelect = document.getElementById('slot-service-select');
         const statusEl = document.getElementById('slot-status');
@@ -387,6 +386,7 @@
         const stickyHint = document.getElementById('sticky-slot-hint');
         const dateButtons = Array.from(widget.querySelectorAll('[data-slot-date]'));
         let activeDate = defaultDate;
+        let pendingRequest;
 
         function markSelected(dateStr) {
           activeDate = dateStr;
@@ -404,6 +404,9 @@
 
         async function loadSlots(dateStr) {
           if (!dateStr) return;
+          pendingRequest?.abort();
+          const request = new AbortController();
+          pendingRequest = request;
           markSelected(dateStr); if (stickyHint) stickyHint.textContent = '';
           statusEl.textContent = 'Đang kiểm tra khung giờ trống...';
           gridEl.replaceChildren();
@@ -413,38 +416,30 @@
           if (serviceId) params.set('serviceId', serviceId);
 
           try {
-            const resp = await fetch('/api/barbers/' + encodeURIComponent(barberId) + '/available-slots?' + params.toString(), {
-              headers: { 'Accept': 'application/json' }
+            const resp = await fetch(slotUrl + '?' + params, {
+              headers: { Accept: 'text/html' },
+              signal: request.signal
             });
+            if (request.signal.aborted) return;
             if (!resp.ok) {
               statusEl.textContent = 'Không thể tải khung giờ trống lúc này.';
               return;
             }
-            const data = await resp.json();
-            statusEl.textContent = data.message || '';
-            if (!Array.isArray(data.slots) || data.slots.length === 0) {
+            const html = await resp.text();
+            if (request.signal.aborted) return;
+            const fragment = new DOMParser().parseFromString(html, 'text/html').querySelector('[data-slot-result]');
+            if (!fragment) {
+              statusEl.textContent = 'Không thể tải khung giờ trống lúc này.';
               return;
             }
-            const fragment = document.createDocumentFragment();
-            for (const slot of data.slots) {
-              const link = document.createElement('a');
-              const bookingParams = new URLSearchParams({
-                barberId: barberId,
-                branchId: branchId,
-                date: dateStr,
-                time: slot.startTime
-              });
-              if (serviceId) bookingParams.set('serviceId', serviceId);
-              link.href = '/booking?' + bookingParams.toString();
-              link.className = 'px-3.5 py-2 rounded-xl border border-outline-variant bg-surface-low text-xs font-bold text-on-surface tabular-nums hover:bg-muted-gold hover:text-matte-black hover:border-muted-gold transition';
-              link.textContent = slot.startTime;
-              fragment.appendChild(link);
-            }
-            gridEl.appendChild(fragment);
-            if (stickyHint && dateStr === activeDate && data.slots.length > 0) {
-              stickyHint.textContent = 'Còn trống ' + data.slots[0].startTime.slice(0, 5) + ' ngày ' + dateStr.slice(5).split('-').reverse().join('/');
+            statusEl.textContent = fragment.querySelector('[data-slot-message]').textContent;
+            const links = fragment.querySelector('[data-slot-links]');
+            gridEl.replaceChildren(...links.children);
+            if (stickyHint && gridEl.firstElementChild) {
+              stickyHint.textContent = 'Còn trống ' + gridEl.firstElementChild.textContent + ' ngày ' + dateStr.slice(5).split('-').reverse().join('/');
             }
           } catch {
+            if (request.signal.aborted) return;
             statusEl.textContent = 'Không thể kết nối máy chủ để tải khung giờ.';
           }
         }

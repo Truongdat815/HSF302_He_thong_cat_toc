@@ -46,7 +46,7 @@ Theo dõi tiến độ phần TV1 (F01, F02, F03, F04, F31). Quyết định ngh
 
 - [x] Merge `origin/dev` vào nhánh (không force push). Trùng `AdminRepository`: lấy bản của TV5 (đầy đủ hơn). Bản vá của TV1 trong `BookingServiceImpl`, menu header, form hủy lịch vẫn giữ sau khi gộp tự động.
 - [x] `CurrentActorResolver` của TV5 đọc `authenticatedAccountId` và `loggedInCustomerId` do TV1 cung cấp, không cần sửa.
-- [x] Mở công khai trang của TV5: `/customer/barbers/{id}`, `/customer/barber-profile`, `/customer/articles/**`, `/api/barbers/*/available-slots`. `/api/admin/**` cần ADMIN; `/reviews/**` cần CUSTOMER.
+- [x] Mở công khai trang của TV5: `/customer/barbers/{id}`, `/customer/barber-profile`, `/customer/articles/**`, `/customer/barbers/*/fragments/available-slots`. `/api/admin/**` cần ADMIN; `/reviews/**` cần CUSTOMER.
 - [x] Form hoàn tiền `admin/payments.html` thêm `th:action` để có token CSRF.
 - [x] 5 test của TV5 thêm đăng nhập (`@WithMockUser`) và CSRF; `LocalE2eRenderSmokeTest` mở `/my-appointments` với khách cụ thể vì trang không còn hiện lịch của mọi khách.
 - [x] TV5 đã có `CustomerMetricsService` (lượt ghé, chi tiêu): F31 dùng lại.

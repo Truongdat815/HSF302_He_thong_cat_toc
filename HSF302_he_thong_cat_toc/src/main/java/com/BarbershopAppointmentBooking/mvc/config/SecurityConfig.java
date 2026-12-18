@@ -68,7 +68,7 @@ public class SecurityConfig {
                 // Trang công khai của TV5: hồ sơ thợ, bài viết, giờ trống của thợ
                 .requestMatchers(HttpMethod.GET, "/customer/barbers/**", "/customer/barber-profile",
                         "/customer/barber-profile.html", "/customer/articles", "/customer/articles.html",
-                        "/customer/articles/**", "/api/barbers/*/available-slots").permitAll()
+                        "/customer/articles/**").permitAll()
                 // Khách xem danh mục và hồ sơ công khai. Đặt lịch yêu cầu tài khoản khách hàng.
                 .requestMatchers(HttpMethod.GET, "/").permitAll()
                 .requestMatchers("/booking/success/**", "/booking/fragments/reassignment-slots", "/booking/fragments/slots").hasAnyRole(Roles.CUSTOMER, Roles.ADMIN)

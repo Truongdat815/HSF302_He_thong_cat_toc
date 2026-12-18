@@ -18,7 +18,7 @@
 8. **Exact `BigDecimal` Badge Evaluation & `rankOrder` Convention (`F25`):**
    - `BarberLevelRepository` orders `ASC` (`1 = highest`). `BadgeRule` follows the identical convention: `ORDER BY rankOrder ASC, id ASC` (`1` = highest tier, e.g. `Kéo Vàng`, `2` = `Kéo Bạc`).
    - Evaluate via exact `BigDecimal` cross-multiplication (`BigDecimal.valueOf(ratingSum).compareTo(minAvg.multiply(BigDecimal.valueOf(reviewCount))) >= 0`), avoiding IEEE-754 `Double` rounding drift while preserving `BarberStatsDto(Double avgRating, long reviewCount, String badgeName)` for TV2.
-9. **Public Profile Lock Safety (`F13`):** Never invoke write-locking `ScheduleService.getAvailableSlots(...)` inside `GET /customer/barbers/{id}` page render; read weekly schedule from `ScheduleTemplate` (`status = 'ACTIVE'`) and expose on-demand `GET /api/barbers/{id}/available-slots?date=YYYY-MM-DD`.
+9. **Public Profile Lock Safety (`F13`):** Never invoke write-locking `ScheduleService.getAvailableSlots(...)` inside `GET /customer/barbers/{id}` page render; read weekly schedule from `ScheduleTemplate` (`status = 'ACTIVE'`) and expose on-demand `GET /customer/barbers/{id}/fragments/available-slots?date=YYYY-MM-DD`.
 10. **H2 `MODE=PostgreSQL` & PostgreSQL JDBC Compatibility (`BR13`):** Never mix `Appointment` + `AppointmentSchedule`/`AppointmentDetail` + `Payment`/`PaymentAllocation` in one aggregate query; avoid nullable JPQL params (`:branchId is null or ...`) and DB-specific timezone/truncation SQL functions.
 
 ---
@@ -28,7 +28,7 @@
 | ID | Actor | Flow | User Story |
 |---|---|---|---|
 | **US-C1** | Customer | `F13` | View public barber profile (`/customer/barbers/{id}`), dynamic badge, avg rating, 1–5 star breakdown, `VERIFIED` non-expired certifications, `PUBLISHED` portfolio gallery, level-resolved service prices, weekly working hours, and `PUBLISHED` customer reviews. |
-| **US-C2** | Customer | `F13` | Pick a date (up to 14 days ahead) on the barber profile to check live available slots via `/api/barbers/{id}/available-slots` and jump to `/booking?barberId={id}&branchId={branchId}&date=...`. |
+| **US-C2** | Customer | `F13` | Pick a date (up to 14 days ahead) on the barber profile to check live available slots via `/customer/barbers/{id}/fragments/available-slots` and jump to `/booking?barberId={id}&branchId={branchId}&date=...`. |
 | **US-C3** | Customer | `F24` | Submit 1–5 star rating and comment for each `COMPLETED` `appointment_detail` from `/my-appointments` (`POST /reviews`), with duplicate guard and visible reviewed status. |
 | **US-C4** | Customer | `F26` | Browse `PUBLISHED` articles at `/customer/articles`, read `/customer/articles/{slug}`, and click active linked service booking CTAs (`/booking?serviceId=...&branchId=...`). |
 | **US-A1** | Admin | `F28` | Monitor `/admin/dashboard` with live operational KPIs, 7-day booking trend SVG, top barbers, actionable moderation/outbox alerts, and recent appointments with quick payment links. |
@@ -67,5 +67,5 @@
 ## 4. Use Cases & Route Map
 
 - **Use Cases:** `UC-01` Collection + F19 Auto-Confirm · `UC-02` Partial/Full Refund · `UC-03` Customer Review · `UC-04` Admin Review & Portfolio Moderation · `UC-05` Admin Badge Rules · `UC-06` Public Barber Profile & Slot Lookup · `UC-07` Admin Articles CMS · `UC-08` Customer Article Reader & Booking CTA · `UC-09` Dashboard, Reports & Customer Metrics · `UC-10` Notification Outbox Dispatch/Retry/Cancel.
-- **Customer Routes:** `GET /customer/barbers/{id}` (aliases `/customer/barber-profile`, `/customer/barber-profile.html`), `GET /api/barbers/{id}/available-slots`, `POST /reviews`, `GET /customer/articles`, `GET /customer/articles/{slug}`.
+- **Customer Routes:** `GET /customer/barbers/{id}` (aliases `/customer/barber-profile`, `/customer/barber-profile.html`), `GET /customer/barbers/{id}/fragments/available-slots`, `POST /reviews`, `GET /customer/articles`, `GET /customer/articles/{slug}`.
 - **Admin Routes:** `GET /admin/dashboard`, `GET /admin/reports`, `GET /admin/payments`, `POST /admin/payments`, `POST /admin/payments/{id}/refund`, `GET /admin/reviews`, `POST /admin/reviews/{id}/status`, `POST /admin/portfolios/{id}/status`, `GET|POST /admin/badges/**`, `GET|POST /admin/articles/**`, `GET|POST /admin/notifications/**`.
