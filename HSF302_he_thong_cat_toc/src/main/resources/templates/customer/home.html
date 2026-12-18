@@ -168,9 +168,10 @@
             Áp dụng cho cả khách đã đăng ký tài khoản và khách được tiệm đặt lịch hộ.
           </p>
         </div>
-        <form id="home-lookup-form" class="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto"
-              th:attr="data-endpoint=@{/api/public/appointments/lookup}">
-          <input id="home-lookup-phone" type="tel" required pattern="0[0-9]{9}" maxlength="15"
+        <form id="home-lookup-form" th:action="@{/customer/home#lookup-booking}" method="get"
+              class="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto">
+          <input id="home-lookup-phone" name="lookupPhone" type="tel" required pattern="0[0-9]{9}" maxlength="15"
+                 th:value="${lookupPhone}"
                  placeholder="Nhập SĐT (VD: 0900000002)"
                  class="w-full sm:w-64 rounded-xl border-outline-variant bg-surface-low text-sm font-semibold tabular-nums focus:border-matte-black focus:ring-muted-gold">
           <button type="submit"
@@ -179,96 +180,39 @@
           </button>
         </form>
       </div>
-      <p id="home-lookup-status" class="text-xs font-medium text-on-surface-variant" role="status"></p>
-      <div id="home-lookup-results" class="grid grid-cols-1 md:grid-cols-2 gap-3 hidden"></div>
+
+      <p th:if="${lookupError != null}" th:text="${lookupError}"
+         class="text-xs font-semibold text-deep-red" role="alert"></p>
+
+      <p th:if="${lookupSearched == true and lookupError == null and #lists.isEmpty(lookupAppointments)}"
+         th:text="|Không tìm thấy lịch hẹn sắp tới nào cho số điện thoại ${lookupPhone}.|"
+         class="text-xs font-medium text-on-surface-variant" role="status"></p>
+
+      <p th:if="${lookupSearched == true and lookupError == null and !#lists.isEmpty(lookupAppointments)}"
+         th:text="|Tìm thấy ${#lists.size(lookupAppointments)} lịch hẹn sắp tới cho SĐT ${lookupPhone}:|"
+         class="text-xs font-medium text-on-surface-variant" role="status"></p>
+
+      <div th:if="${lookupSearched == true and lookupError == null and !#lists.isEmpty(lookupAppointments)}"
+           id="home-lookup-results" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div th:each="item : ${lookupAppointments}"
+             class="rounded-xl border border-outline-variant bg-surface-low/60 p-4 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold tabular-nums text-matte-black" th:text="${item.appointmentCode}"></span>
+            <span class="px-2 py-0.5 rounded-full bg-muted-gold-soft text-matte-black text-[11px] font-bold"
+                  th:text="${item.status == 'PENDING' ? 'Chờ xác nhận / cọc' : (item.status == 'CONFIRMED' ? 'Đã xác nhận' : (item.status == 'IN_PROGRESS' ? 'Đang phục vụ' : item.status))}"></span>
+          </div>
+          <p class="font-bold text-sm text-on-surface" th:text="${#strings.listJoin(item.serviceNames, ' + ')}"></p>
+          <p class="text-xs text-on-surface-variant"
+             th:text="|${#temporals.format(item.firstStartsAt, 'HH:mm · dd/MM/yyyy')} · Thợ: ${item.primaryBarberName != null ? item.primaryBarberName : 'Tiệm phân công'} · ${item.branchName}|"></p>
+          <div class="flex items-center justify-between pt-1 border-t border-outline-variant/50 text-xs">
+            <strong class="text-deep-red tabular-nums"
+                    th:text="|${@catalogFormatter.vnd(item.totalPrice)} (${item.totalDurationMinutes} phút)|"></strong>
+            <a th:href="@{/login}" class="font-semibold text-matte-black underline">Đăng nhập để quản lý →</a>
+          </div>
+        </div>
+      </div>
     </section>
   </div>
-
-  <script>
-    (function () {
-      const form = document.getElementById('home-lookup-form');
-      const phoneInput = document.getElementById('home-lookup-phone');
-      const statusEl = document.getElementById('home-lookup-status');
-      const resultsEl = document.getElementById('home-lookup-results');
-      if (!form) return;
-
-      const statusLabels = {
-        PENDING: 'Chờ xác nhận / cọc',
-        CONFIRMED: 'Đã xác nhận',
-        CHECKED_IN: 'Đã đến tiệm',
-        IN_PROGRESS: 'Đang phục vụ'
-      };
-      const fmtMoney = v => Number(v || 0).toLocaleString('vi-VN', {maximumFractionDigits: 0}) + ' VNĐ';
-      const fmtDateTime = iso => {
-        if (!iso) return '—';
-        const d = new Date(iso);
-        return d.toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit'}) + ' · '
-          + d.toLocaleDateString('vi-VN', {day: '2-digit', month: '2-digit', year: 'numeric'});
-      };
-
-      form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const phone = (phoneInput.value || '').trim();
-        resultsEl.replaceChildren();
-        resultsEl.classList.add('hidden');
-        statusEl.textContent = 'Đang tra cứu lịch hẹn sắp tới…';
-        try {
-          const resp = await fetch(form.dataset.endpoint + '?' + new URLSearchParams({phone}));
-          const data = await resp.json();
-          if (!resp.ok) {
-            statusEl.textContent = data.message || 'Số điện thoại không hợp lệ.';
-            return;
-          }
-          const list = data.appointments || [];
-          if (!list.length) {
-            statusEl.textContent = 'Không tìm thấy lịch hẹn sắp tới nào cho số điện thoại ' + data.phone + '.';
-            return;
-          }
-          statusEl.textContent = 'Tìm thấy ' + list.length + ' lịch hẹn sắp tới cho SĐT ' + data.phone + ':';
-          for (const item of list) {
-            const card = document.createElement('div');
-            card.className = 'rounded-xl border border-outline-variant bg-surface-low/60 p-4 space-y-2';
-            const top = document.createElement('div');
-            top.className = 'flex items-center justify-between gap-2';
-            const code = document.createElement('span');
-            code.className = 'text-xs font-bold tabular-nums text-matte-black';
-            code.textContent = item.appointmentCode;
-            const badge = document.createElement('span');
-            badge.className = 'px-2 py-0.5 rounded-full bg-muted-gold-soft text-matte-black text-[11px] font-bold';
-            badge.textContent = statusLabels[item.status] || item.status;
-            top.append(code, badge);
-
-            const title = document.createElement('p');
-            title.className = 'font-bold text-sm text-on-surface';
-            title.textContent = (item.serviceNames || []).join(' + ');
-
-            const meta = document.createElement('p');
-            meta.className = 'text-xs text-on-surface-variant';
-            meta.textContent = fmtDateTime(item.startsAt)
-              + ' · Thợ: ' + (item.primaryBarberName || 'Tiệm phân công')
-              + ' · ' + (item.branchName || '');
-
-            const bottom = document.createElement('div');
-            bottom.className = 'flex items-center justify-between pt-1 border-t border-outline-variant/50 text-xs';
-            const price = document.createElement('strong');
-            price.className = 'text-deep-red tabular-nums';
-            price.textContent = fmtMoney(item.totalPrice) + ' (' + (item.totalDurationMinutes || 0) + ' phút)';
-            const loginLink = document.createElement('a');
-            loginLink.href = '/login';
-            loginLink.className = 'font-semibold text-matte-black underline';
-            loginLink.textContent = 'Đăng nhập để quản lý →';
-            bottom.append(price, loginLink);
-
-            card.append(top, title, meta, bottom);
-            resultsEl.append(card);
-          }
-          resultsEl.classList.remove('hidden');
-        } catch {
-          statusEl.textContent = 'Không thể tra cứu lúc này. Vui lòng thử lại.';
-        }
-      });
-    })();
-  </script>
 
   <dialog class="bh-bear" aria-label="Bộ sưu tập kiểu tóc">
             <img class="bh-bear-photo" hidden src="../../static/img/work-pompadour.jpg" th:src="@{/img/work-pompadour.jpg}" alt="Pompadour">

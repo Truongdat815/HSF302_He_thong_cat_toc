@@ -133,9 +133,9 @@ class BookingIntegrationTest {
                 .andExpect(content().string(containsString("Hiện chưa có chi nhánh nào đang hoạt động")))
                 .andExpect(content().string(containsString("</html>")));
 
-        mvc.perform(get("/api/booking/slots").with(user("customer").roles(Roles.CUSTOMER)).param("date", bookingDate.toString()))
+        mvc.perform(get("/booking/fragments/slots").with(user("customer").roles(Roles.CUSTOMER)).param("date", bookingDate.toString()))
                 .andExpect(status().isOk())
-                .andExpect(content().json("[]"));
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("slot-btn"))));
     }
 
     @Test
@@ -1482,8 +1482,8 @@ class BookingIntegrationTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/my-appointments/" + created.getAppointmentId()));
 
-        // Dynamic reassignment slots API returns valid available slots for seniorBarber
-        mvc.perform(get("/api/booking/reassignment-slots")
+        // Dynamic reassignment slots Thymeleaf fragment returns valid available slots for seniorBarber
+        mvc.perform(get("/booking/fragments/reassignment-slots")
                         .param("appointmentScheduleId", scheduleId.toString())
                         .param("barberId", fx.seniorBarber.getId().toString())
                         .param("date", bookingDate.toString())
@@ -1567,7 +1567,7 @@ class BookingIntegrationTest {
         Long scheduleId = created.getSchedules().getFirst().getScheduleId();
 
         // 3. IDOR: customer2 trying to query reassignment slots of customer1's schedule -> 403 Forbidden
-        mvc.perform(get("/api/booking/reassignment-slots")
+        mvc.perform(get("/booking/fragments/reassignment-slots")
                         .param("appointmentScheduleId", scheduleId.toString())
                         .param("date", bookingDate.toString())
                         .with(user(fx.customer2.getAccount().getPhone()).roles(Roles.CUSTOMER))

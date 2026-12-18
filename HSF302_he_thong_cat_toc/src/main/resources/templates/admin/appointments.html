@@ -181,7 +181,7 @@
   </dialog>
 
   <dialog id="admin-reschedule-modal" class="workspace-dialog" aria-labelledby="admin-reschedule-title">
-    <form th:action="@{/admin/appointments/reschedule}" method="post" class="workspace-stack" th:attr="data-slot-endpoint=@{/api/booking/reassignment-slots}">
+    <form th:action="@{/admin/appointments/reschedule}" method="post" class="workspace-stack" th:attr="data-slot-endpoint=@{/booking/fragments/reassignment-slots}">
       <input type="hidden" id="admin-reschedule-schedule-id" name="appointmentScheduleId">
       <input type="hidden" name="returnBranchId" th:value="${selectedBranchId}">
       <input type="hidden" name="returnDate" th:value="${selectedDate}">
@@ -224,7 +224,7 @@
 
   <dialog id="admin-create-modal" class="workspace-dialog workspace-dialog-wide" aria-labelledby="admin-create-title">
     <form id="admin-create-form" th:action="@{/admin/appointments/create}" method="post" class="workspace-stack"
-          th:attr="data-slots-endpoint=@{/api/booking/slots}">
+          th:attr="data-slots-endpoint=@{/booking/fragments/slots}">
       <div>
         <h3 id="admin-create-title" class="ui-section-title">Tạo lịch hẹn hộ khách</h3>
         <p class="workspace-lead">Chọn dịch vụ, thợ và ngày hẹn — hệ thống tự lọc các khung giờ thực sự trống của thợ.</p>
@@ -485,25 +485,23 @@
           const params = new URLSearchParams({branchId: createBranch.value, date: createDate.value});
           svcIds.forEach(id => params.append('serviceIds', id));
           if (createBarber.value) params.set('barberId', createBarber.value);
-          const data = await loadJson(createForm.dataset.slotsEndpoint + '?' + params.toString());
+          const resp = await fetch(createForm.dataset.slotsEndpoint + '?' + params.toString());
+          if (!resp.ok) throw new Error();
+          const html = await resp.text();
           if (seq !== createSlotSeq) return;
-          const available = (data || []).filter(s => s.available);
-          if (!available.length) {
+          createSlotsGrid.innerHTML = html;
+          const buttons = [...createSlotsGrid.querySelectorAll('button[data-time]')];
+          if (!buttons.length) {
             createSlotStatus.textContent = createBarber.value
               ? 'Thợ đã chọn không có ca trực hoặc đã kín lịch trong ngày này. Hãy chọn ngày hoặc thợ khác.'
               : 'Không còn khung giờ trống nào trong ngày này. Vui lòng chọn ngày khác.';
             return;
           }
-          createSlotStatus.textContent = 'Có ' + available.length + ' khung giờ trống — bấm chọn 1 khung giờ:';
-          for (const slot of available) {
-            const hhmm = String(slot.startTime).slice(0, 5);
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.dataset.time = hhmm;
-            btn.textContent = hhmm;
+          createSlotStatus.textContent = 'Có ' + buttons.length + ' khung giờ trống — bấm chọn 1 khung giờ:';
+          for (const btn of buttons) {
+            const hhmm = btn.dataset.time;
             btn.className = 'rounded-xl border border-outline-variant bg-white px-2 py-1.5 text-xs font-bold tabular-nums hover:border-matte-black transition';
             btn.addEventListener('click', () => setCreateTime(hhmm));
-            createSlotsGrid.append(btn);
           }
         } catch {
           if (seq !== createSlotSeq) return;

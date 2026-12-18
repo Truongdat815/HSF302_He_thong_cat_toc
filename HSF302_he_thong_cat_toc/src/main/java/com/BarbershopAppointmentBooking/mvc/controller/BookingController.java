@@ -34,7 +34,6 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -435,45 +434,58 @@ public class BookingController {
         return "customer/booking-success";
     }
 
-    @GetMapping("/api/booking/slots")
-    @ResponseBody
-    public List<TimeSlotDto> fetchAvailableSlots(@RequestParam(required = false) Long branchId,
-                                                 @RequestParam(required = false) List<Long> serviceIds,
-                                                 @RequestParam(required = false) Long barberId,
-                                                 @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        return bookingService.getAvailableSlots(branchId, serviceIds, barberId, date);
+    @GetMapping("/booking/fragments/slots")
+    public String fetchAvailableSlotsFragment(@RequestParam(required = false) Long branchId,
+                                              @RequestParam(required = false) List<Long> serviceIds,
+                                              @RequestParam(required = false) Long barberId,
+                                              @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                                              Model model) {
+        model.addAttribute("slots", bookingService.getAvailableSlots(branchId, serviceIds, barberId, date));
+        return "customer/fragments/booking-fragments :: bookingSlots";
     }
 
-    @GetMapping("/api/booking/reassignment-slots")
-    @ResponseBody
-    public List<TimeSlotDto> fetchReassignmentSlots(@RequestParam Long appointmentScheduleId,
-                                                    @RequestParam(required = false) Long barberId,
-                                                    @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-                                                    @RequestParam(defaultValue = "false") boolean dutySubstitution,
-                                                    @RequestParam(defaultValue = "false") boolean perStage,
-                                                    HttpSession session) {
+    @GetMapping("/booking/fragments/reassignment-slots")
+    public String fetchReassignmentSlotsFragment(@RequestParam Long appointmentScheduleId,
+                                                 @RequestParam(required = false) Long barberId,
+                                                 @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                                                 @RequestParam(defaultValue = "false") boolean dutySubstitution,
+                                                 @RequestParam(defaultValue = "false") boolean perStage,
+                                                 HttpSession session,
+                                                 Model model) {
         Long customerId = resolveSessionCustomerId(session);
         boolean isAdmin = isSessionAdmin(session);
         try {
-            return bookingService.getReassignmentSlots(appointmentScheduleId, barberId, date, dutySubstitution, perStage, customerId, isAdmin);
+            List<String> slotTimes = bookingService.getReassignmentSlots(
+                            appointmentScheduleId, barberId, date, dutySubstitution, perStage, customerId, isAdmin)
+                    .stream()
+                    .filter(s -> s.isAvailable() && s.getStartTime() != null)
+                    .map(s -> s.getStartTime().toString().substring(0, 5))
+                    .distinct()
+                    .sorted()
+                    .toList();
+            model.addAttribute("slotTimes", slotTimes);
         } catch (BookingException ex) {
             if ("FORBIDDEN".equalsIgnoreCase(ex.getCode())) {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, ex.getMessage());
             }
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+            model.addAttribute("slotError", ex.getMessage());
+            model.addAttribute("slotTimes", List.of());
         }
+        return "customer/fragments/booking-fragments :: reassignmentSlots";
     }
 
-    @GetMapping("/api/booking/quote")
-    @ResponseBody
-    public BigDecimal quoteBooking(@RequestParam Long branchId, @RequestParam List<Long> serviceIds,
-                                   @RequestParam(required = false) Long barberId) {
+    @GetMapping("/booking/fragments/quote")
+    public String quoteBookingFragment(@RequestParam Long branchId,
+                                       @RequestParam List<Long> serviceIds,
+                                       @RequestParam(required = false) Long barberId,
+                                       Model model) {
         var services = bookingService.getActiveServices(branchId).stream().map(Service::getId).toList();
         var selected = serviceIds.stream().distinct().toList();
         if (!services.containsAll(selected)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
-        return computeEstimatedTotal(selected, barberId);
+        model.addAttribute("estimatedTotal", computeEstimatedTotal(selected, barberId));
+        return "customer/fragments/booking-fragments :: bookingQuote";
     }
 
     private LocalDate bookingToday(Long branchId) {

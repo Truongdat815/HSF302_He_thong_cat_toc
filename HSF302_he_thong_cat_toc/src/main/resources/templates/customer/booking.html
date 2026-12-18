@@ -207,7 +207,7 @@
             <span>Không có khung giờ trống cho ngày đã chọn. Vui lòng chọn ngày hoặc thợ khác.</span>
           </div>
 
-          <div id="slots-grid" th:attr="data-slots-url=@{/api/booking/slots}" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2.5">
+          <div id="slots-grid" th:attr="data-slots-url=@{/booking/fragments/slots}" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2.5">
             <button type="button"
                     th:each="slot : ${slots}"
                     th:disabled="${!slot.available}"

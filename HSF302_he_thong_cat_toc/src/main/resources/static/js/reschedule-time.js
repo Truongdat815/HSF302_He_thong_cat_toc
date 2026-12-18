@@ -44,7 +44,7 @@ function createRescheduleTimePicker(form) {
   async function update(source, barbers, useBackup = false) {
     reset();
     if (!date.value || !source?.scheduleId) return;
-    const endpoint = form.dataset.slotEndpoint || '/api/booking/reassignment-slots';
+    const endpoint = form.dataset.slotEndpoint || '/booking/fragments/reassignment-slots';
     const controller = new AbortController();
     request = controller;
     status.textContent = 'Đang kiểm tra khung giờ trống khả dụng…';
@@ -59,30 +59,26 @@ function createRescheduleTimePicker(form) {
       }
       const response = await fetch(endpoint + '?' + query, {signal: controller.signal});
       if (!response.ok) {
-        let serverMsg = '';
-        try {
-          const errBody = await response.json();
-          serverMsg = errBody?.message || '';
-        } catch {}
-        throw new Error(serverMsg || 'LOAD_FAILED');
+        throw new Error('LOAD_FAILED');
       }
-      const slots = await response.json();
+      const html = await response.text();
       if (controller.signal.aborted) return;
-      const times = [...new Set((slots || [])
-        .filter(slot => slot.available !== false && slot.startTime)
-        .map(slot => String(slot.startTime).slice(0, 5)))].sort();
-      status.textContent = times.length
-        ? 'Chọn một khung giờ trống bên dưới (' + times.length + ' khung giờ hợp lệ):'
+      const box = document.createElement('div');
+      box.innerHTML = html;
+      const errEl = box.querySelector('[data-slot-error]');
+      if (errEl) {
+        status.textContent = errEl.textContent.trim();
+        syncSubmitState();
+        return;
+      }
+      const buttons = [...box.querySelectorAll('button[data-time]')];
+      status.textContent = buttons.length
+        ? 'Chọn một khung giờ trống bên dưới (' + buttons.length + ' khung giờ hợp lệ):'
         : 'Không còn khung giờ trống hợp lệ cho lựa chọn này. Hãy thử chọn ngày hoặc thợ khác.';
-      for (const value of times) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'ui-button';
-        button.dataset.time = value;
-        button.textContent = value;
+      for (const button of buttons) {
         button.setAttribute('aria-pressed', 'false');
         button.addEventListener('click', () => {
-          time.value = value;
+          time.value = button.dataset.time;
           markSelection();
         });
         options.append(button);

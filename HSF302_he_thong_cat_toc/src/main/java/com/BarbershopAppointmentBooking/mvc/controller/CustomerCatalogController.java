@@ -8,6 +8,7 @@ import com.BarbershopAppointmentBooking.mvc.security.Roles;
 import com.BarbershopAppointmentBooking.mvc.service.BookingService;
 import com.BarbershopAppointmentBooking.mvc.service.CatalogService;
 import com.BarbershopAppointmentBooking.mvc.service.CustomerService;
+import com.BarbershopAppointmentBooking.mvc.utils.PhoneNumbers;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
@@ -16,8 +17,11 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.util.List;
 
 @Controller
 @RequiredArgsConstructor
@@ -27,6 +31,7 @@ public class CustomerCatalogController {
     private final CatalogService catalog;
     private final CustomerService customerService;
     private final BookingService bookingService;
+    private final Clock clock;
 
     @GetMapping({"/customer", "/customer/"})
     public String customerRoot(Authentication authentication) {
@@ -47,8 +52,9 @@ public class CustomerCatalogController {
     }
 
     @GetMapping("/customer/home")
-    public String home(Authentication authentication, HttpSession session, Model model) {
-        if (isAuthenticatedCustomer(authentication)) {
+    public String home(@RequestParam(required = false) String lookupPhone,
+                       Authentication authentication, HttpSession session, Model model) {
+        if (isAuthenticatedCustomer(authentication) && (lookupPhone == null || lookupPhone.isBlank())) {
             Long customerId = resolveCustomerId(authentication, session);
             if (customerId != null) {
                 populateDashboardModel(customerId, model);
@@ -63,7 +69,33 @@ public class CustomerCatalogController {
         model.addAttribute("bookingBarbers", home.barbers());
         model.addAttribute("reviewCount", home.reviewCount());
         model.addAttribute("averageRating", home.averageRating());
+        populatePhoneLookup(lookupPhone, model);
         return "customer/home";
+    }
+
+    private void populatePhoneLookup(String rawPhone, Model model) {
+        if (rawPhone == null || rawPhone.isBlank()) {
+            return;
+        }
+        String normalized = PhoneNumbers.normalize(rawPhone);
+        model.addAttribute("lookupPhone", normalized.isBlank() ? rawPhone.trim() : normalized);
+        model.addAttribute("lookupSearched", true);
+        if (!PhoneNumbers.isValid(normalized)) {
+            model.addAttribute("lookupError", "Vui lòng nhập số điện thoại hợp lệ (10 chữ số, bắt đầu bằng 0).");
+            model.addAttribute("lookupAppointments", List.of());
+            return;
+        }
+        bookingService.findExpiredAppointmentIds().forEach(bookingService::cancelIfExpired);
+        Long customerId = customerService.findCustomerIdByPhone(normalized).orElse(null);
+        if (customerId == null) {
+            model.addAttribute("lookupAppointments", List.of());
+            return;
+        }
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        List<AppointmentViewDto> items = bookingService.getCustomerAppointments(customerId, "UPCOMING", null).stream()
+                .filter(a -> a.getFirstStartsAt() != null && !a.getFirstStartsAt().isBefore(now.minusHours(2)))
+                .toList();
+        model.addAttribute("lookupAppointments", items);
     }
 
     private boolean isAuthenticatedCustomer(Authentication authentication) {

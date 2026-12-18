@@ -153,7 +153,7 @@
 
   <dialog id="reschedule-modal" class="workspace-dialog workspace-dialog-wide" aria-labelledby="customer-reschedule-title">
     <form id="customer-reschedule-form" th:action="@{/my-appointments/reschedule}" method="post" class="workspace-stack"
-          th:attr="data-slot-endpoint=@{/api/booking/reassignment-slots},data-catalog-endpoint=@{/api/schedule/catalog}">
+          th:attr="data-slot-endpoint=@{/booking/fragments/reassignment-slots},data-catalog-endpoint=@{/api/schedule/catalog}">
       <h3 id="customer-reschedule-title" class="ui-section-title">Đổi lịch hẹn</h3>
       <div class="flow-context"><span>Lịch hiện tại</span><strong id="customer-reschedule-context"></strong></div>
       <label class="block space-y-1.5">
@@ -355,27 +355,26 @@
           const resp = await fetch(rescheduleForm.dataset.slotEndpoint + '?' + query);
           if (seq !== row.reqSeq) return;
           if (!resp.ok) {
-            let msg = '';
-            try { msg = (await resp.json())?.message || ''; } catch {}
-            row.statusEl.textContent = msg || 'Không tải được khung giờ trống.';
+            row.statusEl.textContent = 'Không tải được khung giờ trống.';
             return;
           }
-          const slots = await resp.json();
+          const html = await resp.text();
           if (seq !== row.reqSeq) return;
-          const times = [...new Set((slots || [])
-            .filter(s => s.available !== false && s.startTime)
-            .map(s => String(s.startTime).slice(0, 5)))].sort();
-          if (!times.length) {
+          const box = document.createElement('div');
+          box.innerHTML = html;
+          const errEl = box.querySelector('[data-slot-error]');
+          if (errEl) {
+            row.statusEl.textContent = errEl.textContent.trim();
+            return;
+          }
+          const buttons = [...box.querySelectorAll('button[data-time]')];
+          if (!buttons.length) {
             row.statusEl.textContent = 'Thợ không đi làm hoặc đã kín lịch trong ngày này. Hãy chọn thợ hoặc ngày khác.';
             return;
           }
-          row.statusEl.textContent = 'Chọn khung giờ trống (' + times.length + ' khung giờ):';
-          for (const hhmm of times) {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.dataset.time = hhmm;
-            btn.textContent = hhmm;
-            btn.className = 'ui-button';
+          row.statusEl.textContent = 'Chọn khung giờ trống (' + buttons.length + ' khung giờ):';
+          for (const btn of buttons) {
+            const hhmm = btn.dataset.time;
             btn.addEventListener('click', () => {
               row.timeInput.value = hhmm;
               row.selectedBadge.textContent = 'Đã chọn: ' + hhmm;

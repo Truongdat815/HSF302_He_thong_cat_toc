@@ -196,7 +196,9 @@ class AuthIntegrationTest {
             mvc.perform(post(path).with(csrf())).andExpect(status().is3xxRedirection())
                     .andExpect(header().string("Location", containsString("/login")));
         }
-        mvc.perform(get("/api/booking/slots")).andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/booking/quote")).andExpect(status().isUnauthorized());
+        for (String path : new String[]{"/booking/fragments/slots", "/booking/fragments/quote"}) {
+            mvc.perform(get(path)).andExpect(status().is3xxRedirection())
+                    .andExpect(header().string("Location", containsString("/login")));
+        }
     }
 }
