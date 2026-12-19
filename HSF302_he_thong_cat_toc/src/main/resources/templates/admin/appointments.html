@@ -181,7 +181,7 @@
   </dialog>
 
   <dialog id="admin-reschedule-modal" class="workspace-dialog" aria-labelledby="admin-reschedule-title">
-    <form th:action="@{/admin/appointments/reschedule}" method="post" class="workspace-stack" th:attr="data-slot-endpoint=@{/booking/fragments/reassignment-slots}">
+    <form th:action="@{/admin/appointments/reschedule}" method="post" class="workspace-stack" th:attr="data-slot-endpoint=@{/booking/fragments/reassignment-slots},data-duty-url=@{/admin/appointments/duty}">
       <input type="hidden" id="admin-reschedule-schedule-id" name="appointmentScheduleId">
       <input type="hidden" name="returnBranchId" th:value="${selectedBranchId}">
       <input type="hidden" name="returnDate" th:value="${selectedDate}">
@@ -312,6 +312,10 @@
     </form>
   </dialog>
 
+  <script th:src="@{/js/booking-times.js}"></script>
+  <script th:inline="javascript">
+    const scheduleCatalog = {barbers: [[${barberOptions}]], stages: [[${stageOptions}]]};
+  </script>
   <script th:src="@{/js/reschedule-time.js}"></script>
   <script>
     (function () {
@@ -346,12 +350,6 @@
       const coverageChoice = document.getElementById('duty-substitution-choice');
       const slotPicker = createRescheduleTimePicker(rescheduleScheduleInput.form);
       let proposal = null;
-      let catalogRequest;
-      const loadJson = async (url) => {
-        const response = await fetch(url);
-        if (!response.ok) throw new Error();
-        return response.json();
-      };
       function showProposalOptions() {
         const {source, eligible, roster} = proposal;
         const coverage = proposalFields.dutySubstitution.checked;
@@ -403,13 +401,12 @@
           proposal = current;
           rescheduleModal.showModal();
           try {
-            catalogRequest ??= loadJson('/api/schedule/catalog').catch(error => { catalogRequest = null; throw error; });
-            const params = new URLSearchParams({branchId: source.branchId, from: source.date, to: source.date});
-            const [catalog, rosters] = await Promise.all([catalogRequest, loadJson('/api/schedule/admin/daily-rosters?' + params)]);
+            const params = new URLSearchParams({branchId: source.branchId, date: source.date});
+            const duty = await bookingFragment(rescheduleScheduleInput.form.dataset.dutyUrl + '?' + params, '[data-duty]');
             if (proposal !== current || !rescheduleModal.open) return;
-            current.eligible = eligibleRescheduleBarbers(catalog, source)
+            current.eligible = eligibleRescheduleBarbers(scheduleCatalog, source)
               .filter(barber => source.fixedBarber !== 'true' || barber.id === Number(source.barberId));
-            current.roster = rosters[0]?.barberIds ?? [];
+            current.roster = [...duty.options].map(option => Number(option.value));
             proposalFields.dutySubstitution.disabled = source.fixedBarber === 'true'
               || !current.roster.includes(Number(source.barberId));
             coverageChoice.hidden = proposalFields.dutySubstitution.disabled;

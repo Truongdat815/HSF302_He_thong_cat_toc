@@ -7,7 +7,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.core.session.SessionRegistry;
@@ -17,13 +16,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.csrf.MissingCsrfTokenException;
 import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
-import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
-import org.springframework.security.web.util.matcher.AnyRequestMatcher;
 
 /**
  * Phân quyền chung (BR14). Thứ tự luật có ý nghĩa: luật đầu tiên khớp sẽ được dùng.
@@ -68,22 +64,18 @@ public class SecurityConfig {
                 // Trang công khai của TV5: hồ sơ thợ, bài viết, giờ trống của thợ
                 .requestMatchers(HttpMethod.GET, "/customer/barbers/**", "/customer/barber-profile",
                         "/customer/barber-profile.html", "/customer/articles", "/customer/articles.html",
-                        "/customer/articles/**").permitAll()
-                // Khách xem danh mục và hồ sơ công khai. Đặt lịch yêu cầu tài khoản khách hàng.
-                .requestMatchers(HttpMethod.GET, "/").permitAll()
-                .requestMatchers("/booking/success/**", "/booking/fragments/reassignment-slots", "/booking/fragments/slots").hasAnyRole(Roles.CUSTOMER, Roles.ADMIN)
+                        "/customer/articles/**", "/").permitAll()
+                .requestMatchers("/booking/success/**", "/booking/fragments/reassignment-slots", "/booking/fragments/slots")
+                    .hasAnyRole(Roles.CUSTOMER, Roles.ADMIN)
                 .requestMatchers("/booking", "/booking/**",
                         "/customer/booking-step3-time", "/customer/booking-step3-time.html",
                         "/my-appointments", "/my-appointments/**",
                         "/customer/dashboard", "/customer/dashboard.html",
                         "/customer/profile", "/customer/profile.html",
                         "/reviews", "/reviews/**").hasRole(Roles.CUSTOMER)
-                .requestMatchers("/api/schedule/catalog", "/api/schedule/availability").authenticated()
-                // Quản trị
-                .requestMatchers("/admin/**", "/api/admin/**", "/api/schedule/admin/**",
-                        "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").hasRole(Roles.ADMIN)
-                // Cổng thợ
-                .requestMatchers("/barber/**", "/api/barber/**", "/api/schedule/barber/**").hasRole(Roles.BARBER)
+                .requestMatchers("/admin/**", "/swagger-ui/**", "/swagger-ui.html",
+                        "/v3/api-docs", "/v3/api-docs/**", "/v3/api-docs.yaml").hasRole(Roles.ADMIN)
+                .requestMatchers("/barber/**").hasRole(Roles.BARBER)
                 .anyRequest().authenticated())
             .formLogin(form -> form
                 .loginPage("/login")
@@ -102,13 +94,9 @@ public class SecurityConfig {
                 .logoutUrl("/logout")
                 .logoutSuccessUrl("/login?logout")
                 .permitAll())
-            // API trả 401 thay vì chuyển hướng sang trang đăng nhập; trang HTML chuyển về /login.
             .exceptionHandling(ex -> {
                 AccessDeniedHandlerImpl defaultDenied = new AccessDeniedHandlerImpl();
-                ex.defaultAuthenticationEntryPointFor(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
-                        PathPatternRequestMatcher.withDefaults().matcher("/api/**"))
-                  .defaultAuthenticationEntryPointFor(new LoginUrlAuthenticationEntryPoint("/login"),
-                        AnyRequestMatcher.INSTANCE)
+                ex.authenticationEntryPoint(new LoginUrlAuthenticationEntryPoint("/login"))
                   .accessDeniedHandler((request, response, accessDeniedException) -> {
                       if (accessDeniedException instanceof MissingCsrfTokenException) {
                           String path = request.getServletPath();

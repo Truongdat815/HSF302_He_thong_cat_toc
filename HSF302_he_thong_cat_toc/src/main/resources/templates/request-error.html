@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Không thể thực hiện yêu cầu</title>
+</head>
+<body>
+<main>
+  <h1>Không thể thực hiện yêu cầu</h1>
+  <p role="alert" data-mvc-error th:text="${message}"></p>
+  <button type="button" onclick="history.back()">Quay lại</button>
+  <a th:href="@{/}">Trang chủ</a>
+</main>
+</body>
+</html>

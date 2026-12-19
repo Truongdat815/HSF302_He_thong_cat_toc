@@ -24,7 +24,6 @@ import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
@@ -432,6 +431,15 @@ public class BookingController {
         }
         model.addAttribute("appointment", appointment);
         return "customer/booking-success";
+    }
+
+    @GetMapping("/booking/stage-times")
+    public String stageTimes(@RequestParam Long branchId, @RequestParam Long barberId,
+                             @RequestParam Long stageId, @RequestParam LocalDate date, Model model) {
+        var availability = scheduleService.getAvailability(branchId, barberId, stageId, date);
+        model.addAttribute("times", availability.slots().stream()
+                .map(slot -> slot.start().toLocalTime()).toList());
+        return "fragments/booking-times :: times";
     }
 
     @GetMapping("/booking/fragments/slots")

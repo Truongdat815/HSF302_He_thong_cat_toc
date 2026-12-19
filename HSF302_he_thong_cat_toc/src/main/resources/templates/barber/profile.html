@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{barber/fragments :: head('Hồ sơ và ảnh tác phẩm')}"></head>
-<body class="workspace-ui barber-portal bg-surface text-on-surface font-body antialiased" th:attr="data-api=@{/api/barber}">
+<body class="workspace-ui barber-portal bg-surface text-on-surface font-body antialiased">
 <div class="staff-shell">
   <aside th:replace="~{barber/fragments :: sidebar('profile')}"></aside>
   <div class="staff-content">
@@ -11,6 +11,9 @@
       <div class="profile-studio">
         <h1>Hồ sơ của tôi</h1>
 
+        <p class="notice" role="status" th:if="${successMessage}" th:text="${successMessage}"></p>
+        <form id="remove-photo" method="post" th:action="@{/barber/portfolio/remove}" hidden><input name="id"></form>
+        <form id="order-photos" method="post" th:action="@{/barber/portfolio/order}" hidden><input name="ids"></form>
         <div id="portal-feedback" role="status" aria-live="polite" hidden></div>
 
         <section class="studio-hero" aria-labelledby="studio-name">
@@ -101,7 +104,7 @@
 <!-- MODAL 1: SỬA HỒ SƠ CÁ NHÂN -->
 <dialog id="edit-profile-modal"
         class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-0 shadow-2xl backdrop:bg-black/45 w-full max-w-lg">
-  <form id="profile-form" class="p-6 flex flex-col gap-4">
+  <form id="profile-form" method="post" th:action="@{/barber/profile}" class="p-6 flex flex-col gap-4">
     <div class="flex items-start justify-between gap-3">
       <div>
         <h2 class="font-display text-xl font-bold text-on-surface">Sửa hồ sơ</h2>
@@ -141,7 +144,7 @@
 <!-- MODAL 2: ĐỔI ẢNH ĐẠI DIỆN -->
 <dialog id="edit-avatar-modal"
         class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-0 shadow-2xl backdrop:bg-black/45 w-full max-w-md">
-  <form id="avatar-form" class="p-6 flex flex-col gap-4">
+  <form id="avatar-form" method="post" th:action="@{/barber/avatar}" enctype="multipart/form-data" class="p-6 flex flex-col gap-4">
     <div class="flex items-start justify-between gap-3">
       <div>
         <h2 class="font-display text-xl font-bold text-on-surface">Đổi ảnh đại diện</h2>
@@ -171,7 +174,7 @@
 <!-- MODAL 3: THÊM ẢNH TÁC PHẨM -->
 <dialog id="upload-portfolio-modal"
         class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-0 shadow-2xl backdrop:bg-black/45 w-full max-w-lg">
-  <form id="portfolio-upload-form" class="p-6 flex flex-col gap-4">
+  <form id="portfolio-upload-form" method="post" th:action="@{/barber/portfolio}" enctype="multipart/form-data" class="p-6 flex flex-col gap-4">
     <div class="flex items-start justify-between gap-3">
       <div>
         <h2 class="font-display text-xl font-bold text-on-surface">Thêm ảnh tác phẩm</h2>
@@ -213,7 +216,7 @@
 <!-- MODAL 4: SỬA NỘI DUNG ẢNH TÁC PHẨM -->
 <dialog id="edit-portfolio-modal"
         class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-0 shadow-2xl backdrop:bg-black/45 w-full max-w-lg">
-  <form id="portfolio-edit-modal-form" class="p-6 flex flex-col gap-4">
+  <form id="portfolio-edit-modal-form" method="post" th:action="@{/barber/portfolio/edit}" class="p-6 flex flex-col gap-4">
     <input type="hidden" id="edit-photo-id" name="id">
     <div class="flex items-start justify-between gap-3">
       <div>

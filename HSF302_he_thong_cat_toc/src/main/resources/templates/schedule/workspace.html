@@ -1,12 +1,22 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{barber/fragments :: head('Lịch làm việc')}"></head>
-<body class="workspace-ui barber-portal" th:attr="data-mode=${mode},data-api=@{/api/schedule},data-account-id=${accountId},data-task-url=@{/barber/appointments/},data-timezone=${profile.timezone}">
+<body class="workspace-ui barber-portal" th:attr="data-mode=${mode},data-account-id=${accountId},data-task-url=@{/barber/appointments/},data-timezone=${profile.timezone}">
 <div class="staff-shell">
 <aside th:replace="~{barber/fragments :: sidebar('schedule')}"></aside>
 <div class="staff-content">
 <header th:replace="~{barber/fragments :: mobileHeader('schedule')}"></header>
 <main th:fragment="scheduleContent" class="workspace-page schedule-main" th:classappend="${mode == 'ADMIN' ? 'schedule-admin' : ''}">
+  <form id="schedule-post" method="post" th:action="${mode == 'ADMIN'} ? @{/admin/schedules} : @{/barber/schedule}" hidden></form>
+  <script th:inline="javascript">
+    window.schedulePage = {
+      selection: [[${selection}]], now: [[${scheduleNow}]],
+      branches: [[${scheduleBranches}]], barbers: [[${schedulePeople}]],
+      calendar: [[${calendar}]], leaves: [[${leaves}]], daily: [[${daily}]],
+      weekly: [[${weekly}]], hours: [[${hours}]], templates: [[${templates}]],
+      conflicts: [[${conflicts}]], message: [[${scheduleNotice}]], error: [[${scheduleError}]]
+    };
+  </script>
   <header class="schedule-header-block">
     <h1 th:text="${mode == 'ADMIN' ? 'Lịch làm việc' : 'Lịch làm việc của tôi'}"></h1>
     <p class="intro" th:if="${mode == 'BARBER'}">Xem lịch làm việc theo từng ngày và gửi đơn xin nghỉ. Muốn điều chỉnh ca làm, hãy liên hệ quản lý.</p>

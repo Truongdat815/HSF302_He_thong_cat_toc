@@ -148,7 +148,7 @@ class AuthIntegrationTest {
                 .andExpect(status().is3xxRedirection()).andExpect(header().string("Location", containsString("/login")));
         mvc.perform(get("/booking/step4"))
                 .andExpect(status().is3xxRedirection()).andExpect(header().string("Location", containsString("/login")));
-        mvc.perform(get("/api/barber/profile")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/barber/profile")).andExpect(status().is3xxRedirection());
 
         mvc.perform(get("/admin/appointments").with(user("c").roles(Roles.CUSTOMER))).andExpect(status().isForbidden());
         mvc.perform(get("/barber/dashboard").with(user("a").roles(Roles.ADMIN))).andExpect(status().isForbidden());

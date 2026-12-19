@@ -111,16 +111,13 @@ class BarberPortalIntegrationTest {
         assertEquals("Customer",portal.getTask(fixture.barber.getId(),own.getId()).customerName());
     }
     @Test void newRoutesRequireBarberLogin() throws Exception {
-        // TV1 đã ghép Spring Security: trang chuyển về /login, API trả 401, role khác trả 403.
         for(String path:List.of("/barber/dashboard","/barber/profile","/barber/appointments/1"))
             mvc.perform(get(path)).andExpect(status().is3xxRedirection())
                     .andExpect(header().string("Location",org.hamcrest.Matchers.containsString("/login")));
-        for(String path:List.of("/api/barber/profile","/api/barber/dashboard","/api/barber/portfolio"))
-            mvc.perform(get(path)).andExpect(status().isUnauthorized());
         // Request attribute do client tự đặt không vượt qua được xác thực.
-        mvc.perform(put("/api/barber/profile").with(csrf()).requestAttr("authenticatedAccountId",fixture.barber.getId())
-                .contentType("application/json").content("{}")) .andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/barber/profile").with(user("customer").roles("CUSTOMER"))).andExpect(status().isForbidden());
+        mvc.perform(post("/barber/profile").with(csrf()).requestAttr("authenticatedAccountId",fixture.barber.getId())
+                .param("bio","Update")).andExpect(status().is3xxRedirection());
+        mvc.perform(get("/barber/profile").with(user("customer").roles("CUSTOMER"))).andExpect(status().isForbidden());
     }
     @Test void portalTemplatesRenderRealDataWithoutManualConfirmationControls() throws Exception {
         fixture.roster(fixture.date,"09:00","17:00",false);var task=fixture.detail("10:00","11:00");schedules.reserveBooking(task.getId());photo("Test portfolio");
@@ -142,14 +139,16 @@ class BarberPortalIntegrationTest {
         pages.perform(get("/shop/barber/profile").contextPath("/shop").requestAttr("authenticatedAccountId",fixture.barber.getId()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("src=\"/shop/img/logo-4m1w.svg\"")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("data-api=\"/shop/api/barber\"")));
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("action=\"/shop/barber/profile\"")));
     }
     @Test void multipartEndpointUsesServerAccountInsteadOfClientBarberId() throws Exception {
         var api=MockMvcBuilders.standaloneSetup(new BarberPortalController(portal)).setControllerAdvice(new ScheduleExceptionHandler()).build();
-        var meta=new MockMultipartFile("metadata","","application/json","{\"title\":\"Photo\",\"caption\":\"Cut\"}".getBytes());
-        api.perform(multipart("/api/barber/portfolio").file(image()).file(meta)
+        api.perform(multipart("/barber/portfolio").file(image()).param("title", "Photo").param("caption", "Cut")
                 .param("barberId",anotherBarber().getId().toString()).requestAttr("authenticatedAccountId",fixture.barber.getId()))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.barberId").value(fixture.barber.getId()));
+                .andExpect(redirectedUrl("/barber/profile"));
+        var saved = portal.getPortfolio(fixture.barber.getId()).getFirst();
+        assertEquals(fixture.barber.getId(), saved.getBarberId());
+        assertEquals("Photo", saved.getTitle());
     }
     private <T> T persist(T entity) {
         em.persist(entity);

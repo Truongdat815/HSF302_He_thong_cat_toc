@@ -1,77 +1,84 @@
 package com.BarbershopAppointmentBooking.mvc.controller;
 
-import com.BarbershopAppointmentBooking.mvc.dto.BarberPortfolioDto;
 import com.BarbershopAppointmentBooking.mvc.dto.request.BarberPortalRequests;
-import com.BarbershopAppointmentBooking.mvc.dto.response.BarberPortalViews;
 import com.BarbershopAppointmentBooking.mvc.service.BarberPortalService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import java.time.LocalDate;
-import java.util.List;
 
-@RestController
-@RequestMapping("/api/barber")
+import org.springframework.stereotype.Controller;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+@Controller
+@RequestMapping("/barber")
 public class BarberPortalController {
     private final BarberPortalService portal;
-    public BarberPortalController(BarberPortalService portal) { this.portal=portal; }
 
-    @GetMapping("/profile")
-    public BarberPortalViews.Profile profile(@RequestAttribute("authenticatedAccountId") Long barberId) {
-        return portal.getProfile(barberId);
+    public BarberPortalController(BarberPortalService portal) {
+        this.portal = portal;
     }
-    @PutMapping("/profile")
-    public BarberPortalViews.Profile updateProfile(@RequestAttribute("authenticatedAccountId") Long barberId,
-            @Valid @RequestBody BarberPortalRequests.Profile input) {
-        return portal.updateProfile(barberId,input);
+
+    @PostMapping("/profile")
+    public String updateProfile(@RequestAttribute("authenticatedAccountId") Long barberId,
+            @Valid @ModelAttribute BarberPortalRequests.Profile input, RedirectAttributes redirect) {
+        portal.updateProfile(barberId, input);
+        redirect.addFlashAttribute("successMessage", "Đã lưu hồ sơ.");
+        return "redirect:/barber/profile";
     }
-    @PostMapping(value="/avatar",consumes="multipart/form-data")
-    public BarberPortalViews.Profile avatar(@RequestAttribute("authenticatedAccountId") Long barberId,
-            @RequestPart("image") MultipartFile image) {
-        return portal.uploadAvatar(barberId,new BarberPortalRequests.ImageUpload(image));
+
+    @PostMapping("/avatar")
+    public String avatar(@RequestAttribute("authenticatedAccountId") Long barberId,
+            @RequestParam MultipartFile image, RedirectAttributes redirect) {
+        portal.uploadAvatar(barberId, new BarberPortalRequests.ImageUpload(image));
+        redirect.addFlashAttribute("successMessage", "Đã cập nhật ảnh đại diện.");
+        return "redirect:/barber/profile";
     }
-    @GetMapping("/portfolio")
-    public List<BarberPortfolioDto> portfolio(@RequestAttribute("authenticatedAccountId") Long barberId) {
-        return portal.getPortfolio(barberId);
+
+    @PostMapping("/portfolio")
+    public String addPortfolio(@RequestAttribute("authenticatedAccountId") Long barberId,
+            @Valid @ModelAttribute BarberPortalRequests.PortfolioMetadata input, @RequestParam MultipartFile image, RedirectAttributes redirect) {
+        portal.addPortfolio(barberId, new BarberPortalRequests.PortfolioUpload(input, image));
+        redirect.addFlashAttribute("successMessage", "Đã thêm ảnh, chờ quản lý duyệt.");
+        return "redirect:/barber/profile";
     }
-    @PostMapping(value="/portfolio",consumes="multipart/form-data")
-    public BarberPortfolioDto addPortfolio(@RequestAttribute("authenticatedAccountId") Long barberId,
-            @Valid @RequestPart("metadata") BarberPortalRequests.PortfolioMetadata metadata,
-            @RequestPart("image") MultipartFile image) {
-        return portal.addPortfolio(barberId,new BarberPortalRequests.PortfolioUpload(metadata,image));
+
+    @PostMapping("/portfolio/edit")
+    public String editPortfolio(@RequestAttribute("authenticatedAccountId") Long barberId,
+            @RequestParam Long id, @Valid @ModelAttribute BarberPortalRequests.PortfolioMetadata input, RedirectAttributes redirect) {
+        portal.updatePortfolio(barberId, id, input);
+        redirect.addFlashAttribute("successMessage", "Đã lưu thông tin ảnh.");
+        return "redirect:/barber/profile";
     }
-    @PutMapping("/portfolio/{id}")
-    public BarberPortfolioDto editPortfolio(@RequestAttribute("authenticatedAccountId") Long barberId,
-            @PathVariable Long id,@Valid @RequestBody BarberPortalRequests.PortfolioMetadata input) {
-        return portal.updatePortfolio(barberId,id,input);
+
+    @PostMapping("/portfolio/order")
+    public String order(@RequestAttribute("authenticatedAccountId") Long barberId,
+            @Valid @ModelAttribute BarberPortalRequests.PortfolioOrder input, RedirectAttributes redirect) {
+        portal.reorderPortfolio(barberId, input);
+        redirect.addFlashAttribute("successMessage", "Đã sắp xếp ảnh.");
+        return "redirect:/barber/profile";
     }
-    @PutMapping("/portfolio/order")
-    public List<BarberPortfolioDto> order(@RequestAttribute("authenticatedAccountId") Long barberId,
-            @Valid @RequestBody BarberPortalRequests.PortfolioOrder input) {
-        return portal.reorderPortfolio(barberId,input);
-    }
-    @DeleteMapping("/portfolio/{id}")
-    public void remove(@RequestAttribute("authenticatedAccountId") Long barberId,@PathVariable Long id) {
-        portal.removePortfolio(barberId,id);
-    }
-    @GetMapping("/dashboard")
-    public BarberPortalViews.Dashboard dashboard(@RequestAttribute("authenticatedAccountId") Long barberId,
-            @RequestParam(required=false) LocalDate date) {
-        return portal.getDashboard(barberId,date);
-    }
-    @GetMapping("/appointments/{id}")
-    public BarberPortalViews.Task task(@RequestAttribute("authenticatedAccountId") Long barberId,@PathVariable Long id) {
-        return portal.getTask(barberId,id);
+
+    @PostMapping("/portfolio/remove")
+    public String remove(@RequestAttribute("authenticatedAccountId") Long barberId,
+            @RequestParam Long id, RedirectAttributes redirect) {
+        portal.removePortfolio(barberId, id);
+        redirect.addFlashAttribute("successMessage", "Đã gỡ ảnh.");
+        return "redirect:/barber/profile";
     }
 
     @PostMapping("/appointments/{id}/start")
-    public BarberPortalViews.Task start(@RequestAttribute("authenticatedAccountId") Long barberId,@PathVariable Long id) {
-        return portal.startTask(barberId,id);
+    public String start(@RequestAttribute("authenticatedAccountId") Long barberId,
+            @PathVariable Long id, RedirectAttributes redirect) {
+        portal.startTask(barberId, id);
+        redirect.addFlashAttribute("successMessage", "Đã bắt đầu phục vụ.");
+        return "redirect:/barber/appointments/{id}";
     }
 
     @PostMapping("/appointments/{id}/complete")
-    public BarberPortalViews.Task complete(@RequestAttribute("authenticatedAccountId") Long barberId,@PathVariable Long id,
-            @Valid @RequestBody BarberPortalRequests.Completion input) {
-        return portal.completeTask(barberId,id,input);
+    public String complete(@RequestAttribute("authenticatedAccountId") Long barberId,
+            @PathVariable Long id, @Valid @ModelAttribute BarberPortalRequests.Completion input, RedirectAttributes redirect) {
+        portal.completeTask(barberId, id, input);
+        redirect.addFlashAttribute("successMessage", "Đã hoàn thành công việc.");
+        return "redirect:/barber/appointments/{id}";
     }
 }

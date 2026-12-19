@@ -176,29 +176,30 @@ class ScheduleIntegrationTest {
     }
     @Test void managementRequiresSharedAuthenticationAndScheduleLoginIsAbsent() throws Exception {
         // TV1 đã ghép Spring Security: chưa đăng nhập thì API trả 401, trang chuyển về /login, sai role trả 403.
-        mvc.perform(get("/api/schedule/admin/leaves")).andExpect(status().isUnauthorized());
-        mvc.perform(post("/api/schedule/admin/rosters").with(csrf()).contentType("application/json").content("{}"))
-                .andExpect(status().isUnauthorized());
-        mvc.perform(post("/api/schedule/admin/rosters").contentType("application/json").content("{}"))
+        mvc.perform(get("/admin/schedules?tab=leaves")).andExpect(status().is3xxRedirection());
+        mvc.perform(post("/admin/schedules/rosters").with(csrf()))
+                .andExpect(status().is3xxRedirection());
+        mvc.perform(post("/admin/schedules/rosters"))
                 .andExpect(status().isForbidden());
-        mvc.perform(get("/api/schedule/barber/leaves")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/barber/schedule")).andExpect(status().is3xxRedirection());
         mvc.perform(get("/admin/schedules")).andExpect(status().is3xxRedirection())
                 .andExpect(header().string("Location", org.hamcrest.Matchers.containsString("/login")));
-        mvc.perform(get("/api/schedule/admin/leaves").with(user("customer").roles("CUSTOMER"))).andExpect(status().isForbidden());
-        mvc.perform(get("/api/schedule/barber/leaves").with(user("admin").roles("ADMIN"))).andExpect(status().isForbidden());
-        mvc.perform(get("/api/schedule/admin/leaves").with(user("admin").roles("ADMIN"))).andExpect(status().isOk());
-        mvc.perform(get("/api/schedule/auth").with(user("admin").roles("ADMIN"))).andExpect(status().isNotFound());
-        mvc.perform(post("/api/schedule/auth/login").with(csrf()).with(user("admin").roles("ADMIN"))).andExpect(status().isNotFound());
-        mvc.perform(post("/api/schedule/auth/logout").with(csrf()).with(user("admin").roles("ADMIN"))).andExpect(status().isNotFound());
+        mvc.perform(get("/admin/schedules?tab=leaves").with(user("customer").roles("CUSTOMER"))).andExpect(status().isForbidden());
+        mvc.perform(get("/barber/schedule").with(user("admin").roles("ADMIN"))).andExpect(status().isForbidden());
+        mvc.perform(get("/admin/schedules?tab=leaves").with(user("admin").roles("ADMIN"))).andExpect(status().isOk());
+        mvc.perform(get("/admin/schedules/auth").with(user("admin").roles("ADMIN"))).andExpect(status().isNotFound());
+        mvc.perform(post("/admin/schedules/auth/login").with(csrf()).with(user("admin").roles("ADMIN"))).andExpect(status().isNotFound());
+        mvc.perform(post("/admin/schedules/auth/logout").with(csrf()).with(user("admin").roles("ADMIN"))).andExpect(status().isNotFound());
         mvc.perform(get("/login")).andExpect(status().isOk());
     }
     @Test void publicSlotsUseCatalogDurationAndDoNotExposeCustomerData() throws Exception {
         mvc.perform(get("/customer/booking-step3-time").with(user("customer").roles("CUSTOMER"))).andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/booking/step3"));
         roster(date,"09:00","17:00",false);
-        mvc.perform(get("/api/schedule/availability").with(user("customer").roles("CUSTOMER")).param("branchId",branch.getId().toString()).param("barberId",barber.getId().toString())
+        mvc.perform(get("/booking/stage-times").with(user("customer").roles("CUSTOMER")).param("branchId",branch.getId().toString()).param("barberId",barber.getId().toString())
                 .param("stageId",stage.getId().toString()).param("date",date.toString()))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.slots[0].start").exists()).andExpect(jsonPath("$.customerName").doesNotExist());
+                .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("data-time=")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Customer"))));
     }
     @Test void replacingRosterPreservesHistoryAndSavesDtoUpdates() {
         roster(date,"09:00","17:00",false);starts(date,60);

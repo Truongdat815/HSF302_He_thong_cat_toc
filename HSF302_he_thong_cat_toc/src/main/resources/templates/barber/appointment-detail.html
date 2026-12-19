@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{barber/fragments :: head('Chi tiết công việc')}"></head>
-<body class="workspace-ui barber-portal" th:attr="data-api=@{/api/barber}">
+<body class="workspace-ui barber-portal">
 <div class="staff-shell">
 <aside th:replace="~{barber/fragments :: sidebar('dashboard')}"></aside>
 <div class="staff-content">
@@ -33,14 +33,14 @@
   <section id="task-actions" class="ui-panel space-y-3" th:attr="data-end-wait-ms=${endWaitMillis}"
            th:if="${!task.overdue and (task.status == 'CONFIRMED' or task.status == 'IN_PROGRESS')}">
     <h2>Phục vụ khách</h2>
-    <form id="task-start-form" th:if="${task.status == 'CONFIRMED'}"
+    <form id="task-start-form" method="post" th:action="@{/barber/appointments/{id}/start(id=${task.id})}" th:if="${task.status == 'CONFIRMED'}"
           th:with="paymentBlocked=${task.paymentStatus == 'WAITING' || task.paymentStatus == 'EXPIRED'}"
           th:attr="data-id=${task.id},data-wait-ms=${startWaitMillis},data-payment-blocked=${paymentBlocked}">
       <p id="task-start-wait" class="hint" role="status" th:hidden="${startWaitMillis == 0}">Chưa đến giờ bắt đầu phục vụ.</p>
       <p th:if="${paymentBlocked}" class="hint">Kiểm tra tình trạng tiền cọc với quản lý trước khi phục vụ.</p>
       <button class="ui-button ui-primary" th:disabled="${paymentBlocked || startWaitMillis > 0}">Bắt đầu phục vụ</button>
     </form>
-    <form id="task-complete-form" class="stack" th:if="${task.status == 'IN_PROGRESS'}" th:attr="data-id=${task.id}">
+    <form id="task-complete-form" method="post" th:action="@{/barber/appointments/{id}/complete(id=${task.id})}" class="stack" th:if="${task.status == 'IN_PROGRESS'}" th:attr="data-id=${task.id}">
       <label>Ghi chú hoàn thành<textarea name="note" rows="3" maxlength="4000" th:text="${task.note}" placeholder="Kết quả thực hiện hoặc lưu ý cho buổi sau"></textarea></label>
       <div><button class="ui-button ui-primary">Hoàn thành công việc</button></div>
     </form>
