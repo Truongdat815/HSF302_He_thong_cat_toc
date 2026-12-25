@@ -7,6 +7,24 @@
 </p>
 <p th:fragment="reviewNotice" class="workspace-lead" th:if="${page.cycle.status == 'OPEN'}"
    th:text="|Thưởng đánh giá được cộng khi hệ thống tự chốt kỳ sau ngày ${#temporals.format(page.cycle.window.to.minusNanos(1),'dd/MM/yyyy')}.|"></p>
+<th:block th:fragment="payoutFields(limit)">
+  <label>Số tiền chi (VNĐ)
+    <input name="amount" type="number" inputmode="numeric" min="1" step="1" th:max="${limit}"
+           required class="ui-input tabular-nums" aria-describedby="payout-feedback" autocomplete="off">
+    <small id="payout-feedback" aria-live="polite" class="text-deep-red" hidden></small>
+  </label>
+  <label>Phương thức
+    <select class="ui-input" name="method" required>
+      <option value="">Chọn phương thức</option>
+      <option value="CASH">Tiền mặt</option>
+      <option value="TRANSFER">Chuyển khoản</option>
+    </select>
+  </label>
+  <label>Mã đối soát chi tiền
+    <input name="reference" th:value="${payoutReference}" readonly class="ui-input tabular-nums" autocomplete="off">
+  </label>
+  <script defer th:src="@{/js/payroll-payout.js}"></script>
+</th:block>
 <div th:fragment="detail" class="workspace-stack payroll-detail" th:with="branch=${page.cycle.branchId}">
   <header class="payroll-heading">
     <div>
@@ -50,16 +68,12 @@
   <details class="ui-panel" th:if="${isAdmin and row.payable.signum() > 0}">
     <summary th:text="|Ghi nhận đã chi · Hiện có thể chi tối đa ${@payrollFormat.money(row.payable)}|"></summary>
     <p class="workspace-lead">Trả khoản nợ cũ nhất trước. Chỉ xác nhận sau khi đã giao tiền.</p>
-    <form class="workspace-tools" method="post" th:action="@{/admin/payroll/payouts}">
+    <form class="workspace-tools" method="post" data-payout-form th:action="@{/admin/payroll/payouts}">
       <input type="hidden" name="branchId" th:value="${branch}">
       <input type="hidden" name="barberId" th:value="${row.barberId}">
       <input type="hidden" name="month" th:value="${month}">
       <input type="hidden" name="detail" value="true">
-      <label>Số tiền (VNĐ)<input name="amount" type="number" min="1" step="1" th:max="${row.payable}" required class="ui-input"></label>
-      <label>Phương thức<select name="method" required class="ui-input">
-        <option value="">Chọn phương thức</option><option value="CASH">Tiền mặt</option><option value="TRANSFER">Chuyển khoản</option>
-      </select></label>
-      <label>Mã đối soát<input name="reference" required maxlength="100" class="ui-input"></label>
+      <th:block th:replace="~{fragments/payroll :: payoutFields(${row.payable.toBigIntegerExact()})}"></th:block>
       <button class="ui-button ui-primary">Xác nhận đã chi</button>
     </form>
   </details>
